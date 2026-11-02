@@ -40,7 +40,7 @@ Shovels: Shovel (starter, from Pim), Iron (shop), Sturdy, Crystal, Golden (craft
 
 ## 3. The categories
 
-| Category | Rarity | What they are | Model route |
+| Category | Rarity | What they are | Concept from |
 |---|---|---|---|
 | Shore and soil finds | common, uncommon | Everyday salvage, shells, fossils. Materials for tools, furniture and the sudo parts later. | Text prompt |
 | Core materials | rare, epic | The ingredients for future unique weapons, gear and clothing: heartwood, sea silk, pearls, amber, storm glass. | Text prompt |
@@ -61,63 +61,63 @@ The class families are the combat design sheet's (`specs/classes/design-sheet.md
 
 **Purpose key:** **C** crafting material (existing recipe, or the future gear named). **M** museum piece. **G** a gift someone loves (key-level). **R** recipe source. **Q** quest item. **S** a sudo part once the pet loop lands. **K** keepsake.
 
-**Model:** *Blender (text)* is a simple hard-edged shape built in Blender from the text brief. *Meshy text* is a Meshy text-to-3D from the prompt, then Blender for every edit. *Refs* waits for David's references (design bible, Models 1), then Meshy image-to-3D and Blender. David: "basic text prompt for not improtant stuff".
+**Model route, every find:** a concept turnaround first (an ElevenLabs image of the find from several angles), then modelled in headless Blender from those views. Meshy is paused (David, 2026-11-02: "dont use meshy as for now, just try to replicant the same output through using blender and modeling it from the multi angle designs"). **Concept from** says what the turnaround starts from: *Text prompt* (the prompt in the last column; David: "basic text prompt for not improtant stuff") or *David's ref* (it waits for his references, design bible, Models 1).
 
 ### Sand
 
-| # | Find | Category | Rarity | Starter odds | Where | Purpose | Model | Reference or text prompt |
+| # | Find | Category | Rarity | Starter odds | Where | Purpose | Concept from | Reference or text prompt |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Sea Glass | Shore | common | 10% (1 in 10) | sand | C: the Glass rod (`rod-glass`), a wind chime later; M; G: Juniper | Blender (text) | "small rounded frosted sea glass pebble, pale aqua, worn smooth edges" |
-| 2 | Sand Dollar | Shore | common | 10% (1 in 10) | sand | C: the shell necklace; M; G: Bram | Blender (text) | "flat round sand dollar, pale beige, five-petal star pattern on top" |
-| 3 | Hull Rivet | Shore | common | 10% (1 in 10) | sand | C: the Sturdy shovel in place of iron; S (limbs); G: Pim | Blender (text) | "large rusty iron rivet, domed head, short thick shank" |
-| 4 | Tide-Rusted Gear | Shore | uncommon | 4% (1 in 25) | sand | C: the wall clock; S (the fishing part family); G: Pim | Blender (text) | "small brass gear, twelve teeth, rust and green patina" |
-| 5 | Old Coin | Shore | uncommon | 4% (1 in 25) | sand | C: the Golden shovel (3 coins); M; G: Toren | Blender (text) | "worn gold coin, thick rim, faint wave stamp" |
-| 6 | Shark Tooth | Shore | uncommon | 4% (1 in 25) | sand | C: Ranger arrowheads and a tooth charm (future gear); M; G: Bram | Meshy text | "single shark tooth, triangular, serrated edges, ivory with a grey root" |
-| 7 | Ammonite | Core | rare | 2% (1 in 50) | sand | C: the spiral core of Warden charms and tome clasps (future gear); M; G: Odile | Meshy text | "ammonite fossil, tight spiral shell with ribs, sandy grey stone" |
-| 8 | Bleached Heartwood | Core | rare | 2% (1 in 50) | sand | C: staff shafts and bow staves (future weapons), the Fallen Star rod's blank | Meshy text | "short log of sun-bleached driftwood heartwood, silver white, spiral grain, smooth" |
-| 9 | Storm Glass | Core | rare | 2% (1 in 50) | sand, in rain or the hour after | C: the Sniper's and Marksman's lens (future weapons), the Glass rod's rare variant; M; G: Sable | Blender (text) | "teardrop of dark blue-grey glass with a cloudy swirl inside" |
-| 10 | Sealed Tide Tin | Core | rare | 2% (1 in 50) | sand | R: opens to teach a recipe from the bottle's pool (coins once you know them all) | Blender (text) | "small dented tin box, rounded corners, barnacles, lid sealed with wax" |
-| 11 | Loose Pearl | Core | epic | 0.67% (1 in 150) | sand | C: buttons, clasps and pins for future clothing, the shell necklace (fancier); M; G: Juniper | Blender (text) | "single round pearl, cream white, soft sheen" |
-| 12 | Sea Silk | Core | epic | 0.67% (1 in 150) | sand | C: the cloth of every future legendary garment and the Starlit Cloak | Meshy text | "small coiled skein of fine golden-brown thread, glossy" |
-| 13 | Moonglass | Family legendary (Arcane) | legendary | 0.17% (1 in 600) | sand | C: the glass of Arcane robes, hoods and circlets (future clothing); M | Refs | David's references |
-| 14 | Brass Compass | Family legendary (Ranger) | legendary | 0.17% (1 in 600) | sand | C: the sight on every legendary Ranger weapon (future weapons); M | Refs | David's references |
-| 15 | Keel Iron | Family legendary (Vanguard) | legendary | 0.17% (1 in 600) | sand | C: blades, shields and gauntlets (future weapons); M | Refs | David's references |
-| 16 | Sun Coral | Family legendary (Warden) | legendary | 0.17% (1 in 600) | sand | C: Warden vestments and charms (future clothing); M | Refs | David's references |
+| 1 | Sea Glass | Shore | common | 10% (1 in 10) | sand | C: the Glass rod (`rod-glass`), a wind chime later; M; G: Juniper | Text prompt | "small rounded frosted sea glass pebble, pale aqua, worn smooth edges" |
+| 2 | Sand Dollar | Shore | common | 10% (1 in 10) | sand | C: the shell necklace; M; G: Bram | Text prompt | "flat round sand dollar, pale beige, five-petal star pattern on top" |
+| 3 | Hull Rivet | Shore | common | 10% (1 in 10) | sand | C: the Sturdy shovel in place of iron; S (limbs); G: Pim | Text prompt | "large rusty iron rivet, domed head, short thick shank" |
+| 4 | Tide-Rusted Gear | Shore | uncommon | 4% (1 in 25) | sand | C: the wall clock; S (the fishing part family); G: Pim | Text prompt | "small brass gear, twelve teeth, rust and green patina" |
+| 5 | Old Coin | Shore | uncommon | 4% (1 in 25) | sand | C: the Golden shovel (3 coins); M; G: Toren | Text prompt | "worn gold coin, thick rim, faint wave stamp" |
+| 6 | Shark Tooth | Shore | uncommon | 4% (1 in 25) | sand | C: Ranger arrowheads and a tooth charm (future gear); M; G: Bram | Text prompt | "single shark tooth, triangular, serrated edges, ivory with a grey root" |
+| 7 | Ammonite | Core | rare | 2% (1 in 50) | sand | C: the spiral core of Warden charms and tome clasps (future gear); M; G: Odile | Text prompt | "ammonite fossil, tight spiral shell with ribs, sandy grey stone" |
+| 8 | Bleached Heartwood | Core | rare | 2% (1 in 50) | sand | C: staff shafts and bow staves (future weapons), the Fallen Star rod's blank | Text prompt | "short log of sun-bleached driftwood heartwood, silver white, spiral grain, smooth" |
+| 9 | Storm Glass | Core | rare | 2% (1 in 50) | sand, in rain or the hour after | C: the Sniper's and Marksman's lens (future weapons), the Glass rod's rare variant; M; G: Sable | Text prompt | "teardrop of dark blue-grey glass with a cloudy swirl inside" |
+| 10 | Sealed Tide Tin | Core | rare | 2% (1 in 50) | sand | R: opens to teach a recipe from the bottle's pool (coins once you know them all) | Text prompt | "small dented tin box, rounded corners, barnacles, lid sealed with wax" |
+| 11 | Loose Pearl | Core | epic | 0.67% (1 in 150) | sand | C: buttons, clasps and pins for future clothing, the shell necklace (fancier); M; G: Juniper | Text prompt | "single round pearl, cream white, soft sheen" |
+| 12 | Sea Silk | Core | epic | 0.67% (1 in 150) | sand | C: the cloth of every future legendary garment and the Starlit Cloak | Text prompt | "small coiled skein of fine golden-brown thread, glossy" |
+| 13 | Moonglass | Family legendary (Arcane) | legendary | 0.17% (1 in 600) | sand | C: the glass of Arcane robes, hoods and circlets (future clothing); M | David's ref | David's references |
+| 14 | Brass Compass | Family legendary (Ranger) | legendary | 0.17% (1 in 600) | sand | C: the sight on every legendary Ranger weapon (future weapons); M | David's ref | David's references |
+| 15 | Keel Iron | Family legendary (Vanguard) | legendary | 0.17% (1 in 600) | sand | C: blades, shields and gauntlets (future weapons); M | David's ref | David's references |
+| 16 | Sun Coral | Family legendary (Warden) | legendary | 0.17% (1 in 600) | sand | C: Warden vestments and charms (future clothing); M | David's ref | David's references |
 
 ### Dirt
 
-| # | Find | Category | Rarity | Starter odds | Where | Purpose | Model | Reference or text prompt |
+| # | Find | Category | Rarity | Starter odds | Where | Purpose | Concept from | Reference or text prompt |
 |---|---|---|---|---|---|---|---|---|
-| 17 | Pottery Shard | Shore | common | 8% (1 in 12.5) | dirt | C: the monstera pot beside clay; M; G: Mayor Eliza | Blender (text) | "curved terracotta shard with a faded blue painted band" |
-| 18 | Copper Wire | Shore | common | 8% (1 in 12.5) | dirt | C: the floor lamp, the streetlamp, the wall clock; S (the ribbon); G: Pim | Blender (text) | "loose coil of copper wire, green verdigris at the ends" |
-| 19 | Lost Keycap | Shore | common | 8% (1 in 12.5) | dirt | C: a keycap charm (future accessory); M; G: Pim and Alice | Blender (text) | "single keyboard keycap, off-white, blank worn top" |
-| 20 | Rough Geode | Geode | common | 8% (1 in 12.5) | dirt | Crack it (section 6) | Refs | David's references (outside and the cracked inside) |
-| 21 | Leaf Fossil | Shore | uncommon | 4% (1 in 25) | dirt | C: a Druid's tome cover (future gear); M; G: Nell and Mayor Eliza | Meshy text | "flat grey stone slab with a leaf fossil pressed in, fine veins" |
-| 22 | Banded Geode | Geode | uncommon | 4% (1 in 25) | dirt | Crack it (section 6). Today's Geode becomes this one. | Refs | David's references |
-| 23 | Name Badge | Shore | uncommon | 4% (1 in 25) | dirt | M (a club relic); G: Alice; Q: Alice pins it on the HQ board | Blender (text) | "rectangular pin-on name badge, red top band, blank white panel" |
-| 24 | Snow Quartz | Shore | uncommon | 4% (1 in 25) | dirt, winter (Dec to Feb) | C: the crystal circlet in place of crystal; M; G: Sable | Blender (text) | "cluster of three milky white quartz points, frosty" |
-| 25 | Crystal Geode | Geode | rare | 2% (1 in 50) | dirt | Crack it (section 6): the best odds of a mage crystal | Refs | David's references |
-| 26 | Mossy Circuit Board | Core | rare | 2% (1 in 50) | dirt | C: the circuitry of future Gunslinger and Transmuter gear; S (chiplet's PCB shell); M; G: Pim | Meshy text | "small green circuit board, gold traces, moss growing along the traces, two chips" |
-| 27 | Glow Stone | Core | rare | 2% (1 in 50) | dirt, at night (20:00 to 04:00) | C: the lamps in place of a firefly, the Star Lantern; M; G: Sable | Blender (text) | "smooth river pebble with pale green faintly glowing veins" |
-| 28 | Ancient Seed | Core | rare | 2% (1 in 50) | dirt, spring (Mar to May) | C: the Druid's living staff (future weapon); S (pip's seed pod); M; G: Mayor Eliza | Blender (text) | "large teardrop seed, dark brown husk, a thin crack showing green" |
-| 29 | Amber | Core | epic | 0.67% (1 in 150) | dirt | C: the Shaman's and Priest's focus stones (future gear), an amber pendant later; M; G: Odile | Meshy text | "rounded piece of honey amber, translucent, a small leaf inside" |
-| 30 | Worn Screwdriver | Core | epic | 0.67% (1 in 150) | dirt | Q: Pim's quest to restore it; M; K (round 1's Founder tie, question 8) | Blender (text) | "old flat-head screwdriver, worn wooden handle, steel shaft" |
-| 31 | Veil Crystal | Family legendary (Arcane) | legendary | 0.17% (1 in 600), plus 1% of Crystal Geodes | dirt | C: the heart of every legendary Arcane staff and tome (future weapons); M | Refs | David's references |
-| 32 | Ironwood Burl | Family legendary (Ranger) | legendary | 0.17% (1 in 600) | dirt | C: bow limbs and gun stocks (future weapons); M | Refs | David's references |
-| 33 | Bedrock Heart | Family legendary (Vanguard) | legendary | 0.17% (1 in 600) | dirt | C: armour plate and fist wraps' knuckle plates (future gear); M | Refs | David's references |
-| 34 | Trilobite | Family legendary (Warden) | legendary | 0.17% (1 in 600) | dirt | C: the core of legendary totems and tomes (future weapons); M; G: Odile | Refs | David's references |
+| 17 | Pottery Shard | Shore | common | 8% (1 in 12.5) | dirt | C: the monstera pot beside clay; M; G: Mayor Eliza | Text prompt | "curved terracotta shard with a faded blue painted band" |
+| 18 | Copper Wire | Shore | common | 8% (1 in 12.5) | dirt | C: the floor lamp, the streetlamp, the wall clock; S (the ribbon); G: Pim | Text prompt | "loose coil of copper wire, green verdigris at the ends" |
+| 19 | Lost Keycap | Shore | common | 8% (1 in 12.5) | dirt | C: a keycap charm (future accessory); M; G: Pim and Alice | Text prompt | "single keyboard keycap, off-white, blank worn top" |
+| 20 | Rough Geode | Geode | common | 8% (1 in 12.5) | dirt | Crack it (section 6) | David's ref | David's references (outside and the cracked inside) |
+| 21 | Leaf Fossil | Shore | uncommon | 4% (1 in 25) | dirt | C: a Druid's tome cover (future gear); M; G: Nell and Mayor Eliza | Text prompt | "flat grey stone slab with a leaf fossil pressed in, fine veins" |
+| 22 | Banded Geode | Geode | uncommon | 4% (1 in 25) | dirt | Crack it (section 6). Today's Geode becomes this one. | David's ref | David's references |
+| 23 | Name Badge | Shore | uncommon | 4% (1 in 25) | dirt | M (a club relic); G: Alice; Q: Alice pins it on the HQ board | Text prompt | "rectangular pin-on name badge, red top band, blank white panel" |
+| 24 | Snow Quartz | Shore | uncommon | 4% (1 in 25) | dirt, winter (Dec to Feb) | C: the crystal circlet in place of crystal; M; G: Sable | Text prompt | "cluster of three milky white quartz points, frosty" |
+| 25 | Crystal Geode | Geode | rare | 2% (1 in 50) | dirt | Crack it (section 6): the best odds of a mage crystal | David's ref | David's references |
+| 26 | Mossy Circuit Board | Core | rare | 2% (1 in 50) | dirt | C: the circuitry of future Gunslinger and Transmuter gear; S (chiplet's PCB shell); M; G: Pim | Text prompt | "small green circuit board, gold traces, moss growing along the traces, two chips" |
+| 27 | Glow Stone | Core | rare | 2% (1 in 50) | dirt, at night (20:00 to 04:00) | C: the lamps in place of a firefly, the Star Lantern; M; G: Sable | Text prompt | "smooth river pebble with pale green faintly glowing veins" |
+| 28 | Ancient Seed | Core | rare | 2% (1 in 50) | dirt, spring (Mar to May) | C: the Druid's living staff (future weapon); S (pip's seed pod); M; G: Mayor Eliza | Text prompt | "large teardrop seed, dark brown husk, a thin crack showing green" |
+| 29 | Amber | Core | epic | 0.67% (1 in 150) | dirt | C: the Shaman's and Priest's focus stones (future gear), an amber pendant later; M; G: Odile | Text prompt | "rounded piece of honey amber, translucent, a small leaf inside" |
+| 30 | Worn Screwdriver | Core | epic | 0.67% (1 in 150) | dirt | Q: Pim's quest to restore it; M; K (round 1's Founder tie, question 8) | Text prompt | "old flat-head screwdriver, worn wooden handle, steel shaft" |
+| 31 | Veil Crystal | Family legendary (Arcane) | legendary | 0.17% (1 in 600), plus 1% of Crystal Geodes | dirt | C: the heart of every legendary Arcane staff and tome (future weapons); M | David's ref | David's references |
+| 32 | Ironwood Burl | Family legendary (Ranger) | legendary | 0.17% (1 in 600) | dirt | C: bow limbs and gun stocks (future weapons); M | David's ref | David's references |
+| 33 | Bedrock Heart | Family legendary (Vanguard) | legendary | 0.17% (1 in 600) | dirt | C: armour plate and fist wraps' knuckle plates (future gear); M | David's ref | David's references |
+| 34 | Trilobite | Family legendary (Warden) | legendary | 0.17% (1 in 600) | dirt | C: the core of legendary totems and tomes (future weapons); M; G: Odile | David's ref | David's references |
 
 ### Either surface, by their own rolls, and from geodes
 
-| # | Find | Category | Rarity | Starter odds | Where | Purpose | Model | Reference or text prompt |
+| # | Find | Category | Rarity | Starter odds | Where | Purpose | Concept from | Reference or text prompt |
 |---|---|---|---|---|---|---|---|---|
-| 35 | Stardust | Fallen Star series | epic | 0.67% (1 in 150) | either, clear nights | C: the step material of every Fallen Star craft (section 7) | Meshy text | "small glass vial of glittering silver and gold dust, cork stopper" |
-| 36 | Fallen Star | Fallen Star series | Divine | 0.04% (1 in 2,500), own roll | either, clear nights | C: the core of the series (section 7); M (the nature room's star piece); G: Sable | Refs | David's references |
-| 37 | Broken Sudo | Contraband | Contraband | 0.02% (1 in 5,000), own roll | either (as the code rolls it today) | K; the hook for the sudo loop later (section 8) | Refs | David's references (and the sudo design language) |
-| 38 | Tempest Crystal | Mage crystal (Elementalist) | epic | about 0.49% (1 in 205), geodes only | cracked from a geode | C: the Elementalist's special staff (future weapon); the Rune staff in place of crystal | Refs | David's references |
-| 39 | Mirage Crystal | Mage crystal (Illusionist) | epic | about 0.49% (1 in 205), geodes only | cracked from a geode | C: the Illusionist's special staff; the Rune staff in place of crystal | Refs | David's references |
-| 40 | Gloam Crystal | Mage crystal (Necromancer) | epic | about 0.49% (1 in 205), geodes only | cracked from a geode | C: the Necromancer's special staff; the Rune staff in place of crystal | Refs | David's references |
-| 41 | Prism Crystal | Mage crystal (Transmuter) | epic | about 0.49% (1 in 205), geodes only | cracked from a geode | C: the Transmuter's special staff; the Rune staff in place of crystal | Refs | David's references |
+| 35 | Stardust | Fallen Star series | epic | 0.67% (1 in 150) | either, clear nights | C: the step material of every Fallen Star craft (section 7) | Text prompt | "small glass vial of glittering silver and gold dust, cork stopper" |
+| 36 | Fallen Star | Fallen Star series | Divine | 0.04% (1 in 2,500), own roll | either, clear nights | C: the core of the series (section 7); M (the nature room's star piece); G: Sable | David's ref | David's references |
+| 37 | Broken Sudo | Contraband | Contraband | 0.02% (1 in 5,000), own roll | either (as the code rolls it today) | K; the hook for the sudo loop later (section 8) | David's ref | David's references (and the sudo design language) |
+| 38 | Tempest Crystal | Mage crystal (Elementalist) | epic | about 0.49% (1 in 205), geodes only | cracked from a geode | C: the Elementalist's special staff (future weapon); the Rune staff in place of crystal | David's ref | David's references |
+| 39 | Mirage Crystal | Mage crystal (Illusionist) | epic | about 0.49% (1 in 205), geodes only | cracked from a geode | C: the Illusionist's special staff; the Rune staff in place of crystal | David's ref | David's references |
+| 40 | Gloam Crystal | Mage crystal (Necromancer) | epic | about 0.49% (1 in 205), geodes only | cracked from a geode | C: the Necromancer's special staff; the Rune staff in place of crystal | David's ref | David's references |
+| 41 | Prism Crystal | Mage crystal (Transmuter) | epic | about 0.49% (1 in 205), geodes only | cracked from a geode | C: the Transmuter's special staff; the Rune staff in place of crystal | David's ref | David's references |
 
 A mage crystal's figure is per dirt dig, through the geodes it can come from (section 6), if you crack every geode you dig.
 
@@ -253,7 +253,7 @@ David: "sudo is like contraband tier", "sudo should be its own catagory called c
 
 **Budgets** (`specs/perf/budget.md`): low-poly 150 to 600 triangles (cap 2,000), 1 primitive, 1 material, plain colour with its look class. High-def 1,500 to 4,000 triangles, up to 3 primitives and 3 materials, one 512 px texture only where it shows. Legendary, Divine and Contraband finds add one glow material to each version (below).
 
-**Routes.** The three routes from section 4: 16 Blender (text), 8 Meshy text, 17 Refs (the 8 family legendaries, the Fallen Star, the Broken Sudo, the 4 mage crystals and the 3 geodes). That is 8 text generations plus up to 17 image generations once the references arrive, more than the 10 a round that need the coordinator's OK, so Meshy runs in batches. The Meshy key still isn't in the keychain; without it, the Meshy text finds go through Blender too.
+**Route.** One route for every find: a concept turnaround (an ElevenLabs image showing the find from the front, side, back and top), then the model built in headless Blender from those views (a blockout from the silhouettes, then bevels, loop cuts, subdivision and proportional edits until it matches every view). No Meshy (paused, David, 2026-11-02). 24 turnarounds start from the text prompts in section 4, and 17 start from David's references (the 8 family legendaries, the Fallen Star, the Broken Sudo, the 4 mage crystals and the 3 geodes). Each turnaround goes to David before its model starts. The low-poly copy is decimated from the high-def.
 
 **What David sends references for (the important materials):**
 
@@ -301,4 +301,4 @@ David: "sudo is like contraband tier", "sudo should be its own catagory called c
 9. **Selling:** may legendaries and the Fallen Star still be sold at the `nature` row's price, or are they crafting only?
 10. **Cracking a geode:** free at Pim's bench, or a small coin fee?
 11. **Contraband's look:** no aura and a screen flicker, or an aura of its own?
-12. **Meshy:** can the key go in the keychain, and may the generations run past 10 a round in batches?
+12. **Turnarounds:** may the 24 text-prompt turnarounds be generated and shown to you as one batch, before your references for the other 17 arrive?

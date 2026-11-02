@@ -46,8 +46,8 @@ Round 2 done (2026-11-02): `specs/treasure.md` rewritten per Round 2's eight ite
 
 ## Next
 
-1. Wait for David's marks on `specs/treasure.md` section 11 (12 questions: Contraband A or B, what 1 in 600 means, the shovel shift, two legendaries per family, mage crystals, Starfall as a finish, Fallen Star odds, the screwdriver's Founder tie, selling legendaries, cracking fee, Contraband's look, Meshy).
-2. Then models: the 8 stand-ins first, then the text-prompt finds (16 Blender, 8 Meshy text), then the 17 reference finds as David's references arrive. Script `art/treasure/build_finds.py`; high-def under `game/forage/hd/`, low-poly at the current path; extend `HIGH_DEF` in `lib/game/world/active.ts`; the two budget rows; the `glow` and `holo` presets in `MATERIAL_PRESETS`; `pack-glbs.mjs`; re-render icons.
+1. Wait for David's marks on `specs/treasure.md` section 11 (12 questions: Contraband A or B, what 1 in 600 means, the shovel shift, two legendaries per family, mage crystals, Starfall as a finish, Fallen Star odds, the screwdriver's Founder tie, selling legendaries, cracking fee, Contraband's look, the turnaround batch).
+2. Then models: the 8 stand-ins first, then the 24 text-prompt finds, then the 17 reference finds as David's references arrive. Route for all: a concept turnaround (ElevenLabs image, from the text prompt or David's reference), shown to David, then modelled in headless Blender from the views. Meshy is paused (David, 2026-11-02). Script `art/treasure/build_finds.py`; high-def under `game/forage/hd/`, low-poly at the current path; extend `HIGH_DEF` in `lib/game/world/active.ts`; the two budget rows; the `glow` and `holo` presets in `MATERIAL_PRESETS`; `pack-glbs.mjs`; re-render icons.
 3. Data and odds (roster rows, seeds, the per-find rates in `digRoll`, the Fallen Star roll, geode cracking recipe output, Contraband rule) after the models, or as its own lane.
 
 ## Tools and gotchas
