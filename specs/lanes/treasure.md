@@ -23,4 +23,16 @@ Never write the gem-to-money rate anywhere. Real names never show in game (the F
 
 ## Status
 
-Not started.
+Round 1 done (2026-11-01): `specs/treasure.md` written and committed (listed in `specs/INDEX.md`). It holds what exists today (8 buried finds, all primitive stand-ins with no references; ores, gem and coin purse), 28 finds (8 existing, 18 new, 2 event) with rarity, where, purpose and model route, the proposed odds change, the two-version plan with budgets, and 10 open questions. No code or models changed. Waiting on David's marks via the coordinator's review page. Head SHA: see `git log -1` on `game/treasure`.
+
+## Next
+
+1. Wait for David's marks on `specs/treasure.md` section 5 (the list, Founder's things, the sudo's tier, the museum room, odds, recipes, references, the Meshy key).
+2. Round 2: models only for the finds he keeps, the 8 existing stand-ins first. References first (design bible, Models 1). Script `art/treasure/build_finds.py` (Blender alone) plus Meshy for the 7 organic finds; high-def under `game/forage/hd/`, low-poly at the current path; extend `HIGH_DEF` in `lib/game/world/active.ts`; add the two budget rows; `pack-glbs.mjs`; re-render icons.
+3. Data and odds (roster rows, seeds, the moment-aware `relicsOf`, gifts, recipes) only after the models, or as its own lane.
+
+## Tools and gotchas
+
+- Triangle counts of a GLB without the heavy lock: a 10-line JSON-chunk reader (indices count / 3) works; `npx tsx` on `lib/game/perf/glbStats.ts` fails (top-level await under cjs).
+- The museum's nature room has only 6 cases (`CASES_PER_WING`), shared with shells and flowers.
+- Pim and Toren hate the `nature` category; a find they should love must be named by key in `RESIDENT_GIFTS` (key wins over category).
