@@ -2,6 +2,25 @@
 
 Worktree `.claude/worktrees/treasure`, branch `game/treasure`, cut from origin/main 98e42ab8. Agent type `uwotsi-lane`. Dev port 3478.
 
+## Round 2: David's round 1 review (2026-11-02, verbatim; https://claude.ai/artifact/M11g6fDwzN2UzVCrr2VLnw)
+
+Approved: tr-today, tr-models.
+- tr-sand (redo): "give the percentage too for the rarity, more rare core crafting ingredient, like a few more legendary item to make legendary gear for mage, marksman, and the classes, "
+- tr-dirt (redo): "more rare core crafting ingredient for unique weapons gear or clothing in the future. sudo is like contraband tier, special crystals for special mage staffs"
+- tr-special (redo): "fallen star should be core crafting material like fallen star rod or weapon and is gonna be a series."
+- tr-odds (redo): "it should be very hard to dig out, so with starter shovel should be 1 in 600"
+- tr-questions (redo): "idk what u wanna do with the compass shit, sudo should be its own catagory called contraband, need to rebuild muesum interior later, better shovel yes thats why you want better shovels, yes, geode can be cracked and have different rarity geodes. sure event find, later, basic text prompt for not improtant stuff, and give me important material that i will provide reference for, legendary and divine gear digs should have like a glow or aura to it, like a different type of material whem modeling it"
+
+Round 2 is still the list (no models yet), rewritten:
+1. Finds become the island's rare crafting ingredients: more rare and legendary core materials for future unique weapons, gear and clothing, with a few legendary ones per class (mage, marksman and the other classes in `specs/design-principles.md`), and special crystals for mage staffs.
+2. The Fallen Star is a core crafting material that starts a series (a Fallen Star rod, a weapon...): sketch the series.
+3. A new category, Contraband, with the Broken Sudo as its first item. Say what Contraband means in the game.
+4. Geodes crack open (a recipe that outputs a find), in rarity tiers (common to rare geodes, each with its own odds of what's inside).
+5. Every find shows its rarity as a percentage per dig. Odds stay hard: with a starter shovel a sand legendary is about 1 in 600; better shovels shift odds toward rarer finds (that's why you want them). Show the table per shovel tier.
+6. The Founder's compass: drop it or give it a clear use; say which.
+7. Modelling: plain text prompts for the minor finds; list the important materials David will send references for. Legendary and Divine finds get a glow or aura material of their own when modelled.
+8. Museum interior: a rebuild later (note it); event finds later.
+
 ## David's call (main quest r3 review, 2026-11-01, r3-pop-strip, verbatim)
 
 "i think about time we do 1 round of all dug up treasure, make like a list of like stuff that can be dug up and model it and give it rarity and purpose"
