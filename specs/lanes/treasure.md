@@ -42,13 +42,13 @@ Never write the gem-to-money rate anywhere. Real names never show in game (the F
 
 ## Status
 
-Round 1 done (2026-11-01): `specs/treasure.md` written and committed (listed in `specs/INDEX.md`). It holds what exists today (8 buried finds, all primitive stand-ins with no references; ores, gem and coin purse), 28 finds (8 existing, 18 new, 2 event) with rarity, where, purpose and model route, the proposed odds change, the two-version plan with budgets, and 10 open questions. No code or models changed. Waiting on David's marks via the coordinator's review page. Head SHA: see `git log -1` on `game/treasure`.
+Round 2 done (2026-11-02): `specs/treasure.md` rewritten per Round 2's eight items. 41 finds (sand 16, dirt 18, Stardust, the Fallen Star, the Broken Sudo, 4 geode-only mage crystals) plus 2 event finds later. Each has a starter-shovel percentage; odds are now a fixed chance per find by rarity and shovel tier (legendary 1 in 600 starter to 1 in 200 Golden), commons take what's left. Two legendaries per class family (Arcane, Ranger, Vanguard, Warden; one sand, one dirt), four Arcane subclass crystals for staffs, three geode tiers with their insides, the Fallen Star series (rod first, a Starfall finish per family, cloak, lantern), Contraband (the Broken Sudo, never bought, sold or traded), the compass made the Ranger legendary with no Founder tie, 17 finds needing David's references, glow and holographic materials for Legendary and Divine. Found: `lib/rarity.ts` already has a staff-only Contraband tier that no drop may grant, which conflicts with the dug sudo (spec section 8, question 1). No code or models changed. Head SHA: see `git log -1` on `game/treasure`.
 
 ## Next
 
-1. Wait for David's marks on `specs/treasure.md` section 5 (the list, Founder's things, the sudo's tier, the museum room, odds, recipes, references, the Meshy key).
-2. Round 2: models only for the finds he keeps, the 8 existing stand-ins first. References first (design bible, Models 1). Script `art/treasure/build_finds.py` (Blender alone) plus Meshy for the 7 organic finds; high-def under `game/forage/hd/`, low-poly at the current path; extend `HIGH_DEF` in `lib/game/world/active.ts`; add the two budget rows; `pack-glbs.mjs`; re-render icons.
-3. Data and odds (roster rows, seeds, the moment-aware `relicsOf`, gifts, recipes) only after the models, or as its own lane.
+1. Wait for David's marks on `specs/treasure.md` section 11 (12 questions: Contraband A or B, what 1 in 600 means, the shovel shift, two legendaries per family, mage crystals, Starfall as a finish, Fallen Star odds, the screwdriver's Founder tie, selling legendaries, cracking fee, Contraband's look, Meshy).
+2. Then models: the 8 stand-ins first, then the text-prompt finds (16 Blender, 8 Meshy text), then the 17 reference finds as David's references arrive. Script `art/treasure/build_finds.py`; high-def under `game/forage/hd/`, low-poly at the current path; extend `HIGH_DEF` in `lib/game/world/active.ts`; the two budget rows; the `glow` and `holo` presets in `MATERIAL_PRESETS`; `pack-glbs.mjs`; re-render icons.
+3. Data and odds (roster rows, seeds, the per-find rates in `digRoll`, the Fallen Star roll, geode cracking recipe output, Contraband rule) after the models, or as its own lane.
 
 ## Tools and gotchas
 

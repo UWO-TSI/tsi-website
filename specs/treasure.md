@@ -1,193 +1,304 @@
 # Treasure: what you dig up
 
-Lane `treasure`, round 1 (2026-11-01). The list for David's marks: what can be dug up, its rarity, where it turns up, what it's for, and how each one gets modelled. Nothing ships this round. Models come in round 2, after David's marks and references.
+Lane `treasure`. Round 1 (2026-11-01) wrote the first list. Round 2 (2026-11-02) rewrites it after David's review: finds are the island's rare crafting ingredients, every find shows its odds as a percentage, the Fallen Star starts a series, the Broken Sudo opens a new category (Contraband), geodes crack open, and the important materials wait for David's references. Still the list only: no code, no models this round.
 
 David (main quest r3 review, 2026-11-01): "i think about time we do 1 round of all dug up treasure, make like a list of like stuff that can be dug up and model it and give it rarity and purpose"
 
-## 1. What exists today
+David's round 1 marks (2026-11-02, verbatim, the review page https://claude.ai/artifact/M11g6fDwzN2UzVCrr2VLnw). Approved: tr-today, tr-models.
+- tr-sand: "give the percentage too for the rarity, more rare core crafting ingredient, like a few more legendary item to make legendary gear for mage, marksman, and the classes, "
+- tr-dirt: "more rare core crafting ingredient for unique weapons gear or clothing in the future. sudo is like contraband tier, special crystals for special mage staffs"
+- tr-special: "fallen star should be core crafting material like fallen star rod or weapon and is gonna be a series."
+- tr-odds: "it should be very hard to dig out, so with starter shovel should be 1 in 600"
+- tr-questions: "idk what u wanna do with the compass shit, sudo should be its own catagory called contraband, need to rebuild muesum interior later, better shovel yes thats why you want better shovels, yes, geode can be cracked and have different rarity geodes. sure event find, later, basic text prompt for not improtant stuff, and give me important material that i will provide reference for, legendary and divine gear digs should have like a glow or aura to it, like a different type of material whem modeling it"
 
-**The dig.** The new world has 8 dig spots on sand and 8 on dirt (`lib/game/islandNodes.ts` `digSpots`, marked by a faint scuff, `lib/game/digMark.ts`). Each spot can be dug once an hour. The server rolls the loot with the held shovel's tier (`lib/collections/digLoot.ts`, called from `lib/collections/service.ts` `digAt`).
+## 1. What exists today (approved in round 1)
 
-| Kind | Tier 1 shovel | Tier 5 (Golden) | What it is |
-|---|---|---|---|
-| Relic | 50% | 58% | One of the surface's buried finds, picked by rarity weight (common 60, uncommon 25, rare 10, epic 4, legendary 1, divine 0) |
-| Ore | 15% | 23% | Iron nugget (85%) or gold nugget (15%), crafting materials |
-| Gem | 0.3% | 1% | One gem into the wallet |
-| Broken Sudo | 0.02% | 0.1% | Its own roll, never a spot's shown relic |
-| Coins | what's left | what's left | A purse of 10 to 50 coins |
+**The dig.** 8 dig spots on sand and 8 on dirt (`lib/game/islandNodes.ts` `digSpots`), each dug once an hour. The server rolls the loot with the held shovel's tier (`lib/collections/digLoot.ts` `digRoll`, called from `lib/collections/service.ts` `digAt`).
 
-Shovel tiers: Shovel (starter, from Pim), Iron (shop), Sturdy, Crystal, Golden (crafted: iron, stone, crystal and gold nuggets). Better shovels only change the kind odds, not which relics can turn up.
+| Kind | Tier 1 shovel | Tier 5 (Golden) |
+|---|---|---|
+| Relic (a buried find, by rarity weight 60, 25, 10, 4, 1) | 50% | 58% |
+| Ore (iron nugget 85%, gold nugget 15%) | 15% | 23% |
+| Gem | 0.3% | 1% |
+| Broken Sudo (its own roll, on either surface) | 0.02% | 0.1% |
+| Coins (a purse of 10 to 50) | what's left | what's left |
 
-**The buried finds** (`BURIED_FINDS` in `lib/collections/roster.ts`, category `nature`, museum wing `nature_room`):
+Shovels: Shovel (starter, from Pim), Iron (shop), Sturdy, Crystal, Golden (crafted). Today a better shovel finds more relics, not rarer ones.
 
-| Find | Rarity | Surface | Model today |
-|---|---|---|---|
-| Sea Glass | common | sand | stand-in: 72 tris, primitives, no references |
-| Old Coin | uncommon | sand | stand-in: 192 tris |
-| Ammonite | rare | sand | stand-in: 580 tris |
-| Pottery Shard | common | dirt | stand-in: 128 tris |
-| Geode | uncommon | dirt | stand-in: 139 tris |
-| Amber | epic | dirt | stand-in: 104 tris |
-| Trilobite | legendary | dirt | stand-in: 284 tris |
-| Broken Sudo | legendary (own roll) | dirt | stand-in: 444 tris, 8 parts |
+**The buried finds** (`BURIED_FINDS` in `lib/collections/roster.ts`): Sea Glass, Old Coin, Ammonite (sand); Pottery Shard, Geode, Amber, Trilobite, Broken Sudo (dirt). All eight are primitive stand-ins with no references (`art/props-enemies/build_mining.py`). Today they are a museum slot (the nature room's six shared cases), a sell price (the `nature` row of `SELL_PRICES`, 4 to 1000 coins), and dig counts for Pim's quest chapter. No recipe uses a find; only ores and rocks are materials (`lib/crafting/recipes.ts`).
 
-All eight are stand-ins: built from primitives with no references by `art/props-enemies/build_mining.py` (m3), one version only, 2 to 8 materials each, no budget row. Their icons (`public/assets/icons/find_*.webp`) are rendered from those stand-ins.
-
-**What a find is for today:**
-- **Sell:** the `nature` row of `SELL_PRICES` (`lib/wallet/catalogue.ts`): 4, 12, 40, 120, 400 and 1000 coins, common to Divine.
-- **Museum:** the first of each kind can be donated to the nature room. It shares its six cases (`CASES_PER_WING`) with the shells, flowers and mushrooms. Any find also counts toward the club drive (`MUSEUM_TARGETS`: 3 buried finds, main quest chapter 5).
-- **Main quest:** Pim's dig chapter counts digs, whatever they turn up (`lib/game/mainQuest.ts` `dig`).
-- **Gifts:** residents' tastes are by category (`RESIDENT_GIFTS` in `lib/content/residentRoster.ts`). `nature` is loved by Mayor Eliza, Sable and Nell, and hated by Toren and Pim. A single item key can be named outright, and it wins over the category. No find is named today.
-- **Crafting:** no recipe uses a find (`lib/crafting/recipes.ts`). Only the ores and rocks are materials.
-- **Home decoration:** collection items can't be placed at home. Only catalogue furniture can.
-
-So today the finds are a museum slot and some coins, and not much more. The list below gives each one a reason to dig.
-
-**Lore hooks** (`specs/lore.md`): the island is the Keepers' old war vessel, scuttled and gardened over. Salvage surfaces wherever the old hull is shallow. The Founder is present only through what they built. The sudo build loop takes parts families: tide-rusted gears, chitin plates, shell housings, ruins salvage and event parts. The tone is wholesome, there's no school vocabulary, and nothing confirms the world outside.
+**Already in the code that this round meets:** the rarity ladder (`lib/rarity.ts`) already has a Contraband tier, the dark one, and today it means staff tools only: "No shop, drop, catch, quest, recipe ... or reward ever grants one" (David, 2026-10-27: "like mod tools normal ppl cant get it"), held to that by `rarity.test.ts`. The Broken Sudo as Contraband conflicts with that rule; section 8 and question 1 cover it.
 
 ## 2. The rules every find follows
 
-1. **A reason beyond coins.** Each find has at least one of: a museum piece, a crafting material, a gift a resident loves (by its own key), a recipe source, a quest or story item, or a future sudo part.
-2. **Fits the island.** Beach and dirt things, fossils, salvage from the buried hull, club relics, and two of the Founder's things. No real names: the name badge's name has worn off. Item text never quotes the Founder (only David writes the Founder's words) and never explains the war.
-3. **Uses what's there.** Rarity is the one ladder (`lib/rarity.ts`). Season, hour and weather use the fields every species already has (`months`, `hours`, `weather`). Sell prices come from the `nature` row. Gifts are key entries in `RESIDENT_GIFTS`. Recipes are rows in `recipes.ts`.
-4. **Gems stay very rare.** The gem roll is unchanged. No find converts to gems.
+1. **Finds are crafting ingredients first.** Every find feeds a recipe: a tool, furniture, or (most of the rare ones) future unique weapons, gear and clothing. The museum, gifts and sell price come on top.
+2. **Rarity means what it's for.** Commons and uncommons build tools and furniture. Rares and epics are the core materials for unique gear. Each class family has two legendary materials, one from sand and one from dirt, so legendary gear needs both surfaces. Divine is the Fallen Star. Contraband is its own category.
+3. **Odds are hard and shown.** Every find shows its chance per dig as a percentage and "1 in N", for the shovel you're holding. A legendary is about 1 in 600 with the starter shovel. Better shovels shift odds toward rarer finds.
+4. **Fits the island and the lore.** Beach and soil things, fossils, salvage from the buried hull. No real names. Item text never quotes the Founder or explains the war.
+5. **Uses what's there.** One rarity ladder (`lib/rarity.ts`), the species fields for season, hour and weather, the `nature` sell row, recipes as rows in `recipes.ts`, gifts as key entries in `RESIDENT_GIFTS`.
+6. **Gems stay very rare.** The gem roll is unchanged and no find converts to gems.
 
-## 3. The finds
+## 3. The categories
 
-**Where:** *sand* is the beach and any sand the dig spots stand on, and *dirt* is the soil patches. A condition (rain, night, a season, an event) means the find only joins that surface's pool while the condition holds. **Status:** *exists* (a stand-in model to remake), *new* (a new row and model), *event* (only during a seasonal event, optional).
+| Category | Rarity | What they are | Model route |
+|---|---|---|---|
+| Shore and soil finds | common, uncommon | Everyday salvage, shells, fossils. Materials for tools, furniture and the sudo parts later. | Text prompt |
+| Core materials | rare, epic | The ingredients for future unique weapons, gear and clothing: heartwood, sea silk, pearls, amber, storm glass. | Text prompt |
+| Geodes | common, uncommon, rare | Crack open at Pim's bench for crystal, glow stone and the mage crystals (section 6). | David's references |
+| Mage crystals | epic | One per Arcane subclass, the hearts of special mage staffs. Only from geodes. | David's references |
+| Family legendaries | legendary | Two per class family (one sand, one dirt), the cores of legendary gear for that family. Glow material. | David's references |
+| The Fallen Star series | Divine (and Stardust, epic) | The Fallen Star is the core of a series of Divine crafts: the rod first, then one per family (section 7). Holographic material. | David's references |
+| Contraband | Contraband | Things the island would rather you didn't have. The Broken Sudo is the first and only one (section 8). | David's references |
+| Event finds | later | The Tourney Ribbon and the Lost Light Bulb. David: "sure event find, later". | later |
 
-**Purpose key:** **M** museum piece (nature room). **C** crafting material. **G** a gift someone loves (key-level love). **R** recipe source. **Q** quest or story item. **S** a sudo part once the pet loop lands (lore: acquisition is assembly). **K** keepsake.
+The class families are the combat design sheet's (`specs/classes/design-sheet.md`): **Arcane** (purple: Elementalist, Illusionist, Necromancer, Transmuter; the mages), **Ranger** (blue: Marksman, Hunter, Sniper, Gunslinger), **Vanguard** (yellow: Guardian, Monk, Juggernaut, Assassin) and **Warden** (green: Summoner, Shaman, Druid, Priest).
 
-| # | Find | Rarity | Where | Purpose | Status | Model route |
-|---|---|---|---|---|---|---|
-| 1 | Sea Glass | common | sand | M; C: the Glass rod (`rod-glass`) and a sea glass wind chime; G: Juniper | exists | Blender alone |
-| 2 | Sand Dollar | common | sand | M; C: the shell necklace; G: Bram | new | Blender alone |
-| 3 | Hull Rivet | common | sand | M; C: the Sturdy shovel in place of iron; S (limbs); G: Pim | new | Blender alone |
-| 4 | Tide-Rusted Gear | uncommon | sand | M; C: the wall clock; S (the lore's fishing part family); G: Pim | new | Blender alone |
-| 5 | Old Coin | uncommon | sand | M; C: the Golden shovel (3 coins); G: Toren | exists | Blender alone |
-| 6 | Shark Tooth | uncommon | sand | M; G: Bram; C: a later charm accessory | new | Blender alone |
-| 7 | Ammonite | rare | sand | M; G: Odile | exists | Meshy, then Blender |
-| 8 | Storm Glass | rare | sand, in rain or the hour after | M; C: the Glass rod's rare variant; G: Sable | new | Blender alone |
-| 9 | Sealed Tide Tin | rare | sand | R: opens to teach a recipe from the bottle's pool (or coins once you know them all) | new | Blender alone |
-| 10 | Loose Pearl | epic | sand | M; C: the shell necklace (fancier) or a pearl pin; G: Juniper | new | Blender alone |
-| 11 | Brass Compass (the Founder's) | legendary | sand | M (a case beside the Founder's plaque); Q: Bram knows whose it was; K | new | Meshy, then Blender |
-| 12 | Pottery Shard | common | dirt | M; C: the monstera pot (`furn-plant-monstera`) beside clay; G: Mayor Eliza | exists | Blender alone |
-| 13 | Copper Wire | common | dirt | C: the floor lamp, the streetlamp and the wall clock; S (the ribbon); G: Pim | new | Blender alone |
-| 14 | Lost Keycap | common | dirt | M; G: Pim and Alice; C: a keycap charm (a later accessory) | new | Blender alone |
-| 15 | Leaf Fossil | uncommon | dirt | M; G: Nell and Mayor Eliza | new | Meshy, then Blender |
-| 16 | Geode | uncommon | dirt | M; C: cracked at Pim's bench for crystal (the Crystal shovel, the circlet, the Rune staff) | exists | Blender alone |
-| 17 | Name Badge | uncommon | dirt | M (a club relic); G: Alice; Q: Alice pins it on the HQ board | new | Blender alone |
-| 18 | Snow Quartz | uncommon | dirt, winter (Dec to Feb) | M; C: the crystal circlet in place of crystal; G: Sable | new | Blender alone |
-| 19 | Glow Stone | rare | dirt, at night (20:00 to 04:00) | M; C: the lamps in place of a firefly; G: Sable | new | Blender alone |
-| 20 | Mossy Circuit Board | rare | dirt | M; S (chiplet's PCB shell); G: Pim | new | Blender alone |
-| 21 | Ancient Seed | rare | dirt, spring (Mar to May) | M; G: Mayor Eliza; S (pip's seed pod); later plantable if gardens come | new | Blender alone |
-| 22 | Amber | epic | dirt | M; G: Odile; C: an amber pendant (later) | exists | Meshy, then Blender |
-| 23 | Worn Screwdriver (the Founder's) | epic | dirt | M; Q: Pim's quest to restore it; K | new | Blender alone |
-| 24 | Trilobite | legendary | dirt | M; G: Odile | exists | Meshy, then Blender |
-| 25 | Broken Sudo | legendary, own roll | dirt | M; Q, S: the hook for the sudo loop (repairing one, like repairing Root); K | exists | Meshy, then Blender |
-| 26 | Fallen Star | Divine, own roll | either, clear nights only | M (the nature room's star piece); G: Sable; sells for the most of any find | new | Meshy, then Blender |
-| 27 | Tourney Ribbon | uncommon | dirt, during the fall tourney | Counts toward the event's club goal; M; G: Marlo | event | Blender alone |
-| 28 | Lost Light Bulb | uncommon | sand, during the winter lights | C: the winter lights decoration; G: Juniper | event | Blender alone |
+## 4. The finds
 
-Counts: 28 finds (8 that exist, 18 new, 2 event). By rarity: common 6, uncommon 9, rare 6, epic 3, legendary 3, Divine 1. Sand has 11 plus the bulb, dirt 13 plus the ribbon, and the Fallen Star can turn up on either.
+**Odds column:** the chance per dig with the **starter shovel**, on that find's surface, while it's out (its season, hour or weather holds). Commons share what the rest leave, so they move a little when a conditional find is out; the figure shown is with no condition out. Better shovels: section 5.
+
+**Where:** *sand* is the beach dig spots, *dirt* the soil ones. *Clear nights* means 20:00 to 04:00 with clear weather.
+
+**Purpose key:** **C** crafting material (existing recipe, or the future gear named). **M** museum piece. **G** a gift someone loves (key-level). **R** recipe source. **Q** quest item. **S** a sudo part once the pet loop lands. **K** keepsake.
+
+**Model:** *Blender (text)* is a simple hard-edged shape built in Blender from the text brief. *Meshy text* is a Meshy text-to-3D from the prompt, then Blender for every edit. *Refs* waits for David's references (design bible, Models 1), then Meshy image-to-3D and Blender. David: "basic text prompt for not improtant stuff".
+
+### Sand
+
+| # | Find | Category | Rarity | Starter odds | Where | Purpose | Model | Reference or text prompt |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Sea Glass | Shore | common | 10% (1 in 10) | sand | C: the Glass rod (`rod-glass`), a wind chime later; M; G: Juniper | Blender (text) | "small rounded frosted sea glass pebble, pale aqua, worn smooth edges" |
+| 2 | Sand Dollar | Shore | common | 10% (1 in 10) | sand | C: the shell necklace; M; G: Bram | Blender (text) | "flat round sand dollar, pale beige, five-petal star pattern on top" |
+| 3 | Hull Rivet | Shore | common | 10% (1 in 10) | sand | C: the Sturdy shovel in place of iron; S (limbs); G: Pim | Blender (text) | "large rusty iron rivet, domed head, short thick shank" |
+| 4 | Tide-Rusted Gear | Shore | uncommon | 4% (1 in 25) | sand | C: the wall clock; S (the fishing part family); G: Pim | Blender (text) | "small brass gear, twelve teeth, rust and green patina" |
+| 5 | Old Coin | Shore | uncommon | 4% (1 in 25) | sand | C: the Golden shovel (3 coins); M; G: Toren | Blender (text) | "worn gold coin, thick rim, faint wave stamp" |
+| 6 | Shark Tooth | Shore | uncommon | 4% (1 in 25) | sand | C: Ranger arrowheads and a tooth charm (future gear); M; G: Bram | Meshy text | "single shark tooth, triangular, serrated edges, ivory with a grey root" |
+| 7 | Ammonite | Core | rare | 2% (1 in 50) | sand | C: the spiral core of Warden charms and tome clasps (future gear); M; G: Odile | Meshy text | "ammonite fossil, tight spiral shell with ribs, sandy grey stone" |
+| 8 | Bleached Heartwood | Core | rare | 2% (1 in 50) | sand | C: staff shafts and bow staves (future weapons), the Fallen Star rod's blank | Meshy text | "short log of sun-bleached driftwood heartwood, silver white, spiral grain, smooth" |
+| 9 | Storm Glass | Core | rare | 2% (1 in 50) | sand, in rain or the hour after | C: the Sniper's and Marksman's lens (future weapons), the Glass rod's rare variant; M; G: Sable | Blender (text) | "teardrop of dark blue-grey glass with a cloudy swirl inside" |
+| 10 | Sealed Tide Tin | Core | rare | 2% (1 in 50) | sand | R: opens to teach a recipe from the bottle's pool (coins once you know them all) | Blender (text) | "small dented tin box, rounded corners, barnacles, lid sealed with wax" |
+| 11 | Loose Pearl | Core | epic | 0.67% (1 in 150) | sand | C: buttons, clasps and pins for future clothing, the shell necklace (fancier); M; G: Juniper | Blender (text) | "single round pearl, cream white, soft sheen" |
+| 12 | Sea Silk | Core | epic | 0.67% (1 in 150) | sand | C: the cloth of every future legendary garment and the Starlit Cloak | Meshy text | "small coiled skein of fine golden-brown thread, glossy" |
+| 13 | Moonglass | Family legendary (Arcane) | legendary | 0.17% (1 in 600) | sand | C: the glass of Arcane robes, hoods and circlets (future clothing); M | Refs | David's references |
+| 14 | Brass Compass | Family legendary (Ranger) | legendary | 0.17% (1 in 600) | sand | C: the sight on every legendary Ranger weapon (future weapons); M | Refs | David's references |
+| 15 | Keel Iron | Family legendary (Vanguard) | legendary | 0.17% (1 in 600) | sand | C: blades, shields and gauntlets (future weapons); M | Refs | David's references |
+| 16 | Sun Coral | Family legendary (Warden) | legendary | 0.17% (1 in 600) | sand | C: Warden vestments and charms (future clothing); M | Refs | David's references |
+
+### Dirt
+
+| # | Find | Category | Rarity | Starter odds | Where | Purpose | Model | Reference or text prompt |
+|---|---|---|---|---|---|---|---|---|
+| 17 | Pottery Shard | Shore | common | 8% (1 in 12.5) | dirt | C: the monstera pot beside clay; M; G: Mayor Eliza | Blender (text) | "curved terracotta shard with a faded blue painted band" |
+| 18 | Copper Wire | Shore | common | 8% (1 in 12.5) | dirt | C: the floor lamp, the streetlamp, the wall clock; S (the ribbon); G: Pim | Blender (text) | "loose coil of copper wire, green verdigris at the ends" |
+| 19 | Lost Keycap | Shore | common | 8% (1 in 12.5) | dirt | C: a keycap charm (future accessory); M; G: Pim and Alice | Blender (text) | "single keyboard keycap, off-white, blank worn top" |
+| 20 | Rough Geode | Geode | common | 8% (1 in 12.5) | dirt | Crack it (section 6) | Refs | David's references (outside and the cracked inside) |
+| 21 | Leaf Fossil | Shore | uncommon | 4% (1 in 25) | dirt | C: a Druid's tome cover (future gear); M; G: Nell and Mayor Eliza | Meshy text | "flat grey stone slab with a leaf fossil pressed in, fine veins" |
+| 22 | Banded Geode | Geode | uncommon | 4% (1 in 25) | dirt | Crack it (section 6). Today's Geode becomes this one. | Refs | David's references |
+| 23 | Name Badge | Shore | uncommon | 4% (1 in 25) | dirt | M (a club relic); G: Alice; Q: Alice pins it on the HQ board | Blender (text) | "rectangular pin-on name badge, red top band, blank white panel" |
+| 24 | Snow Quartz | Shore | uncommon | 4% (1 in 25) | dirt, winter (Dec to Feb) | C: the crystal circlet in place of crystal; M; G: Sable | Blender (text) | "cluster of three milky white quartz points, frosty" |
+| 25 | Crystal Geode | Geode | rare | 2% (1 in 50) | dirt | Crack it (section 6): the best odds of a mage crystal | Refs | David's references |
+| 26 | Mossy Circuit Board | Core | rare | 2% (1 in 50) | dirt | C: the circuitry of future Gunslinger and Transmuter gear; S (chiplet's PCB shell); M; G: Pim | Meshy text | "small green circuit board, gold traces, moss growing along the traces, two chips" |
+| 27 | Glow Stone | Core | rare | 2% (1 in 50) | dirt, at night (20:00 to 04:00) | C: the lamps in place of a firefly, the Star Lantern; M; G: Sable | Blender (text) | "smooth river pebble with pale green faintly glowing veins" |
+| 28 | Ancient Seed | Core | rare | 2% (1 in 50) | dirt, spring (Mar to May) | C: the Druid's living staff (future weapon); S (pip's seed pod); M; G: Mayor Eliza | Blender (text) | "large teardrop seed, dark brown husk, a thin crack showing green" |
+| 29 | Amber | Core | epic | 0.67% (1 in 150) | dirt | C: the Shaman's and Priest's focus stones (future gear), an amber pendant later; M; G: Odile | Meshy text | "rounded piece of honey amber, translucent, a small leaf inside" |
+| 30 | Worn Screwdriver | Core | epic | 0.67% (1 in 150) | dirt | Q: Pim's quest to restore it; M; K (round 1's Founder tie, question 8) | Blender (text) | "old flat-head screwdriver, worn wooden handle, steel shaft" |
+| 31 | Veil Crystal | Family legendary (Arcane) | legendary | 0.17% (1 in 600), plus 1% of Crystal Geodes | dirt | C: the heart of every legendary Arcane staff and tome (future weapons); M | Refs | David's references |
+| 32 | Ironwood Burl | Family legendary (Ranger) | legendary | 0.17% (1 in 600) | dirt | C: bow limbs and gun stocks (future weapons); M | Refs | David's references |
+| 33 | Bedrock Heart | Family legendary (Vanguard) | legendary | 0.17% (1 in 600) | dirt | C: armour plate and fist wraps' knuckle plates (future gear); M | Refs | David's references |
+| 34 | Trilobite | Family legendary (Warden) | legendary | 0.17% (1 in 600) | dirt | C: the core of legendary totems and tomes (future weapons); M; G: Odile | Refs | David's references |
+
+### Either surface, by their own rolls, and from geodes
+
+| # | Find | Category | Rarity | Starter odds | Where | Purpose | Model | Reference or text prompt |
+|---|---|---|---|---|---|---|---|---|
+| 35 | Stardust | Fallen Star series | epic | 0.67% (1 in 150) | either, clear nights | C: the step material of every Fallen Star craft (section 7) | Meshy text | "small glass vial of glittering silver and gold dust, cork stopper" |
+| 36 | Fallen Star | Fallen Star series | Divine | 0.04% (1 in 2,500), own roll | either, clear nights | C: the core of the series (section 7); M (the nature room's star piece); G: Sable | Refs | David's references |
+| 37 | Broken Sudo | Contraband | Contraband | 0.02% (1 in 5,000), own roll | either (as the code rolls it today) | K; the hook for the sudo loop later (section 8) | Refs | David's references (and the sudo design language) |
+| 38 | Tempest Crystal | Mage crystal (Elementalist) | epic | about 0.49% (1 in 205), geodes only | cracked from a geode | C: the Elementalist's special staff (future weapon); the Rune staff in place of crystal | Refs | David's references |
+| 39 | Mirage Crystal | Mage crystal (Illusionist) | epic | about 0.49% (1 in 205), geodes only | cracked from a geode | C: the Illusionist's special staff; the Rune staff in place of crystal | Refs | David's references |
+| 40 | Gloam Crystal | Mage crystal (Necromancer) | epic | about 0.49% (1 in 205), geodes only | cracked from a geode | C: the Necromancer's special staff; the Rune staff in place of crystal | Refs | David's references |
+| 41 | Prism Crystal | Mage crystal (Transmuter) | epic | about 0.49% (1 in 205), geodes only | cracked from a geode | C: the Transmuter's special staff; the Rune staff in place of crystal | Refs | David's references |
+
+A mage crystal's figure is per dirt dig, through the geodes it can come from (section 6), if you crack every geode you dig.
+
+**Later (David: "sure event find, later"):** the Tourney Ribbon (uncommon, dirt, during the fall tourney) and the Lost Light Bulb (uncommon, sand, during the winter lights), as round 1 had them.
+
+**Counts:** 41 finds plus 2 event finds later. Sand 16, dirt 18, 3 on their own rolls or nights, 4 from geodes only. By rarity: common 7, uncommon 7, rare 8, epic 9 (with the 4 mage crystals and Stardust), legendary 8, Divine 1, Contraband 1. 8 exist today as stand-ins (the Geode becomes the Banded Geode), 33 are new.
 
 The non-relic payouts stay as they are: the purse of 10 to 50 coins, iron and gold nuggets, the very rare gem.
 
-### One-liners (the item text, for David's edit)
+### Legendary gear per family (a sketch, the gear itself is later)
 
-Short, in the voice of the existing ones. Nothing quotes the Founder, names a real person or explains the outside.
+Legendary gear for a family takes that family's two legendaries, one dug from sand and one from dirt, plus a core material. Which pieces get made, and their stats, are the combat and wardrobe lanes' calls later; this is only what the dig supplies.
 
-1. Sea Glass: "Worn smooth by a hundred tides." (as today)
-2. Sand Dollar: "Nobody has ever spent one. Everybody has tried."
-3. Hull Rivet: "Big as your thumb. The island has a lot more of these somewhere underneath."
-4. Tide-Rusted Gear: "Still turns, if you're patient with it."
-5. Old Coin: "Nobody remembers who dropped it. Everybody wishes it was them." (as today)
-6. Shark Tooth: "It lost this one. It had plenty more."
-7. Ammonite: "A spiral that was alive long before the island was." (as today)
-8. Storm Glass: "Only turns up after a downpour, as if the rain went looking for it."
-9. Sealed Tide Tin: "Rattles. Something folded up inside."
-10. Loose Pearl: "Somewhere an oyster is very annoyed."
-11. Brass Compass: "The needle won't point north. It points out to sea, and it never wavers."
-12. Pottery Shard: "Somebody's favourite bowl, once." (as today)
-13. Copper Wire: "A tangle of it, green at the ends. Everything here used to be wired to something."
-14. Lost Keycap: "A single key, letter worn blank. Somebody typed a lot with this one."
-15. Leaf Fossil: "A leaf that fell before there was anyone to rake it."
-16. Geode: "Plain on the outside. Wait till you see the inside." (as today)
-17. Name Badge: "HELLO, MY NAME IS... and then nothing. The ink gave up years ago."
-18. Snow Quartz: "Cold to hold, even by the fire."
-19. Glow Stone: "Gives off a little light, but only when nobody's looking for it."
-20. Mossy Circuit Board: "Moss grows along the traces as if it knows where they go."
-21. Ancient Seed: "Still asleep. It might wake up, given a good spring."
-22. Amber: "Sunlight from a very long time ago." (as today)
-23. Worn Screwdriver: "The handle is worn to the shape of one hand. It built a lot of things."
-24. Trilobite: "Older than the dinosaurs, and it still looks surprised." (as today)
-25. Broken Sudo: "A little screen-faced chassis with an empty heart socket. Whoever built it never got to flash it." (as today)
-26. Fallen Star: "Still a little warm. The sky won't say which one it was."
-27. Tourney Ribbon: "Third place, faded. Somebody was proud of it anyway."
-28. Lost Light Bulb: "One bulb off the winter string. It still lights when you shake it."
+| Family | Sand legendary | Dirt legendary | Core materials that go with them | Sketch |
+|---|---|---|---|---|
+| Arcane (the mages) | Moonglass | Veil Crystal | the subclass's mage crystal, Bleached Heartwood, Sea Silk | A legendary staff: Veil Crystal heart, the subclass crystal set in it, a heartwood shaft. A Moonglass circlet and a Sea Silk robe. |
+| Ranger (the marksmen) | Brass Compass | Ironwood Burl | Storm Glass, Shark Tooth, Mossy Circuit Board | A legendary bow or gun: Ironwood limbs or stock, the compass needle as its sight, a Storm Glass lens for the Sniper, circuit parts for the Gunslinger. |
+| Vanguard | Keel Iron | Bedrock Heart | Hull Rivet, Loose Pearl | A legendary blade, shield or wraps from Keel Iron; Bedrock Heart armour plate. |
+| Warden | Sun Coral | Trilobite | Ammonite, Amber, Ancient Seed, Leaf Fossil | A legendary totem or tome with a Trilobite core and an Amber focus; Sun Coral vestments; the Druid's living staff from the Ancient Seed. |
 
-### The odds, as proposed
+### One-liners for the new finds (the item text, for David's edit)
 
-- **The kind odds stay** as `SHOVEL_ODDS`: relic, ore, gem, sudo, coins.
-- **Which relic: a share per rarity, not per item.** Today each find weighs its rarity's number, so every new common makes every rare rarer. Proposed instead: the relic's share goes to the rarities as 60 / 25 / 10 / 4 / 1 (common to legendary), split evenly among that surface's finds of that rarity that are out right now. A rarity with none out passes its share on. With a starter shovel that's about 30% common, 12.5% uncommon, 5% rare, 2% epic and 0.5% legendary per dig, so a sand legendary turns up about once in 200 digs, where per-item weights would make it about once in 600.
-- **The Fallen Star** gets its own roll like the Broken Sudo: about the sudo's odds, on clear nights only.
-- **The shovel's pull on rarity.** Today a better shovel finds more relics, but not rarer ones. Option for David: tier 4 and 5 shovels shift a little of the common share to rare and above. The Sturdy, Crystal and Golden recipes take dig finds (rivets, a geode, old coins), so digging pays for the next shovel. That's the dig's own upgrade loop, as the rod has the fishing one.
+Short, in the voice of the existing ones. Round 1's lines stay for the finds that carry over.
 
-## 4. The modelling plan
+- Bleached Heartwood: "The sea took the bark and the softness. What's left won't bend for anyone."
+- Sea Silk: "Spun by something small and patient, a long time ago."
+- Moonglass: "Glass that kept a little of the moon. It's brighter in the dark."
+- Brass Compass: "The needle won't point north. It points at whatever you're looking at."
+- Keel Iron: "The heaviest thing the tide ever gave back."
+- Sun Coral: "Dry as bone and still warm, as if it remembers being somewhere sunny."
+- Rough Geode: "Lumpy, plain and very heavy. Promising."
+- Banded Geode: "Plain on the outside. Wait till you see the inside." (today's Geode line)
+- Crystal Geode: "It rattles faintly. Something in there has edges."
+- Veil Crystal: "Look through it and the horizon goes soft."
+- Ironwood Burl: "A knot of root so dense it sinks in water."
+- Bedrock Heart: "The island's oldest stone. It has never chipped."
+- Trilobite: "Older than the dinosaurs, and it still looks surprised." (as today)
+- Stardust: "It fell with something bigger. It wants to be near it again."
+- Tempest Crystal: "Crackles when you hold it near water."
+- Mirage Crystal: "It's never quite where you put it down."
+- Gloam Crystal: "Holds the colour of the minute after sunset."
+- Prism Crystal: "Splits light into more colours than you knew."
 
-### Two versions each (design bible, Models 2)
+## 5. The odds, per shovel tier
 
-A find is seen up close (its museum case, the bag icon rendered from it, the reward card) and in the world (it lifts above your head after the dig, `VillageLife.tsx` `got.model`). So each one gets:
+David: "it should be very hard to dig out, so with starter shovel should be 1 in 600", and "better shovel yes thats why you want better shovels".
 
-- **High-def** at `/assets/game/forage/hd/find_<key>.glb`: the museum case, the icon render, the reward card.
-- **Low-poly** at `/assets/game/forage/find_<key>.glb`, the path that already loads: the lift in the world.
-- `worldModel`'s `HIGH_DEF` pattern (`lib/game/world/active.ts`) grows from the food folder to cover `game/forage/hd/`. It's one switch, not a second one.
+**How it works.** The kind roll stays (relic, ore, gem, the two own rolls, coins). Inside the relic share, each find no longer weighs its rarity's number. Instead **each find has a fixed chance per dig by its rarity and the shovel's tier**, and the commons share what's left of the relic share. So adding a new rare never makes the others rarer, a legendary is exactly what the table says, and the percentage a find shows is the real one.
 
-### Budgets (`specs/perf/budget.md`)
+**What a dig turns up (the kind):**
 
-Finds have no budget row today. Proposed:
-
-| Copy | Triangles | Primitives | Materials | Texture | Why |
+| Kind | Shovel | Iron | Sturdy | Crystal | Golden |
 |---|---|---|---|---|---|
-| Low-poly (world) | target 150 to 600, cap 2,000 (the shore and forage row) | 1 | 1 | none, or a palette of 128 px or less | Hand-sized, on screen for a second during the lift. Plain colour plus the look class of its main material (`lookClassFor`): stone, metal, glass, wood. |
-| High-def (close-up) | 1,500 to 4,000 | up to 3 | up to 3 | one 512 px texture, only where it shows | One model on screen at a time in a museum case. Textures only for surface detail that reads: ammonite ribs, trilobite segments, leaf veins, circuit traces, amber's inclusion, the compass face, the sudo's screen. The rest are plain colour with look classes. |
+| A buried find (the relic share) | 50% | 52% | 54% | 56% | 58% |
+| Ore | 15% | 17% | 19% | 21% | 23% |
+| Gem (unchanged) | 0.3% | 0.4% | 0.5% | 0.7% | 1% |
+| Fallen Star (clear nights only) | 0.04% (1 in 2,500) | 0.05% (1 in 2,000) | 0.0625% (1 in 1,600) | 0.083% (1 in 1,200) | 0.125% (1 in 800) |
+| Broken Sudo (unchanged) | 0.02% (1 in 5,000) | 0.03% (1 in 3,333) | 0.04% (1 in 2,500) | 0.06% (1 in 1,667) | 0.1% (1 in 1,000) |
+| Coins (what's left; a clear night takes the Fallen Star's share from it) | 34.7% | 30.6% | 26.5% | 22.2% | 17.9% |
 
-The world copies go under the existing `shore and forage` row (add the prefix `game/forage/find_`). The high-def copies get a new row, `game/forage/hd/find_`: 4,000 tris, 3 primitives, 3 materials, 512 px. The stand-ins' multi-material builds (up to 8 parts on the sudo) are replaced, not grandfathered.
+**Each find's chance per dig, by rarity (while it's out):**
 
-### Route per find
+| Rarity | Shovel | Iron | Sturdy | Crystal | Golden |
+|---|---|---|---|---|---|
+| Legendary | 0.17% (1 in 600) | 0.21% (1 in 480) | 0.25% (1 in 400) | 0.33% (1 in 300) | 0.5% (1 in 200) |
+| Epic | 0.67% (1 in 150) | 0.8% (1 in 125) | 1% (1 in 100) | 1.25% (1 in 80) | 1.67% (1 in 60) |
+| Rare | 2% (1 in 50) | 2.25% (1 in 44) | 2.5% (1 in 40) | 3% (1 in 33) | 3.5% (1 in 29) |
+| Uncommon | 4% (1 in 25) | 4.25% (1 in 24) | 4.5% (1 in 22) | 4.75% (1 in 21) | 5% (1 in 20) |
+| Common, sand (each of 3) | 10% | 10% | 10% | 9.6% | 9.1% |
+| Common, dirt (each of 4) | 8% | 8.1% | 8.1% | 8% | 7.7% |
 
-**Meshy, then Blender (7 finds, 8 with the Geode):** Ammonite, Leaf Fossil, Amber, Trilobite, Brass Compass, Broken Sudo, Fallen Star, plus the Geode if its crystal inside doesn't come out right in Blender. These are organic or detailed shapes that a script blockout won't get to. The pipeline:
-1. `node art/meshy/meshy.mjs image find_<key> <David's refs>`, or `text` from his direction.
-2. `art/meshy/clean.py -- --in raw/find_<key>.glb --hd .../hd/find_<key>.glb --lp .../find_<key>.glb --height <size> --lp-tris 600 --tex 512`.
-3. The lane's own Blender script (`art/treasure/build_finds.py`, new in round 2) does every edit after that: the game's palette and look classes, shape fixes, David's notes.
+Legendaries get three times likelier from the starter shovel to the Golden one, epics two and a half times, rares nearly twice; commons get a little rarer. That's the dig's upgrade loop, as the rod has the fishing one, and the Sturdy, Crystal and Golden recipes take dig finds (rivets, coins, crystal from geodes), so digging pays for the next shovel.
 
-That's 7 or 8 generations, under the 10 a round that needs the coordinator's OK. Credits are logged in `art/meshy/log.md`.
+**Totals with no condition out, starter shovel:** on sand, any legendary 0.67% (1 in 150), epic 1.33%, rare 6%, uncommon 12%, common 30%. On dirt, any legendary 0.67%, epic 1.33%, rare 4%, uncommon 12%, common 32%. With every condition out at once (a winter night on dirt) the commons drop to about 6.3% each, never below zero.
 
-**Blender alone (21 finds):** the rest are simple, hard-edged or turned shapes: glass pebbles, a disc, a rivet, a gear, a coin, a tooth, a tin, a pearl, a shard, wire, a keycap, a badge, a geode, crystals, a seed, a screwdriver, a circuit board, a ribbon, a bulb. Each is a real Blender model in one script (`build_finds.py`): primitives are a blockout only, joined into one mesh, then shaped with bevels, loop cuts, subdivision and proportional moves until it matches the references. The low-poly is decimated from the high-def, never drawn separately.
+**Where the percentage shows:** the find's detail in the bag and the museum card show "1 in N (x%) per dig" for the held shovel, and the shovel's detail shows its row of this table. Coins on clear nights and the commons' share are the only figures that move.
 
-**If the Meshy key still isn't in the keychain** (`meshy.mjs` exits with the add-key hint): all 28 go through Blender alone. The 7 Meshy finds then take longer per model and come out simpler (sculpted by script with displacement and proportional edits). Round 2 starts with the 21 Blender-alone finds either way, so the key only gates the last 7.
+## 6. Geodes
 
-**References.** No model starts without David's direction and references (design bible, Models 1). Round 2 needs, per find, his references, or his OK for the lane to search headless and show him picks before modelling.
+David: "yes, geode can be cracked and have different rarity geodes."
 
-**Order for round 2:** the 8 that exist first (they replace live stand-ins and their icons), then the new finds in table order. Each one goes to David in both versions: the high-def in a museum case and the low-poly in the lift from the game camera, beside the stand-in it replaces. After every export: `cd web && node scripts/pack-glbs.mjs`, then re-render the icons.
+A geode is dug like any find, then cracked at Pim's bench: a recipe with one geode in and one roll out. Cracking is free. Today's Geode becomes the Banded Geode. A geode can also stay whole for the museum.
 
-### Code and data each new find needs (round 2 or 3, not now)
+| Inside (one roll per geode) | Rough Geode (common) | Banded Geode (uncommon) | Crystal Geode (rare) |
+|---|---|---|---|
+| Stone (`rock_stone`) | 35% | | |
+| Iron nugget | 20% | | |
+| Gold nugget | 8% | 20% | |
+| Crystal (`rock_crystal`) | 35% | 50% | 33% |
+| Glow Stone | | 15% | 6% |
+| A mage crystal (one of the four, evenly) | 2% (0.5% each) | 15% (3.75% each) | 60% (15% each) |
+| Veil Crystal (the Arcane legendary) | | | 1% |
 
-- A row in `BURIED_FINDS`, with `months`, `hours` and `weather` where the find has a condition, and a seed migration through `scripts/gen-seeds.mjs`.
-- `relicsOf` and `digRoll` read the moment (`lib/collections/logic.ts` `momentFrom`) so conditional finds join the pool only while they're out, plus the rarity-share pick and the Fallen Star's roll.
-- Gift keys in `RESIDENT_GIFTS`.
-- Recipe changes in `recipes.ts`.
-- The Sealed Tide Tin calls the bottle's existing recipe path (`lib/crafting/service.ts` `openBottle`) rather than a copy of it.
+Per dirt dig with the starter shovel that's about 0.49% (1 in 205) for each mage crystal, and the Veil Crystal at about 0.19% (1 in 535) from digging and Crystal Geodes together. The crystal inside gives the Crystal shovel, the circlet and the Rune staff a dig source beside the pickaxe.
 
-## 5. Open questions for David
+## 7. The Fallen Star series
 
-1. **The list.** Which of the 20 new finds (18 new, 2 event) stay, go or get renamed? Are the one-liners OK?
-2. **The Founder's things.** May two of the Founder's things be dug up (the compass, the screwdriver)? If so, should they be keepsakes that can't be sold?
-3. **The Broken Sudo** is labelled legendary but rolls far rarer than any legendary. Should it show as Divine? What does it do once found: is it the start of the sudo loop (repair it with Pim, the way the lore has you repair Root)?
-4. **Museum room.** The nature room has six cases, shared with the shells, flowers and mushrooms. 28 finds won't fit. Do you want a finds wing (the lane file mentions one; none exists yet), or more cases in the nature room?
-5. **Odds.** A share per rarity (a sand legendary about once in 200 digs) or per item (about once in 600)? Should better shovels shift odds toward rarer finds, or only find more relics as today?
-6. **Crafting.** May the Sturdy, Crystal and Golden shovel recipes take dig finds (rivets, a geode, old coins), and may the lamps, clock, necklace and Glass rod take the finds listed, as changes to existing recipes? New outputs (the wind chime, the charm, the pendant, the pearl pin) are a later round.
-7. **Cracking a geode for crystal.** This needs a recipe that outputs a collection item, which recipes can't do today. Yes, or keep the geode a museum piece?
-8. **Event finds.** Keep the Tourney Ribbon and the Lost Light Bulb, or no event finds for now?
-9. **Home decoration.** Finds can't be placed at home today. Do you want a home display shelf for finds (a new feature), or should finds reach the home only through crafted furniture?
-10. **References.** Will you supply references per find, or OK the lane to search headless and show you picks first? And can the Meshy key go into the keychain before round 2?
+David: "fallen star should be core crafting material like fallen star rod or weapon and is gonna be a series."
+
+The Fallen Star is Divine, the rarest find, and the core material of a series of Divine crafts. Stardust (epic, the same clear nights) is the step material, so a night of digging makes progress even without a star. One series item per content drop (principle 8), the rod first.
+
+| # | Item | What it is | Recipe sketch | Whose call |
+|---|---|---|---|---|
+| 1 | Fallen Star Rod | A Divine rod, the first of the series | 1 Fallen Star, 5 Stardust, 1 Bleached Heartwood, 2 Sea Silk (the line) | Its stats: rod-gear |
+| 2 | Starfall Staff | The Arcane finish: any Arcane subclass's signature weapon in its Starfall look | 2 Fallen Stars, 5 Stardust, 1 Veil Crystal, 1 mage crystal | Skin or tier: combat (question 6) |
+| 3 | Starfall Bow | The Ranger finish (bow or gun, by subclass) | 2 Fallen Stars, 5 Stardust, 1 Ironwood Burl, 1 Brass Compass | combat |
+| 4 | Starfall Blade | The Vanguard finish (blade, shield or wraps) | 2 Fallen Stars, 5 Stardust, 1 Keel Iron, 1 Bedrock Heart | combat |
+| 5 | Starfall Totem | The Warden finish (totem or tome) | 2 Fallen Stars, 5 Stardust, 1 Trilobite, 1 Sun Coral | combat |
+| 6 | Starlit Cloak | Clothing | 1 Fallen Star, 3 Stardust, 2 Sea Silk, 1 Loose Pearl | wardrobe |
+| 7 | Star Lantern | A home decoration | 1 Fallen Star, 2 Stardust, 1 Glow Stone | furniture |
+
+Each subclass has one signature weapon type (design sheet, section 1.5), so a family's Starfall item is a finish for all four of its subclasses' weapons rather than a new weapon type. The design sheet's shop skins change materials and never stats (section 1.10); the lane's recommendation is the same for Starfall: Divine look, crafted not bought, stats unchanged (question 6).
+
+Every series item is Divine and gets the holographic material (section 9), and each one needs David's references.
+
+## 8. Contraband
+
+David: "sudo is like contraband tier", "sudo should be its own catagory called contraband".
+
+**What it means in the game:** Contraband is what the island would rather you didn't have. A finished sudo is a crossing key (lore, sudo canon: the name is the permission), and this one was built and never flashed. The Keepers don't hand such things out, and nobody sells them. So:
+- **Found, never bought, sold, traded or gifted.** No shop, sell price, marketplace listing, trade or gift. It shows the dark Contraband badge and sits in its own Contraband tab in the bag.
+- **The rarest roll.** Its own roll, 1 in 5,000 digs with the starter shovel to 1 in 1,000 with the Golden one (section 5), on either surface.
+- **A keepsake now, the sudo loop's hook later.** Once the pet loop lands, Pim helps you repair it the way the lore has you repair Root. A second one stacks; it can break down into sudo parts when parts exist.
+- **The Broken Sudo is the first and only Contraband find** for now.
+
+**The conflict with today's rule.** `lib/rarity.ts` keeps the Contraband tier for staff tools only, and no drop may ever grant one (David, 2026-10-27). Two ways to fit the sudo in (question 1):
+- **A (the lane's pick): widen the tier.** Contraband becomes "never bought, sold or traded": staff tools still come only by admin grant, and the dig's sudo roll is the one other way in. The `OBTAINABLE` test and the `NEXT_PUBLIC_CONTRABAND` display flag change to allow Contraband finds for everyone, and staff tools keep their `mayHoldContraband` gate.
+- **B: a category only.** Contraband is a find category with its own tab, the sudo's rarity shows as Divine, and the staff-only tier stays untouched. Two different things then share one name.
+
+## 9. Modelling (two versions and budgets approved in round 1)
+
+**Two versions each.** High-def at `/assets/game/forage/hd/find_<key>.glb` (the museum case, the icon render, the reward card) and low-poly at `/assets/game/forage/find_<key>.glb` (the lift above your head after a dig). `worldModel`'s `HIGH_DEF` pattern (`lib/game/world/active.ts`) grows to cover `game/forage/hd/`. The low-poly is decimated from the high-def.
+
+**Budgets** (`specs/perf/budget.md`): low-poly 150 to 600 triangles (cap 2,000), 1 primitive, 1 material, plain colour with its look class. High-def 1,500 to 4,000 triangles, up to 3 primitives and 3 materials, one 512 px texture only where it shows. Legendary, Divine and Contraband finds add one glow material to each version (below).
+
+**Routes.** The three routes from section 4: 16 Blender (text), 8 Meshy text, 17 Refs (the 8 family legendaries, the Fallen Star, the Broken Sudo, the 4 mage crystals and the 3 geodes). That is 8 text generations plus up to 17 image generations once the references arrive, more than the 10 a round that need the coordinator's OK, so Meshy runs in batches. The Meshy key still isn't in the keychain; without it, the Meshy text finds go through Blender too.
+
+**What David sends references for (the important materials):**
+
+| Find | What the reference should show |
+|---|---|
+| Rough, Banded and Crystal Geode | The outside of each and the cracked inside (each tier's inside reads differently) |
+| Tempest, Mirage, Gloam and Prism Crystal | Each crystal's shape and colour (four distinct cuts, the Arcane purple family) |
+| Veil Crystal | The Arcane legendary: a staff heart |
+| Moonglass | The Arcane sand legendary |
+| Brass Compass | The Ranger legendary: the compass and its needle |
+| Ironwood Burl | The Ranger dirt legendary |
+| Keel Iron | The Vanguard sand legendary: an ingot or a piece of old keel |
+| Bedrock Heart | The Vanguard dirt legendary |
+| Sun Coral | The Warden sand legendary |
+| Trilobite | The Warden dirt legendary (replaces the stand-in) |
+| Fallen Star | The Divine core: the star itself |
+| Broken Sudo | Contraband: a sudo chassis with an empty heart socket, in the sudo design language (robot-cute, screen-faced, hardware-honest) |
+| The Fallen Star series (later) | The rod first, then each family's Starfall finish, the cloak and the lantern, as each one comes up |
+
+**Glow and aura** (David: "legendary and divine gear digs should have like a glow or aura to it, like a different type of material whem modeling it"):
+- **Legendary:** the body keeps plain colour and its look class, plus one **glow part** in the family's colour (Arcane purple, Ranger blue, Vanguard yellow, Warden green): an emissive core, vein or edge, modelled as its own material named for a new `glow` preset in `MATERIAL_PRESETS` (`lib/game/modelMaterials.ts`). When it's lifted after a dig, sits in a museum case or shows on the reward card, a slow ring of motes in the same colour circles it (the motes of `components/game/oracle/FamilyAura.tsx`, reused).
+- **Divine (the Fallen Star and its series):** the glow part is a **holographic** material that shifts hue with the view angle, the 3D form of the Divine badge (a new `holo` preset), plus a stronger aura: a soft halo and a few twinkles. A Fallen Star lifts with a short star trail.
+- **Contraband (the lane's suggestion, question 11):** no aura; a dark material with a faint flicker on the sudo's screen face.
+- **Reduced motion:** the aura holds still. The glow part counts as the second material in the low-poly copy; the aura gets priced in `specs/perf/effects-cost.md` from its first run.
+
+**Order when models start:** the 8 stand-ins first (they replace live models and icons), then the text-prompt finds, then the reference finds as David's references arrive. Each goes to David in both versions beside the stand-in it replaces. After every export, `cd web && node scripts/pack-glbs.mjs`, then re-render the icons.
+
+## 10. Later
+
+- **The museum interior** gets rebuilt later (David: "need to rebuild muesum interior later"). Its six shared nature cases can't hold 41 finds. Where the finds, the Contraband and the Fallen Star show is that rebuild's call.
+- **Event finds** later: the Tourney Ribbon and the Lost Light Bulb.
+- **Code and data, its own round after the models:** the rows in `BURIED_FINDS` with `months`, `hours` and `weather`, and seeds through `scripts/gen-seeds.mjs`; `digRoll` changes from rarity weights to the per-find rates of section 5 (inside the relic share, a find's weight is its rate over the relic share), reads the moment so conditional finds join only while they're out, and gains the Fallen Star roll; the geode-cracking recipe, which needs a recipe that outputs a find (recipes can't today); the gift keys; the recipe changes; the Sealed Tide Tin through `openBottle`; the Contraband rule (section 8); the odds shown in the bag and museum.
+- **The gear** (legendary weapons, clothing, the Starfall finishes) is the combat, wardrobe and rod-gear lanes' work. The dig only supplies the materials.
+
+## 11. Open questions for David
+
+1. **Contraband:** widen the tier so the dug sudo is the one non-staff way in (A, the lane's pick), or make Contraband a category with the sudo showing as Divine and the staff tier untouched (B)?
+2. **1 in 600:** the list reads it as each legendary at 1 in 600 with the starter shovel (any sand legendary is then 1 in 150). Or did you mean all sand legendaries together at 1 in 600 (each then 1 in 2,400)?
+3. **The shovel shift:** legendaries from 1 in 600 (starter) to 1 in 200 (Golden). Right size?
+4. **Two legendaries per family** (one sand, one dirt, so legendary gear needs both), or one each?
+5. **Mage crystals:** four, one per Arcane subclass, from geodes only. OK? Do the other families get their own epic subclass materials later, the same way?
+6. **The Starfall weapons:** a Divine finish on each family's signature weapons with stats unchanged (the lane's pick, matching the shop skins), or a real stat tier above tier 5?
+7. **The Fallen Star:** 1 in 2,500 clear-night digs with the starter shovel, and Stardust as the step material. OK?
+8. **The compass and the Founder:** the lane's call is that the Brass Compass is no longer the Founder's; it becomes the Ranger legendary (its needle is the sight on legendary Ranger weapons), with no plaque case and no quest. Should the Worn Screwdriver also drop its Founder tie, or stay the Founder's (Pim's restore quest, a keepsake)?
+9. **Selling:** may legendaries and the Fallen Star still be sold at the `nature` row's price, or are they crafting only?
+10. **Cracking a geode:** free at Pim's bench, or a small coin fee?
+11. **Contraband's look:** no aura and a screen flicker, or an aura of its own?
+12. **Meshy:** can the key go in the keychain, and may the generations run past 10 a round in batches?

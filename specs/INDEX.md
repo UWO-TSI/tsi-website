@@ -98,7 +98,7 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 `polish/fishing.md` | Fishing polish | reference
 `polish/forage-craft-museum.md` | Foraging, crafting, museum, shop polish | reference
 `polish/living-village.md` | Living village polish | reference
-`treasure.md` | Dug-up finds: the list, rarity, where, purpose, modelling plan | draft for David (treasure r1)
+`treasure.md` | Dug-up finds as crafting materials: the list, odds per shovel tier, geodes, the Fallen Star series, Contraband, modelling and references | draft for David (treasure r2)
 `polish/reachability.md` | Reachability, resident talk, companion | reference
 
 ## Multiplayer
