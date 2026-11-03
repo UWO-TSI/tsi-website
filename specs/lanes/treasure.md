@@ -2,6 +2,18 @@
 
 Worktree `.claude/worktrees/treasure`, branch `game/treasure`, cut from origin/main 98e42ab8. Agent type `uwotsi-lane`. Dev port 3478.
 
+## Round 3: David's treasure round 2 review (2026-11-03, verbatim; https://claude.ai/artifact/XMRD15iGrcSYQDzXcUT51Q)
+
+Approved: tr2-sand, tr2-dirt, tr2-special, tr2-star, tr2-contraband (option A: widen the tier), tr2-models. tr2-questions (approve): "make common and uncommon shovel not be able to dig legendary"
+- tr2-family (redo): "it should be cooler sounding like heart of the sea or smth like that, like sun coreal and keel iron sound lame af, like sun god coral sounds cooler you get me like think that way for legendary and epic and divine should be even cooler"
+- tr2-geodes (redo): "do this later"
+- tr2-odds (redo): "shovel is gonna be similar to fishing rod where theres rarity, so have an esitmate for the rarity from common to legendary"
+
+Round 3 is the list again:
+1. Rename the legendary, epic and Divine finds so they sound mythic (David's examples: "heart of the sea", "sun god coral"); Divine the grandest. Show old name, new name and its one-liner.
+2. Shovels get a rarity ladder like rods (common to legendary): name and sketch each, and give the odds per shovel rarity. Common and uncommon shovels can never dig a legendary.
+3. Geodes are parked for later (note it).
+
 ## Round 2: David's round 1 review (2026-11-02, verbatim; https://claude.ai/artifact/M11g6fDwzN2UzVCrr2VLnw)
 
 Approved: tr-today, tr-models.
