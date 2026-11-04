@@ -2,6 +2,18 @@
 
 Worktree `.claude/worktrees/treasure`, branch `game/treasure`, cut from origin/main 98e42ab8. Agent type `uwotsi-lane`. Dev port 3478.
 
+## Round 4: David's treasure round 3 review (2026-11-04, verbatim; https://claude.ai/artifact/DPY2vfZ3eKuRUV71i6zTcY)
+
+Approved: tr3-names, tr3-odds, tr3-geodes. tr3-questions: every pick stands except the series names.
+- tr3-questions (redo): "grander like rod of the fallen stars or like constallation or wtv, i also want to redo the gameplay for the digging, like it should be more archeology ish"
+- tr3-shovels (redo): "tier 1 shovel needs to rename or like rusted shovel, 2 should be like sturdy shovel, 3 should be cooler more options, 4 is cooler too pitch some ideas"
+
+Round 4 (spec and pitch; no models):
+1. **Series names, grander:** the Fallen Star Rod and the four "Starfall" names, star and constellation themed (David's example: "Rod of the Fallen Stars"). Two or three options each, with your pick.
+2. **Shovels:** tier 1 is the Rusted Shovel, tier 2 the Sturdy Shovel. Tiers 3 and 4: pitch three or four cooler options each (name, look in a line, what makes it feel like its rarity). Tier 5 (Spade of the Deep) stays.
+3. **Digging, archaeology style:** read how digging plays today, then pitch two or three archaeology loops (brushing layers away, probing before you dig, careful excavation round the find, a find's condition depending on care), each with how it feels, how long one dig takes, how it scales with shovel rarity, and how it works on touch. Show each as a few mock frames in the game's UI kit, the cheapest evidence that lets David pick. Recommend one. Building waits for his pick.
+4. Evidence ids `tr4-*`.
+
 ## Round 3: David's treasure round 2 review (2026-11-03, verbatim; https://claude.ai/artifact/XMRD15iGrcSYQDzXcUT51Q)
 
 Approved: tr2-sand, tr2-dirt, tr2-special, tr2-star, tr2-contraband (option A: widen the tier), tr2-models. tr2-questions (approve): "make common and uncommon shovel not be able to dig legendary"
