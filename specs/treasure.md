@@ -1,8 +1,14 @@
 # Treasure: what you dig up
 
-Lane `treasure`. Round 1 (2026-11-01) wrote the first list. Round 2 (2026-11-02) made finds the island's rare crafting ingredients, with odds shown, the Fallen Star series and Contraband. Round 3 (2026-11-03) renames the legendary, epic and Divine finds so they sound mythic, gives shovels a rarity ladder like rods (common and uncommon shovels never dig a legendary), and parks geodes for later. Still the list only: no code, no models.
+Lane `treasure`. Round 1 (2026-11-01) wrote the first list. Round 2 (2026-11-02) made finds the island's rare crafting ingredients, with odds shown, the Fallen Star series and Contraband. Round 3 (2026-11-03) renames the legendary, epic and Divine finds so they sound mythic, gives shovels a rarity ladder like rods (common and uncommon shovels never dig a legendary), and parks geodes for later. Round 4 (2026-11-04) pitches grander names for the Fallen Star series (section 8), renames shovel tiers 1 and 2 and pitches tiers 3 and 4 (section 6), and pitches three archaeology dig loops with mock frames (section 13). Still the list only: no code, no models.
 
 David (main quest r3 review, 2026-11-01): "i think about time we do 1 round of all dug up treasure, make like a list of like stuff that can be dug up and model it and give it rarity and purpose"
+
+David's round 3 marks (2026-11-04, verbatim, the review page https://claude.ai/artifact/DPY2vfZ3eKuRUV71i6zTcY). Approved: tr3-names, tr3-odds, tr3-geodes. tr3-questions: every pick stands except the series names.
+- tr3-questions (redo): "grander like rod of the fallen stars or like constallation or wtv, i also want to redo the gameplay for the digging, like it should be more archeology ish"
+- tr3-shovels (redo): "tier 1 shovel needs to rename or like rusted shovel, 2 should be like sturdy shovel, 3 should be cooler more options, 4 is cooler too pitch some ideas"
+
+**Round 3's question picks, approved with tr3-questions:** 1 in 600 sits on the rare shovel (1 in 200 on the legendary one); the Heart of the Fallen Star only with the legendary shovel; shovels get rarity, ceiling and odds only, no stats or radar; the names in section 3 stand, the Spade of the Deep with them. The Maker's Driver and selling had no lane pick and stay open (section 12).
 
 David's round 2 marks (2026-11-03, verbatim, the review page https://claude.ai/artifact/XMRD15iGrcSYQDzXcUT51Q). Approved: tr2-sand, tr2-dirt, tr2-special, tr2-star, tr2-contraband (option A: widen the tier), tr2-models.
 - tr2-questions (approve): "make common and uncommon shovel not be able to dig legendary"
@@ -118,16 +124,16 @@ The class families are the combat design sheet's (`specs/classes/design-sheet.md
 |---|---|---|---|---|---|---|---|---|
 | 1 | Sea Glass | Shore | common | 10.2% (1 in 10) | sand | C: the Glass rod (`rod-glass`), a wind chime later; M; G: Juniper | Text prompt | "small rounded frosted sea glass pebble, pale aqua, worn smooth edges" |
 | 2 | Sand Dollar | Shore | common | 10.2% (1 in 10) | sand | C: the shell necklace; M; G: Bram | Text prompt | "flat round sand dollar, pale beige, five-petal star pattern on top" |
-| 3 | Hull Rivet | Shore | common | 10.2% (1 in 10) | sand | C: the Sturdy shovel in place of iron; S (limbs); G: Pim | Text prompt | "large rusty iron rivet, domed head, short thick shank" |
+| 3 | Hull Rivet | Shore | common | 10.2% (1 in 10) | sand | C: the rare shovel (tier 3) in place of iron; S (limbs); G: Pim | Text prompt | "large rusty iron rivet, domed head, short thick shank" |
 | 4 | Tide-Rusted Gear | Shore | uncommon | 4% (1 in 25) | sand | C: the wall clock; S (the fishing part family); G: Pim | Text prompt | "small brass gear, twelve teeth, rust and green patina" |
 | 5 | Old Coin | Shore | uncommon | 4% (1 in 25) | sand | C: the Spade of the Deep (3 coins); M; G: Toren | Text prompt | "worn gold coin, thick rim, faint wave stamp" |
 | 6 | Shark Tooth | Shore | uncommon | 4% (1 in 25) | sand | C: Ranger arrowheads and a tooth charm (future gear); M; G: Bram | Text prompt | "single shark tooth, triangular, serrated edges, ivory with a grey root" |
 | 7 | Ammonite | Core | rare | 2% (1 in 50) | sand | C: the spiral core of Warden charms and tome clasps (future gear); M; G: Odile | Text prompt | "ammonite fossil, tight spiral shell with ribs, sandy grey stone" |
-| 8 | Bleached Heartwood | Core | rare | 2% (1 in 50) | sand | C: staff shafts and bow staves (future weapons), the Crystal shovel's handle, the Fallen Star Rod's blank | Text prompt | "short log of sun-bleached driftwood heartwood, silver white, spiral grain, smooth" |
+| 8 | Bleached Heartwood | Core | rare | 2% (1 in 50) | sand | C: staff shafts and bow staves (future weapons), the epic shovel's handle (tier 4), the Rod of the Fallen Stars' blank | Text prompt | "short log of sun-bleached driftwood heartwood, silver white, spiral grain, smooth" |
 | 9 | Storm Glass | Core | rare | 2% (1 in 50) | sand, in rain or the hour after | C: the Sniper's and Marksman's lens (future weapons), the Glass rod's rare variant; M; G: Sable | Text prompt | "teardrop of dark blue-grey glass with a cloudy swirl inside" |
 | 10 | Sealed Tide Tin | Core | rare | 2% (1 in 50) | sand | R: opens to teach a recipe from the bottle's pool (coins once you know them all) | Text prompt | "small dented tin box, rounded corners, barnacles, lid sealed with wax" |
 | 11 | Siren's Pearl | Core | epic | 0.67% (1 in 150) | sand | C: buttons, clasps and pins for future clothing, the shell necklace (fancier), the Starlit Cloak; M; G: Juniper | Text prompt | "single round pearl, cream white, soft sheen, a faint blue shimmer" |
-| 12 | Tideweaver's Silk | Core | epic | 0.67% (1 in 150) | sand | C: the cloth of every future legendary garment and the Starlit Cloak, the Fallen Star Rod's line | Text prompt | "small coiled skein of fine golden-brown thread, glossy" |
+| 12 | Tideweaver's Silk | Core | epic | 0.67% (1 in 150) | sand | C: the cloth of every future legendary garment and the Starlit Cloak, the Rod of the Fallen Stars' line | Text prompt | "small coiled skein of fine golden-brown thread, glossy" |
 | 13 | Tear of the Moon | Family legendary (Arcane) | legendary | 0.17% (1 in 600), rare shovel and up | sand | C: the glass of Arcane robes, hoods and circlets (future clothing); M | David's ref | David's references |
 | 14 | Compass of the Far Horizon | Family legendary (Ranger) | legendary | 0.17% (1 in 600), rare shovel and up | sand | C: the sight on every legendary Ranger weapon (future weapons); M | David's ref | David's references |
 | 15 | Leviathan's Keel | Family legendary (Vanguard) | legendary | 0.17% (1 in 600), rare shovel and up | sand | C: blades, shields and gauntlets (future weapons), the Spade of the Deep's blade; M | David's ref | David's references |
@@ -187,15 +193,39 @@ David: "shovel is gonna be similar to fishing rod where theres rarity, so have a
 
 ### The shovel ladder
 
-Five shovels, one per rung from common to legendary, on today's five tiers (the keys stay; only the Golden one is renamed). Each shows its rarity outline like a rod card.
+Five shovels, one per rung from common to legendary, on today's five tiers. David (tr3-shovels): "tier 1 shovel needs to rename or like rusted shovel, 2 should be like sturdy shovel, 3 should be cooler more options, 4 is cooler too pitch some ideas". The names rise with the rarity: two plain ones, a one-word named tool at rare, a grander one at epic, a mythic title at legendary. Tiers 3 and 4 show the lane's pick; the options are below the table.
 
 | Tier | Shovel | Rarity | Sketch | How you get it | Digs up to |
 |---|---|---|---|---|---|
-| 1 | Shovel (`shovel-basic`) | common | Short pale-wood handle with a rope-wrapped grip, a dull grey iron blade, a little bent at the tip. Plain colour, wood and metal look classes. | Pim hands it over (today's taught tool). | epic |
-| 2 | Iron shovel (`shovel-mid`) | uncommon | A longer ash handle with a D-grip, a polished iron blade with a rolled edge and a small step on top. | The shop, back on the shelf now that its tier does something (today it's off sale, `HOLLOW_TOOLS`), and the gear box (`BOX_GEAR`) as today. | epic |
-| 3 | Sturdy shovel (`shovel-sturdy`) | rare | A thick oak handle with two iron bands, a broad blade riveted to its socket with hull rivets, a wide foot step. Heavy and honest. | Crafted; the recipe is bought at the shop as today. Recipe: 2 branches, 3 Hull Rivets (in place of iron), 2 stone. The first shovel that can dig a legendary, and made from commons, so the hunt opens early. | legendary |
-| 4 | Crystal shovel (`shovel-crystal`) | epic | A silver-white heartwood handle, a blade of clear blue-violet crystal set in an iron collar, a faint sparkle along the edge. | Crafted; the recipe comes from a message bottle or as an epic recipe drop, as today. Recipe: 3 branches, 3 iron nuggets, 2 crystal, 1 Bleached Heartwood (the handle). | legendary |
+| 1 | **Rusted Shovel** (`shovel-basic`) | common | Short pale-wood handle with a rope-wrapped grip, a grey iron blade freckled with orange rust, a little bent at the tip and nicked on the edge. Plain colour, the rust as vertex-colour patches; wood and metal look classes. | Pim hands it over (today's taught tool). | epic |
+| 2 | **Sturdy Shovel** (`shovel-mid`, was the Iron shovel) | uncommon | A thick oak handle with two iron bands and a D-grip, a broad polished iron blade with a rolled edge, a wide foot step. Heavy and honest (round 3's Sturdy look, moved down a rung). | The shop, back on the shelf now that its tier does something (today it's off sale, `HOLLOW_TOOLS`), and the gear box (`BOX_GEAR`) as today. | epic |
+| 3 | **Tidecutter** (pick, `shovel-sturdy`) | rare | A sea-bronze blade with a wave-curl edge, fixed to its socket with hull rivets, on a driftwood handle wrapped in blue cord. | Crafted; the recipe is bought at the shop as today. Recipe: 2 branches, 3 Hull Rivets, 2 stone. The first shovel that can dig a legendary, made from commons, so the hunt opens early. | legendary |
+| 4 | **Veilpiercer** (pick, `shovel-crystal`) | epic | A blade of clear violet crystal in a dark iron collar, on a silver-white heartwood handle; a violet shimmer runs down the edge. | Crafted; the recipe comes from a message bottle or as an epic recipe drop, as today. Recipe: 3 branches, 3 iron nuggets, 2 crystal, 1 Bleached Heartwood (the handle). | legendary |
 | 5 | **Spade of the Deep** (was the Golden shovel, `shovel-gold`) | legendary | A gold blade with a wave-crest edge on a socket of dark keel iron, a handle of twisted World Tree root with thin glowing green veins, a small sun-disc where they meet. A glow part and the legendary aura (section 10), like the legendary finds. | Crafted; the recipe comes from Pim's quest chapter or a bottle, as today. Recipe: 1 Leviathan's Keel (the blade's socket), 1 Root of the World Tree (the handle), 2 gold nuggets, 3 Old Coins. Its two legendaries are dug with the rare or epic shovel, so the ladder pays for its own top rung. | Divine |
+
+**Keys stay.** The Sturdy Shovel's name moves down to tier 2's key `shovel-mid`, and tier 3 keeps the key `shovel-sturdy` under its new name. Players never see a key, and renaming one would mean an inventory migration for nothing.
+
+#### Tier 3 (rare, blue): four options
+
+| # | Name | The look, in a line | What makes it feel rare |
+|---|---|---|---|
+| 1 | **Tidecutter** (pick) | Sea-bronze blade with a wave-curl edge, hull rivets at the socket, a driftwood handle in blue cord. | The first named shovel, and it sounds like a weapon. A cool blue glint runs along the edge on each cut, and seawater wells into the hole it opens. Keeps the Hull Rivet recipe and the sea line that ends in the Spade of the Deep. |
+| 2 | **Wreckwright's Spade** | A blade cut from the buried hull's own plate, a row of rivet heads down its spine, a handle of old mast with a brass ferrule. | Salvage you made yourself; it rings like a ship's bell when it strikes something. Strong lore, a little less cool to say. |
+| 3 | **Moonsilver Spade** | A pale blue-silver blade with a crescent cut through it, a lacquered navy handle. | A soft blue shine, and the crescent throws a moon-shaped patch of light on the ground. Pretty, but the moon belongs to the Tear of the Moon. |
+| 4 | **Bonecarver** | A blade of pale fossil stone with ammonite spirals in it, bound to a dark wood haft. | Old and strange, a digger's tool. Reads more grim than cosy. |
+
+**Why Tidecutter:** the coolest to say, it fits the beach and the hull salvage, and it keeps the recipe as it is.
+
+#### Tier 4 (epic, purple): four options
+
+| # | Name | The look, in a line | What makes it feel epic |
+|---|---|---|---|
+| 1 | **Veilpiercer** (pick) | A blade of clear violet crystal in a dark iron collar, a silver-white heartwood handle; the crystal hums. | Violet shimmer down the edge, and in the dig it feels the find before you reach it: the find's outline shimmers through the soil (section 13). It ties to the Eye of the Veil and keeps today's crystal recipe and icon look. |
+| 2 | **Earthsplitter** | A heavy wedge blade of black stone shot with purple veins, a thick handle bound in bronze. | Each cut cracks the ground in a little star; the heaviest feel on the ladder. |
+| 3 | **Duskreaver** | A long dark-steel blade, purple at the edge like the last of a sunset, flecked with tiny stars, a black wrapped handle. | A trail of violet dusk where it swings; it leans toward the Fallen Star nights. Sounds more like a weapon than a tool. |
+| 4 | **Geodeheart Spade** | A blade of split geode, purple crystal teeth inside a stone rim, on heartwood. | Sparkles inside like an opened geode; but it waits on the geode round, so it's the weakest fit now. |
+
+**Why Veilpiercer:** it sounds the grandest short of the legendary, the lore is already on the island, and it gives the epic shovel something you feel in the dig, not just a bigger number.
 
 **The ceiling.** A shovel digs finds up to the rarity in its last column, as a rod hooks fish up to its `hookCap`: common and uncommon shovels never dig a legendary (David), rare and epic ones can, and only the legendary shovel can turn up the Divine Heart of the Fallen Star, as only a legendary rod hooks a Divine fish. A find above the ceiling is simply not in the roll; its share goes to the commons. The Broken Sudo is outside the ladder (Contraband) and every shovel can find it, as today. The Dust of the Wandering Star is epic, so any shovel digs it: a clear night always makes progress on the series.
 
@@ -237,23 +267,37 @@ Inside the relic share each find has a fixed chance by its rarity and the shovel
 
 David: "do this later". Round 2's geode plan waits for its own round: the three geode tiers (Rough, Banded, Crystal), cracking at Pim's bench (a recipe that outputs a find, which recipes can't do today), what each tier holds, and the four mage crystals that came only from geodes (their new names are in section 3, ready). Until then today's Geode stays a whole uncommon dirt find with its museum slot and sell price, the Eye of the Veil comes only from digging, and crystal for the Crystal shovel comes from the pickaxe as today. Arcane legendary gear goes without its subclass crystal until the geodes return.
 
-## 8. The Fallen Star series
+## 8. The Fallen Star series (names redone in round 4)
+
+David (tr3-questions): "grander like rod of the fallen stars or like constallation or wtv".
+
+**How the names work.** The rod takes David's own pattern and leads the series. Each family's finish then names one star or constellation that fits how that family fights, as "the weapon of the star": the weapon word changes with the subclass (Bow or Rifle; Blade, Shield or Wraps; Totem or Tome) and the star stays, so one name covers every subclass. The series is called the Fallen Stars; "Starfall" retires as a label. Real constellations (the Seven Sisters, the Hunter's Belt) are fine: they're stars, not people.
+
+| Item | Option 1 | Option 2 | Option 3 | Pick | Its one-liner (the pick) |
+|---|---|---|---|---|---|
+| The rod | **Rod of the Fallen Stars** | Rod of the River of Stars | Starcaster | 1 | "Cast it on a clear night and the stars come down to look." |
+| Arcane finish | **Staff of the Thousand Stars** | Staff of the Seven Sisters | Staff of the Burning Heavens | 1 | "Every star you can see answers to it, and a few you can't." |
+| Ranger finish | **Bow of the Shooting Star** (Rifle of the Shooting Star) | Bow of the Hunter's Belt | Bow of the Comet's Tail | 1 | "It never misses. It just takes the long way, across the sky." |
+| Vanguard finish | **Blade of the North Star** (Shield, Wraps of the North Star) | Blade of the Falling Sky | Blade of the Starforged Night | 1 | "The whole sky turns. The North Star holds. So does whoever carries this." |
+| Warden finish | **Totem of the Morning Star** (Tome of the Morning Star) | Totem of the Guardian Stars | Totem of the Last Light | 1 | "First light up and last to leave. It keeps watch until dawn." |
+
+**Why these picks.** The rod is David's example and names the whole series. The Arcane one is the most stars at once, the caster's sky. A shooting star is an arrow across the sky. The North Star is the one that never moves, as the Vanguard holds the line. The Morning Star watches over the night until dawn, which is what a Warden does, and it pairs with the Elder of the First Dawn in its recipe. The options in column 2 are the constellation route if David prefers it (a river of stars, the Seven Sisters, the Hunter's Belt). The cloak and the lantern keep their names unless David wants them grander too (Cloak of the Night Sky, Lantern of the Last Star).
 
 David: "fallen star should be core crafting material like fallen star rod or weapon and is gonna be a series."
 
-The Heart of the Fallen Star is Divine, the rarest find, and the core material of a series of Divine crafts. The Dust of the Wandering Star (epic, the same clear nights, any shovel) is the step material, so a night of digging makes progress even before the legendary shovel. One series item per content drop (principle 8), the rod first. A Starfall item is a Divine finish on a family's signature weapons, stats unchanged (approved).
+The Heart of the Fallen Star is Divine, the rarest find, and the core material of a series of Divine crafts. The Dust of the Wandering Star (epic, the same clear nights, any shovel) is the step material, so a night of digging makes progress even before the legendary shovel. One series item per content drop (principle 8), the rod first. A series finish is a Divine finish on a family's signature weapons, stats unchanged (approved).
 
 | # | Item | What it is | Recipe sketch | Whose call |
 |---|---|---|---|---|
-| 1 | Fallen Star Rod | A Divine rod, the first of the series | 1 Heart of the Fallen Star, 5 Dust, 1 Bleached Heartwood, 2 Tideweaver's Silk (the line) | Its stats: rod-gear |
-| 2 | Starfall Staff | The Arcane finish | 2 Hearts, 5 Dust, 1 Eye of the Veil, 1 Tear of the Moon | combat |
-| 3 | Starfall Bow | The Ranger finish (bow or gun, by subclass) | 2 Hearts, 5 Dust, 1 Root of the World Tree, 1 Compass of the Far Horizon | combat |
-| 4 | Starfall Blade | The Vanguard finish (blade, shield or wraps) | 2 Hearts, 5 Dust, 1 Leviathan's Keel, 1 Stone of the Sleeping Titan | combat |
-| 5 | Starfall Totem | The Warden finish (totem or tome) | 2 Hearts, 5 Dust, 1 Elder of the First Dawn, 1 Sun God's Coral | combat |
+| 1 | Rod of the Fallen Stars | A Divine rod, the first of the series | 1 Heart of the Fallen Star, 5 Dust, 1 Bleached Heartwood, 2 Tideweaver's Silk (the line) | Its stats: rod-gear |
+| 2 | Staff of the Thousand Stars | The Arcane finish | 2 Hearts, 5 Dust, 1 Eye of the Veil, 1 Tear of the Moon | combat |
+| 3 | Bow of the Shooting Star | The Ranger finish (bow or gun, by subclass) | 2 Hearts, 5 Dust, 1 Root of the World Tree, 1 Compass of the Far Horizon | combat |
+| 4 | Blade of the North Star | The Vanguard finish (blade, shield or wraps) | 2 Hearts, 5 Dust, 1 Leviathan's Keel, 1 Stone of the Sleeping Titan | combat |
+| 5 | Totem of the Morning Star | The Warden finish (totem or tome) | 2 Hearts, 5 Dust, 1 Elder of the First Dawn, 1 Sun God's Coral | combat |
 | 6 | Starlit Cloak | Clothing | 1 Heart, 3 Dust, 2 Tideweaver's Silk, 1 Siren's Pearl | wardrobe |
 | 7 | Star Lantern | A home decoration | 1 Heart, 2 Dust, 1 Glow Stone | furniture |
 
-The Starfall Staff took a mage crystal in round 2; with the geodes parked it takes the Arcane sand legendary instead, so it matches the other three. Every series item is Divine, gets the holographic material (section 10), and needs David's references.
+The Arcane staff took a mage crystal in round 2; with the geodes parked it takes the Arcane sand legendary instead, so it matches the other three. Every series item is Divine, gets the holographic material (section 10), and needs David's references.
 
 ## 9. Contraband (approved, option A)
 
@@ -287,7 +331,7 @@ The Starfall Staff took a mage crystal in round 2; with the geodes parked it tak
 | Heart of the Fallen Star | The Divine core: the star itself |
 | Broken Sudo | Contraband: a sudo chassis with an empty heart socket, in the sudo design language (robot-cute, screen-faced, hardware-honest) |
 | Spade of the Deep | The legendary shovel |
-| The Fallen Star series (later) | The rod first, then each family's Starfall finish, the cloak and the lantern, as each one comes up |
+| The Fallen Star series (later) | The rod first, then each family's finish, the cloak and the lantern, as each one comes up |
 
 **Glow and aura** (approved):
 - **Legendary** (the eight finds and the Spade of the Deep): the body keeps plain colour and its look class, plus one **glow part** in the family's colour (Arcane purple, Ranger blue, Vanguard yellow, Warden green; the Spade in the legendary badge colour): an emissive core, vein or edge, its own material on a new `glow` preset in `MATERIAL_PRESETS` (`lib/game/modelMaterials.ts`). Lifted after a dig, in a museum case or on the reward card, a slow ring of motes in the same colour circles it (the motes of `components/game/oracle/FamilyAura.tsx`, reused).
@@ -303,14 +347,79 @@ The Starfall Staff took a mage crystal in round 2; with the geodes parked it tak
 - **The museum interior** gets rebuilt later (David: "need to rebuild muesum interior later"). Its six shared nature cases can't hold 35 finds.
 - **Event finds** later: the Tourney Ribbon and the Lost Light Bulb.
 - **Code and data, its own round after the models:** the renames (display names and lines; keys stay); the rows in `BURIED_FINDS` with `months`, `hours` and `weather`, and seeds through `scripts/gen-seeds.mjs`; a rarity on each shovel in `lib/game/tools.ts` and a dig ceiling beside the rods' `hookCap`; `digRoll` changes from rarity weights to the per-find rates of section 6, drops finds above the held shovel's ceiling, reads the moment so conditional finds join only while they're out, and gains the Heart of the Fallen Star roll; the Iron shovel off `HOLLOW_TOOLS` and back on the shelf; the shovel recipe changes and the Spade of the Deep rename; the gift keys; the Sealed Tide Tin through `openBottle`; the Contraband rule (section 9); the odds and the ceiling shown in the bag, the museum and the shovel's detail.
-- **The gear** (legendary weapons, clothing, the Starfall finishes) is the combat, wardrobe and rod-gear lanes' work. The dig only supplies the materials.
+- **The gear** (legendary weapons, clothing, the series finishes) is the combat, wardrobe and rod-gear lanes' work. The dig only supplies the materials.
 
 ## 12. Open questions for David
 
-1. **Where 1 in 600 sits now:** the common shovel can't dig a legendary, so the list puts 1 in 600 on the rare shovel, the first that can, down to 1 in 200 on the legendary one. Right, or should the rare shovel be harder still?
-2. **The Divine's ceiling:** the Heart of the Fallen Star only with the legendary shovel (the lane's pick, as only a legendary rod hooks a Divine fish), or from the rare shovel up like the legendaries?
-3. **Shovel stats:** rarity, ceiling and odds only (the lane's pick), or graded stats and a radar like rods?
-4. **Names:** the eight legendaries, five epics and the Divine as in section 3, and the Golden shovel as the Spade of the Deep (the other four keep their names). Any to swap?
-5. **The series names:** "Fallen Star Rod" and the four "Starfall" finishes stay as they are, or grander names too?
-6. **The Maker's Driver:** is it the Founder's (Pim's restore quest as a keepsake of the one who built the place), or nobody's in particular?
-7. **Selling:** may the legendaries and the Heart of the Fallen Star be sold at the `nature` row's price, or are they crafting only?
+Round 3's questions 1 to 5 are answered (the picks stand; the series names are redone in section 8). Open now:
+
+1. **The series names** (section 8): the picks (Rod of the Fallen Stars, Staff of the Thousand Stars, Bow of the Shooting Star, Blade of the North Star, Totem of the Morning Star), or swap any for its options?
+2. **Shovels 3 and 4** (section 6): Tidecutter and Veilpiercer (the picks), or another option from each list?
+3. **The dig loop** (section 13): A, Brush it out (the lane's pick), B, Probe then dig, C, Careful cuts, or a mix?
+4. **Condition:** a find comes up Pristine, Fine or Chipped and never breaks. The lane's pick: it shows on the card and in the bag, the museum gives a pristine one a gold plaque, and it moves the sell price a little. Or should it be looks only, with no price difference?
+5. **The Maker's Driver** (carried): is it the Founder's (Pim's restore quest as a keepsake of the one who built the place), or nobody's in particular?
+6. **Selling** (carried): may the legendaries and the Heart of the Fallen Star be sold at the `nature` row's price, or are they crafting only?
+
+## 13. Digging, archaeology style (tr3-questions redo)
+
+David (tr3-questions): "i also want to redo the gameplay for the digging, like it should be more archeology ish".
+
+### How digging plays today
+
+One press. With the shovel out, walk to a dig spot (a scuff of turned ground; 8 on sand and 8 on dirt, each dug once an hour) and press E or click. The Dig clip plays, sand throws, the scuff opens into a hole, the server rolls the loot with the held shovel (`digAt`, `digRoll`), and what came up rises out of the hole into the hand while the reward card pops: about 1.5 s in all (`VillageLife.tsx`, `contact` and `tryLand`). Nothing the player does changes what comes up or how: the shovel in hand is the only skill. Fishing, beside it, has a cast meter, a bite and a reel (`FishingOverlay`).
+
+### What every loop shares
+
+- **The roll doesn't change.** The server still rolls at the first cut, as fishing rolls at the cast, with section 6's odds and ceiling. The loop decides only how the find comes out, never what it is.
+- **Depth hints that it's good.** What's down there sets the layers: a purse or an ore 1, a common 2, an uncommon or a rare 3, an epic and up 4. A long dig is the dig's heavy fish; the rarity itself stays hidden ("???" and a silhouette) until the card, as fishing hides it.
+- **Condition: Pristine, Fine or Chipped.** Care sets it. A find never breaks and is never lost, so a 1 in 600 legendary can't be ruined by a slip. It shows on the card and in the bag; the museum keeps your best one and gives a pristine one a gold plaque; a Pristine find sells for a little more and a Chipped one for a little less; every recipe takes any condition (question 4). The browser reports the care and the server can't check a brush stroke, so condition must never carry more than that.
+- **Where it shows.** The dig panel opens over the world, bottom centre on desktop and as a bottom sheet on a phone, in the flat kit's fishing pieces: the panel, the "???" and surface tags, the status chip, the progress gauge and the catch card. Esc stops; the spot stays open and the roll is held until the hour is out, so you can come back and finish it.
+- **The time it takes is the price of a find.** 16 spots an hour: about 2 min of digging an hour with loop A, 4 with B, 1.5 with C.
+
+### Loop A: Brush it out (the lane's pick)
+
+- **How it feels:** a museum dig, quiet and tactile. The spade cuts in (today's clip), then you brush the layers away yourself: sand, then packed earth, then the clay the find sits in. The find shows as a dark silhouette first, then in colour where you've uncovered it. Brush too fast across it and it chips (a crack, a small tick sound, the chip "Easy! It chipped", one step of condition lost). At 85% uncovered it comes loose and lifts out; the card says what it was.
+- **How long:** a purse about 2 s (one layer, two strokes), a common about 5 s, a rare about 8 s, an epic or legendary about 12 s with the Rusted Shovel; about a third quicker with the Spade of the Deep.
+- **On touch:** drag a finger across the square, which fills most of the phone's width. With a mouse, hold and drag. With keys only, hold E and the brush sweeps by itself at a safe pace: slower, but it never chips, so care is about patience, not dexterity.
+- **Risks:** a new kit piece to build (an erase mask on a small canvas, about 128 px, which suits the pixel finish), and the strokes must feel good (a soft sand hiss per stroke).
+
+### Loop B: Probe, then dig
+
+- **How it feels:** a small puzzle, a treasure hunt of hot and cold. The square is a 5 by 5 of turf tiles. You get a few probes: tap a tile and the probe rings cold (grey), warm (gold, within a tile or two) or hot (on it). Then the spade: dig the tiles around the find; a spade into a tile the find is under chips it, so you switch to the brush for those. When all its tiles are open, it lifts out. A legendary spans 2 by 2 tiles, a coin one.
+- **How long:** about 4 s for a purse, 10 s for a common, up to 20 s for a legendary.
+- **On touch:** taps only, the best of the three on a phone. On desktop, click a tile, keys 1 2 3 switch tools.
+- **Risks:** the slowest; sixteen puzzles an hour can tire, and a purse dig feels like busywork.
+
+### Loop C: Careful cuts
+
+- **How it feels:** weighty and rhythmic, one button. A cut-away of the hole shows its layers with the find in the last one. Hold to press the spade in; let go in the gold for a clean cut and the layer lifts out with a thunk. Too early cuts half a layer; too deep jolts on the upper layers and chips the find on the layer above it. The last layer is the brush: three taps as a ring closes on the find.
+- **How long:** a purse about 2 s, a common about 4 s, a legendary about 9 s. The fastest.
+- **On touch:** hold anywhere and let go, one thumb; E on desktop.
+- **Risks:** the least archaeology of the three, and a second timing meter beside the fishing cast; it tests timing more than care.
+
+### How each loop scales with the shovel
+
+The ceiling and odds are section 6's on every loop; this is what the better shovel changes in your hands.
+
+| Loop | Rusted (common) | Sturdy (uncommon) | Tidecutter (rare) | Veilpiercer (epic) | Spade of the Deep (legendary) |
+|---|---|---|---|---|---|
+| A: brush width | 1x | 1.15x | 1.3x | 1.45x | 1.6x |
+| A: how fast you can brush over the find before it chips | slow | a little faster | faster | faster, and the find's outline shimmers through the soil | fastest, the outline shimmers and the find glints when you're close |
+| B: probes | 2 | 3 | 3, the warm ring reads 2 tiles | 4, and a hot tile shimmers | 5, the find's outline shows on a hot probe |
+| C: the gold band | 10% | 13% | 16% | 19%, one fewer layer | 22%, one fewer layer |
+
+### The recommendation: loop A
+
+It's what archaeology looks like: brushing a find out of the ground, layer by layer. The find develops under your own hand, as a new fish develops on the catch card. The skill is care (slow down near the find), which suits a cosy game and works on touch, and it scales with the shovel without new rules. It borrows loop B's best idea for the top shovels: at epic and up the shovel feels the find through the soil, which is where the Veilpiercer gets its name.
+
+**Building it waits for David's pick.** Then: soil tokens (`--ui-soil-*`) in the themes and a `DigSquare` kit piece in `components/gui/flat/`, shown in `/lab/gui` first; the dig overlay, started as `FishingOverlay` is; the server holding the roll from the first cut and recording the condition (a new column, so a migration); condition on the card, in the bag, the museum and the sell price; and the loop numbers per shovel beside the ceiling in `lib/game/tools.ts`.
+
+### The mock frames (evidence, `specs/evidence/treasure/`)
+
+Four still frames per loop, on desktop (960 by 540, half of 1080p) and phone (390 by 844), in the flat kit over a blurred stand-in for the world. The icons are today's finds (the Ammonite, the Trilobite as the Elder of the First Dawn, the Amber as Sunblood Amber). The dev page is `/lab/dig` (dev only, 404 in production; nothing ships).
+
+| Shot | What it shows |
+|---|---|
+| `tr4-loop-a-desktop.png`, `tr4-loop-a-phone.png` | Brush it out: the spade cuts in, brushing reveals a silhouette, too fast chips it, the card with its condition |
+| `tr4-loop-b-desktop.png`, `tr4-loop-b-phone.png` | Probe, then dig: three probes, cold warm hot, spade around and brush on it, the legendary card |
+| `tr4-loop-c-desktop.png`, `tr4-loop-c-phone.png` | Careful cuts: hold the meter, a clean cut lifts a layer, the brush beat on the last one, the card |

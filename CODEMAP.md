@@ -13,7 +13,7 @@ Layout: `web/` (Next.js: app, components, lib, data, scripts, supabase), `realti
 | Member game (3D) | `/student/dashboard` (renders `DefaultIslandWorld`), `/student/go`, `/student/onboarding`, `/student/opening-soon` | `components/game/DefaultIslandWorld.tsx`, `lib/game/` |
 | Member portal + admin | `/student/dashboard/*` (bounty, calendar, directory, economy, jobs, kanban, leaderboard, oracle, quests, shop), `/student/dashboard/admin/*` | `app/student/dashboard/`, `components/portal/`, `lib/portal/`, `lib/content/` |
 | Companion/study | `/student/companion[/study]` | `components/{companion,study}/`, `lib/study/` |
-| Lab tools | `/lab/{avatar,classes,fishing,furniture,gui,hairthumbs,icon,icons,interior,island,item,look,map,move,tune,world}` | `app/lab/*/page.tsx`, `components/lab/`; map painter `app/lab/map/page.tsx` |
+| Lab tools | `/lab/{avatar,classes,dig,fishing,furniture,gui,hairthumbs,icon,icons,interior,island,item,look,map,move,tune,world}` | `app/lab/*/page.tsx`, `components/lab/`; map painter `app/lab/map/page.tsx` |
 | Dev pages | `/dev`, `/dev/{economy,playground,progression}` | `app/dev/` |
 | Realtime | Colyseus room `island` (Fly.io) | `realtime/src/` |
 
