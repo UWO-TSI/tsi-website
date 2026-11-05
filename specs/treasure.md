@@ -1,8 +1,15 @@
 # Treasure: what you dig up
 
-Lane `treasure`. Round 1 (2026-11-01) wrote the first list. Round 2 (2026-11-02) made finds the island's rare crafting ingredients, with odds shown, the Fallen Star series and Contraband. Round 3 (2026-11-03) renames the legendary, epic and Divine finds so they sound mythic, gives shovels a rarity ladder like rods (common and uncommon shovels never dig a legendary), and parks geodes for later. Round 4 (2026-11-04) pitches grander names for the Fallen Star series (section 8), renames shovel tiers 1 and 2 and pitches tiers 3 and 4 (section 6), and pitches three archaeology dig loops with mock frames (section 13). Still the list only: no code, no models.
+Lane `treasure`. Round 1 (2026-11-01) wrote the first list. Round 2 (2026-11-02) made finds the island's rare crafting ingredients, with odds shown, the Fallen Star series and Contraband. Round 3 (2026-11-03) renames the legendary, epic and Divine finds so they sound mythic, gives shovels a rarity ladder like rods (common and uncommon shovels never dig a legendary), and parks geodes for later. Round 4 (2026-11-04) pitches grander names for the Fallen Star series (section 8), renames shovel tiers 1 and 2 and pitches tiers 3 and 4 (section 6), and pitches three archaeology dig loops with mock frames (section 13). Round 5 (2026-11-05) makes the dig two minigames, playable in `/lab/dig`: the dig bar every dig, then a second one by rarity, pitched two ways with clips (section 14). Still a pitch: nothing ships, no models.
 
 David (main quest r3 review, 2026-11-01): "i think about time we do 1 round of all dug up treasure, make like a list of like stuff that can be dug up and model it and give it rarity and purpose"
+
+David's round 4 marks (2026-11-04, verbatim, the review page https://claude.ai/artifact/R2wR6DoWzbc1CD6QJ3GdBd). Approved: tr4-loop-c, tr4-names, tr4-shovels.
+- tr4-loop-a (redo)
+- tr4-loop-b (redo)
+- tr4-questions (redo): "i think there should be a initial mini game like clicking as fast as you can to fill a dig bar, and the bar slowly decreases if not fasted enough, and 1 mini game like A for less rare and C to more rare? or variation of mien sweeper idk"
+
+**Round 4's calls:** the series names (section 8) and the shovel picks (section 6, Tidecutter and Veilpiercer) are approved; loop C is approved. Round 3's calls stand: the Maker's Driver is nobody's in particular, and the legendaries are crafting only.
 
 David's round 3 marks (2026-11-04, verbatim, the review page https://claude.ai/artifact/DPY2vfZ3eKuRUV71i6zTcY). Approved: tr3-names, tr3-odds, tr3-geodes. tr3-questions: every pick stands except the series names.
 - tr3-questions (redo): "grander like rod of the fallen stars or like constallation or wtv, i also want to redo the gameplay for the digging, like it should be more archeology ish"
@@ -351,14 +358,11 @@ The Arcane staff took a mage crystal in round 2; with the geodes parked it takes
 
 ## 12. Open questions for David
 
-Round 3's questions 1 to 5 are answered (the picks stand; the series names are redone in section 8). Open now:
+Round 4 answered the series names, shovels 3 and 4, the Maker's Driver (nobody's in particular) and selling (the legendaries are crafting only). Open now:
 
-1. **The series names** (section 8): the picks (Rod of the Fallen Stars, Staff of the Thousand Stars, Bow of the Shooting Star, Blade of the North Star, Totem of the Morning Star), or swap any for its options?
-2. **Shovels 3 and 4** (section 6): Tidecutter and Veilpiercer (the picks), or another option from each list?
-3. **The dig loop** (section 13): A, Brush it out (the lane's pick), B, Probe then dig, C, Careful cuts, or a mix?
-4. **Condition:** a find comes up Pristine, Fine or Chipped and never breaks. The lane's pick: it shows on the card and in the bag, the museum gives a pristine one a gold plaque, and it moves the sell price a little. Or should it be looks only, with no price difference?
-5. **The Maker's Driver** (carried): is it the Founder's (Pim's restore quest as a keepsake of the one who built the place), or nobody's in particular?
-6. **Selling** (carried): may the legendaries and the Heart of the Fallen Star be sold at the `nature` row's price, or are they crafting only?
+1. **The second minigame** (section 14): pitch 1, brushing for the less rare and careful cuts for the rarer (the lane's pick), or pitch 2, the sweeper?
+2. **The dig bar's pace** (section 14): a common in about 3.5 s at 7 clicks a second with the Rusted Shovel, a draining bar of 0.15 a second. Right, or easier?
+3. **Condition** (carried): a find comes up Pristine, Fine or Chipped and never breaks. The lane's pick: it shows on the card and in the bag, the museum gives a pristine one a gold plaque, and it moves the sell price a little. Or looks only, with no price difference?
 
 ## 13. Digging, archaeology style (tr3-questions redo)
 
@@ -423,3 +427,57 @@ Four still frames per loop, on desktop (960 by 540, half of 1080p) and phone (39
 | `tr4-loop-a-desktop.png`, `tr4-loop-a-phone.png` | Brush it out: the spade cuts in, brushing reveals a silhouette, too fast chips it, the card with its condition |
 | `tr4-loop-b-desktop.png`, `tr4-loop-b-phone.png` | Probe, then dig: three probes, cold warm hot, spade around and brush on it, the legendary card |
 | `tr4-loop-c-desktop.png`, `tr4-loop-c-phone.png` | Careful cuts: hold the meter, a clean cut lifts a layer, the brush beat on the last one, the card |
+
+## 14. Two minigames: the dig bar, then one by rarity (tr4-questions redo)
+
+David (tr4-questions): "i think there should be a initial mini game like clicking as fast as you can to fill a dig bar, and the bar slowly decreases if not fasted enough, and 1 mini game like A for less rare and C to more rare? or variation of mien sweeper idk".
+
+Both play in `/lab/dig` (dev only): `?game=split` or `?game=sweeper`, `?find=purse|common|uncommon|rare|epic|legendary`, `?shovel=0..4`, or the lab bar's buttons. The rules are pure functions in `web/app/lab/dig/minigames.ts`, tested in `minigames.test.ts`. Section 13's shared rules hold: the server's roll doesn't change, depth hints that it's good, condition is Pristine, Fine or Chipped and a find never breaks.
+
+### The dig bar (every dig)
+
+- **How it feels:** a burst. The panel opens over the spot with "Dig! As fast as you can"; every click or tap (or Space, or E) knocks the hole a little wider, with a soil burst and a small jolt of the square. The bar drains all the time, so stopping lets it fill back in; after a short pause the chip turns red: "Faster, it's filling back in!". Full, it breaks through and the second minigame starts (a purse comes straight up to its card).
+- **The numbers:** a full bar is 12 + 2 x depth clicks with the Rusted Shovel (a purse 14, a common 16, a rare 18, an epic and up 20), and it drains 0.15 a second. A better shovel moves more per click (1x, 1.15x, 1.3x, 1.45x, 1.6x).
+
+| Find | Rusted, 7 clicks a second | Rusted, 4 a second | Spade of the Deep, 7 a second |
+|---|---|---|---|
+| Purse | 2.9 s | 7.3 s | 1.6 s |
+| Common | 3.4 s | 9.8 s | 1.9 s |
+| Rare | 4.1 s | 13.5 s | 2.1 s |
+| Epic, legendary | 5.0 s | 19.3 s | 2.4 s |
+
+- **On touch:** tap anywhere on the screen, not only the square, so a thumb can't miss.
+- **Risks:** sixteen digs an hour of fast tapping can tire a hand, so the bar stays short (question 2). The longer bar is the first hint of a rare find, before the second minigame says more.
+
+### Pitch 1: brushing for the less rare, careful cuts for the rarer (the lane's pick)
+
+- **Common and uncommon: brushing** (round 4's loop A). Drag across the square to brush the soil away; the find shows where you've uncovered it. Brush fast across the uncovered find and it chips: "Easy! It chipped", one step of condition. At 85% uncovered it comes loose. Hold E and it brushes itself at a safe pace. About 5 to 7 s.
+- **Rare, epic and legendary: careful cuts** (loop C, approved). Hold to press the spade in, let go in the gold for a clean cut; too early is half a layer, too deep jolts, and too deep on the last layer chips the find. Then the brush beat: three taps as a ring closes on the find's gold ring. Two or three cuts by rarity, one fewer with the Veilpiercer and up. About 8 to 12 s.
+- **Why it works:** the two feel different, so the switch itself tells you it's a good one: the moment the panel turns into a cut-away, you know a rare is down there. The rare loop is the one David approved, and it's the weightier one. Common digs stay quick and hands-on.
+- **Risks:** two loops to build and tune, and the brushing needs a canvas kit piece (section 13).
+
+### Pitch 2: the sweeper
+
+- **How it feels:** a small logic puzzle, Minesweeper with a spade. The square is a grid of turf; the find lies under it in pieces. Spade a tile to open it: an empty tile shows how many pieces are in the eight round it, and a 0 opens its neighbours. Spade a tile a piece is under and it chips ("Clang!"); switch to the brush (the tool buttons, key 2 or a right-click) for a tile you think holds a piece: slower (0.6 s a tile) but a piece comes up whole. When every piece is up, the card.
+- **By rarity:** a common is 5 by 5 with 2 pieces, an uncommon 5 by 5 with 3, a rare 6 by 6 with 4, an epic 6 by 6 with 5, a legendary 7 by 7 with 6. The first spade never lands on or next to a piece, so it always opens ground.
+- **By shovel:** the Veilpiercer glints one piece through the soil at the start, the Spade of the Deep two.
+- **How long:** about 6 s for a common, about 12 s for a legendary.
+- **Risks:** some layouts leave a coin flip, a guess that chips through no fault of yours (the brush is the way out, but slow). Every dig is the same kind of puzzle, so it can turn into chores by the tenth dig of the hour. The numbers on a 7 by 7 are small on a phone (about 48 px a tile, enough to tap but busy).
+
+### The pick: pitch 1
+
+The dig bar plus brushing or cuts by rarity. It's David's own split, it keeps the approved loop C as the rare dig, and the change of loop is itself the rarity tell, the way a heavy fish feels different on the line. The sweeper is the better puzzle but the worse habit: the same grid for a purse of sea glass and a legendary, and a guess that can chip a 1 in 600 find.
+
+**Building it waits for David's pick.** Section 13's build list holds, with the dig bar first: soil tokens (`--ui-soil-*`) and a `DigSquare` kit piece shown in `/lab/gui`, the dig overlay started as `FishingOverlay` is, the server holding the roll from the bar's first click and recording the condition (a migration), and the bar and loop numbers per shovel in `lib/game/tools.ts`. `/lab/dig` is the prototype to delete then.
+
+### The clips (evidence, `specs/evidence/treasure/r5/`)
+
+Headless clips of the lab page played by a bot, on desktop (960 by 540) and phone (390 by 844), each an mp4 with a webp poster frame, plus png shots. Silent: the lab has no sounds yet.
+
+| Clip | What it shows |
+|---|---|
+| `tr5-bar-{desktop,phone}.mp4` | The dig bar on a purse: clicks fill it, a pause drains it ("Faster, it's filling back in!"), it breaks through, the coin card |
+| `tr5-split-brush-{desktop,phone}.mp4` | Pitch 1 on a common: the bar, then brushing the Sea Glass out, one stroke too fast chips it, the card says Fine |
+| `tr5-split-cuts-{desktop,phone}.mp4` | Pitch 1 on a legendary: the bar, three cuts (clean, too shallow, clean, then too deep on the last, a chip), the brush beat with one miss, the card |
+| `tr5-sweep-common-{desktop,phone}.mp4` | Pitch 2 on a common: the bar, the first spade opens ground, a brushed tile, a spade into a piece chips it, the card |
+| `tr5-sweep-legendary-{desktop,phone}.mp4` | Pitch 2 on a legendary with the Veilpiercer: the bar, a 7 by 7 with a glinting piece, every piece brushed up whole, a Pristine card |
