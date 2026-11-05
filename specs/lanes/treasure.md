@@ -2,6 +2,30 @@
 
 Worktree `.claude/worktrees/treasure`, branch `game/treasure`, cut from origin/main 98e42ab8. Agent type `uwotsi-lane`. Dev port 3478.
 
+## Round 6: David's treasure round 5 review (2026-11-05, verbatim; https://claude.ai/artifact/85Xj1JhgB5jw1Vf1oyzh8u)
+
+Approved: none.
+- tr5-bar (redo): "dig bar is general for like common uncommon and rare items, but idk about this card thing, i dont need this overlay, i want the character to just dig it and maybe something small visually to show digging progress"
+- tr5-pick (redo): "just do digging first no mine sweeper or any minigames yet"
+- tr5-questions (redo), no note
+- tr5-split-brush (redo): "hold off on this"
+- tr5-split-cuts-card (redo), no note
+- tr5-split-cuts (redo): "hold off on these ideas"
+- tr5-sweep-common (redo): "hold off on this udea"
+- tr5-sweep-legendary (redo), no note
+
+Build:
+1. Digging in the world, with no overlay:
+   - The character digs at the spot with the shovel, in the game world.
+   - Clicking or tapping fast fills the progress; it drains when you slow down (r5's bar numbers).
+   - Progress shows as something small in the world, for example the hole growing, dirt piling up, or a small bar or ring at the spot. Pitch two or three of these and pick one.
+   - No card or panel while digging.
+2. The dig bar covers common, uncommon and rare finds. Epic and up use the same dig for now; ask on the questions card.
+3. No minigames yet ("just do digging first no mine sweeper or any minigames yet"). Brushing, the cuts and the sweeper are on hold: leave their code in /lab/dig and don't extend it.
+4. When the dig finishes, the find comes up out of the ground in the world. Keep the result small, show it, and put how the result shows on the questions card.
+5. Condition (Pristine, Fine, Chipped) is on hold with the minigames, since nothing can chip a find without them.
+6. Nothing ships until David approves. Show it in clips on desktop and phone.
+
 ## Round 5: David's treasure round 4 review (2026-11-04, verbatim; https://claude.ai/artifact/R2wR6DoWzbc1CD6QJ3GdBd)
 
 Approved: tr4-loop-c, tr4-names, tr4-shovels.
