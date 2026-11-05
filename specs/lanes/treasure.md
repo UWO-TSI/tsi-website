@@ -2,6 +2,18 @@
 
 Worktree `.claude/worktrees/treasure`, branch `game/treasure`, cut from origin/main 98e42ab8. Agent type `uwotsi-lane`. Dev port 3478.
 
+## Round 5: David's treasure round 4 review (2026-11-04, verbatim; https://claude.ai/artifact/R2wR6DoWzbc1CD6QJ3GdBd)
+
+Approved: tr4-loop-c, tr4-names, tr4-shovels.
+- tr4-loop-a (redo)
+- tr4-loop-b (redo)
+- tr4-questions (redo): "i think there should be a initial mini game like clicking as fast as you can to fill a dig bar, and the bar slowly decreases if not fasted enough, and 1 mini game like A for less rare and C to more rare? or variation of mien sweeper idk"
+
+Build (a pitch page again, nothing ships until David picks):
+1. The first dig minigame from David's note: click (or tap) as fast as you can to fill a dig bar that drains if you're not fast enough. Prototype it playable in a lab route and show it in clips.
+2. A second minigame by rarity, per his note: A's brushing for the less rare finds and C's careful cuts for the rarer ones, or a Minesweeper-like variation (B's probe grid is close). Pitch the A/C split and one Minesweeper variation side by side, with clips, and say which you'd pick.
+3. Keep the approved parts as they are: C's loop, the series names, the shovel names. Round 3's calls stand (the Maker's Driver is nobody's in particular; legendaries are crafting only).
+
 ## Round 4: David's treasure round 3 review (2026-11-04, verbatim; https://claude.ai/artifact/DPY2vfZ3eKuRUV71i6zTcY)
 
 Approved: tr3-names, tr3-odds, tr3-geodes. tr3-questions: every pick stands except the series names.
