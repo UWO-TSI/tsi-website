@@ -1,8 +1,15 @@
 # Treasure: what you dig up
 
-Lane `treasure`. Round 1 (2026-11-01) wrote the first list. Round 2 (2026-11-02) made finds the island's rare crafting ingredients, with odds shown, the Fallen Star series and Contraband. Round 3 (2026-11-03) renames the legendary, epic and Divine finds so they sound mythic, gives shovels a rarity ladder like rods (common and uncommon shovels never dig a legendary), and parks geodes for later. Round 4 (2026-11-04) pitches grander names for the Fallen Star series (section 8), renames shovel tiers 1 and 2 and pitches tiers 3 and 4 (section 6), and pitches three archaeology dig loops with mock frames (section 13). Round 5 (2026-11-05) makes the dig two minigames, playable in `/lab/dig`: the dig bar every dig, then a second one by rarity, pitched two ways with clips (section 14). Still a pitch: nothing ships, no models.
+Lane `treasure`. Round 1 (2026-11-01) wrote the first list. Round 2 (2026-11-02) made finds the island's rare crafting ingredients, with odds shown, the Fallen Star series and Contraband. Round 3 (2026-11-03) renames the legendary, epic and Divine finds so they sound mythic, gives shovels a rarity ladder like rods (common and uncommon shovels never dig a legendary), and parks geodes for later. Round 4 (2026-11-04) pitches grander names for the Fallen Star series (section 8), renames shovel tiers 1 and 2 and pitches tiers 3 and 4 (section 6), and pitches three archaeology dig loops with mock frames (section 13). Round 5 (2026-11-05) makes the dig two minigames, playable in `/lab/dig`: the dig bar every dig, then a second one by rarity, pitched two ways with clips (section 14). Round 6 (2026-11-05) drops the overlay and the minigames: the character digs in the world, clicks fill the dig, and the find comes up out of the ground (section 15). Still nothing ships, no models.
 
 David (main quest r3 review, 2026-11-01): "i think about time we do 1 round of all dug up treasure, make like a list of like stuff that can be dug up and model it and give it rarity and purpose"
+
+David's round 5 marks (2026-11-05, verbatim, the review page https://claude.ai/artifact/85Xj1JhgB5jw1Vf1oyzh8u). Approved: none.
+- tr5-bar (redo): "dig bar is general for like common uncommon and rare items, but idk about this card thing, i dont need this overlay, i want the character to just dig it and maybe something small visually to show digging progress"
+- tr5-pick (redo): "just do digging first no mine sweeper or any minigames yet"
+- tr5-split-brush (redo): "hold off on this"; tr5-split-cuts (redo): "hold off on these ideas"; tr5-sweep-common (redo): "hold off on this udea"; tr5-questions, tr5-split-cuts-card, tr5-sweep-legendary (redo), no note
+
+**Round 5's calls:** no minigames for now. Brushing, the cuts and the sweeper (section 14) are on hold, their code left as it is in `/lab/dig`; condition (Pristine, Fine, Chipped) is on hold with them, since nothing can chip a find without them.
 
 David's round 4 marks (2026-11-04, verbatim, the review page https://claude.ai/artifact/R2wR6DoWzbc1CD6QJ3GdBd). Approved: tr4-loop-c, tr4-names, tr4-shovels.
 - tr4-loop-a (redo)
@@ -358,11 +365,13 @@ The Arcane staff took a mage crystal in round 2; with the geodes parked it takes
 
 ## 12. Open questions for David
 
-Round 4 answered the series names, shovels 3 and 4, the Maker's Driver (nobody's in particular) and selling (the legendaries are crafting only). Open now:
+Round 5's three (the second minigame, the bar's pace, condition) are on hold with the minigames. Open now (round 6, section 15):
 
-1. **The second minigame** (section 14): pitch 1, brushing for the less rare and careful cuts for the rarer (the lane's pick), or pitch 2, the sweeper?
-2. **The dig bar's pace** (section 14): a common in about 3.5 s at 7 clicks a second with the Rusted Shovel, a draining bar of 0.15 a second. Right, or easier?
-3. **Condition** (carried): a find comes up Pristine, Fine or Chipped and never breaks. The lane's pick: it shows on the card and in the bag, the museum gives a pristine one a gold plaque, and it moves the sell price a little. Or looks only, with no price difference?
+1. **How a dig shows its progress:** the hole growing with the mound beside it (the lane's pick), the ring on the ground, or the bar over the spot?
+2. **The pace:** a common in about 3.4 s at 7 clicks a second with the Rusted Shovel, draining 0.15 a second. Right, or easier for a long session of digging?
+3. **How the result shows:** the find comes up out of the hole, turns there 0.75 s with a twinkle, goes to the Bag, and the shared reward card says what it was (as for every catch). The lane's pick: keep the card, it's the same one fishing and foraging use. Or only the find over the hole with its name, no card?
+4. **Epic and up:** they use the same dig, one depth deeper (20 clicks, about 5 s at 7 a second), since the server rolls at the first click. The lane's pick: keep that, so a long dig is the first hint of a rare find. Or every find the same length?
+5. **Walking off mid-dig:** the dig stays yours and drains; come back and carry on. The lane's pick: keep that (the server rolled it at the first click, so leaving can't lose it or reroll it). Or should a dig you leave be lost?
 
 ## 13. Digging, archaeology style (tr3-questions redo)
 
@@ -481,3 +490,49 @@ Headless clips of the lab page played by a bot, on desktop (960 by 540) and phon
 | `tr5-split-cuts-{desktop,phone}.mp4` | Pitch 1 on a legendary: the bar, three cuts (clean, too shallow, clean, then too deep on the last, a chip), the brush beat with one miss, the card |
 | `tr5-sweep-common-{desktop,phone}.mp4` | Pitch 2 on a common: the bar, the first spade opens ground, a brushed tile, a spade into a piece chips it, the card |
 | `tr5-sweep-legendary-{desktop,phone}.mp4` | Pitch 2 on a legendary with the Veilpiercer: the bar, a 7 by 7 with a glinting piece, every piece brushed up whole, a Pristine card |
+
+## 15. Digging in the world (tr5-bar, tr5-pick redo)
+
+David (tr5-bar): "dig bar is general for like common uncommon and rare items, but idk about this card thing, i dont need this overlay, i want the character to just dig it and maybe something small visually to show digging progress". (tr5-pick): "just do digging first no mine sweeper or any minigames yet".
+
+Built on `game/treasure`, not shipped. It plays on the island itself (`/lab/island`, the member island too): no card, no panel.
+
+### How it plays
+
+- **Start:** hold the shovel at a dig spot ("Dig it up") and click (on a phone, tap the use button). The character turns to the spot and starts digging. The roll is the server's at that first click, as it was before.
+- **Fill it:** every click digs a little deeper, round 5's numbers (`web/lib/game/digBar.ts`): a full dig is 12 + 2 x depth clicks with the Rusted Shovel (a purse 14, a common 16, an uncommon or rare 18, an epic and up 20), a better shovel moves more per click (1x to 1.6x), and it drains 0.15 a second all the time. About 3.4 s for a common at 7 clicks a second; at 2 a second it never gets there.
+- **The character:** keeps the spade going while you keep clicking, each stroke throwing sand off the hole, quicker the faster you click (the Dig clip from 1x to 2.2x). Stop clicking and the spade rests after the stroke in hand; the dig drains.
+- **Walking off:** the dig stays yours (the server rolled it already): come back and click to carry on from where it has drained to.
+- **Done:** the find comes up out of the hole to about chest height, turns there for 0.75 s with a twinkle (more sparkles the rarer it is), then goes into your hand and the Bag, and the reward card says what it was, as every catch's does. The hole fills back in on the world clock as before.
+- **Every rarity** uses this dig for now; a rarer find lies deeper, so it takes longer (question 4).
+
+### Progress at the spot: three pitches, and the pick
+
+Small and in the world, never a card (`web/components/game/peaceful/DigMark.tsx`; dev switch `?digmark=ring` or `?digmark=bar`, the hole without it).
+
+| Pitch | How it looks | For | Against |
+|---|---|---|---|
+| **The hole (the pick)** | The scuff opens into a dark hole that widens with every click, and a mound of the sand or dirt grows beside it on the far side. Slow down and the hole closes and the mound sinks: the sand sliding back in. | It's the dig itself: nothing to read, no UI. The drain reads as the ground filling back in. | No exact number: you see it's nearly there, not 85%. |
+| The ring | A cream ring on the ground round the spot fills clockwise over a dark track. | Exact, and it reads from any camera angle. | A HUD piece painted on the sand; on a slope it can cut into the ground. |
+| The bar | A small bar floating over the spot, facing the camera. | The most exact. | Closest to the overlay David didn't want, and the smallest on a phone. |
+
+The pick is the hole: it answers "i want the character to just dig it", and the hole you dig is the one that fills back in afterwards, so the dig and its result are one thing.
+
+### What changed in the code
+
+- `web/lib/game/digBar.ts` (new, tests `digBar.test.ts`): the bar's rules, moved out of `/lab/dig/minigames.ts`, which now re-exports them (its brushing, cuts and sweeper are untouched), plus the stroke pace.
+- `web/components/game/peaceful/VillageLife.tsx`: a dig act stays in reach while it's under way, each click is a hit, the strokes and the drain, the find's rise; `DigMark.tsx` (new) draws the progress.
+- `web/lib/game/forageLift.ts`: a lift can `hold` at the top of its rise; `DIG_RISE` in `forageFx.ts` is now 0.85 m over 0.52 s, held 0.75 s, and a dug-up find shows at twice its old size.
+- `web/components/game/character/useWorldClips.ts`: a click at a dig no longer restarts the swing; `tsi:act` takes a `rate`.
+- Other players don't see the hole or the mound yet (drawn on the digger's screen only); how the strokes show on their screens is not checked.
+
+### The clips (evidence, `specs/evidence/treasure/r6/`)
+
+Headless, signed out on `/lab/island` (the new world) at a sand dig spot with the Rusted Shovel, desktop (960 by 540, clicking the use button) and phone (390 by 844, tapping it). Each an mp4 with a webp poster, plus png shots (`-half`, `-drained`, `-deep`, `-rise`, `-card`). The bot and its runner are `digbot6.mjs` and `serve.sh` there. Silent (the browser is muted).
+
+| Clip | What it shows |
+|---|---|
+| `tr6-dig-{desktop,phone}.mp4` | The pick: clicks dig the hole wider and pile the sand, a 1.6 s pause lets it slide back in, digging on to the end, the find comes up, the card |
+| `tr6-rise-{desktop,phone}.mp4` | A straight dig at 7.5 clicks a second, for the find coming up out of the ground and turning there before it goes to the Bag |
+| `tr6-mark-ring-{desktop,phone}.mp4` | Pitch 2, the ring, with the same pause |
+| `tr6-mark-bar-{desktop,phone}.mp4` | Pitch 3, the bar, with the same pause |

@@ -53,8 +53,11 @@ export const SAND_GRAINS: Recipe = { sprite: "sand", count: [2, 3], life: [0.45,
 export const SAND_TINT = 0xd8bd85;
 /** The dug hole (a plain disc): turned earth, darker than the sand and the dirt round it. */
 export const NEW_HOLE_TINT = "#5b4632";
-/** How far a dug-up find rises out of its hole before it goes to the hand, and how long that takes (ms). */
-export const DIG_RISE = { by: 0.4, ms: 320 } as const;
+/**
+ * How far a dug-up find rises out of its hole, how long that takes and how long it hangs there turning before it goes
+ * to the hand (ms). Round 6: the find comes up out of the ground when the dig is done, about chest high, to be seen.
+ */
+export const DIG_RISE = { by: 0.85, ms: 520, hold: 750 } as const;
 
 // ── Crafting at the workbench ────────────────────────────────────────
 /** A hammer blow: a quick puff of sawdust with shavings jumping off it, low over the bench top. */

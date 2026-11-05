@@ -8,6 +8,8 @@
  * The roll is the server's, as today; these only decide how the find comes out and its condition.
  */
 
+import { POWER } from "@/lib/game/digBar";
+
 export type Kind = "purse" | "common" | "uncommon" | "rare" | "epic" | "legendary";
 export type Condition = "pristine" | "fine" | "chipped";
 export const KINDS: readonly Kind[] = ["purse", "common", "uncommon", "rare", "epic", "legendary"];
@@ -25,17 +27,10 @@ export const SHOVELS = [
 ] as const;
 export type Tier = 0 | 1 | 2 | 3 | 4;
 
-/** How deep it lies (round 4): a purse 1, a common 2, an uncommon or a rare 3, an epic and up 4. */
-export const depthOf = (k: Kind) => (k === "purse" ? 1 : k === "common" ? 2 : k === "uncommon" || k === "rare" ? 3 : 4);
 
-/* ── The dig bar ──────────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── The dig bar: lib/game/digBar.ts (round 6 digs with it in the world) ──────────────────────────────────────── */
 
-/** How much a better shovel moves per click (and the brush's width in pitch 1). */
-export const POWER = [1, 1.15, 1.3, 1.45, 1.6] as const;
-/** Clicks to fill with no drain, and the drain per second: about 3 s for a common at 7 clicks a second. */
-export const BAR = { clicks: (depth: number) => 12 + 2 * depth, drain: 0.15 } as const;
-export const barHit = (fill: number, k: Kind, tier: Tier) => Math.min(1, fill + POWER[tier] / BAR.clicks(depthOf(k)));
-export const barDrain = (fill: number, dt: number) => Math.max(0, fill - BAR.drain * dt);
+export { BAR, POWER, barDrain, barHit, depthOf } from "@/lib/game/digBar";
 
 /* ── Pitch 1: brushing for the less rare, careful cuts for the rarer ──────────────────────────────────────────── */
 
