@@ -31,6 +31,3 @@ export const IDLE_MS = 450;
 
 /** One dig under way: how full, what's down there (the node's roll, then the server's), the shovel, the click pace. */
 export interface Digging { fill: number; kind: DigKind; tier: number; pace: number; lastTap: number; strokeEnd: number; done: boolean }
-/** How a dig shows its progress at the spot (round 6 pitch): the hole growing with dirt piling up beside it (the pick),
- * a ring filling on the ground round the spot, or a small bar over it. */
-export type DigMarkKind = "hole" | "ring" | "bar";

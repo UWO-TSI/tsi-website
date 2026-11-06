@@ -54,10 +54,11 @@ export const SAND_TINT = 0xd8bd85;
 /** The dug hole (a plain disc): turned earth, darker than the sand and the dirt round it. */
 export const NEW_HOLE_TINT = "#5b4632";
 /**
- * How far a dug-up find rises out of its hole, how long that takes and how long it hangs there turning before it goes
- * to the hand (ms). Round 6: the find comes up out of the ground when the dig is done, about chest high, to be seen.
+ * How far a dug-up find rises out of its hole (from where it lay, PIT.bury down), how long that takes and how long it
+ * floats there turning before it goes to the hand (ms). Round 6: the find comes up out of the ground when the dig is
+ * done, about chest high, to be seen; round 7: it floats longer, sparkles coming off it.
  */
-export const DIG_RISE = { by: 0.85, ms: 520, hold: 750 } as const;
+export const DIG_RISE = { by: 0.85, ms: 520, hold: 1100 } as const;
 
 // ── Crafting at the workbench ────────────────────────────────────────
 /** A hammer blow: a quick puff of sawdust with shavings jumping off it, low over the bench top. */

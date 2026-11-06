@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { digScuff } from "./digMark";
+import { digPit, digRays, digScuff } from "./digMark";
 
 const radius = (g: ReturnType<typeof digScuff>) => { g.computeBoundingSphere(); return g.boundingSphere!.radius; };
 const flatFinite = (g: ReturnType<typeof digScuff>) => {
@@ -18,4 +18,60 @@ describe("a dig spot's mark", () => {
     }
     expect(digScuff(3).getAttribute("position").array).not.toEqual(digScuff(10).getAttribute("position").array);
   });
+});
+
+// Treasure round 7, David: "the hole should also look like a organic hole and not a perfect circle", "needs to feel depth".
+describe("a dig's pit", () => {
+  const radii = (g: ReturnType<typeof digPit>["lid"]) => {
+    const p = g.getAttribute("position"), r: number[] = [];
+    for (let i = 1; i < p.count; i++) r.push(Math.hypot(p.getX(i), p.getZ(i)));
+    return r;
+  };
+  it("opens in an organic outline, its own per seed, with a flat lid over the opening", () => {
+    const a = digPit(5), r = radii(a.lid);
+    expect(Math.max(...r) / Math.min(...r)).toBeGreaterThan(1.2);
+    for (let i = 0; i < a.lid.getAttribute("position").count; i++) expect(a.lid.getAttribute("position").getY(i)).toBe(0);
+    expect(a.lid.getAttribute("position").array).not.toEqual(digPit(12).lid.getAttribute("position").array);
+  });
+  it("goes down a unit, narrowing, and darkens from the rim to the floor", () => {
+    const { bowl } = digPit(5), p = bowl.getAttribute("position"), c = bowl.getAttribute("color");
+    bowl.computeBoundingBox();
+    expect(bowl.boundingBox!.max.y).toBe(0);
+    expect(bowl.boundingBox!.min.y).toBeLessThan(-1);
+    const top = Math.hypot(p.getX(0), p.getZ(0)), floor = p.count - 1;
+    expect(Math.hypot(p.getX(floor - 1), p.getZ(floor - 1))).toBeLessThan(top * 0.6);
+    expect(c.getX(floor)).toBeLessThan(c.getX(0) * 0.35);
+  });
+  it("has a raised rim of turned earth that covers the opening's edge", () => {
+    const { rim, lid } = digPit(5);
+    rim.computeBoundingBox();
+    expect(rim.boundingBox!.max.y).toBeGreaterThan(0.04);
+    expect(Math.min(...radii(rim))).toBeLessThan(Math.min(...radii(lid)));
+    expect(Math.max(...radii(rim))).toBeGreaterThan(Math.max(...radii(lid)) * 1.3);
+  });
+});
+
+describe("the light out of a dig", () => {
+  it("is n shafts fanning up and out, bright at the base and gone at the top", () => {
+    const g = digRays(7), p = g.getAttribute("position"), c = g.getAttribute("color");
+    expect(p.count).toBe(7 * 4);
+    expect(c.itemSize).toBe(4);
+    for (let i = 0; i < p.count; i++) {
+      const top = p.getY(i) > 0.5;
+      expect(c.getW(i)).toBe(top ? 0 : 1);
+      if (top) expect(Math.hypot(p.getX(i), p.getZ(i))).toBeGreaterThan(0.3);
+    }
+  });
+});
+
+describe("the pit faces the camera above it", () => {
+  const up = (g: ReturnType<typeof digPit>["lid"]) => {
+    const p = g.getAttribute("position"), i = g.getIndex()!, v = (k: number) => [p.getX(k), p.getY(k), p.getZ(k)];
+    for (let t = 0; t < i.count; t += 3) {
+      const [a, b, c] = [v(i.getX(t)), v(i.getX(t + 1)), v(i.getX(t + 2))];
+      const ux = b[0] - a[0], uz = b[2] - a[2], wx = c[0] - a[0], wz = c[2] - a[2];
+      expect(uz * wx - ux * wz).toBeGreaterThan(0); // the face normal's y
+    }
+  };
+  it("lid and rim wind counter-clockwise from above (front faces, not culled)", () => { const g = digPit(5); up(g.lid); up(g.rim); });
 });

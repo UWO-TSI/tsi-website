@@ -35,3 +35,93 @@ export function digScuff(seed: number): THREE.BufferGeometry {
   }
   return flat(pts);
 }
+
+/**
+ * A dig's pit (treasure round 7, David: "the hole needs to actually look like a hole and not a bron circle, needs to
+ * feel depth", "should also look like a organic hole and not a perfect circle"). Seeded and unit sized: the opening
+ * about PIT.radius across at y 0, the walls going down and in to a floor at y -1 (scaled by the depth dug), shaded
+ * light at the rim to dark at the bottom (vertex colour, a multiplier on its soil's colour); a flat lid over the opening
+ * (drawn depth only, it keeps the ground from covering the pit: components/game/peaceful/DigMark.tsx); and a raised rim of
+ * turned earth round it that hides the seam.
+ */
+export const PIT = {
+  radius: 0.42,
+  /** World units deep when the dig is done, and how far down the find lies (it shows as the floor comes down to it). */
+  depth: 0.62, bury: 0.4,
+} as const;
+const N = 18, J = 4;
+function outline(seed: number): number[] {
+  const p1 = hash01(seed, 1) * Math.PI * 2, p2 = hash01(seed, 2) * Math.PI * 2;
+  return Array.from({ length: N }, (_, k) => {
+    const a = (k / N) * Math.PI * 2;
+    return PIT.radius * (1 + 0.12 * Math.sin(2 * a + p1) + 0.08 * Math.sin(3 * a + p2) + (hash01(seed, 10 + k) - 0.5) * 0.16);
+  });
+}
+const geo = (pos: number[], index: number[], color?: { data: number[]; size: number }) => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  if (color) g.setAttribute("color", new THREE.Float32BufferAttribute(color.data, color.size));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+};
+/** Ring `a` to ring `b` (N each, starting at those vertex indices), closed round; facing up from an inner `a`. */
+const band = (index: number[], a: number, b: number) => {
+  for (let k = 0; k < N; k++) { const k1 = (k + 1) % N; index.push(a + k, a + k1, b + k, a + k1, b + k1, b + k); }
+};
+export function digPit(seed: number): { bowl: THREE.BufferGeometry; lid: THREE.BufferGeometry; rim: THREE.BufferGeometry } {
+  const out = outline(seed), at = (k: number, r: number, y: number, da = 0) => {
+    const a = (k / N) * Math.PI * 2 + da;
+    return [Math.cos(a) * r * 1.1, y, Math.sin(a) * r];
+  };
+  // The bowl: J rings down from the opening, each narrower and a little rougher, then the floor's middle.
+  const pos: number[] = [], shade: number[] = [], index: number[] = [];
+  for (let j = 0; j <= J; j++) {
+    const t = j / J;
+    for (let k = 0; k < N; k++) {
+      const rough = j ? 1 + (hash01(seed, 100 + j * N + k) - 0.5) * 0.14 : 1;
+      pos.push(...at(k, out[k] * (1 - 0.62 * t ** 1.3) * rough, j ? -t : 0, j ? (hash01(seed, 300 + j * N + k) - 0.5) * 0.15 : 0));
+      const s = 1 - 0.82 * t ** 0.55;
+      shade.push(s, s, s);
+    }
+    if (j) band(index, (j - 1) * N, j * N);
+  }
+  const floor = (J + 1) * N;
+  pos.push(0, -1.04, 0); shade.push(0.16, 0.16, 0.16);
+  for (let k = 0; k < N; k++) index.push(J * N + k, floor, J * N + ((k + 1) % N));
+  const bowl = geo(pos, index, { data: shade, size: 3 });
+  // The lid: the opening, flat.
+  const lidPos = [0, 0, 0], lidIndex: number[] = [];
+  for (let k = 0; k < N; k++) { lidPos.push(...at(k, out[k], 0)); lidIndex.push(0, 1 + ((k + 1) % N), 1 + k); }
+  // The rim: inside the opening's edge, up over a lumpy crest, down to the ground outside.
+  const rimPos: number[] = [], rimShade: number[] = [], rimIndex: number[] = [];
+  const RIM = [[0.92, 0.012, 0.6], [1.16, 0.05, 1], [1.45, -0.03, 0.85]] as const;
+  RIM.forEach(([r, y, s], i) => {
+    for (let k = 0; k < N; k++) {
+      const h = hash01(seed, 500 + i * N + k);
+      rimPos.push(...at(k, out[k] * (r + (i ? h * 0.1 : 0)), y + (i === 1 ? h * 0.05 : 0)));
+      rimShade.push(s, s, s);
+    }
+    if (i) band(rimIndex, (i - 1) * N, i * N);
+  });
+  return { bowl, lid: geo(lidPos, lidIndex), rim: geo(rimPos, rimIndex, { data: rimShade, size: 3 }) };
+}
+
+/**
+ * The light out of a dig near its end (round 7, David: "you see glowing rays of light coming out"): `n` shafts fanning
+ * up and out of the hole, each a slice of a cone, bright at the base and gone at the top (colour alpha, drawn additive).
+ */
+export function digRays(n: number): THREE.BufferGeometry {
+  const pos: number[] = [], color: number[] = [], index: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + hash01(i, 7) * 0.5, h = 1.2 + hash01(i, 8) * 0.7, rt = 0.45 + hash01(i, 9) * 0.3;
+    const wb = 0.35, wt = 0.22 + hash01(i, 10) * 0.12;
+    for (const [r, y, w, al] of [[0.1, 0, wb, 1], [rt, h, wt, 0]] as const) for (const side of [-1, 1]) {
+      pos.push(Math.cos(a + side * w) * r, y, Math.sin(a + side * w) * r);
+      color.push(1, 1, 1, al);
+    }
+    const b = i * 4;
+    index.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+  }
+  return geo(pos, index, { data: color, size: 4 });
+}

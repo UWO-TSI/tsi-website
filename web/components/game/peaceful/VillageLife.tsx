@@ -45,15 +45,16 @@ import { SHAKE, WORLD_SHAKES, fallAt, restPoint, type Fall } from "@/lib/game/tr
 import { contactDelay, hitDelays, landAt } from "@/lib/game/actTiming";
 import { addDrop, addHole, dropsFor, dropsVersion, fallenOf, holeFrame, holeOpacity, holesNow, pruneHoles, removeDrop, setFallen, subscribeDrops, type Drop, type Hole } from "@/lib/game/forageWorld";
 import { LIFT, handOf, liftPose, type Lift } from "@/lib/game/forageLift";
+import { shakeCamera } from "@/lib/game/cameraJuice";
 import { FACE, seedAt, type Recipe } from "@/lib/game/fx/particles";
-import { CHIPS, CHIP_TINT, DIG_RISE, FLOWER_TINT, GLINT, GLINT_EVERY, GLINT_TINT, LIFT_PUFF, NEW_HOLE_TINT, PETALS, ROCK_DUST, SAND_BURST, SAND_GRAINS, SAND_TINT, STRIKE_PUFF } from "@/lib/game/forageFx";
+import { CHIPS, CHIP_TINT, DIG_RISE, FLOWER_TINT, GLINT, GLINT_EVERY, GLINT_TINT, LIFT_PUFF, PETALS, ROCK_DUST, SAND_BURST, SAND_GRAINS, SAND_TINT, STRIKE_PUFF } from "@/lib/game/forageFx";
 import { hash01 } from "@/lib/game/worldFx";
-import { digScuff } from "@/lib/game/digMark";
-import { IDLE_MS, barDrain, barHit, nextPace, strokeRate, type DigMarkKind, type Digging } from "@/lib/game/digBar";
+import { PIT, digScuff } from "@/lib/game/digMark";
+import { IDLE_MS, barDrain, barHit, nextPace, strokeRate, type Digging } from "@/lib/game/digBar";
 import { toolByKey } from "@/lib/game/tools";
 import { RARITY_RANK } from "@/lib/rarity";
 import { CLIP_BY_NAME } from "@/lib/game/character/look";
-import DigMark from "./DigMark";
+import DigMark, { LIFT_ORDER, Pit, posePit } from "./DigMark";
 import { TREE_WIND, WORLD_SNOW, leafTintHex, prepareModel } from "@/lib/game/modelMaterials";
 import TreeFruit, { FRUIT_REST_RADIUS, type HangingFruit } from "./TreeFruit";
 
@@ -121,25 +122,18 @@ function DigSpot({ at, seed, soil }: { at: [number, number, number]; seed: numbe
 }
 
 /**
- * A dug hole, filling back in on the world clock (lib/game/forageWorld.ts): a dark disc of turned earth that shrinks and
- * fades through its stages (holeFrame, holeOpacity), plain geometry like its dig spot.
+ * A dug hole, filling back in on the world clock (lib/game/forageWorld.ts): its pit (DigMark's, round 7) getting
+ * shallower through its stages (holeFrame) and closing over its last share (holeOpacity).
  */
-const HOLE = new THREE.CircleGeometry(0.42, 14).rotateX(-Math.PI / 2);
-function fillHole(mesh: THREE.Mesh | null, material: THREE.MeshStandardMaterial, hole: Hole) {
-  if (!mesh) return;
+function fillHole(g: THREE.Group | null, hole: Hole) {
   const age = worldTime() - hole.t0, f = holeFrame(age);
-  mesh.visible = f >= 0;
-  if (f < 0) return;
-  mesh.scale.setScalar(1 - f * 0.08);
-  material.opacity = holeOpacity(age);
+  if (f < 0) { if (g) g.visible = false; return; }
+  posePit(g, holeOpacity(age), PIT.depth * (1 - f / 9));
 }
 function HoleDecal({ hole }: { hole: Hole }) {
-  const material = useMemo(() => new THREE.MeshStandardMaterial({ name: "DugHole", color: NEW_HOLE_TINT, roughness: 1, metalness: 0, transparent: true,
-    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), []);
-  useEffect(() => () => material.dispose(), [material]);
-  const mesh = useRef<THREE.Mesh>(null);
-  useFrame(() => fillHole(mesh.current, material, hole));
-  return <mesh ref={mesh} geometry={HOLE} material={material} position={[hole.x, hole.y + 0.02, hole.z]} renderOrder={2} receiveShadow />;
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => fillHole(g.current, hole));
+  return <Pit ref={g} at={hole} soil={!!hole.soil} />;
 }
 /** Every hole still filling; the filled ones are let go from a timer, never the frame loop. */
 function Holes() {
@@ -150,10 +144,13 @@ function Holes() {
 }
 
 /** Something leaving the world for a hand that isn't its node's own model (a rock's material, a dug-up shell). */
-interface Piece { key: string; url: string; scale: number }
+/** `buried`: a dig's find, lying in its hole until it comes up (round 7: "it should show in the hole as you dig"). */
+interface Piece { key: string; url: string; scale: number; buried?: Point }
 const _pieceOut = { x: 0, y: 0, z: 0, scale: 1 };
-function placePiece(g: THREE.Group | null, lift: Lift | undefined, scale: number, now: number) {
+function placePiece(g: THREE.Group | null, lift: Lift | undefined, piece: Piece, now: number) {
   if (!g) return;
+  const { scale, buried: b } = piece;
+  if (!lift && b) { g.visible = true; g.position.set(b.x, b.y - PIT.bury, b.z); g.scale.setScalar(scale); return; }
   if (!lift || !liftPose(lift, now, _pieceOut)) { g.visible = false; return; }
   g.visible = true;
   g.position.set(_pieceOut.x, _pieceOut.y, _pieceOut.z);
@@ -162,9 +159,15 @@ function placePiece(g: THREE.Group | null, lift: Lift | undefined, scale: number
 }
 function LiftedPiece({ piece, lifts }: { piece: Piece; lifts: ReadonlyMap<string, Lift> }) {
   const { scene } = useGLTF(piece.url);
-  const model = useMemo(() => prepareModel(scene, piece.url, undefined, "none"), [scene, piece.url]);
+  const buried = !!piece.buried;
+  const model = useMemo(() => {
+    const m = prepareModel(scene, piece.url, undefined, "none");
+    // In its pit it is drawn under the pit's lid (DigMark), so the ground never covers it.
+    if (buried) m.traverse(o => { o.renderOrder = LIFT_ORDER; });
+    return m;
+  }, [scene, piece.url, buried]);
   const group = useRef<THREE.Group>(null);
-  useFrame(() => placePiece(group.current, lifts.get(piece.key), piece.scale, performance.now()));
+  useFrame(() => placePiece(group.current, lifts.get(piece.key), piece, performance.now()));
   return <group ref={group} visible={false}><primitive object={model} /></group>;
 }
 
@@ -294,11 +297,6 @@ function liftAll(lifts: ReadonlyMap<string, Lift>, nodes: ReadonlyMap<string, TH
   lifts.forEach(liftOne);
 }
 
-/** How a dig shows its progress (round 6 pitch, DigMark): the hole growing (the pick), or `?digmark=ring|bar` in dev. */
-const DIG_MARK: DigMarkKind = (() => {
-  const q = process.env.NODE_ENV !== "production" && typeof location !== "undefined" ? new URLSearchParams(location.search).get("digmark") : null;
-  return q === "ring" || q === "bar" ? q : "hole";
-})();
 /** The Dig clip's length (ms at rate 1): one spade stroke. */
 const STROKE_MS = (CLIP_BY_NAME.get("Dig")?.length ?? 1.3) * 1000;
 /** Module scope (the react compiler forbids writing through hook values): every dig under way drains a frame's worth. */
@@ -321,8 +319,8 @@ interface Act {
   actor: Point & { yaw: number };
   /** Where the thing lies (its lift starts here). */
   at: Point;
-  /** A dig (treasure round 6): clicked on until it's full, in the world; the find comes up at the end. */
-  dig?: Digging;
+  /** A dig (treasure round 6): clicked on until it's full, in the world; the find comes up at the end. `soil`: in dirt. */
+  dig?: Digging; soil?: boolean;
   /** What the server said it was (or this browser's roll, signed out), once it has answered yes. */
   result?: { got: Species; size: number | null; isNew: boolean; recipe: { id: string; name: string } | null;
     /** A dig that turned up coins or a gem (lib/collections/digLoot.ts): it goes to the wallet, not the bag. */
@@ -472,10 +470,13 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
     /** The contact frame: the world reacts to the hit whatever the server says (a rock is struck, a net swings). */
     const contact = (act: Act) => {
       if (act.kind === "dig") {
-        // Each stroke of the spade: a throw of sand away from the digger (the hole and its pile are the DigMark's).
-        const { x, y, z } = act.at, dx = x - act.actor.x, dz = z - act.actor.z, l = Math.hypot(dx, dz) || 1, k = Math.round(act.dig!.fill * 20);
-        fx.pool.burst(SAND_BURST, x + (dx / l) * 0.12, y, z + (dz / l) * 0.12, y, dx / l, dz / l, 0.8, SAND_TINT, seedAt(x, z, 65 + k));
-        fx.pool.burst(SAND_GRAINS, x, y, z, y, dx / l, dz / l, 1, SAND_TINT, seedAt(x, z, 66 + k));
+        // Each stroke of the spade: a throw of sand away from the digger (the hole and its pile are the DigMark's), bigger
+        // and with more of a shake the deeper it goes (round 7, David: "more juicy when digging and have like shake wne you
+        // get closer").
+        const { x, y, z } = act.at, dx = x - act.actor.x, dz = z - act.actor.z, l = Math.hypot(dx, dz) || 1, f = act.dig!.fill, k = Math.round(f * 20);
+        fx.pool.burst(SAND_BURST, x + (dx / l) * 0.12, y, z + (dz / l) * 0.12, y, dx / l, dz / l, 0.8 + 0.6 * f, SAND_TINT, seedAt(x, z, 65 + k));
+        fx.pool.burst(SAND_GRAINS, x, y, z, y, dx / l, dz / l, 1 + f, SAND_TINT, seedAt(x, z, 66 + k));
+        shakeCamera(0.012 + 0.06 * f * f);
         AudioManager.playSFX("footstep", { rate: 0.6 + Math.random() * 0.08, gain: 0.7 });
         return;
       }
@@ -502,30 +503,29 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
         if (act.kind === "strike" || act.kind === "dig") {
           // The rock keeps standing (bare now) and the ground stays: what comes out of them flies to the hand.
           const key = `piece:${act.nodeId}`, dx = act.actor.x - x, dz = act.actor.z - z, l = Math.hypot(dx, dz) || 1;
-          const from = act.kind === "strike" ? { x: x + (dx / l) * 0.3, y: y + 0.3, z: z + (dz / l) * 0.3 } : { x, y: y + 0.05, z };
+          const from = act.kind === "strike" ? { x: x + (dx / l) * 0.3, y: y + 0.3, z: z + (dz / l) * 0.3 } : { x, y: y - PIT.bury, z };
           const dig = act.kind === "dig";
-          setLift(lifts, key, { t0, from, to: hand, ms: LIFT.ms + 140, ...(dig ? { rise: DIG_RISE.ms, riseBy: DIG_RISE.by, hold: DIG_RISE.hold } : {}) });
+          setLift(lifts, key, { t0, from, to: hand, ms: LIFT.ms + 140, ...(dig ? { rise: DIG_RISE.ms, riseBy: DIG_RISE.by + PIT.bury, hold: DIG_RISE.hold } : {}) });
           if (dig) {
-            // Up out of the ground: the hole it leaves fills back in on the clock; at the top, a twinkle (more the rarer).
-            addHole({ id: act.nodeId, x, y, z, t0: worldTime() });
+            // Up out of its pit (round 7, David: "once it s out it floats out and rodatates and spales come out"): the
+            // pit fills back in on the clock; sparkles come off it all the way up and while it floats (more the rarer).
+            addHole({ id: act.nodeId, x, y, z, t0: worldTime(), soil: act.soil });
             setDug(d => new Set(d).add(act.nodeId));
-            fx.pool.burst(SAND_BURST, x, y, z, y, 0, 0, 1, SAND_TINT, seedAt(x, z, 67));
-            const got = act.result?.got, n = 3 + (act.result?.purse || !got ? 0 : RARITY_RANK[got.rarity]);
-            later(DIG_RISE.ms * 0.8, () => {
+            fx.pool.burst(SAND_BURST, x, y, z, y, 0, 0, 1.4, SAND_TINT, seedAt(x, z, 67));
+            shakeCamera(0.08);
+            const got = act.result?.got, n = 2 + (act.result?.purse || !got ? 0 : RARITY_RANK[got.rarity]), at = { x: 0, y: 0, z: 0, scale: 1 }, lift = lifts.get(key)!;
+            for (let b = 0; b < (DIG_RISE.ms + DIG_RISE.hold) / 140; b++) later(b * 140, () => {
+              if (!liftPose(lift, performance.now(), at)) return;
               for (let k = 0; k < n; k++) {
-                const a = (k / n) * Math.PI * 2;
-                glow.pool.burst(GLINT, x + Math.cos(a) * 0.3, y + DIG_RISE.by + 0.05 + (k % 2) * 0.12, z + Math.sin(a) * 0.3, y, 0, 0, 1, GLINT_TINT, seedAt(x, z, 80 + k));
+                const a = ((k + b * 0.5) / n) * Math.PI * 2;
+                glow.pool.burst(GLINT, at.x + Math.cos(a) * 0.28, at.y + (k % 2) * 0.12, at.z + Math.sin(a) * 0.28, y, 0, 0, 1, GLINT_TINT, seedAt(x, z, 80 + b * 8 + k));
               }
-              AudioManager.playSFX("confirm", { rate: 1.5, gain: 0.35 });
             });
+            later(DIG_RISE.ms * 0.8, () => AudioManager.playSFX("confirm", { rate: 1.5, gain: 0.35 }));
           }
           if (act.kind === "strike") takeOre(struck, act.nodeId);
-          // What the server said came up (a dig rolls its own loot): the find, the ore, or a coin or gem for a purse.
-          const purse = act.result?.purse, got = act.result?.got ?? act.sp;
-          setPieces(list => [...list, { key, url: purse ? `/assets/game/items/${purse.currency === "coins" ? "coin" : "gem"}.glb`
-            : got.category === "mineral" ? `/assets/game/items/${got.key}.glb` : got.model ?? `/assets/game/items/${got.key}.glb`,
-            // A dug-up find hangs over its hole to be seen (round 6): twice its old size.
-            scale: purse ? 1.6 : got.category === "mineral" ? 2.4 : dig ? 2.2 : 1.1 }]);
+          // A dug-up find is already lying in its pit (showPiece); the ore comes out of the rock now.
+          if (!dig) showPiece(act);
           later(LIFT.ms + 140 + (dig ? DIG_RISE.ms + DIG_RISE.hold : 0), () => finish(act));
         } else {
           setLift(lifts, act.nodeId, { t0, from: { ...act.at }, to: hand, ms: LIFT.ms });
@@ -543,6 +543,14 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
         }
         AudioManager.playSFX("click", { rate: 1.55, gain: 0.45 });
       });
+    };
+    /** What came out (the server's say; a dig rolls its own loot): the find, the ore, or a coin or gem for a purse. */
+    const showPiece = (act: Act) => {
+      const key = `piece:${act.nodeId}`, purse = act.result?.purse, got = act.result?.got ?? act.sp, dig = act.kind === "dig";
+      setPieces(list => [...list.filter(p => p.key !== key), { key, url: purse ? `/assets/game/items/${purse.currency === "coins" ? "coin" : "gem"}.glb`
+        : got.category === "mineral" ? `/assets/game/items/${got.key}.glb` : got.model ?? `/assets/game/items/${got.key}.glb`,
+        // A dug-up find floats over its hole to be seen (round 6): twice its old size.
+        scale: purse ? 1.6 : got.category === "mineral" ? 2.4 : dig ? 2.2 : 1.1, ...(dig ? { buried: act.at } : {}) }]);
     };
     const finish = (act: Act) => {
       if (act.result?.purse) {
@@ -621,9 +629,8 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
       // The roll is the server's at the first click, as before; until it answers, the dig is as deep as the node's own.
       if (kind === "dig") {
         act.dig = { fill: 0, kind: sp.rarity, tier: (toolByKey(tool)?.tier ?? 1) - 1, pace: 0, lastTap: 0, strokeEnd: 0, done: false };
+        act.soil = !!node?.n.biomes.includes("dig_soil");
         setDigging(list => [...list, act]);
-        // Dev: the clip bot reads the dig (specs/evidence/treasure/r6).
-        if (process.env.NODE_ENV !== "production") (window as { __dig?: Digging }).__dig = act.dig;
         dig(act);
       } else later(contactDelay(clip), () => { contact(act); tryLand(act); });
       void harvestNode(id, [p.x, p.z], tool).then(answer => {
@@ -642,7 +649,7 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
         // A dig that turned up a purse: coins or a gem, into the wallet.
         if (answer?.catch.purse) {
           act.result = { got: sp, size: null, isNew: false, recipe: null, purse: answer.catch.purse };
-          if (act.dig) act.dig.kind = "purse";
+          if (act.dig) { act.dig.kind = "purse"; showPiece(act); }
           act.answer = { ok: true, at: t };
           tryLand(act);
           return;
@@ -651,7 +658,7 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
         const got = answer ? ROSTER.find(s => s.key === answer.catch.item_key) ?? sp : sp;
         act.result = { got, size: answer ? answer.catch.size_cm : forageSize(got), isNew: answer ? answer.catch.total_collected === 1 : !(got.key in localCollections()),
           recipe: answer?.catch.recipe ? { id: answer.catch.recipe.id, name: answer.catch.recipe.name } : null };
-        if (act.dig) act.dig.kind = got.rarity;
+        if (act.dig) { act.dig.kind = got.rarity; showPiece(act); }
         act.answer = { ok: true, at: t };
         tryLand(act);
       });
@@ -777,7 +784,7 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
     {spentRocks.map(({ n, sp }) => <Suspense key={n.id} fallback={null}><Outcrop sp={sp!} at={[n.x, ground(n.x, n.z), n.z]} nodeId={n.id} struck={struck} spent /></Suspense>)}
     {pieces.map(p => <Suspense key={p.key} fallback={null}><LiftedPiece piece={p} lifts={lifts} /></Suspense>)}
     <Holes />
-    {digging.map(a => <DigMark key={a.nodeId} dig={a.dig!} at={a.at} away={awayOf(a)} soil={!!forage.find(f => f.n.id === a.nodeId)?.n.biomes.includes("dig_soil")} kind={DIG_MARK} />)}
+    {digging.map(a => <DigMark key={a.nodeId} dig={a.dig!} at={a.at} away={awayOf(a)} soil={!!a.soil} />)}
     {flockSizes.map(([key, n]) => { const [url, scale] = key.split("|"); return <Suspense key={key} fallback={null}><ModelFlock url={url} scale={+scale} cap={n} flocks={flocks} /></Suspense>; })}
     {bugs.map(b => {
       const model = MODEL_OF.get(b.sp.key)!;

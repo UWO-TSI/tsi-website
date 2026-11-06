@@ -1,6 +1,6 @@
 # Treasure: what you dig up
 
-Lane `treasure`. Round 1 (2026-11-01) wrote the first list. Round 2 (2026-11-02) made finds the island's rare crafting ingredients, with odds shown, the Fallen Star series and Contraband. Round 3 (2026-11-03) renames the legendary, epic and Divine finds so they sound mythic, gives shovels a rarity ladder like rods (common and uncommon shovels never dig a legendary), and parks geodes for later. Round 4 (2026-11-04) pitches grander names for the Fallen Star series (section 8), renames shovel tiers 1 and 2 and pitches tiers 3 and 4 (section 6), and pitches three archaeology dig loops with mock frames (section 13). Round 5 (2026-11-05) makes the dig two minigames, playable in `/lab/dig`: the dig bar every dig, then a second one by rarity, pitched two ways with clips (section 14). Round 6 (2026-11-05) drops the overlay and the minigames: the character digs in the world, clicks fill the dig, and the find comes up out of the ground (section 15). Still nothing ships, no models.
+Lane `treasure`. Round 1 (2026-11-01) wrote the first list. Round 2 (2026-11-02) made finds the island's rare crafting ingredients, with odds shown, the Fallen Star series and Contraband. Round 3 (2026-11-03) renames the legendary, epic and Divine finds so they sound mythic, gives shovels a rarity ladder like rods (common and uncommon shovels never dig a legendary), and parks geodes for later. Round 4 (2026-11-04) pitches grander names for the Fallen Star series (section 8), renames shovel tiers 1 and 2 and pitches tiers 3 and 4 (section 6), and pitches three archaeology dig loops with mock frames (section 13). Round 5 (2026-11-05) makes the dig two minigames, playable in `/lab/dig`: the dig bar every dig, then a second one by rarity, pitched two ways with clips (section 14). Round 6 (2026-11-05) drops the overlay and the minigames: the character digs in the world, clicks fill the dig, and the find comes up out of the ground (section 15). Round 7 (2026-11-06) makes the hole a real pit with the ring round it, a "Click fast" chip, the find showing in the pit as you dig, and the shake and the light near the end (section 16). Still nothing ships, no models.
 
 David (main quest r3 review, 2026-11-01): "i think about time we do 1 round of all dug up treasure, make like a list of like stuff that can be dug up and model it and give it rarity and purpose"
 
@@ -536,3 +536,50 @@ Headless, signed out on `/lab/island` (the new world) at a sand dig spot with th
 | `tr6-rise-{desktop,phone}.mp4` | A straight dig at 7.5 clicks a second, for the find coming up out of the ground and turning there before it goes to the Bag |
 | `tr6-mark-ring-{desktop,phone}.mp4` | Pitch 2, the ring, with the same pause |
 | `tr6-mark-bar-{desktop,phone}.mp4` | Pitch 3, the bar, with the same pause |
+
+## 16. The hole, the reveal and the juice (treasure round 6 review)
+
+David's round 6 marks (2026-11-06, verbatim, the review page https://claude.ai/artifact/6f1PdpvmG9VuWPJyhBkttJ). Approved: none.
+- tr6-dig (redo): "the hole needs to actually look like a hole and not a bron circle, needs to feel depth and also needs to do the quick click think when start digging it will tell you with icon to spam click, the hole should also look like a organic hole and not a perfect circle"
+- tr6-mark-bar (redo): "no"
+- tr6-mark-ring (approve): "the ring and the hole both"
+- tr6-questions (redo): "hole with ring, as hole digs it reveals whats covered inside, shuold look like hole with depth."
+- tr6-rise (redo): "it should show in the hole as you dig, and once it s out it floats out and rodatates and spales come out. make more juicy when digging and have like shake wne you get closer and you see glowing rays of light coming out"
+
+Built on `game/treasure`, not shipped. Section 15's dig is unchanged (the clicks, the drain, the pace, walking off); this round is how it looks.
+
+### What's new
+
+- **The mark is the ring with the hole** (David's pick). The bar and the `?digmark=` switch are gone.
+- **A real hole:** a pit with an organic outline (one of 8 seeded shapes, by where it is), walls going down and in to a floor about 0.6 m down when the dig is done, shaded light at the top to dark at the bottom, and a raised rim of turned earth round it. It widens and deepens as you click and closes up as it drains. The dirt you throw still piles beside it. After the dig the same pit fills back in on the world clock (shallower through its stages, then it closes).
+- **Click fast:** from the first click, a chip over the spot (the kit's StatusChip, new `tap` tone: the icon presses quickly with a ring going out) says "Click fast" with a mouse icon, or "Tap fast" with a finger on a phone. It goes once you're digging well (past a third), and comes back whenever you stop for 0.7 s.
+- **The find shows as you dig:** it lies 0.4 m down from the first click (once the roll is known). The floor comes down to it, so it shows in the pit as the dig gets deep. At the end it rises from there out of the hole, floats over it 1.1 s (up and back a little), turning, sparkles coming off it all the way (more the rarer), then goes to the Bag and the reward card says what it was.
+- **Juicier:** every spade stroke shakes the camera a little, more the deeper it is (0.01 at the start to 0.07 near the end; the Screen shake setting scales it and reduced motion turns it off), and throws more sand. From just past half, light comes up out of the hole: soft shafts fanning up and out, turning slowly and flickering, brighter as it gets deeper and brighter the rarer the find; it fades as the find comes out. A bigger thump and puff when it breaks out.
+
+### How it's drawn
+
+The island's ground is one heightfield, so a hole can't be cut in it. The pit is drawn before the ground, then a lid over its opening that writes depth only, so the ground doesn't draw over the opening and the pit shows through; the find lying in it is drawn between the two (`web/components/game/peaceful/DigMark.tsx`, `Pit`; the shapes are `digPit` and `digRays` in `web/lib/game/digMark.ts`). Shared materials, about 7 draw calls a dig while it's under way, 3 for a hole filling in.
+
+### Open questions (round 7)
+
+Section 12's questions 2 to 5 (the pace, the reward card, epic and up, walking off) still stand. New:
+
+1. **The light:** warm white for every find, brighter the rarer. Or in the find's rarity colour (blue for rare, purple for epic), which tells you what's coming before it's out?
+2. **The chip's words:** "Click fast" and "Tap fast" with the icon. Or the icon alone?
+3. **Other players:** they don't see the hole, the light or the find in it yet (drawn on the digger's screen only). Sync it, or fine for now?
+
+### The clips (evidence, `specs/evidence/treasure/r7/`)
+
+Headless, signed out on `/lab/island` (the new world) at the sand dig spot (13, 102) with the Rusted Shovel, desktop (960 by 540, clicking the use button) and phone (390 by 844, tapping it), the character standing beside the spot. Each an mp4 with a webp poster, plus png shots named by the moment. The bot and its runner are `digbot7.mjs` and `serve.sh` there (round 6's bot without `window.__dig`: it clicks until the reward event and cuts the rise and float frames from the video). Silent (the browser is muted). The roll is this browser's (signed out), so the find differs between clips.
+
+| Evidence | What it shows |
+|---|---|
+| `tr7-dig-{desktop,phone}.mp4` | The dig start to finish: the chip at the first click, nine clicks, a 1.7 s pause (the pit closes up, the chip comes back), digging on to the end with the light coming up, the find rising and floating with sparkles, the card |
+| `tr7-hole-{desktop,phone}.mp4` | The same dig closer (zoom 0.55), straight through, for the pit, the find in it and the light |
+| `tr7-hole-*-{shallow,mid,reveal,rays}.png` | The pit at 5, 10, 14 and 17 clicks: wider and deeper, the find showing in its floor |
+| `tr7-*-{rise,float}.png` | The find coming up out of the pit, then floating over it turning, sparkles off it |
+| `tr7-dig-*-prompt.png`, `-prompt-close.png` | The "Click fast" (desktop) and "Tap fast" (phone) chip at the first click, and close |
+| `tr7-dig-*-{half,drained}.png` | Before and after the pause: the pit closed up and the chip back |
+| `tr7-dig-*-{deep,rays}.png` | Near the end: the light out of the pit |
+| `tr7-*-card.png` | The reward card after the Bag |
+
