@@ -46,9 +46,12 @@ export function digScuff(seed: number): THREE.BufferGeometry {
  */
 export const PIT = {
   radius: 0.42,
-  /** World units deep when the dig is done, and how far down the find lies (it shows as the floor comes down to it). */
+  /** World units deep when a common's dig is done, and how far down a common lies (it shows as the floor comes down to it). */
   depth: 0.62, bury: 0.4,
 } as const;
+/** The pit's width (a scale) and depth (world units) `grown` far (lib/game/digBar.ts digGrowth: 1 is a common's, done). */
+export const pitWidth = (grown: number) => 0.45 + 0.55 * grown;
+export const pitDepth = (grown: number) => 0.08 + (PIT.depth - 0.08) * grown;
 const N = 18, J = 4;
 function outline(seed: number): number[] {
   const p1 = hash01(seed, 1) * Math.PI * 2, p2 = hash01(seed, 2) * Math.PI * 2;

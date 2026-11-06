@@ -6,8 +6,8 @@ import { Html } from "@react-three/drei";
 import { MousePointerClick, Pointer } from "lucide-react";
 import * as THREE from "three";
 import { StatusChip } from "@/components/gui/flat/reel";
-import { PIT, digPit, digRays } from "@/lib/game/digMark";
-import type { Digging } from "@/lib/game/digBar";
+import { digPit, digRays, pitDepth, pitWidth } from "@/lib/game/digMark";
+import { digGrowth, type Digging } from "@/lib/game/digBar";
 import { hash01 } from "@/lib/game/worldFx";
 import { useCoarsePointer } from "@/lib/game/useMediaQuery";
 import { RARITY_RANK } from "@/lib/rarity";
@@ -49,8 +49,9 @@ export function Pit({ ref, at, soil }: { ref: Ref<THREE.Group>; at: { x: number;
 }
 
 /**
- * A dig under way at its spot (round 7): the pit coming down as you click (David's pick, "the ring and the hole both")
- * with the dirt thrown beside it, the ring filling round it, a chip that says to click fast (David: "it will tell you
+ * A dig under way at its spot (round 7): the pit coming down as you click (David's pick, "the ring and the hole both"),
+ * wider and deeper the longer the find takes (round 8: you feel the rarity in the size of the hole), with the dirt thrown
+ * beside it, the ring filling round it, a chip that says to click fast (David: "it will tell you
  * with icon to spam click") while you're slow, and near the end light coming up out of it (David: "you see glowing rays
  * of light coming out"), more the rarer the find. Never a card.
  */
@@ -74,11 +75,13 @@ const RAYS_FROM = 0.45;
 /** The chip shows while the dig is this shallow, or after this long with no click. */
 const CHIP = { below: 0.3, idleMs: 700 };
 
-interface Parts { pit: THREE.Group | null; pile: THREE.Mesh | null; ring: THREE.Mesh | null; rays: THREE.Mesh | null; chip: HTMLDivElement | null }
+interface Parts { pit: THREE.Group | null; round: THREE.Group | null; pile: THREE.Mesh | null; ring: THREE.Mesh | null; rays: THREE.Mesh | null; chip: HTMLDivElement | null }
 /** Module scope (the react compiler forbids writing through hook values): each frame's eased fill and the parts posed from it. */
 function poseDig(p: Parts, rays: THREE.MeshBasicMaterial, dig: Digging, shown: { v: number; pile: number; rays: number }, dt: number, now: number) {
-  const f = (shown.v += (dig.fill - shown.v) * Math.min(1, dt * 12));
-  posePit(p.pit, 0.45 + 0.55 * f, 0.08 + (PIT.depth - 0.08) * f);
+  const f = (shown.v += (dig.fill - shown.v) * Math.min(1, dt * 12)), grown = digGrowth(f, dig.kind);
+  posePit(p.pit, pitWidth(grown), pitDepth(grown));
+  // The ring, the pile and the light open out with a pit grown past a common's.
+  p.round?.scale.setScalar(Math.max(1, pitWidth(grown)));
   // Done: the pile goes back in (the hole fills back in on the clock: VillageLife's HoleDecal).
   shown.pile += ((dig.done ? 0 : f) - shown.pile) * Math.min(1, dt * (dig.done ? 4 : 12));
   if (p.pile) { p.pile.visible = shown.pile > 0.02; p.pile.scale.set(0.35 + 0.65 * shown.pile, 0.15 + 0.85 * shown.pile, 0.35 + 0.65 * shown.pile); }
@@ -103,19 +106,19 @@ export default function DigMark({ dig, at, away, soil }: {
   const rays = useMemo(() => new THREE.MeshBasicMaterial({ name: "DigRays", color: "#fff1c2", vertexColors: true, transparent: true, opacity: 0,
     blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), []);
   useEffect(() => () => rays.dispose(), [rays]);
-  const pit = useRef<THREE.Group>(null), pile = useRef<THREE.Mesh>(null), ring = useRef<THREE.Mesh>(null), ray = useRef<THREE.Mesh>(null);
+  const pit = useRef<THREE.Group>(null), round = useRef<THREE.Group>(null), pile = useRef<THREE.Mesh>(null), ring = useRef<THREE.Mesh>(null), ray = useRef<THREE.Mesh>(null);
   const chip = useRef<HTMLDivElement>(null);
   const shown = useRef({ v: 0, pile: 0, rays: 0 });
-  useFrame((_, dt) => poseDig({ pit: pit.current, pile: pile.current, ring: ring.current, rays: ray.current, chip: chip.current }, rays, dig, shown.current, dt, performance.now()));
+  useFrame((_, dt) => poseDig({ pit: pit.current, round: round.current, pile: pile.current, ring: ring.current, rays: ray.current, chip: chip.current }, rays, dig, shown.current, dt, performance.now()));
   return <>
     <Pit ref={pit} at={at} soil={soil} />
-    <mesh ref={pile} geometry={PILE} material={pileLook(soil)} position={[at.x + away[0] * 1.15, at.y - 0.02, at.z + away[1] * 1.15]} visible={false} castShadow receiveShadow />
-    <group position={[at.x, at.y + 0.04, at.z]}>
-      <mesh geometry={RING_BACK} material={RING_TRACK} renderOrder={3} />
-      <mesh ref={ring} geometry={ringAt(0)} material={RING_FILL} renderOrder={4} />
+    <group ref={round} position={[at.x, at.y, at.z]}>
+      <mesh ref={pile} geometry={PILE} material={pileLook(soil)} position={[away[0] * 1.15, -0.02, away[1] * 1.15]} visible={false} castShadow receiveShadow />
+      <mesh geometry={RING_BACK} material={RING_TRACK} position-y={0.04} renderOrder={3} />
+      <mesh ref={ring} geometry={ringAt(0)} material={RING_FILL} position-y={0.04} renderOrder={4} />
+      <mesh ref={ray} geometry={RAYS} material={rays} position-y={-0.2} visible={false} renderOrder={5} />
     </group>
-    <mesh ref={ray} geometry={RAYS} material={rays} position={[at.x, at.y - 0.2, at.z]} visible={false} renderOrder={5} />
-    <Html position={[at.x, at.y + 1.1, at.z]} center zIndexRange={[20, 0]}>
+    <Html position={[at.x, at.y + 1.1, at.z]} center zIndexRange={[20, 0]} pointerEvents="none">
       <div ref={chip} hidden><StatusChip tone="tap" icon={touch ? <Pointer /> : <MousePointerClick />}>{touch ? "Tap fast" : "Click fast"}</StatusChip></div>
     </Html>
   </>;

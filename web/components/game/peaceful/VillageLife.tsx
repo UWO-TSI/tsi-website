@@ -49,8 +49,8 @@ import { shakeCamera } from "@/lib/game/cameraJuice";
 import { FACE, seedAt, type Recipe } from "@/lib/game/fx/particles";
 import { CHIPS, CHIP_TINT, DIG_RISE, FLOWER_TINT, GLINT, GLINT_EVERY, GLINT_TINT, LIFT_PUFF, PETALS, ROCK_DUST, SAND_BURST, SAND_GRAINS, SAND_TINT, STRIKE_PUFF } from "@/lib/game/forageFx";
 import { hash01 } from "@/lib/game/worldFx";
-import { PIT, digScuff, digTwitch } from "@/lib/game/digMark";
-import { IDLE_MS, barDrain, barHit, nextPace, strokeRate, type Digging } from "@/lib/game/digBar";
+import { PIT, digScuff, digTwitch, pitDepth, pitWidth } from "@/lib/game/digMark";
+import { IDLE_MS, barDrain, barHit, digGrowth, nextPace, strokeRate, type Digging } from "@/lib/game/digBar";
 import { toolByKey } from "@/lib/game/tools";
 import { RARITY_RANK } from "@/lib/rarity";
 import { CLIP_BY_NAME } from "@/lib/game/character/look";
@@ -139,7 +139,8 @@ function DigSpot({ at, seed, soil }: { at: [number, number, number]; seed: numbe
 function fillHole(g: THREE.Group | null, hole: Hole) {
   const age = worldTime() - hole.t0, f = holeFrame(age);
   if (f < 0) { if (g) g.visible = false; return; }
-  posePit(g, holeOpacity(age), PIT.depth * (1 - f / 9));
+  const grown = hole.grown ?? 1;
+  posePit(g, holeOpacity(age) * pitWidth(grown), pitDepth(grown) * (1 - f / 9));
 }
 function HoleDecal({ hole }: { hole: Hole }) {
   const g = useRef<THREE.Group>(null);
@@ -155,13 +156,13 @@ function Holes() {
 }
 
 /** Something leaving the world for a hand that isn't its node's own model (a rock's material, a dug-up shell). */
-/** `buried`: a dig's find, lying in its hole until it comes up (round 7: "it should show in the hole as you dig"). */
+/** `buried`: where a dig's find lies in its hole until it comes up (round 7: "it should show in the hole as you dig"). */
 interface Piece { key: string; url: string; scale: number; buried?: Point }
 const _pieceOut = { x: 0, y: 0, z: 0, scale: 1 };
 function placePiece(g: THREE.Group | null, lift: Lift | undefined, piece: Piece, now: number) {
   if (!g) return;
   const { scale, buried: b } = piece;
-  if (!lift && b) { g.visible = true; g.position.set(b.x, b.y - PIT.bury, b.z); g.scale.setScalar(scale); return; }
+  if (!lift && b) { g.visible = true; g.position.set(b.x, b.y, b.z); g.scale.setScalar(scale); return; }
   if (!lift || !liftPose(lift, now, _pieceOut)) { g.visible = false; return; }
   g.visible = true;
   g.position.set(_pieceOut.x, _pieceOut.y, _pieceOut.z);
@@ -312,7 +313,9 @@ function liftAll(lifts: ReadonlyMap<string, Lift>, nodes: ReadonlyMap<string, TH
 const STROKE_MS = (CLIP_BY_NAME.get("Dig")?.length ?? 1.3) * 1000;
 /** Module scope (the react compiler forbids writing through hook values): every dig under way drains a frame's worth. */
 const _drain = { dt: 0 };
-function drainDig(act: Act) { if (act.dig && !act.dig.done) act.dig.fill = barDrain(act.dig.fill, _drain.dt); }
+function drainDig(act: Act) { if (act.dig && !act.dig.done) act.dig.fill = barDrain(act.dig.fill, _drain.dt, act.dig.tier); }
+/** How far down a dig's find lies: a common PIT.bury, deeper the longer it takes (round 8). */
+const buryOf = (d: Digging) => PIT.bury * digGrowth(1, d.kind);
 /** The way from where the digger first stood to the spot (the dirt is thrown that way). */
 function awayOf(act: Act): [number, number] {
   const dx = act.at.x - act.actor.x, dz = act.at.z - act.actor.z, l = Math.hypot(dx, dz) || 1;
@@ -420,6 +423,14 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
   // Dig spots opened by the spade (their crack gives way to the hole), and the digs under way (their DigMark).
   const [dug, setDug] = useState<ReadonlySet<string>>(() => new Set());
   const [digging, setDigging] = useState<readonly Act[]>([]);
+  // A dig under way hides the use prompt (round 8, David: "the click dig it up disappears when you start digging").
+  const busy = digging.length > 0;
+  useEffect(() => {
+    if (!busy) return;
+    const tell = (on: boolean) => { window.dispatchEvent(new CustomEvent("tsi:digging", { detail: on })); };
+    tell(true);
+    return () => tell(false);
+  }, [busy]);
   const glow = useGlowParticles();
   // The rocks already struck this hour: the bare outcrop stays where it was.
   const spentRocks = useMemo(() => rolled.filter(e => !e.out && e.sp?.category === "mineral" && !e.n.canopy), [rolled]);
@@ -484,9 +495,11 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
         // Each stroke of the spade: a throw of sand away from the digger (the hole and its pile are the DigMark's), bigger
         // and with more of a shake the deeper it goes (round 7, David: "more juicy when digging and have like shake wne you
         // get closer").
+        // Throws grow with the pit, so a rare dig's are the biggest (round 8, "how hard you dig for").
         const { x, y, z } = act.at, dx = x - act.actor.x, dz = z - act.actor.z, l = Math.hypot(dx, dz) || 1, f = act.dig!.fill, k = Math.round(f * 20);
-        fx.pool.burst(SAND_BURST, x + (dx / l) * 0.12, y, z + (dz / l) * 0.12, y, dx / l, dz / l, 0.8 + 0.6 * f, SAND_TINT, seedAt(x, z, 65 + k));
-        fx.pool.burst(SAND_GRAINS, x, y, z, y, dx / l, dz / l, 1 + f, SAND_TINT, seedAt(x, z, 66 + k));
+        const g = digGrowth(f, act.dig!.kind);
+        fx.pool.burst(SAND_BURST, x + (dx / l) * 0.12, y, z + (dz / l) * 0.12, y, dx / l, dz / l, 0.8 + 0.6 * g, SAND_TINT, seedAt(x, z, 65 + k));
+        fx.pool.burst(SAND_GRAINS, x, y, z, y, dx / l, dz / l, 1 + g, SAND_TINT, seedAt(x, z, 66 + k));
         shakeCamera(0.012 + 0.06 * f * f);
         AudioManager.playSFX("footstep", { rate: 0.6 + Math.random() * 0.08, gain: 0.7 });
         return;
@@ -514,13 +527,14 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
         if (act.kind === "strike" || act.kind === "dig") {
           // The rock keeps standing (bare now) and the ground stays: what comes out of them flies to the hand.
           const key = `piece:${act.nodeId}`, dx = act.actor.x - x, dz = act.actor.z - z, l = Math.hypot(dx, dz) || 1;
-          const from = act.kind === "strike" ? { x: x + (dx / l) * 0.3, y: y + 0.3, z: z + (dz / l) * 0.3 } : { x, y: y - PIT.bury, z };
+          const bury = act.dig ? buryOf(act.dig) : 0;
+          const from = act.kind === "strike" ? { x: x + (dx / l) * 0.3, y: y + 0.3, z: z + (dz / l) * 0.3 } : { x, y: y - bury, z };
           const dig = act.kind === "dig";
-          setLift(lifts, key, { t0, from, to: hand, ms: LIFT.ms + 140, ...(dig ? { rise: DIG_RISE.ms, riseBy: DIG_RISE.by + PIT.bury, hold: DIG_RISE.hold } : {}) });
+          setLift(lifts, key, { t0, from, to: hand, ms: LIFT.ms + 140, ...(dig ? { rise: DIG_RISE.ms, riseBy: DIG_RISE.by + bury, hold: DIG_RISE.hold } : {}) });
           if (dig) {
             // Up out of its pit (round 7, David: "once it s out it floats out and rodatates and spales come out"): the
             // pit fills back in on the clock; sparkles come off it all the way up and while it floats (more the rarer).
-            addHole({ id: act.nodeId, x, y, z, t0: worldTime(), soil: act.soil });
+            addHole({ id: act.nodeId, x, y, z, t0: worldTime(), soil: act.soil, grown: digGrowth(1, act.dig!.kind) });
             setDug(d => new Set(d).add(act.nodeId));
             fx.pool.burst(SAND_BURST, x, y, z, y, 0, 0, 1.4, SAND_TINT, seedAt(x, z, 67));
             shakeCamera(0.08);
@@ -561,7 +575,7 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
       setPieces(list => [...list.filter(p => p.key !== key), { key, url: purse ? `/assets/game/items/${purse.currency === "coins" ? "coin" : "gem"}.glb`
         : got.category === "mineral" ? `/assets/game/items/${got.key}.glb` : got.model ?? `/assets/game/items/${got.key}.glb`,
         // A dug-up find floats over its hole to be seen (round 6): twice its old size.
-        scale: purse ? 1.6 : got.category === "mineral" ? 2.4 : dig ? 2.2 : 1.1, ...(dig ? { buried: act.at } : {}) }]);
+        scale: purse ? 1.6 : got.category === "mineral" ? 2.4 : dig ? 2.2 : 1.1, ...(act.dig ? { buried: { ...act.at, y: act.at.y - buryOf(act.dig) } } : {}) }]);
     };
     const finish = (act: Act) => {
       if (act.result?.purse) {

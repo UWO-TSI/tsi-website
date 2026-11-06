@@ -12,7 +12,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { Brush, Hand, Shovel, Sparkles } from "lucide-react";
-import { CatchCard, CatchTag, LineGauge, PowerMeter, ReelPanel, ReelTags, StatusChip, sparkBurst, type ChipTone } from "@/components/gui/flat/reel";
+import { CatchCard, CatchTag, LineGauge, PowerMeter, ReelPanel, StatusChip, sparkBurst, type ChipTone } from "@/components/gui/flat/reel";
 import { Keycap } from "@/components/gui";
 import { iconUrl } from "@/lib/icons/keys";
 import {
@@ -85,7 +85,7 @@ function BarStage({ kind, tier, onDone }: { kind: Kind; tier: Tier; onDone: () =
   useEffect(() => {
     let raf = 0, prev = performance.now();
     const loop = (now: number) => {
-      if (!done.current) { f.current = barDrain(f.current, (now - prev) / 1000); setFill(f.current); setSlow(last.current > 0 && now - last.current > 380 && f.current > 0); }
+      if (!done.current) { f.current = barDrain(f.current, (now - prev) / 1000, tier); setFill(f.current); setSlow(last.current > 0 && now - last.current > 380 && f.current > 0); }
       probe.fill = f.current;
       prev = now; raf = requestAnimationFrame(loop);
     };
@@ -93,7 +93,7 @@ function BarStage({ kind, tier, onDone }: { kind: Kind; tier: Tier; onDone: () =
     const key = (e: KeyboardEvent) => { if (isKey(e)) { e.preventDefault(); hit(); } };
     window.addEventListener("keydown", key);
     return () => { cancelAnimationFrame(raf); window.removeEventListener("keydown", key); };
-  }, [hit]);
+  }, [hit, tier]);
   const started = fill > 0 || slow;
   const chipNow: [ChipTone, ReactNode, ReactNode] = fill >= 1 ? ["gold", <Sparkles key="i" />, "Broke through!"]
     : !started ? ["wait", <Shovel key="i" />, "Dig! As fast as you can"]
@@ -101,7 +101,7 @@ function BarStage({ kind, tier, onDone }: { kind: Kind; tier: Tier; onDone: () =
     : ["plain", <Shovel key="i" />, "Keep digging!"];
   return <div className={s.catcher} onPointerDown={(e) => { if ((e.target as HTMLElement).closest("button")) return; hit(e.clientX, e.clientY); }}>
     <Dock chip={chipNow} square={<HoleSquare fill={fill} squareRef={squareRef} />} side={<>
-      <ReelTags name="???" water={FINDS[kind].surface} />
+      <CatchTag>{FINDS[kind].surface}</CatchTag>
       <div><Label>Dig</Label><LineGauge value={fill} near={fill > 0.85} low={slow} label="Dig" /></div>
       <div className={s.row}><Label>{SHOVELS[tier].name}</Label></div>
       <div className={s.hint}><span className={s.desk}>Click or press <Keycap>Space</Keycap> as fast as you can</span><span className={s.touch}>Tap as fast as you can</span></div>
@@ -189,7 +189,7 @@ function BrushStage({ kind, tier, seed, cond, onChip, onDone }: { kind: Kind; ti
       onPointerUp={() => { drag.current = null; }} />
     <div ref={cursor} className={s.brushCursor} style={{ ["--r" as string]: `${(BRUSH_R * POWER[tier] * 100) / BRUSH_N}%` }} />
   </div>} side={<>
-    <ReelTags name="???" water={FINDS[kind].surface} />
+    <CatchTag>{FINDS[kind].surface}</CatchTag>
     <div><Label>Uncovered</Label><LineGauge value={u} marks={[BRUSH_DONE]} near={u > 0.7} label="Uncovered" /></div>
     <div className={s.row}><Cond c={cond} /></div>
     <div className={s.hint}><span className={s.desk}>Drag to brush, or hold <Keycap>E</Keycap></span><span className={s.touch}>Drag a finger to brush</span></div>
@@ -267,7 +267,7 @@ function CutsStage({ kind, tier, cond, onChip, onDone }: { kind: Kind; tier: Tie
   }, [press, letGo, release, tier, total]);
   return <div className={s.catcher} onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button")) press(); }} onPointerUp={letGo}>
     <Dock chip={say} square={<CutSquare icon={FINDS[kind].icon} layers={total} gone={gone} press={v} crack={crack} ring={cutting ? undefined : ring} target={target} />} side={<>
-      <ReelTags name="???" water={FINDS[kind].surface} />
+      <CatchTag>{FINDS[kind].surface}</CatchTag>
       {cutting ? <div><Label>Cut {Math.min(total, Math.floor(gone) + 1)} of {total}</Label><PowerMeter horizontal zone={GOLD[tier]} value={v} hint="Let go in the gold" /></div>
         : <div><Label>Brush</Label><Pips n={BEATS} filled={beats} /></div>}
       <div className={s.row}><Cond c={cond} /></div>
@@ -330,7 +330,7 @@ function SweepStage({ kind, tier, seed, cond, onChip, onDone }: { kind: Exclude<
       </g>;
     })}
   </svg>} side={<>
-    <ReelTags name="???" water={FINDS[kind].surface} />
+    <CatchTag>{FINDS[kind].surface}</CatchTag>
     <div><Label>Pieces</Label><Pips n={pieces} filled={found} /></div>
     <div className={s.tools}>
       {([["spade", <Shovel key="s" size={20} />, "Spade", "1"], ["brush", <Brush key="b" size={20} />, "Brush", "2"]] as const).map(([k, icon, label]) =>

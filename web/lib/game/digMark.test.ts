@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TWITCH_S, digPit, digRays, digScuff, digTwitch } from "./digMark";
+import { PIT, TWITCH_S, digPit, digRays, digScuff, digTwitch, pitDepth, pitWidth } from "./digMark";
 
 const radius = (g: ReturnType<typeof digScuff>) => { g.computeBoundingSphere(); return g.boundingSphere!.radius; };
 const flatFinite = (g: ReturnType<typeof digScuff>) => {
@@ -48,6 +48,17 @@ describe("a dig's pit", () => {
     expect(rim.boundingBox!.max.y).toBeGreaterThan(0.04);
     expect(Math.min(...radii(rim))).toBeLessThan(Math.min(...radii(lid)));
     expect(Math.max(...radii(rim))).toBeGreaterThan(Math.max(...radii(lid)) * 1.3);
+  });
+});
+
+// Round 8: a common's dig done is round 7's approved pit; a rarer one opens wider and deeper past it.
+describe("a pit's size as it's dug", () => {
+  it("starts small, is round 7's pit when a common is done, and keeps growing", () => {
+    expect(pitWidth(0)).toBeLessThan(0.5);
+    expect(pitWidth(1)).toBeCloseTo(1);
+    expect(pitDepth(1)).toBeCloseTo(PIT.depth);
+    expect(pitWidth(1.7)).toBeGreaterThan(1.3);
+    expect(pitDepth(1.7)).toBeGreaterThan(PIT.depth * 1.5);
   });
 });
 

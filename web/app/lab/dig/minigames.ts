@@ -30,7 +30,7 @@ export type Tier = 0 | 1 | 2 | 3 | 4;
 
 /* ── The dig bar: lib/game/digBar.ts (round 6 digs with it in the world) ──────────────────────────────────────── */
 
-export { BAR, POWER, barDrain, barHit, depthOf } from "@/lib/game/digBar";
+export { POWER, barDrain, barHit } from "@/lib/game/digBar";
 
 /* ── Pitch 1: brushing for the less rare, careful cuts for the rarer ──────────────────────────────────────────── */
 

@@ -1134,6 +1134,13 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
   // Indoors you walk with empty hands (the wheel is outdoors and in the ruins).
   const held = inside ? null : heldItem(heldState, wheelItems);
   const [eating, setEating] = useState(false);
+  // A dig under way (VillageLife): the use prompt stands back and a click or tap anywhere digs on.
+  const [digging, setDigging] = useState(false);
+  useEffect(() => {
+    const on = (e: Event) => setDigging((e as CustomEvent<boolean>).detail);
+    window.addEventListener("tsi:digging", on);
+    return () => window.removeEventListener("tsi:digging", on);
+  }, []);
   const act = useCallback((action: Near) => {
     // What a later drop opens never acts, whatever asks (lib/game/drops.ts).
     if ((!DROPS.homeIsland && (action === "home" || action === "claim")) || (!DROPS.combat && (action === "ruins" || action === "missions"))
@@ -1331,16 +1338,17 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
       window.setTimeout(() => setEating(false), 820);
     });
   }, [site, inside, fishing, sheet, bagOpen, decor.decorating, cinematic, talking, fading, eating, held, toolAction, atHome, player]);
-  // Left click uses what you hold: in mouse-look, or with the mouse-look setting off (a touch screen uses the prompt).
+  // Left click uses what you hold: in mouse-look, or with the mouse-look setting off (a touch screen uses the prompt, or
+  // during a dig, any tap on the world).
   // Someone under the aim dot takes the click instead (their card, a talk).
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = canvasRef.current;
     if (!el) return;
-    const down = (e: PointerEvent) => { if (volley.match) return; if (e.button === 0 && e.pointerType === "mouse" && (capture.state === "captured" || capture.state === "off") && readAimTarget() === null) applyTool(); };
+    const down = (e: PointerEvent) => { if (volley.match) return; if (e.button === 0 && (digging || (e.pointerType === "mouse" && (capture.state === "captured" || capture.state === "off"))) && readAimTarget() === null) applyTool(); };
     el.addEventListener("pointerdown", down);
     return () => el.removeEventListener("pointerdown", down);
-  }, [applyTool]);
+  }, [applyTool, digging]);
   const toolNear = near === "fish" || near === "net" || near === "dig" || near === "mine";
   // Talking, the arrival and the boat trip are cinematic (world audit item 7): the HUD stands back, flashes included,
   // leaving the dialogue or the trip's Skip. They let the cursor go, but they aren't the pause view.
@@ -1549,7 +1557,7 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
         ? <p className={styles.interact} data-closed="true" role="status">{NEAR_LABELS[near]}</p>
         : fishing ? null : <button className={styles.interact} onClick={() => act(near)}><kbd>{touch ? "Tap" : "E"}</kbd>{near === "forage" ? targetLabel ?? NEAR_LABELS[near] : near === "talk" && talkNow.nearName ? `Talk to ${talkNow.nearName}` : near === "bram" ? bramPrompt() : near === "desk" && hq.waiting === "wren" ? `Talk to ${WREN.name}` : near === "stool" && seated ? "Leave the bar" : near === "bench" || near === "stool" || near === "bed" ? seatPrompt(NEAR_LABELS[near], seated) : NEAR_LABELS[near]}</button>)}
       {/* The held item's use (specs/game-ui.md §2): what left click does with it here, or the tool something in reach wants. Touch presses the prompt. */}
-      {!sheet && !cinematic && !talking && !fishing && !inside && site !== "ruins" && (toolAction && (toolAction.target && (toolNear || toolAction.verb === "eat"))
+      {!sheet && !cinematic && !talking && !fishing && !inside && site !== "ruins" && (toolAction && (toolAction.target && (toolNear || toolAction.verb === "eat") && !(digging && toolAction.verb === "dig"))
         ? <button className={styles.interact} data-use onPointerDown={e => { if (e.pointerType !== "mouse" || capture.state !== "captured") applyTool(); }}><kbd>{touch ? "Tap" : "Click"}</kbd>{toolAction.label}</button>
         : needTool && <p className={styles.interact} data-closed="true" role="status"><kbd>{touch ? "Wheel" : keyName(wheelKeys.wheel)}</kbd>Take out your {needTool === "rod" ? "fishing rod" : needTool}</p>)}
       <MemberFishing rod={held?.kind === "rod" && held.tier ? rig(rodByTier(held.tier), peaceful.tackle) : peaceful.rod} onActiveChange={setFishing} />

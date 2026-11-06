@@ -1,31 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  BAR, BRUSH_N, barDrain, barHit, brushSquare, brushStroke, brushTile, chip, chipSpeed, cutAt, cutsFor, GOLD, near, onBeat, piecesLeft,
+  BRUSH_N, brushSquare, brushStroke, brushTile, chip, chipSpeed, cutAt, cutsFor, GOLD, near, onBeat, piecesLeft,
   spade, splitStage, sweepGrid, uncovered,
 } from "./minigames";
-
-describe("the dig bar", () => {
-  it("fills with clicks, more per click with a better shovel, and never past full", () => {
-    expect(barHit(0, "common", 0)).toBeCloseTo(1 / BAR.clicks(2));
-    expect(barHit(0, "common", 4)).toBeGreaterThan(barHit(0, "common", 0));
-    expect(barHit(0.99, "purse", 4)).toBe(1);
-  });
-  it("drains all the time but never below empty", () => {
-    expect(barDrain(0.5, 1)).toBeCloseTo(0.5 - BAR.drain);
-    expect(barDrain(0.05, 1)).toBe(0);
-  });
-  it("takes about 3 s for a common at 7 clicks a second, longer for a legendary, and still finishes at 4", () => {
-    const time = (k: "common" | "legendary", cps: number) => {
-      let fill = 0, t = 0;
-      while (fill < 1 && t < 60) { t += 1 / cps; fill = barHit(barDrain(fill, 1 / cps), k, 0); }
-      return t;
-    };
-    expect(time("common", 7)).toBeGreaterThan(2.5);
-    expect(time("common", 7)).toBeLessThan(4.5);
-    expect(time("legendary", 7)).toBeGreaterThan(time("common", 7));
-    expect(time("legendary", 4)).toBeLessThan(60);
-  });
-});
 
 describe("pitch 1: brush for the less rare, cuts for the rarer", () => {
   it("routes by rarity", () => {
