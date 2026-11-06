@@ -2,6 +2,22 @@
 
 Worktree `.claude/worktrees/treasure`, branch `game/treasure`, cut from origin/main 98e42ab8. Agent type `uwotsi-lane`. Dev port 3478.
 
+## Round 8: David's treasure 7 review (2026-11-06, verbatim; https://claude.ai/artifact/HwaFXe7ymqdiVTWuP8VuHY)
+
+Approved: tr7-card, tr7-hole, tr7-prompt, tr7-rays, tr7-reveal, tr7-rise.
+- tr7-dig (approve): "the click dig it up disappears when you start digging"
+- tr7-questions (approve): "only person digging, also the difficulting of digging, how long they have to dig, how fast the whole fills up, depends on the shovel, and longer the digging ring, the deepmer visually the hole get and you can kinda feel the rarity based on how big the hole and how hard you dig for"
+
+Build (coordinator):
+0. Merge feat/game-default-island first (you're far behind main).
+1. The "Click: Dig it up" prompt hides as soon as digging starts.
+2. Only the digger sees the pit, the light and the find (as now).
+3. **The shovel sets the dig:** how many clicks it takes and how fast the hole fills back in if you stop depend on the shovel's tier (better shovels dig faster and hold the hole longer).
+4. **The find sets the hole:** rarer finds take longer to dig, and the longer you dig the bigger and deeper the hole gets, so you can feel the rarity coming from the size of the hole and the effort.
+5. Then you're merge-ready: gates, report.
+
+Evidence `tr8-*`: a common and a rare dig side by side, two shovel tiers side by side, the prompt hiding (clips, desktop and phone).
+
 ## Round 7: David's treasure round 6 review (2026-11-06, verbatim; https://claude.ai/artifact/6f1PdpvmG9VuWPJyhBkttJ)
 
 Approved: none.
