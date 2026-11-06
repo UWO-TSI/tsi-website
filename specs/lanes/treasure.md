@@ -2,6 +2,24 @@
 
 Worktree `.claude/worktrees/treasure`, branch `game/treasure`, cut from origin/main 98e42ab8. Agent type `uwotsi-lane`. Dev port 3478.
 
+## Round 7: David's treasure round 6 review (2026-11-06, verbatim; https://claude.ai/artifact/6f1PdpvmG9VuWPJyhBkttJ)
+
+Approved: none.
+- tr6-dig (redo): "the hole needs to actually look like a hole and not a bron circle, needs to feel depth and also needs to do the quick click think when start digging it will tell you with icon to spam click, the hole should also look like a organic hole and not a perfect circle"
+- tr6-mark-bar (redo): "no"
+- tr6-mark-ring (approve): "the ring and the hole both"
+- tr6-questions (redo): "hole with ring, as hole digs it reveals whats covered inside, shuold look like hole with depth."
+- tr6-rise (redo): "it should show in the hole as you dig, and once it s out it floats out and rodatates and spales come out. make more juicy when digging and have like shake wne you get closer and you see glowing rays of light coming out"
+
+Build (coordinator):
+1. **The mark is the ring, with the hole** (David's pick). Delete the bar mark and every other unpicked DigMark variant, `?digmark=` and the dev `window.__dig`.
+2. **A real hole:** organic, not a perfect circle, with depth (dark walls going down, a rim of turned earth), not a brown disc.
+3. **Spam-click prompt:** when digging starts, an icon tells you to click quickly; each click digs.
+4. **The find shows as you dig:** what's buried is revealed in the hole as it gets deeper. Once it's out, it floats up, turns, and sparkles come off it.
+5. **Juicier:** the ground shakes more as you get closer, and glowing rays of light come out of the hole near the end.
+
+Evidence `tr7-*`: the dig start to finish (clips, desktop and phone), the hole close, the prompt, the reveal, a questions card.
+
 ## Round 6: David's treasure round 5 review (2026-11-05, verbatim; https://claude.ai/artifact/85Xj1JhgB5jw1Vf1oyzh8u)
 
 Approved: none.
