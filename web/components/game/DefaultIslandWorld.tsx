@@ -1346,8 +1346,11 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
     const el = canvasRef.current;
     if (!el) return;
     const down = (e: PointerEvent) => { if (volley.match) return; if (e.button === 0 && (digging || (e.pointerType === "mouse" && (capture.state === "captured" || capture.state === "off"))) && readAimTarget() === null) applyTool(); };
+    // A tap during a dig digs; it doesn't walk you off (PlayerAvatar's tap-to-walk skips a click with its default prevented).
+    const stay = (e: MouseEvent) => { if (digging) e.preventDefault(); };
     el.addEventListener("pointerdown", down);
-    return () => el.removeEventListener("pointerdown", down);
+    el.addEventListener("click", stay, true);
+    return () => { el.removeEventListener("pointerdown", down); el.removeEventListener("click", stay, true); };
   }, [applyTool, digging]);
   const toolNear = near === "fish" || near === "net" || near === "dig" || near === "mine";
   // Talking, the arrival and the boat trip are cinematic (world audit item 7): the HUD stands back, flashes included,

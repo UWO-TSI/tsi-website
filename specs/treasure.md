@@ -1,6 +1,6 @@
 # Treasure: what you dig up
 
-Lane `treasure`. Round 1 (2026-11-01) wrote the first list. Round 2 (2026-11-02) made finds the island's rare crafting ingredients, with odds shown, the Fallen Star series and Contraband. Round 3 (2026-11-03) renames the legendary, epic and Divine finds so they sound mythic, gives shovels a rarity ladder like rods (common and uncommon shovels never dig a legendary), and parks geodes for later. Round 4 (2026-11-04) pitches grander names for the Fallen Star series (section 8), renames shovel tiers 1 and 2 and pitches tiers 3 and 4 (section 6), and pitches three archaeology dig loops with mock frames (section 13). Round 5 (2026-11-05) makes the dig two minigames, playable in `/lab/dig`: the dig bar every dig, then a second one by rarity, pitched two ways with clips (section 14). Round 6 (2026-11-05) drops the overlay and the minigames: the character digs in the world, clicks fill the dig, and the find comes up out of the ground (section 15). Round 7 (2026-11-06) makes the hole a real pit with the ring round it, a "Click fast" chip, the find showing in the pit as you dig, and the shake and the light near the end (section 16). Still nothing ships, no models.
+Lane `treasure`. Round 1 (2026-11-01) wrote the first list. Round 2 (2026-11-02) made finds the island's rare crafting ingredients, with odds shown, the Fallen Star series and Contraband. Round 3 (2026-11-03) renames the legendary, epic and Divine finds so they sound mythic, gives shovels a rarity ladder like rods (common and uncommon shovels never dig a legendary), and parks geodes for later. Round 4 (2026-11-04) pitches grander names for the Fallen Star series (section 8), renames shovel tiers 1 and 2 and pitches tiers 3 and 4 (section 6), and pitches three archaeology dig loops with mock frames (section 13). Round 5 (2026-11-05) makes the dig two minigames, playable in `/lab/dig`: the dig bar every dig, then a second one by rarity, pitched two ways with clips (section 14). Round 6 (2026-11-05) drops the overlay and the minigames: the character digs in the world, clicks fill the dig, and the find comes up out of the ground (section 15). Round 7 (2026-11-06) makes the hole a real pit with the ring round it, a "Click fast" chip, the find showing in the pit as you dig, and the shake and the light near the end (section 16). Round 8 (2026-11-06) hides the use prompt while digging, lets the shovel set the effort and the fill-back, and the find's rarity set the time and the size of the hole (section 17); the dig is merge-ready. No models yet.
 
 David (main quest r3 review, 2026-11-01): "i think about time we do 1 round of all dug up treasure, make like a list of like stuff that can be dug up and model it and give it rarity and purpose"
 
@@ -583,3 +583,52 @@ Headless, signed out on `/lab/island` (the new world) at the sand dig spot (13, 
 | `tr7-dig-*-{deep,rays}.png` | Near the end: the light out of the pit |
 | `tr7-*-card.png` | The reward card after the Bag |
 
+
+## 17. The shovel sets the dig, the find sets the hole (treasure round 7 review)
+
+David's round 7 marks (2026-11-06, verbatim, the review page https://claude.ai/artifact/HwaFXe7ymqdiVTWuP8VuHY). Approved: tr7-card, tr7-hole, tr7-prompt, tr7-rays, tr7-reveal, tr7-rise.
+- tr7-dig (approve): "the click dig it up disappears when you start digging"
+- tr7-questions (approve): "only person digging, also the difficulting of digging, how long they have to dig, how fast the whole fills up, depends on the shovel, and longer the digging ring, the deepmer visually the hole get and you can kinda feel the rarity based on how big the hole and how hard you dig for"
+
+Built on `game/treasure`, merge-ready. Round 7's look is unchanged; only the digger sees the pit, the light and the find (as before).
+
+### What's new
+
+- **The prompt hides once you dig.** "Click: Dig it up" (or "Tap: Dig it up") goes at the first click. The "Click fast" chip over the spot takes over, and every click after that digs. On a phone, a tap anywhere on the world digs, and while you dig a tap doesn't walk you off. The joystick still walks you away. The prompt comes back when the find is out.
+- **The shovel sets the dig.** A better shovel moves the dig further per click and the hole fills back in slower when you stop:
+
+| Shovel tier | 1 (Rusted) | 2 (Sturdy) | 3 | 4 | 5 (Spade of the Deep) |
+|---|---|---|---|---|---|
+| Per click (times tier 1's) | 1 | 1.2 | 1.4 | 1.65 | 1.9 |
+| Fills back in (share of the dig a second) | 15% | 12% | 10% | 8% | 6% |
+
+- **The find sets the hole.** Each step up the rarity ladder is one more layer down, so three more clicks. The pit opens by the clicks you've dug, the same for every find, so a rare one just keeps getting wider and deeper past where a common one stops. The ring, the dirt pile, the light and the sand you throw grow with it. The find lies deeper, and the hole it leaves keeps that size while it fills in.
+
+Seconds at 7 clicks a second, with the hole at the end (width: times a common's; depth in metres):
+
+| Find | Clicks (tier 1, no drain) | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Tier 5 | Hole width | Hole depth |
+|---|---|---|---|---|---|---|---|---|
+| Purse | 12 | 2.3 | 1.7 | 1.4 | 1.1 | 1.0 | 0.89 | 0.51 |
+| Common | 15 | 3.1 | 2.3 | 1.9 | 1.6 | 1.3 | 1 | 0.62 |
+| Uncommon | 18 | 4.1 | 2.9 | 2.3 | 1.9 | 1.6 | 1.11 | 0.73 |
+| Rare | 21 | 5.4 | 3.6 | 2.7 | 2.1 | 1.9 | 1.22 | 0.84 |
+| Epic | 24 | 7.0 | 4.3 | 3.3 | 2.6 | 2.1 | 1.33 | 0.94 |
+| Legendary | 27 | (no) | (no) | 3.9 | 2.9 | 2.4 | 1.44 | 1.05 |
+| Divine | 30 | 11.9 | 6.1 | 4.4 | 3.3 | 2.7 | 1.55 | 1.16 |
+
+(Common and uncommon shovels never dig a legendary, section 6.) The numbers are `BAR`, `POWER` and `digGrowth` in `web/lib/game/digBar.ts`, and `pitWidth` and `pitDepth` in `web/lib/game/digMark.ts`.
+
+### The clips (evidence, `specs/evidence/treasure/r8/`)
+
+Headless, signed out on `/lab/island` at the sand dig spot (13, 102), like round 7. The server's roll is mocked per clip (Sea Glass for common, Ammonite for rare). The Spade of the Deep is mocked into the inventory (key `shovel-gold`). Desktop (960 by 540) clicks the prompt once, then the world; phone (390 by 844) taps the same way. The bot and its runner are `digbot8.mjs` and `serve.sh` there. Silent.
+
+| Evidence | What it shows |
+|---|---|
+| `tr8-prompt-{desktop,phone}.mp4` | The dig start to finish: the prompt, gone at the first click, the chip, digging on with clicks or taps on the world |
+| `tr8-prompt-*-{before,after,digging}.png` | The prompt before the first click, gone after it (the chip instead), and gone at 9 clicks |
+| `tr8-rarity-desktop.mp4` | Common (left) and rare (right), starter shovel, same click pace: the common is out at about 3.6 s, the rare keeps digging to about 5 s |
+| `tr8-rarity-ten.png` | Both at 10 clicks: the same size pit |
+| `tr8-rarity-full.png` | Both at the moment the find comes out: the rare's pit, ring and light bigger and deeper |
+| `tr8-tiers-desktop.mp4` | The same rare find with the tier 1 shovel (left) and the tier 5 (right): 8 clicks, a 1.7 s stop, then on to the end. Tier 5 is out about 3.4 s sooner |
+| `tr8-tiers-pause.png` | Top tier 1, bottom tier 5, at 8 clicks and after the stop: tier 5 is deeper after the same clicks and barely fills back in |
+| `tr8-tiers-full.png` | Both at the end: the same pit (the find sets the hole, not the shovel) |

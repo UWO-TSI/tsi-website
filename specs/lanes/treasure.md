@@ -136,22 +136,21 @@ Never write the gem-to-money rate anywhere. Real names never show in game (the F
 
 ## Status
 
-Round 7 done (2026-11-06), on `game/treasure`, nothing ships. Spec `specs/treasure.md` section 16 (David's round 6 marks at its top, what's new, how it's drawn, 3 new open questions; section 12's questions 2 to 5 still stand). Built:
-- The mark is the ring with the hole (David's pick). Deleted: the bar and ring-only pitches, the `?digmark=` switch, `DigMarkKind`, and VillageLife's dev `window.__dig` (`/lab/dig` keeps its own, on hold). The old flat hole disc (`HOLE` in VillageLife) and `NEW_HOLE_TINT`'s uses are gone; the after-dig hole is the same pit filling in.
-- A real pit: `digPit(seed)` in `web/lib/game/digMark.ts` (organic outline, walls down and in, dark at the bottom, a lid, a rim of turned earth), 8 shapes picked by position; `Pit` and `posePit` in `web/components/game/peaceful/DigMark.tsx`. The ground is a heightfield, so the pit draws first (renderOrder -3), a find in it next (`LIFT_ORDER` -2), then the lid (-1, depth only) so the ground doesn't cover the opening.
-- "Click fast" / "Tap fast" chip over the spot (StatusChip's new `tap` tone, in `/lab/gui` too) until a third dug, and again after 0.7 s idle.
-- The find lies `PIT.bury` (0.4) down from when the roll is known (`showPiece` in VillageLife), shows as the floor comes down to it, rises from there, floats 1.1 s (`DIG_RISE.hold`, `liftPose` bobs it) turning, sparkles every 140 ms.
-- Juice: `shakeCamera` per stroke (0.012 to 0.072 with the fill), bigger sand throws, a thump at the end; light shafts (`digRays`, additive) from 45% dug, brighter the rarer.
-Evidence `specs/evidence/treasure/r7/` (table in section 16). Gates: vitest 3755 passed, 4 skipped (400 files, 2 skipped), the same with `NEXT_PUBLIC_GAME_WORLD=new`; tsc clean; eslint clean on the touched files. perf:check not run: the bench scene never digs, and the idle scene is unchanged (the pit, chip and rays mount only during a dig and the filling holes after one). Head SHA: see `git log -1` on `game/treasure`.
+Round 8 done (2026-11-06) on `game/treasure`, merge-ready. Merged origin/main 16e7152d first (conflicts: `digMark.ts` and its test kept both main-quest's `digTwitch` and r7's pit and rays; `lab/gui` icons and VillageLife imports joined). Spec `specs/treasure.md` section 17 (David's r7 marks, the tier and rarity tables, the evidence table). Built:
+- The use prompt hides while a dig is under way: VillageLife sends `tsi:digging` (true while its `digging` list isn't empty), DefaultIslandWorld drops the `[data-use]` button for a dig then and lets any canvas pointerdown (mouse or touch) apply the tool; a canvas click during a dig gets `preventDefault` in the capture phase so PlayerAvatar's tap-to-walk skips it.
+- The shovel sets the dig: `POWER` and `BAR.drain` by tier in `web/lib/game/digBar.ts` (`barDrain` takes the tier now).
+- The find sets the hole: `depthOf` is one step per rarity (`RARITY_RANK + 2`), `BAR.clicks = 9 + 3 * depth`; `digGrowth` (clicks dug over a common's 15) sizes the pit through `pitWidth`/`pitDepth` (`digMark.ts`), the ring, pile and rays (one group in DigMark scaled by `max(1, width)`), the sand throws, the find's depth (`buryOf` in VillageLife) and the hole left behind (`Hole.grown`).
+- `/lab/dig` (on hold): drain by tier, the duplicate bar test deleted (digBar.test covers it), `CatchTag` instead of main's `ReelTags` (now biome-typed).
+Evidence `specs/evidence/treasure/r8/` (table in section 17). Gates: vitest 3803 passed, 4 skipped (405 files, 2 skipped), the same with `NEXT_PUBLIC_GAME_WORLD=new`; tsc clean; eslint clean on the touched files. perf:check not run: the idle scene is unchanged (everything new mounts only during a dig). Head SHA: see `git log -1` on `game/treasure`.
 
-Approved so far: round 4's tr4-loop-c, tr4-names, tr4-shovels; round 6's tr6-mark-ring ("the ring and the hole both"); round 3's calls stand.
+Approved so far: round 7's tr7-card, tr7-hole, tr7-prompt, tr7-rays, tr7-reveal, tr7-rise, tr7-dig and tr7-questions; round 4's tr4-loop-c, tr4-names, tr4-shovels; round 6's tr6-mark-ring.
 
 ## Next
 
-1. Wait for David's marks on section 16 (and section 12's questions 2 to 5).
-2. On his OK, ship the dig (it touches the live member island: `VillageLife.tsx`, `DigMark.tsx`, `useWorldClips.ts`). Other players don't see the pit, light or find yet; sync it if David wants (question 3).
-3. Minigames and condition stay on hold; `/lab/dig` is their prototype.
-4. Models: as before (round 5's Next 3).
+1. The coordinator merges `game/treasure` (it touches the live member island: `VillageLife.tsx`, `DigMark.tsx`, `DefaultIslandWorld.tsx`).
+2. Wait for David's marks on the tr8 evidence.
+3. tools.ts still names shovels "Shovel", "Iron shovel", "Sturdy shovel", "Crystal shovel", "Golden shovel"; section 6's approved names (Rusted Shovel, Sturdy Shovel, ..., Spade of the Deep) aren't in the game yet. Ask the coordinator before renaming.
+4. Minigames and condition stay on hold; `/lab/dig` is their prototype. Models: as before (round 5's Next 3).
 
 ## Tools and gotchas
 
@@ -165,4 +164,5 @@ Approved so far: round 4's tr4-loop-c, tr4-names, tr4-shovels; round 6's tr6-mar
 - The devserver lock can be held 50 min by another lane: run the bot in the background with a retry on exit 75 and wait for the notice. Don't name an env var `DEV` for the bot (it printed nothing).
 - Round 7 clips: `specs/evidence/treasure/r7/digbot7.mjs` and `serve.sh` (copy to the scratchpad; `LANE=game/treasure .../withlock.sh devserver <sp>/serve.sh <sp>/digbot7.mjs <outDir> [tr7-dig|tr7-hole]`, `CLIP_DEV=desktop|phone` for one device). No `window.__dig` any more: it clicks until `tsi:peaceful-got` and cuts the rise and float pngs from the video (the event comes 2.06 s after the find leaves the pit). Stand the character beside the spot (desktop 14.1,102.5; phone 13.3,103.1), not behind it: the camera looks down -z and the hair hides the hole.
 - A mesh lying flat on the ground must wind counter-clockwise seen from above, or it's back-face culled (the pit's lid and rim were invisible until `digMark.test.ts` checked it).
-
+- Round 8 clips: `specs/evidence/treasure/r8/digbot8.mjs` and `serve.sh` (copy to the scratchpad; `LANE=game/treasure .../withlock.sh devserver <sp>/serve.sh <sp>/digbot8.mjs <outDir> <scenario>`, one scenario per locked run, `CLIP_DEV=desktop|phone`). It mocks the server's roll (`POST /api/collections` harvest, the scenario's `find`) and, for a better shovel, `GET /api/economy/inventory` (signed out owns only the starter, so a held `shovel-gold` is dropped and `[data-use]` never shows). The first click is the use prompt; after it, desktop clicks the world at (50%, 20%) and the phone taps at (50%, 22%).
+- On a phone a tap on the ground walks you there (PlayerAvatar `handleClick`, skipped when the click's default is prevented).
