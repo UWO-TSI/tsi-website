@@ -52,6 +52,7 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 `characters/head-fit.md` | v8 head, shared skull, hair fit standard | live
 `characters/head-roblox.md` | v9 head, hairstyles attached Roblox-style | live
 `characters/head-v10.md` | v10 rounder head, detail by situation | live
+`characters/roblox-animation.md` | R15 rig, Studio animations into the game (converter, steps for David) | live
 
 ## Movement and camera
 `camera-orbit.md` | Orbit camera, row 277 | live

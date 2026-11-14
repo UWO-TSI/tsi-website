@@ -101,18 +101,71 @@ Gates:
 
 ## Status
 
-- Not started.
+- **Head:** see the last `[build]` commit on `game/body-r15` (the coordinator's report has the SHA).
+- **Done (steps 1 to 4, and a first pass of 5).** Nothing in the game has changed yet: no runtime code and no `web/public` file.
+- **Step 1, the skeleton:** `art/characters/r15/`, documented in its `README.md`.
+  - It is R15 exactly: `Root > HumanoidRootNode > LowerTorso > UpperTorso > Head`, the arms off `UpperTorso` and the legs off `LowerTorso`.
+  - The joint heights are Roblox's (`r15_reference.json`, measured from `R15_Block.fbx`) at STUD = 0.35833 m a stud.
+  - Every bone points up with roll 0, so the rest rotations are identity.
+  - The attachments use Roblox's names (the grips, `BodyBackAttachment`, hair, hat and the rest).
+- **Step 2, the body:** `build_body.py` builds three variants from David's words only: slim, between and athletic.
+  - A ring cage is subdivided twice into the HD body (12,384 tris), then decimated to the world body (778 tris, the budget of today's body plus tee plus shorts).
+  - The character is 1.90 m tall and 4.2 heads, against today's 1.0 m.
+  - Our v8 head and face sit on the R15 neck, raised 0.2 stud. The hair moves with the head.
+- **Step 3, the converter:** `web/scripts/roblox-anim.mjs`, with 10 tests in `roblox-anim.test.ts`.
+  - It reads `.rbxmx` KeyframeSequences, with the Motor6D `C0` and `C1` if the file holds the rig, and samples the easing at 30 fps.
+  - The overlay check (`convert_overlay.py`): the worst error is 0.0001 degrees and 0.0001 mm over 61 frames.
+  - It refuses `.rbxm` and curve animations, with a message that says how to fix each.
+- **Step 4, the Studio rig:** `out/r15_<variant>.fbx`.
+  - `check_studio.py` passes all three against Roblox's FBX: the same bone tree, studs, hip origin, 15 skinned `_Geo` parts, and all 17 `_Att` on the same bones.
+  - David's steps: `specs/characters/roblox-animation.md`.
+- **Step 5, first pass:** `web/scripts/retarget-r15.mjs` retargets all 263 clips mechanically (73 village, 170 verbs, 3 staff, 17 volleyball) with the same timing. Only idle, walk, run, wave and shrug have been looked at.
+  - **Clavicle loss** (turns R15 has no joint for): Shrug 17.6 degrees and Sad 8; Ult_Necromancer 30 and Ult_Transmuter 14.6; volleyball heavily, with vb_slide_dive 63, vb_dive 58, vb_block 41, vb_celebrate_win 36 and 13 more over 8.
+  - **Toe roll lost:** Run 30 degrees, Walk 21.
+  - **Run needs a hand fix:** the toy run's knee bend and hip drop are too deep on the long legs.
+- **Gates:** tsc clean; vitest 415 files and 3,863 tests passed; eslint clean on the three scripts. `perf:check` and pack were not run: nothing the game renders changed, and no GLB went into `web/public`.
+- **Evidence** (`specs/evidence/body-r15/`):
+  - br-skeleton: `br-skeleton.png`.
+  - br-body: `br-body-turntable.mp4`, `br-body-{front,side,three-quarter,back}.webp` and `br-body-hd-vs-world.webp`.
+  - br-bend: `br-bend.mp4`.
+  - br-clips: `br-clips-retargeted.mp4` and `-sheet.webp`. These are Blender renders; in game needs step 6.
+  - br-convert: `br-convert-wave.mp4`, `br-convert-overlay.png` and `br-convert-tests.txt`.
+  - br-studio: `br-studio-check.txt`.
+- **Approved:** nothing yet. David picks a body first.
+
+## David's decisions
+
+- (none yet on this lane)
 
 ## Next
 
-1. Read this file, `specs/design-bible.md` (Models), `art/characters/base/README.md` (the rig sections), `specs/characters/head-roblox.md` section 1, then `CODEMAP.md`'s character rows.
-2. Steps 1 to 4, then the first pass of step 5.
-3. Gates, evidence, update this file, commit and report.
+1. Wait for David's pick (slim, between or athletic, or his reference screenshots) and his answers on world height and the 22 joints. Rebuild the picked body to his references if they come.
+2. **Step 5, finish:**
+   - make the picked body's clip files from the four sources (`retarget-r15.mjs --src`);
+   - hand-fix Run, the clavicle-heavy volleyball clips and Shrug (or add the 22-joint clavicles if David says so);
+   - look at every clip.
+3. **Step 6:**
+   - `Character.tsx`, `clips.ts`, `rig.ts` and `heldMesh.ts` move to R15 names, with `Socket_*` becoming the Roblox attachments.
+   - Then LODs, the creator portrait and the tests.
+   - The world height decision lands here: the camera, seats (`seatHeight`), doors and the collision capsule.
+4. **Wardrobe:** refit a representative set first.
+   - The set: 2 tops, 2 bottoms, a one-piece, 3 hairs, a hat, glasses and the backpack.
+   - Then the rest, listed under Tools and gotchas.
+5. Gates, `perf:check` once on the new world, pack the GLBs into `web/public`, evidence in game.
 
 ## Tools and gotchas
 
-- New worktree: `node_modules` is cloned (`cp -Rc`), and `web/.env.local` is symlinked to the main checkout's.
-- Locks: `LANE=game/body-r15 /Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh heavy|devserver|blender <cmd>`.
-- Never use ports 3000, 3300, 3301 or 3390.
-- Stale `.next/types` can break tsc: `rm -rf web/.next/types web/.next/dev/types`.
-- The R15 reference FBX: fetch it from `github.com/Roblox/avatar` headless into an untracked folder (it's a technical template, already used in `skull.json`). Never commit it.
+- **Blender:** `LANE=game/body-r15 /Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh blender /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P art/characters/r15/<script>.py -- ...`
+  - It runs fast: the build is about 20 s for all three, the lineup render about 30 s.
+- **Swap** was 36 GB during this round, so hold only one lock at a time.
+- **The reference FBX** lives in the untracked `art/characters/r15/ref/`; the curl command is in the README. `out/r15_clips.glb` and `out/studio_clips.glb` are untracked: the scripts regenerate them in under a second.
+- **Blender reading packed GLBs:** Blender can't import meshopt-packed GLBs. The unpacked sources are `art/characters/base/v8_clips.glb` (body, head and clips) and `art/characters/hair/full/*.glb`. The Node scripts read packed GLBs too.
+- **Render JSON:** `render_r15.py clips` finds the body's JSON beside the GLB, or falls back to `out/r15_between.json` for the head offset.
+- **Wardrobe refit size** (catalogue): 25 outfits, 12 accessories, 34 hairs and 24 Roblox accessories, plus 91 LOD1 GLBs and LOD2.
+  - **Head pieces** (32 hairs, 2 hair accessories, about 9 accessories, about 20 Roblox accessories): 100% on the head, so they are a rigid move by `head_dy_studs` plus a rename of `mixamorig:Head` to `Head`. One script, about half a day with the hidden cuts and `fit_check.py`.
+  - **Body pieces:**
+    - 19 garment models in `outfits/build_outfits.py` (shells on `base/body_shape.py` with weights from the v6 skin), about 1.5 days: port `body_shape` and the weight source to the R15 body, then rerun.
+    - 4 shoe models.
+    - The backpack, shoulder bag and necklace, plus 3 Roblox neck items (tie, scarf, bowtie).
+  - **LODs:** rerun `build_lod.py`.
+  - **Total:** about 3 lane-days, about 1 day of it for the representative set.

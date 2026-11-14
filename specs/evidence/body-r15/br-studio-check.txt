@@ -1,0 +1,66 @@
+== r15_slim.fbx
+BONE  reference (studs)  ours (studs)
+  Root               (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
+  HumanoidRootNode   (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
+  LowerTorso         (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
+  LeftUpperLeg       (0.5, -0.0, -0.0)          (0.5, -0.0, -0.0)
+  LeftLowerLeg       (0.5, -0.0, -0.82)         (0.5, -0.0, -0.82)
+  LeftFoot           (0.5, -0.0, -1.75)         (0.5, -0.0, -1.75)
+  RightUpperLeg      (-0.5, -0.0, -0.0)         (-0.5, -0.0, -0.0)
+  RightLowerLeg      (-0.5, 0.0, -0.82)         (-0.5, -0.0, -0.82)
+  RightFoot          (-0.5, 0.0, -1.75)         (-0.5, 0.0, -1.75)
+  UpperTorso         (0.0, 0.0, 0.4)            (0.0, 0.0, 0.4)
+  Head               (0.0, 0.0, 2.0)            (0.0, 0.0, 2.0)
+  RightUpperArm      (-1.0, 0.0, 1.76)          (-0.78, 0.0, 1.76)
+  RightLowerArm      (-1.5, 0.0, 1.03)          (-0.96, 0.0, 1.03)
+  RightHand          (-1.5, 0.0, 0.27)          (-0.96, 0.0, 0.28)
+  LeftUpperArm       (1.0, 0.0, 1.76)           (0.78, 0.0, 1.76)
+  LeftLowerArm       (1.5, 0.0, 1.03)           (0.96, 0.0, 1.03)
+  LeftHand           (1.5, 0.0, 0.27)           (0.96, 0.0, 0.28)
+GEO   ours: {'Head_Geo': (744, 1), 'LeftFoot_Geo': (29, 2), 'LeftHand_Geo': (37, 4), 'LeftLowerArm_Geo': (14, 4), 'LeftLowerLeg_Geo': (62, 4), 'LeftUpperArm_Geo': (49, 5), 'LeftUpperLeg_Geo': (41, 5), 'LowerTorso_Geo': (98, 6), 'RightFoot_Geo': (31, 2), 'RightHand_Geo': (30, 3), 'RightLowerArm_Geo': (20, 4), 'RightLowerLeg_Geo': (53, 4), 'RightUpperArm_Geo': (38, 4), 'RightUpperLeg_Geo': (48, 5), 'UpperTorso_Geo': (220, 7)}
+ATT   ours: 17 of which Roblox's: 17 / 17
+CHECK OK
+== r15_between.fbx
+BONE  reference (studs)  ours (studs)
+  Root               (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
+  HumanoidRootNode   (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
+  LowerTorso         (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
+  LeftUpperLeg       (0.5, -0.0, -0.0)          (0.5, -0.0, -0.0)
+  LeftLowerLeg       (0.5, -0.0, -0.82)         (0.5, -0.0, -0.82)
+  LeftFoot           (0.5, -0.0, -1.75)         (0.5, -0.0, -1.75)
+  RightUpperLeg      (-0.5, -0.0, -0.0)         (-0.5, -0.0, -0.0)
+  RightLowerLeg      (-0.5, 0.0, -0.82)         (-0.5, -0.0, -0.82)
+  RightFoot          (-0.5, 0.0, -1.75)         (-0.5, 0.0, -1.75)
+  UpperTorso         (0.0, 0.0, 0.4)            (0.0, 0.0, 0.4)
+  Head               (0.0, 0.0, 2.0)            (0.0, 0.0, 2.0)
+  RightUpperArm      (-1.0, 0.0, 1.76)          (-0.83, 0.0, 1.76)
+  RightLowerArm      (-1.5, 0.0, 1.03)          (-1.03, 0.0, 1.03)
+  RightHand          (-1.5, 0.0, 0.27)          (-1.03, 0.0, 0.28)
+  LeftUpperArm       (1.0, 0.0, 1.76)           (0.83, 0.0, 1.76)
+  LeftLowerArm       (1.5, 0.0, 1.03)           (1.03, 0.0, 1.03)
+  LeftHand           (1.5, 0.0, 0.27)           (1.03, 0.0, 0.28)
+GEO   ours: {'Head_Geo': (744, 1), 'LeftFoot_Geo': (27, 2), 'LeftHand_Geo': (35, 4), 'LeftLowerArm_Geo': (19, 4), 'LeftLowerLeg_Geo': (63, 4), 'LeftUpperArm_Geo': (48, 4), 'LeftUpperLeg_Geo': (42, 6), 'LowerTorso_Geo': (92, 6), 'RightFoot_Geo': (33, 2), 'RightHand_Geo': (31, 3), 'RightLowerArm_Geo': (25, 4), 'RightLowerLeg_Geo': (53, 4), 'RightUpperArm_Geo': (41, 4), 'RightUpperLeg_Geo': (46, 6), 'UpperTorso_Geo': (217, 8)}
+ATT   ours: 17 of which Roblox's: 17 / 17
+CHECK OK
+== r15_athletic.fbx
+BONE  reference (studs)  ours (studs)
+  Root               (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
+  HumanoidRootNode   (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
+  LowerTorso         (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
+  LeftUpperLeg       (0.5, -0.0, -0.0)          (0.5, -0.0, -0.0)
+  LeftLowerLeg       (0.5, -0.0, -0.82)         (0.5, -0.0, -0.82)
+  LeftFoot           (0.5, -0.0, -1.75)         (0.5, -0.0, -1.75)
+  RightUpperLeg      (-0.5, -0.0, -0.0)         (-0.5, -0.0, -0.0)
+  RightLowerLeg      (-0.5, 0.0, -0.82)         (-0.5, -0.0, -0.82)
+  RightFoot          (-0.5, 0.0, -1.75)         (-0.5, 0.0, -1.75)
+  UpperTorso         (0.0, 0.0, 0.4)            (0.0, 0.0, 0.4)
+  Head               (0.0, 0.0, 2.0)            (0.0, 0.0, 2.0)
+  RightUpperArm      (-1.0, 0.0, 1.76)          (-0.9, 0.0, 1.76)
+  RightLowerArm      (-1.5, 0.0, 1.03)          (-1.15, 0.0, 1.03)
+  RightHand          (-1.5, 0.0, 0.27)          (-1.15, 0.0, 0.28)
+  LeftUpperArm       (1.0, 0.0, 1.76)           (0.9, 0.0, 1.76)
+  LeftLowerArm       (1.5, 0.0, 1.03)           (1.15, 0.0, 1.03)
+  LeftHand           (1.5, 0.0, 0.27)           (1.15, 0.0, 0.28)
+GEO   ours: {'Head_Geo': (744, 1), 'LeftFoot_Geo': (29, 2), 'LeftHand_Geo': (34, 4), 'LeftLowerArm_Geo': (24, 4), 'LeftLowerLeg_Geo': (60, 5), 'LeftUpperArm_Geo': (44, 4), 'LeftUpperLeg_Geo': (47, 6), 'LowerTorso_Geo': (86, 6), 'RightFoot_Geo': (31, 2), 'RightHand_Geo': (30, 3), 'RightLowerArm_Geo': (28, 4), 'RightLowerLeg_Geo': (56, 5), 'RightUpperArm_Geo': (47, 4), 'RightUpperLeg_Geo': (49, 6), 'UpperTorso_Geo': (205, 10)}
+ATT   ours: 17 of which Roblox's: 17 / 17
+CHECK OK

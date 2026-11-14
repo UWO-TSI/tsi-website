@@ -1,0 +1,184 @@
+{
+ "variant": "between",
+ "body_tris": 776,
+ "hd_tris": 12384,
+ "body_verts": 390,
+ "height_m": 1.9003,
+ "heads_tall": 4.19,
+ "joints_studs": {
+  "Root": [
+   0.0,
+   2.0,
+   -0.0
+  ],
+  "HumanoidRootNode": [
+   0.0,
+   2.0,
+   -0.0
+  ],
+  "LowerTorso": [
+   0.0,
+   2.0,
+   -0.0
+  ],
+  "LeftUpperLeg": [
+   0.5,
+   2.0,
+   0.0
+  ],
+  "LeftLowerLeg": [
+   0.5,
+   1.1781,
+   0.0
+  ],
+  "LeftFoot": [
+   0.5,
+   0.2519,
+   0.0
+  ],
+  "RightUpperLeg": [
+   -0.5,
+   2.0,
+   0.0
+  ],
+  "RightLowerLeg": [
+   -0.5,
+   1.1783,
+   -0.0
+  ],
+  "RightFoot": [
+   -0.5,
+   0.2519,
+   -0.0001
+  ],
+  "UpperTorso": [
+   0.0,
+   2.4,
+   -0.0
+  ],
+  "Head": [
+   0.0,
+   4.0,
+   -0.0
+  ],
+  "RightUpperArm": [
+   -0.825,
+   3.763,
+   -0.0
+  ],
+  "RightLowerArm": [
+   -1.03,
+   3.0345,
+   -0.0
+  ],
+  "RightHand": [
+   -1.03,
+   2.275,
+   -0.0
+  ],
+  "LeftUpperArm": [
+   0.825,
+   3.763,
+   -0.0
+  ],
+  "LeftLowerArm": [
+   1.03,
+   3.0346,
+   -0.0
+  ],
+  "LeftHand": [
+   1.03,
+   2.275,
+   -0.0
+  ]
+ },
+ "attachments_studs": {
+  "RootAttachment": [
+   0,
+   2.0,
+   0
+  ],
+  "WaistCenterAttachment": [
+   0,
+   2.0,
+   0
+  ],
+  "WaistFrontAttachment": [
+   0,
+   2.0,
+   0.4
+  ],
+  "WaistBackAttachment": [
+   0,
+   2.0,
+   -0.5
+  ],
+  "BodyFrontAttachment": [
+   0,
+   3.0,
+   0.421
+  ],
+  "BodyBackAttachment": [
+   0,
+   3.0,
+   -0.3825
+  ],
+  "NeckAttachment": [
+   0.0,
+   4.0,
+   -0.0
+  ],
+  "LeftCollarAttachment": [
+   0.8342,
+   3.83,
+   0
+  ],
+  "LeftShoulderAttachment": [
+   1.03,
+   3.8445,
+   0
+  ],
+  "LeftGripAttachment": [
+   1.03,
+   2.0,
+   0
+  ],
+  "RightCollarAttachment": [
+   -0.8342,
+   3.83,
+   0
+  ],
+  "RightShoulderAttachment": [
+   -1.03,
+   3.8445,
+   0
+  ],
+  "RightGripAttachment": [
+   -1.03,
+   2.0,
+   0
+  ],
+  "HairAttachment": [
+   0.0,
+   5.3,
+   -0.0335
+  ],
+  "HatAttachment": [
+   0.0,
+   5.3,
+   -0.0335
+  ],
+  "FaceCenterAttachment": [
+   0,
+   4.7,
+   0
+  ],
+  "FaceFrontAttachment": [
+   0,
+   4.7,
+   0.6
+  ]
+ },
+ "head_dy_studs": 2.5093,
+ "stud_m": 0.358333
+}

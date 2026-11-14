@@ -50,6 +50,9 @@ web/supabase/.temp/
 # Root node_modules was tracked by accident until 2026-09-02; web/ owns its own deps
 node_modules/
 !art/characters/lod1/lod.json
+# The R15 rig (art/characters/r15): Roblox's reference rig's joints (numbers only) and each body's joints and attachments.
+!art/characters/r15/r15_reference.json
+!art/characters/r15/out/r15_*.json
 specs/tools/*/dist/
 
 # Meshy output never ships raw (art/meshy/meshy.mjs)
