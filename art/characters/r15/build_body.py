@@ -6,7 +6,8 @@
 Writes, per build, into art/characters/r15/out/:
   r15_<build>.glb          the game body: the rig, the skinned world body (778 tris or fewer), our head (v8, face) on Head
   r15_<build>_hd.glb       the close-up body (the cage subdivided twice), same rig and head
-  r15_<build>_dressed.glb  the HD body with a base layer (tee and shorts shells) and the default hair: the open question
+  r15_<build>_dressed.glb  the world body wearing the base layer (tee and shorts, the skin under them cut) and the default hair:
+                           the world shots and the turntable (the skin-only still is the _preview)
   r15_<build>_preview.glb  the world body with the default hair, for the in-world harness (/student/dashboard?r15=1)
   r15_<build>.fbx          the Studio rig: Roblox's 15 <Part>_Geo pieces (still skinned across the joints), its Advanced R15
                            bone names and tree, _Att attachments, in studs, the origin at the hips
@@ -54,8 +55,11 @@ for p in ("UpperLeg", "LowerLeg"): RTHRO["snatched"][p] = (RTHRO["snatched"][p][
 # Our anatomy (half-widths and half-depths, classic-scale studs): round 1's "between" body.
 BASE = dict(sh=0.86, chest=0.72, waist=0.45, hip=0.85, ua=0.205, fa=0.175, wr=0.125, thigh=0.355, knee=0.235, calf=0.25, ank=0.145,
             chest_d=0.46, back_d=0.40, waist_d=0.33, hip_d=0.40, butt=0.5, neck=0.2)
-SHAPE = {"normal": dict(waist=1.0, hip=1.0, sh=1.0), "slender": dict(waist=0.95, hip=0.98, sh=0.97),
-         "snatched": dict(waist=0.84, hip=1.04, sh=1.0)}
+# The builds' own shape on top of the Rthro numbers (round 2b appeal pass): Normal broad-shouldered and athletic, Slender
+# narrow all over, snatched an hourglass (a small waist, full hips and seat, a fuller chest, shaped calves).
+SHAPE = {"normal": dict(waist=0.94, hip=0.98, sh=1.06, chest_d=1.0, butt=1.0, calf=1.0),
+         "slender": dict(waist=0.9, hip=0.95, sh=0.97, chest_d=0.96, butt=0.96, calf=0.94),
+         "snatched": dict(waist=0.78, hip=1.08, sh=1.0, chest_d=1.08, butt=1.1, calf=1.05)}
 LIFT = 0.15   # studs (classic scale) of neck between the torso's top and the head
 
 
@@ -67,6 +71,7 @@ def build_numbers(name, lift=LIFT):
     for k in ("sh", "chest"): v[k] *= X("UpperTorso")
     v["waist"] *= (X("UpperTorso") + X("LowerTorso")) / 2 * S["waist"]
     v["hip"] *= X("LowerTorso") * S["hip"]; v["sh"] *= S["sh"]
+    v["chest_d"] *= S["chest_d"]; v["butt"] *= S["butt"]; v["calf"] *= S["calf"]
     for k in ("chest_d", "back_d", "waist_d"): v[k] *= Z("UpperTorso")
     for k in ("hip_d", "butt"): v[k] *= Z("LowerTorso")
     for k in ("ua", "fa"): v[k] *= X("UpperArm")
@@ -188,23 +193,26 @@ def build_mesh(v, J, H):
     rows = [
         (-0.05, hip * 0.95, v["hip_d"] * 0.86, v["butt"] * 0.88),
         (0.05, hip, v["hip_d"], v["butt"]),
-        (0.20, lerp(hip, waist, 0.62), lerp(v["hip_d"], v["waist_d"], 0.6), lerp(v["butt"], v["waist_d"], 0.55)),
+        (0.20, lerp(hip, waist, 0.55), lerp(v["hip_d"], v["waist_d"], 0.6), lerp(v["butt"], v["waist_d"], 0.5)),
         (0.36, waist, v["waist_d"], v["waist_d"] * 0.96),
         (0.54, lerp(waist, chest, 0.72), lerp(v["waist_d"], v["chest_d"], 0.8), lerp(v["waist_d"], v["back_d"], 0.85)),
         (0.70, chest, v["chest_d"], v["back_d"]),
         (0.77, lerp(chest, sh, 0.35), v["chest_d"] * 0.96, v["back_d"] * 0.98),   # the armpit ring
         (0.84, lerp(chest, sh, 0.75), v["chest_d"] * 0.88, v["back_d"] * 0.92),
         (0.90, sh * 0.9, v["chest_d"] * 0.7, v["back_d"] * 0.76),                  # the shoulder line
-        (0.985, v["neck"] * 2.0, v["neck"] * 1.35, v["neck"] * 1.6),             # the neck's base: the trapezius slopes to it
+        (0.985, v["neck"] * 2.1, v["neck"] * 1.4, v["neck"] * 1.65),             # the neck's base: the trapezius slopes to it
     ]
     rows = [(h + f * span, a, b, c) for f, a, b, c in rows]
-    rows.append((n + v["lift"] + 0.22 * v["hs"], v["neck"], v["neck"] * 0.95, v["neck"] * 0.95))   # the neck's top, in the head
+    z0, z1 = rows[-1][0], n + v["lift"] + 0.22 * v["hs"]
+    rows.append((lerp(z0, z1, 0.32), v["neck"] * 1.2, v["neck"] * 1.1, v["neck"] * 1.22))   # the neck flares into the shoulders
+    rows.append((z1, v["neck"], v["neck"] * 0.95, v["neck"] * 0.95))   # the neck's top, in the head
     K_ARM = 6
     R = []
     for k, (z, hw, f, b) in enumerate(rows):
         def wk(i, z=z, k=k):
             w = spine_w(z, H)
             if k == len(rows) - 1: w = W(Chest=0.4, Head=0.6)
+            if k == len(rows) - 2: w = W(Chest=0.78, Head=0.22)
             if k == 0:   # the crotch ring: the legs pull on it
                 side = "Left" if 0 < i < 6 else "Right" if i > 6 else None
                 w = W(LowerTorso=0.62, **{side + "UpperLeg": 0.38}) if side else W(LowerTorso=0.7, LeftUpperLeg=0.15, RightUpperLeg=0.15)
@@ -243,8 +251,9 @@ def build_mesh(v, J, H):
             (h - 0.46 * th_len, -0.03, th, th * 0.95, th * 1.0, 0.0),
             (knee + 0.17 * th_len, 0.0, lerp(th, kn, 0.45), th * 0.82, th * 0.86, 0.0),
             (knee, -0.01, kn, kn * 1.05, kn * 0.92, 0.0),
-            (knee - 0.22 * sh_len, -0.01, lerp(kn, ca, 0.6), ca * 0.92, ca * 1.08, 0.0),
-            (knee - 0.56 * sh_len, 0.0, ca * 0.9, ca * 0.82, ca * 0.95, 0.02),
+            (knee - 0.14 * sh_len, -0.01, lerp(kn, ca, 0.5), kn * 0.95, ca * 1.0, 0.0),
+            (knee - 0.34 * sh_len, 0.0, ca, ca * 0.86, ca * 1.12, 0.03),       # the calf: full at the back
+            (knee - 0.68 * sh_len, 0.0, lerp(ca, an, 0.6), lerp(ca, an, 0.6) * 0.9, lerp(ca, an, 0.6) * 1.0, 0.0),
             (ankle + 0.02, 0.0, an, an * 1.0, an * 1.0, 0.0),
         ]
         prev = loop
@@ -257,12 +266,16 @@ def build_mesh(v, J, H):
         def fw_(vv):
             t = smooth(toe_y + 0.08, toe_y - 0.12, vv)
             return {k2: c for k2, c in ((side + "Foot", 1 - t), (side + "ToeBase", t)) if c > 1e-4}
-        fwid = an * 1.55 * v["foot_w"]
-        fl = v["foot_l"]
-        r1 = B.ring(x + sx * 0.02, -0.1 * fl, 0.46 * ankle, fwid, 0.5 * fl, 0.26 * fl, N_LIMB, lambda i: None, p=2.4)   # the foot's top
-        r2 = B.ring(x + sx * 0.02, -0.1 * fl, 0.0, fwid * 0.94, 0.47 * fl, 0.24 * fl, N_LIMB, lambda i: None, p=2.4)    # the sole's edge
-        for vv in r1 + r2: B.w[vv] = fw_(vv.co.y)
-        B.bridge(prev, r1); B.bridge(r1, r2); B.cap(r2)
+        # The foot: the instep, then its widest (the ball forward, the heel back, the toes rounded together), then the
+        # sole's edge flat on the ground, its inner middle lifted for the arch.
+        fwid, fl, cf = an * 1.5 * v["foot_w"], v["foot_l"], x + sx * 0.02
+        inner = 6 if sx > 0 else 2                       # ring index on the foot's inner side (toward the other foot)
+        r1 = B.ring(cf, -0.07 * fl, 0.62 * ankle, fwid * 0.8, 0.30 * fl, 0.2 * fl, N_LIMB, lambda i: None, p=2.2)
+        r2 = B.ring(cf, -0.13 * fl, 0.27 * ankle, fwid, 0.5 * fl, 0.25 * fl, N_LIMB, lambda i: None, p=2.6)
+        r3 = B.ring(cf, -0.13 * fl, 0.0, fwid * 0.92, 0.47 * fl, 0.23 * fl, N_LIMB, lambda i: None, p=2.6)
+        r3[inner].co.z += 0.16 * ankle; r2[inner].co.x += sx * 0.12 * fwid
+        for vv in r1 + r2 + r3: B.w[vv] = fw_(vv.co.y)
+        B.bridge(prev, r1); B.bridge(r1, r2); B.bridge(r2, r3); B.cap(r3)
 
     # Arms: each hole (8 torso verts) -> the shoulder's ball -> down the hanging arm -> the mitten hand.
     for s, sx, side in ((1, 1, "Left"), (-1, -1, "Right")):
@@ -280,20 +293,36 @@ def build_mesh(v, J, H):
         ua, fa, wr = v["ua"], v["fa"], v["wr"]
         tilt = math.radians(68)
         nrm = Vector((sx * math.sin(tilt), 0, -math.cos(tilt)))
-        u = Vector((math.cos(tilt), 0, math.sin(tilt))) * sx
-        ball = B.ring(ax - sx * ua * 0.25, 0, shoulder - 0.28 * ua_len, ua * 1.1, ua * 1.08, ua * 1.08, N_LIMB, W(**{CL: 0.35, UA: 0.65}),
+        u = Vector((sx * math.cos(tilt), 0, math.sin(tilt)))   # out and up on both sides (the right side's was mirrored: the fin)
+        # the deltoid: a cap rounder and wider than the arm under it, so the arm grows out of the shoulder
+        ball = B.ring(ax - sx * ua * 0.18, 0, shoulder - 0.24 * ua_len, ua * 1.24, ua * 1.14, ua * 1.12, N_LIMB, W(**{CL: 0.35, UA: 0.65}),
                       axis=(u, Vector((0, 1, 0)), nrm))
         B.bridge(hole, ball)
-        armrows = [(shoulder - 0.69 * ua_len, ua * 1.0), (elbow + 0.13 * ua_len, lerp(ua, fa, 0.35)), (elbow - 0.11 * fa_len, fa * 1.02),
+        armrows = [(shoulder - 0.66 * ua_len, ua * 1.0), (elbow + 0.13 * ua_len, lerp(ua, fa, 0.35)), (elbow - 0.11 * fa_len, fa * 1.02),
                    (elbow - 0.545 * fa_len, fa * 0.92), (wrist + 0.07 * fa_len, wr)]
         prev = ball
         for (z, r) in armrows:
             ring = B.ring(ax, 0, z, r, r, r, N_LIMB, aw(z)); B.bridge(prev, ring); prev = ring
+        # The hand, Roblox's modern mitten: a palm flat across (it faces the body), the fingers together and slightly curled
+        # in, and a separate thumb from the palm's front edge on the body's side.
         hand = {HA: 1.0}
-        palm = B.ring(ax, -0.01, wrist - 0.36 * hl, wr * 1.0, wr * 2.1, wr * 1.9, N_LIMB, hand)   # flat across the palm, wide fore-aft
-        tips = B.ring(ax, -0.015, wrist - 0.78 * hl, wr * 0.85, wr * 1.85, wr * 1.6, N_LIMB, hand)
-        B.bridge(prev, palm); B.bridge(palm, tips)
-        B.fan(tips, (ax, -0.015, wrist - hl), hand)
+        p1 = B.ring(ax, -0.01, wrist - 0.2 * hl, wr * 0.92, wr * 1.85, wr * 1.7, N_LIMB, hand)
+        p2 = B.ring(ax, -0.02, wrist - 0.48 * hl, wr * 0.88, wr * 2.0, wr * 1.75, N_LIMB, hand)
+        f1 = B.ring(ax - sx * wr * 0.12, -0.03, wrist - 0.74 * hl, wr * 0.74, wr * 1.8, wr * 1.55, N_LIMB, hand)
+        f2 = B.ring(ax - sx * wr * 0.22, -0.03, wrist - 0.93 * hl, wr * 0.55, wr * 1.35, wr * 1.15, N_LIMB, hand)
+        B.bridge(prev, p1)
+        a = 7 if sx > 0 else 0                           # the front edge on the body's side: the thumb's quad
+        for i in range(N_LIMB):
+            if i != a: B.bm.faces.new((p1[i], p1[(i + 1) % N_LIMB], p2[(i + 1) % N_LIMB], p2[i]))
+        hole = [p1[a], p1[(a + 1) % N_LIMB], p2[(a + 1) % N_LIMB], p2[a]]
+        c = sum((x.co for x in hole), Vector()) / 4
+        d = Vector((-sx * 0.35, -0.55, -0.76)).normalized()   # in toward the body, forward and down
+        tu = d.cross(Vector((0, 0, 1))).normalized(); tv = d.cross(tu).normalized()
+        t1 = B.ring(*(c + d * 0.2 * hl), wr * 0.48, wr * 0.48, wr * 0.48, 4, hand, axis=(tu, tv, d))
+        t2 = B.ring(*(c + d * 0.48 * hl), wr * 0.38, wr * 0.38, wr * 0.38, 4, hand, axis=(tu, tv, d))
+        B.bridge(hole, t1); B.bridge(t1, t2); B.fan(t2, tuple(c + d * 0.66 * hl), hand)
+        B.bridge(p2, f1); B.bridge(f1, f2)
+        B.fan(f2, (ax - sx * wr * 0.26, -0.03, wrist - hl), hand)
     return B
 
 
@@ -313,19 +342,30 @@ def ntris(ob): return sum(len(p.vertices) - 2 for p in ob.data.polygons)
 def refine(cage):
     """The design bible's two versions: the high-def is the cage subdivided twice (close-ups: the creator), the world body
     is the high-def decimated to the budget (symmetric, weights carried through both steps)."""
+    mid = cage.copy(); mid.data = cage.data.copy(); mid.name = "R15_Body_Mid"; bpy.context.collection.objects.link(mid)
+    apply_mod(mid, "SUBSURF", levels=1, render_levels=1)   # the base layer's source (base_layer)
     hd = cage.copy(); hd.data = cage.data.copy(); hd.name = "R15_Body_HD"; bpy.context.collection.objects.link(hd)
     apply_mod(hd, "SUBSURF", levels=2, render_levels=2)
+    # The hands and feet keep their shape at the budget (round 2b: the thumb and toes read at the play camera): their
+    # vertices are weighted out of the decimation, so the triangles come from the long, plain runs of torso and limb.
+    names = [g.name for g in hd.vertex_groups]
+    keep = hd.vertex_groups.new(name="_keep")
+    for v in hd.data.vertices:
+        top = names[max(v.groups, key=lambda g: g.weight).group]
+        keep.add([v.index], 0.4 if top.endswith(("Hand", "Foot", "ToeBase")) else 1.0, "REPLACE")
     lo, ratio = None, TRI_BUDGET / ntris(hd)
-    for _ in range(8):
+    for _ in range(12):
         if lo: bpy.data.objects.remove(lo, do_unlink=True)
         lo = hd.copy(); lo.data = hd.data.copy(); lo.name = "R15_Body"; bpy.context.collection.objects.link(lo)
-        apply_mod(lo, "DECIMATE", ratio=ratio, use_symmetry=True, symmetry_axis="X")
+        apply_mod(lo, "DECIMATE", ratio=ratio, use_symmetry=True, symmetry_axis="X", vertex_group="_keep", vertex_group_factor=2.0)
         if ntris(lo) <= TRI_BUDGET: break
         ratio *= TRI_BUDGET / ntris(lo) * 0.995
     for ob in (hd, lo):
+        ob.vertex_groups.remove(ob.vertex_groups["_keep"])
+    for ob in (hd, lo, mid):
         for f in ob.data.polygons: f.use_smooth = True
         limit4(ob)
-    return hd, lo
+    return hd, lo, mid
 
 
 def limit4(ob):
@@ -462,26 +502,37 @@ def skin_to(ob, rig, groups=None):
         for g, w in groups.items(): ob.vertex_groups.new(name=g).add(list(range(len(ob.data.vertices))), w, "REPLACE")
 
 
-def base_layer(hd, H, v, k, mats):
-    """The open question's base layer, for the look only: a tee and shorts cut from the smooth HD body (clean hems), 8 mm
-    out, one material each, shown on the HD body. Their world copies, at today's tee and shorts budgets (144 and 114 tris),
-    are made in the wardrobe refit once David decides."""
+def base_layer(hd, body, H, v, k, mats):
+    """The base layer (round 2b: the world shots wear it): a tee and shorts cut from the cage subdivided once (clean hems
+    on its rings, not decimated: decimating thin shells sinks them into the body), 10 mm out, one material each; and the
+    world body with the skin under them cut away (as the game's _BODYCUT does), so nothing pokes through. Today's tee and
+    shorts budgets (144 and 114 tris) come with the wardrobe refit: these are a look, not the world copies."""
     torso_x = (v["arm_x"] - v["ua"] * 0.9) * k
     sleeve_z = (H["shoulder"] - 0.4 * (H["shoulder"] - H["elbow"])) * k
+    span = H["neck"] - H["hip"]
+    regions = {   # name: (material, budget, z low, z high (metres), sleeves)
+        "R15_Tee": ("M_Top", 300, (H["waist"] + 0.04 * span) * k, (H["hip"] + 0.95 * span) * k, True),   # a crew neckline
+        "R15_Shorts": ("M_Bottom", 230, (H["knee"] + 0.5 * (H["hip"] - H["knee"])) * k, (H["waist"] + 0.08 * span) * k, False)}
+    def inside(c, lo, hi, sleeves, m=0.0):
+        return lo + m < c.z < hi - m and (abs(c.x) < torso_x - (m if not sleeves else 0) or (sleeves and c.z > sleeve_z + m))
     out = []
-    for name, mat, keep in (
-            ("R15_Tee", "M_Top", lambda c: (H["waist"] + 0.04 * (H["neck"] - H["hip"])) * k < c.z < (H["neck"] + 0.02) * k and (abs(c.x) < torso_x or c.z > sleeve_z)),
-            ("R15_Shorts", "M_Bottom", lambda c: (H["knee"] + 0.5 * (H["hip"] - H["knee"])) * k < c.z < (H["waist"] + 0.08 * (H["neck"] - H["hip"])) * k and abs(c.x) < torso_x)):
+    for name, (mat, budget, lo, hi, sleeves) in regions.items():
         ob = hd.copy(); ob.data = hd.data.copy(); ob.name = name; bpy.context.collection.objects.link(ob)
         bm = bmesh.new(); bm.from_mesh(ob.data)
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(f.calc_center_median())], context="FACES")
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not inside(f.calc_center_median(), lo, hi, sleeves)], context="FACES")
         bmesh.ops.delete(bm, geom=[x for x in bm.verts if not x.link_faces], context="VERTS")
-        for x in bm.verts: x.co += x.normal * 0.008
+        for x in bm.verts: x.co += x.normal * (0.015 if name == "R15_Tee" else 0.01)   # the tee hangs over the shorts' waist
         bm.to_mesh(ob.data); bm.free()
         for f in ob.data.polygons: f.use_smooth = True
+        limit4(ob)
         ob.data.materials.clear(); ob.data.materials.append(mats[mat])
         out.append(ob)
-    return out
+    cut = body.copy(); cut.data = body.data.copy(); cut.name = "R15_Body"; bpy.context.collection.objects.link(cut)
+    bm = bmesh.new(); bm.from_mesh(cut.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if any(all(inside(x.co, lo, hi, sl, 0.015) for x in f.verts) for _, _, lo, hi, sl in regions.values())], context="FACES")
+    bmesh.ops.delete(bm, geom=[x for x in bm.verts if not x.link_faces], context="VERTS")
+    bm.to_mesh(cut.data); bm.free()
+    return out, cut
 
 
 def export(path, objs):
@@ -509,7 +560,7 @@ def build(name, lift=LIFT, tag=None):
     hair_top = [ht.x / k, ht.z / k, -ht.y / k]
     rig = build_rig(J, k)
     cage = make_object(build_mesh(v, J, H), "R15_Cage", k)
-    hd, body = refine(cage)
+    hd, body, mid = refine(cage)
     bpy.data.objects.remove(cage, do_unlink=True)
     for ob in (hd, body): ob.data.materials.append(mats["M_Skin"]); skin_to(ob, rig)
     skin_to(head, rig, {"Head": 1.0})
@@ -522,17 +573,18 @@ def build(name, lift=LIFT, tag=None):
         export(f"{stem}_{tag}_preview.glb", [rig, body, head, *hair, *atts])
         print("BUILT", name, tag, "lift", lift)
         return
-    clothes = base_layer(hd, H, v, k, mats)
+    clothes, cut = base_layer(mid, body, H, v, k, mats)
     for o in clothes: skin_to(o, rig)
+    cut.parent = rig
     export(stem + ".glb", [rig, body, head, *atts])
     export(stem + "_hd.glb", [rig, hd, head, *atts])
     export(stem + "_preview.glb", [rig, body, head, *hair, *atts])
-    export(stem + "_dressed.glb", [rig, hd, head, *hair, *clothes, *atts])
+    export(stem + "_dressed.glb", [rig, cut, head, *hair, *clothes, *atts])
     top = max((rig.matrix_world @ x.co).z for x in head.data.vertices)
     chin = min(x.co.z for x in head.data.vertices)
     info = {"build": name, "stud_m": round(k, 5), "height_m": round(top, 4), "head_m": round(top - chin, 4), "heads_tall": round(top / (top - chin), 2),
             "head_scale": round(s, 4), "head_matrix": [list(r) for r in M], "body_tris": ntris(body), "hd_tris": ntris(hd),
-            "base_layer_tris": {o.name: ntris(o) for o in clothes}, "hip_m": round(H["hip"] * k, 4),
+            "base_layer_tris": {o.name: ntris(o) for o in clothes}, "dressed_body_tris": ntris(cut), "hip_m": round(H["hip"] * k, 4),
             "joints_studs": {n: [round(x, 4) for x in p] for n, p in J.items()}, "attachments_studs": {n: [round(x, 4) for x in p] for n, p in A.items()},
             "tree": dict(TREE), "rthro": RTHRO[name], "lift_studs": lift}
     json.dump(info, open(stem + ".json", "w"), indent=1)

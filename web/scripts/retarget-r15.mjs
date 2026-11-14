@@ -33,6 +33,21 @@ const ALIGN = { LeftUpperArm: ["LeftArm", "LeftForeArm", "LeftUpperArm", "LeftLo
  * the hips' rise and fall. Run: the toy run's deep knees and hip drop read as a crouch on the long Rthro legs.
  */
 export const FIX = { Run: { bend: { LeftLowerLeg: 0.72, RightLowerLeg: 0.72, LeftUpperLeg: 0.88, RightUpperLeg: 0.88 }, rootY: 0.45 } };
+/**
+ * The arms' hang (round 2b): today's toy body holds its arms 23 degrees out from its sides at rest (Idle, measured), to
+ * clear its round middle; on the long Rthro bodies that reads as stiff, arms held out. An arm near its hang is turned
+ * in about the forward axis toward HANG.to (its sideways angle scaled 6/23), the turn fading out as the arm rises, so a
+ * reach, a wave or a raise keeps its pose.
+ */
+export const HANG = { from: 23.1, to: 6, until: 90 };
+function hangTurn(side, sa, sb) {
+  const d = sb.clone().sub(sa).normalize();
+  const a = Math.atan2(Math.abs(d.x), Math.max(1e-6, -d.y)) * 180 / Math.PI;   // out to the side from straight down
+  const k = (HANG.from - HANG.to) / HANG.from;
+  const t = Math.min(1, Math.max(0, (a - HANG.from) / (HANG.until - HANG.from))), fade = 1 - t * t * (3 - 2 * t);
+  const c = a <= HANG.from ? a * k : (HANG.from - HANG.to) * fade;
+  return new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (side === "Left" ? -1 : 1) * c * Math.PI / 180);
+}
 const ALIGN_OF = { LeftLowerArm: "LeftUpperArm", LeftHand: "LeftUpperArm", RightLowerArm: "RightUpperArm", RightHand: "RightUpperArm", LeftUpperArm: "LeftUpperArm", RightUpperArm: "RightUpperArm" };
 
 /** A node tree's rest: { name: { parent, t, q } } for every node under the skin's joints. */
@@ -120,6 +135,10 @@ export function retarget(clip, src, dst) {
       const delta = S[M + s].q.clone().multiply(srcRestW[M + s].q.clone().invert());
       const posed = ALIGN_OF[b] ? turn[ALIGN_OF[b]].clone().multiply(dstRestW[b].q) : dstRestW[b].q.clone();
       W[b] = delta.multiply(posed);
+    }
+    for (const side of ["Left", "Right"]) {
+      const q = hangTurn(side, S[M + side + "Arm"].p, S[M + side + "ForeArm"].p);
+      for (const part of ["UpperArm", "LowerArm", "Hand"]) W[side + part] = q.clone().multiply(W[side + part]);
     }
     for (const b of Object.keys(MAP)) {
       const pr = dst.bones[b].parent;

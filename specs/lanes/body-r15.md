@@ -140,6 +140,17 @@ Gates:
   - converter: `br-convert-wave.mp4`, `br-convert-overlay.png`, `br-convert-tests.txt`;
   - Studio: `br-studio-check.txt`;
   - open questions: `br-question-neck-{front,three-quarter}.webp`, `br-question-baselayer-{front,three-quarter}.webp`.
+- **Round 2b** (the coordinator's review of round 2):
+  - **Fin:** the fin on the right upper arm came from a mirrored shoulder ring; it is fixed.
+  - **Hands:** Roblox-style mittens with a separate thumb.
+  - **Feet:** heel, instep, arch, toes rounded together, bent by ToeBase.
+  - **Shoulders and neck:** a deltoid cap, and the neck flares into the trapezius.
+  - **Shape:** Normal broad-shouldered, Slender narrow, snatched an hourglass (waist ×0.78, hips ×1.08, seat ×1.1, chest ×1.08, calves).
+  - **Decimation:** the hands and feet are weighted out of it, so they keep their shape at 778 tris.
+  - **Idle:** the arms hang relaxed. `HANG` in `retarget-r15.mjs` turns arms near today's 23° hang in to 6°, fading out by 90°.
+  - **Base layer:** the world shots and the turntable wear it (`_dressed`: shells from the once-subdivided cage, the skin under them cut away). One skin-only still remains for the question.
+  - **Evidence:** `br-fixes-before-after.webp` is the arm, hands and feet before and after.
+  - **Gates (2b):** tsc clean; eslint clean on the touched files; vitest 415 files, 3,863 tests passed; Studio check OK on all three FBXs; overlay 0.0001 degrees. `perf:check` not run (the harness is dev-only).
 - **Approved:** nothing yet.
 
 ## David's decisions

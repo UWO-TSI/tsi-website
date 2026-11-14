@@ -32,11 +32,12 @@
   ]
  ],
  "body_tris": 776,
- "hd_tris": 12384,
+ "hd_tris": 15456,
  "base_layer_tris": {
-  "R15_Tee": 3040,
-  "R15_Shorts": 1376
+  "R15_Tee": 728,
+  "R15_Shorts": 368
  },
+ "dressed_body_tris": 740,
  "hip_m": 0.6445,
  "joints_studs": {
   "Root": [
@@ -80,17 +81,17 @@
    0.06
   ],
   "LeftUpperArm": [
-   0.9075,
+   0.8824,
    4.6871,
    0
   ],
   "LeftLowerArm": [
-   0.9898,
+   0.9647,
    3.6612,
    0
   ],
   "LeftHand": [
-   0.9898,
+   0.9647,
    2.6956,
    0
   ],
@@ -120,17 +121,17 @@
    0.06
   ],
   "RightUpperArm": [
-   -0.9075,
+   -0.8824,
    4.6871,
    0
   ],
   "RightLowerArm": [
-   -0.9898,
+   -0.9647,
    3.6612,
    0
   ],
   "RightHand": [
-   -0.9898,
+   -0.9647,
    2.6956,
    0
   ],
@@ -174,12 +175,12 @@
   "WaistBackAttachment": [
    0,
    2.6477,
-   -0.5065
+   -0.4862
   ],
   "BodyFrontAttachment": [
    0,
    4.0129,
-   0.4265
+   0.4134
   ],
   "BodyBackAttachment": [
    0,
@@ -197,12 +198,12 @@
    0
   ],
   "LeftShoulderAttachment": [
-   0.9898,
+   0.9647,
    4.7694,
    0
   ],
   "LeftGripAttachment": [
-   0.9898,
+   0.9647,
    2.4696,
    0
   ],
@@ -217,12 +218,12 @@
    0
   ],
   "RightShoulderAttachment": [
-   -0.9898,
+   -0.9647,
    4.7694,
    0
   ],
   "RightGripAttachment": [
-   -0.9898,
+   -0.9647,
    2.4696,
    0
   ],

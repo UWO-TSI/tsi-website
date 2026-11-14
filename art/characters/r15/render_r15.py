@@ -141,7 +141,7 @@ if MODE in ("lineup", "stills"):
     turns = [character(TODAY, xs[0])[0]]
     label("today, 1.0 m", xs[0])
     for v, x in zip(VARIANTS, xs[1:]):
-        turns.append(character(os.path.join(HERE, "out", f"r15_{v}_preview.glb"), x, hair=False)[0]); label(f"{LABEL[v]}, 1.5 m", x)
+        turns.append(character(os.path.join(HERE, "out", f"r15_{v}_dressed.glb"), x, hair=False)[0]); label(f"{LABEL[v]}, 1.5 m", x)   # the base layer on
     ground(); matte()
     camera(3.6, 0.78)
     for name, yaw in (("front", 0), ("side", 90), ("three_quarter", 35), ("back", 180)):

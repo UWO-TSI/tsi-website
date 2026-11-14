@@ -57,8 +57,19 @@ The untracked outputs (`*_preview`, `*_dressed`, `*_walk`, `*_clips`, `studio_cl
 ## The bodies
 
 - **Rthro Normal and Rthro Slender:** Roblox's published multipliers.
-- **Snatched:** halfway between them, with Normal's leg length, a waist 16% narrower and hips 4% wider.
+- **Shape on top of the Rthro numbers** (`SHAPE`):
+  - Normal: broad-shouldered.
+  - Slender: narrow all over.
+  - Snatched: halfway between the two in Rthro numbers, with Normal's leg length, a waist ×0.78, hips ×1.08, seat ×1.1, chest ×1.08 and shaped calves.
 - **Shape:** a ring cage, subdivided twice into the close-up body (12,384 tris), decimated symmetrically to the world body (778 tris or fewer: today's body 520 + tee 144 + shorts 114).
 - **Skinning:** at most 4 influences a vertex.
-- **Base layer** (`_dressed`): a tee and shorts cut from the close-up body, for the open question only. The world copies come with the wardrobe refit.
+- **Details (round 2b):**
+  - hands: Roblox's modern mitten, the fingers together and a separate thumb;
+  - feet: heel, instep, arch, toes rounded together, bent by ToeBase;
+  - shoulders: a deltoid cap wider than the arm;
+  - neck: a ring that flares the neck into the trapezius.
+  - Round 2's fin on the right upper arm came from a mirrored shoulder ring (`u` in `build_mesh`).
+- **Base layer** (`_dressed`): a tee and shorts cut from the cage subdivided once, the skin under them cut away. The turntable and the world shots wear it.
+  - It is a look, not the world copies: the tee is about 800 tris and the shorts about 370.
+  - Budget copies (144 and 114 tris) come with the wardrobe refit, because decimating thin shells sinks them into the body.
 - **Studio:** `out/r15_<build>.fbx` is the world body split into Roblox's 15 `<Part>_Geo` pieces (still skinned across the joints), in studs, with the origin at the hips, the Advanced R15 bones and `_Att` attachments.
