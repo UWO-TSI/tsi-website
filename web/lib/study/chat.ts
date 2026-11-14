@@ -3,6 +3,7 @@
  * profanity filter, rate-limited, reportable. Muting during focus is a
  * client default (useStudySession); the server doesn't block posting.
  */
+import { containsContact } from "@/lib/moderation/chatText";
 import { containsProfanity } from "@/lib/moderation/profanity";
 import type { Result } from "@/lib/result";
 import type { StudyStore } from "./store";
@@ -39,6 +40,7 @@ export async function postChat(store: StudyStore, me: string, raw: unknown, now:
   if (!body) return { ok: false, status: 400, code: "empty", error: "Write something first." };
   if (body.length > CHAT_MAX_LEN) return { ok: false, status: 400, code: "too_long", error: `Keep it under ${CHAT_MAX_LEN} characters.` };
   if (containsProfanity(body)) return { ok: false, status: 400, code: "profanity", error: "Please keep table chat friendly." };
+  if (containsContact(body)) return { ok: false, status: 400, code: "contact", error: "Keep emails, phone numbers and @handles out of chat." };
   const table = await seatedTable(store, me);
   if (!table) return { ok: false, status: 409, code: "not_seated", error: "Sit at a table to chat." };
   const [minute, hour] = await Promise.all([store.countChatSince(me, new Date(now.getTime() - 60_000)), store.countChatSince(me, new Date(now.getTime() - 3_600_000))]);

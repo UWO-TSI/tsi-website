@@ -91,8 +91,14 @@ export function supabaseIdentityStore(db: SupabaseClient): IdentityStore {
       if (error) raise(error);
     },
     async report(reporter, target, reason) {
-      const { error } = await db.from("identity_reports").upsert({ reporter_id: reporter, target_id: target, reason: reason || null }, { onConflict: "reporter_id,target_id", ignoreDuplicates: true });
+      const { data, error } = await db.from("identity_reports").upsert({ reporter_id: reporter, target_id: target, reason: reason || null }, { onConflict: "reporter_id,target_id", ignoreDuplicates: true }).select("id");
       if (error) raise(error);
+      return (data ?? []).length > 0;
+    },
+    async reportsSince(reporter, since) {
+      const { count, error } = await db.from("identity_reports").select("id", { count: "exact", head: true }).eq("reporter_id", reporter).gte("created_at", since.toISOString());
+      if (error) raise(error);
+      return count ?? 0;
     },
     async resolveReports(target, status) {
       const { error } = await db.from("identity_reports").update({ status }).eq("target_id", target).eq("status", "open");

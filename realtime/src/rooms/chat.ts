@@ -4,11 +4,13 @@
 // filter and the text helpers are web/lib/moderation's, bundled in (@moderation/*).
 //
 // Order: muted, then the text (empty, too long), then the pace (gap, per minute, per
-// hour, slow mode), then a repeat, then the filter, then links from new accounts.
-// Only accepted lines count against the limits.
+// hour, slow mode), then contact details, then links from new accounts, then the word
+// filter, then a repeat (of what would be shown). A filtered word is masked ("****") and the line still goes; a line the
+// mask can't clean (a word spread over several) is refused. Only accepted lines count
+// against the limits.
 import { CHAT, type ChatRefusal } from "@net/protocol";
-import { containsProfanity } from "@moderation/profanity";
-import { cleanChatText, containsLink, isBlankChatText } from "@moderation/chatText";
+import { containsProfanity, maskProfanity } from "@moderation/profanity";
+import { cleanChatText, containsContact, containsLink, isBlankChatText } from "@moderation/chatText";
 
 /** What the checks need to know about the sender (from the player card, kept current by sanctions). */
 export type ChatSender = {
@@ -35,8 +37,11 @@ const untilFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", time
 /** The words the sender sees in the chat box for each refusal (the client may use its own for the reason key). */
 export function refusalNotice(reason: ChatRefusal, mutedUntil: number | null = null): string {
   switch (reason) {
-    case "muted":
-      return mutedUntil ? `You can't chat until ${untilFormat.format(mutedUntil)}.` : "You can't chat right now.";
+    case "muted": {
+      if (!mutedUntil) return "You can't chat right now.";
+      const when = untilFormat.format(mutedUntil);
+      return `You can't chat until ${when}${when.endsWith(".") ? "" : "."}`; // "5:04 p.m." already ends in a stop
+    }
     case "fast":
       return "Slow down a little.";
     case "slow":
@@ -53,6 +58,9 @@ export function refusalNotice(reason: ChatRefusal, mutedUntil: number | null = n
       return "Links unlock after your first week.";
   }
 }
+
+/** The notice for a line with an email, phone number or @handle (reason "filtered": no new wire reason). */
+export const CONTACT_NOTICE = "Keep emails, phone numbers and @handles out of chat. Send a friend request instead.";
 
 const refuse = (reason: ChatRefusal, mutedUntil: number | null = null): ChatVerdict => ({ ok: false, reason, notice: refusalNotice(reason, mutedUntil) });
 
@@ -83,11 +91,17 @@ export function checkChat(meter: ChatMeter, sender: ChatSender, raw: string, now
   const fast = (last !== undefined && now - last < CHAT.gapMs) || lastMinute >= (slow ? CHAT.slowModePerMinute : CHAT.perMinute) || meter.times.length >= CHAT.perHour;
   if (fast) return refuse(slow ? "slow" : "fast");
 
-  const key = repeatKey(text);
-  if (meter.recent.some((r) => r.key === key)) return refuse("repeat");
-  if (containsProfanity(text)) return refuse("filtered");
+  if (containsContact(text)) return { ok: false, reason: "filtered", notice: CONTACT_NOTICE };
   if (now - sender.createdAt < CHAT.urlAccountMs && containsLink(text)) return refuse("url");
-  return { ok: true, text };
+  let shown = text;
+  if (containsProfanity(text)) {
+    shown = maskProfanity(text);
+    if (containsProfanity(shown)) return refuse("filtered");
+  }
+  // A repeat is judged on what would be shown, so a masked word can't be spammed.
+  const key = repeatKey(shown);
+  if (meter.recent.some((r) => r.key === key)) return refuse("repeat");
+  return { ok: true, text: shown };
 }
 
 /** Count a sent line. */

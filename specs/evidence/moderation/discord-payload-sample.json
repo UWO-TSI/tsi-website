@@ -1,0 +1,77 @@
+{
+  "posted_to": "DISCORD_REPORTS_WEBHOOK_URL (never committed)",
+  "line_report": {
+    "username": "Tethos reports",
+    "allowed_mentions": {
+      "parse": []
+    },
+    "embeds": [
+      {
+        "title": "Report: a chat line",
+        "url": "https://play.tethos.ca/student/dashboard/admin/moderation",
+        "description": "[Open the moderation queue](https://play.tethos.ca/student/dashboard/admin/moderation) to act on it.",
+        "color": 14721072,
+        "fields": [
+          {
+            "name": "Reported",
+            "value": "bob (`fa8d3118-503d-4257-8141-5c34b6d050d6`)",
+            "inline": true
+          },
+          {
+            "name": "Reported by",
+            "value": "alice (`fcb9620e-f530-4eae-8b0d-04d3f3a8518d`)",
+            "inline": true
+          },
+          {
+            "name": "Reason",
+            "value": "Rude or mean"
+          },
+          {
+            "name": "What was said (village)",
+            "value": "```\nyou are all a bunch of ******* idiots\n```"
+          },
+          {
+            "name": "The room just before",
+            "value": "```\nbob: you are all a bunch of ******* idiots\nbob: hello everyone\n```"
+          }
+        ],
+        "timestamp": "2026-11-14T23:40:28.098Z"
+      }
+    ]
+  },
+  "player_report": {
+    "username": "Tethos reports",
+    "allowed_mentions": {
+      "parse": []
+    },
+    "embeds": [
+      {
+        "title": "Report: a player",
+        "url": "https://play.tethos.ca/student/dashboard/admin/moderation",
+        "description": "[Open the moderation queue](https://play.tethos.ca/student/dashboard/admin/moderation) to act on it.",
+        "color": 14721072,
+        "fields": [
+          {
+            "name": "Reported",
+            "value": "bob (`fa8d3118-503d-4257-8141-5c34b6d050d6`)",
+            "inline": true
+          },
+          {
+            "name": "Reported by",
+            "value": "alice (`fcb9620e-f530-4eae-8b0d-04d3f3a8518d`)",
+            "inline": true
+          },
+          {
+            "name": "Reason",
+            "value": "Something unsafe"
+          },
+          {
+            "name": "The room just before",
+            "value": "```\nbob: you are all a bunch of ******* idiots\nbob: hello everyone\n```"
+          }
+        ],
+        "timestamp": "2026-11-14T23:40:28.098Z"
+      }
+    ]
+  }
+}

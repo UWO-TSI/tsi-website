@@ -216,6 +216,7 @@ describe("table chat (row 77)", () => {
     expect(await postChat(m.store, A, "what the fuck", at(0))).toMatchObject({ ok: false, code: "profanity" });
     expect(await postChat(m.store, A, "wh@t the f*ck", at(0))).toMatchObject({ ok: false, code: "profanity" });
     expect(await postChat(m.store, A, "f u c k", at(0))).toMatchObject({ ok: false, code: "profanity" });
+    for (const t of ["mail me bob@gmail.com", "call 416-555-0199", "@coolkid99 add me"]) expect(await postChat(m.store, A, t, at(0))).toMatchObject({ ok: false, code: "contact" });
     const r = await postChat(m.store, B, "  break at :25?  ", at(0));
     expect(r.ok && r.data).toEqual([expect.objectContaining({ name: "Jordan", body: "break at :25?", mine: true })]);
     expect((await readChat(m.store, C, at(0))).ok && (await readChat(m.store, C, at(0)))).toMatchObject({ ok: true, data: [] }); // other table

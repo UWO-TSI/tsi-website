@@ -29,7 +29,11 @@ export function supabaseWorldSources(url: string, secretKey: string): WorldSourc
         .abortSignal(signal);
       if (error) throw fail("world_blocks", error);
       const rows = (data ?? []) as { blocker_id: string; blocked_id: string }[];
+      // Mutes: a table that isn't there yet (this server deployed before the migration) is no mutes, never a refused join.
+      const muted = await db.from("world_mutes").select("muted_id").eq("muter_id", uid).limit(5000).abortSignal(signal);
+      if (muted.error && muted.error.code !== "42P01" && muted.error.code !== "PGRST205") throw fail("world_mutes", muted.error);
       return {
+        mutes: ((muted.data ?? []) as { muted_id: string }[]).map((r) => r.muted_id),
         blocks: rows.filter((r) => r.blocker_id === uid).map((r) => r.blocked_id),
         blockedBy: rows.filter((r) => r.blocked_id === uid).map((r) => r.blocker_id),
       };

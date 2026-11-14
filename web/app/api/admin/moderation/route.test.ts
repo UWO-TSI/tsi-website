@@ -124,6 +124,13 @@ describe("/api/admin/moderation", () => {
 });
 
 describe("/api/admin/moderation: world chat", () => {
+  it("never carries a real name: profiles aren't read, and a world name or 'Islander' plus four characters stands in", async () => {
+    mock.tables.profiles.push({ id: AUTHOR, display_name: "Real Person" }, { id: REPORTER, display_name: "Other Real" });
+    const text = JSON.stringify(await (await GET()).json());
+    expect(text).not.toMatch(/Real Person|Other Real/);
+    expect(JSON.parse(text).world[0].target.name).toBe("Ash");
+    expect(JSON.parse(text).world[0].reporter.name).toBe("Islander 0000");
+  });
   it("lists open world reports with the line, the context, world names and who's removed", async () => {
     mock.tables.member_identity.push({ member_id: REPORTER, world_name: "Fern", removed_until: "2026-09-30T00:00:00Z" });
     const body = await (await GET()).json();

@@ -12,7 +12,7 @@ export function memoryIdentityStore(clock: () => Date = () => new Date()) {
   const settings = new Map<string, AccountSettings>();
   const coins = new Map<string, number>();
   const respecs: { member: string; from: Family | null; to: Family; fee: number }[] = [];
-  const reports: { reporter: string; target: string; reason: string }[] = [];
+  const reports: { reporter: string; target: string; reason: string; at: number }[] = [];
   let seq = 0;
   const row = (m: string): IdentityRow => {
     let r = ids.get(m);
@@ -97,7 +97,12 @@ export function memoryIdentityStore(clock: () => Date = () => new Date()) {
       settings.set(m, s);
     },
     async report(reporter, target, reason) {
-      if (!reports.some((r) => r.reporter === reporter && r.target === target)) reports.push({ reporter, target, reason });
+      if (reports.some((r) => r.reporter === reporter && r.target === target)) return false;
+      reports.push({ reporter, target, reason, at: clock().getTime() });
+      return true;
+    },
+    async reportsSince(reporter, since) {
+      return reports.filter((r) => r.reporter === reporter && r.at >= since.getTime()).length;
     },
     async resolveReports(target, status) {
       for (const r of reports) if (r.target === target) (r as { status?: string }).status = status;

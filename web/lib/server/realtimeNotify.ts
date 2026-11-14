@@ -16,6 +16,8 @@ export const REALTIME_NOTIFY_TIMEOUT_MS = 2000;
 
 export type SanctionNotice = { member_id: string; muted_until?: string | null; removed_until?: string | null };
 export type BlockNotice = { blocker_id: string; blocked_id: string; blocked: boolean };
+/** A player muted (true) or unmuted (false) another: their chat and emotes stop (or flow again) for the muter only. */
+export type MuteNotice = { muter_id: string; muted_id: string; muted: boolean };
 /** v1 friends: a friendship made (true) or ended (false). */
 export type FriendNotice = { a_id: string; b_id: string; friends: boolean };
 /** applied: the server took it (its players' sessions changed now); skipped: not configured; failed: the poll catches up. */
@@ -34,8 +36,9 @@ export interface NotifyOptions {
 
 export function notifyRealtime(path: "/internal/sanction", payload: SanctionNotice, o?: NotifyOptions): Promise<RealtimeNotice>;
 export function notifyRealtime(path: "/internal/block", payload: BlockNotice, o?: NotifyOptions): Promise<RealtimeNotice>;
+export function notifyRealtime(path: "/internal/mute", payload: MuteNotice, o?: NotifyOptions): Promise<RealtimeNotice>;
 export function notifyRealtime(path: "/internal/friend", payload: FriendNotice, o?: NotifyOptions): Promise<RealtimeNotice>;
-export async function notifyRealtime(path: string, payload: SanctionNotice | BlockNotice | FriendNotice, o: NotifyOptions = {}): Promise<RealtimeNotice> {
+export async function notifyRealtime(path: string, payload: SanctionNotice | BlockNotice | MuteNotice | FriendNotice, o: NotifyOptions = {}): Promise<RealtimeNotice> {
   const env = o.env ?? process.env;
   const base = env.REALTIME_INTERNAL_URL, secret = env.REALTIME_INTERNAL_SECRET;
   if (!base || !secret) return "skipped";

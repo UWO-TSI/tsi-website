@@ -50,5 +50,10 @@ export const answerFriend = (memberId: string, accept: boolean) =>
   worldCall<{ status: FriendStatus; friends: FriendsView }>("/api/world/friends", { method: "PATCH", body: JSON.stringify({ member_id: memberId, accept }) });
 export const dropFriend = (memberId: string) =>
   worldCall<{ was: boolean; friends: FriendsView }>(`/api/world/friends?member_id=${encodeURIComponent(memberId)}`, { method: "DELETE" });
+// Mutes (specs/lanes/moderation.md): hide a player's chat and emotes for you; persistent, undoable, no moderator.
+type Listed = { member_id: string; world_name: string; created_at: string }[];
+export const muteList = () => worldCall<{ mutes: Listed }>("/api/world/mutes");
+export const muteWorld = (memberId: string) => worldCall<{ mutes: Listed }>("/api/world/mutes", { method: "POST", body: JSON.stringify({ member_id: memberId }) });
+export const unmuteWorld = (memberId: string) => worldCall<{ mutes: Listed }>(`/api/world/mutes?member_id=${encodeURIComponent(memberId)}`, { method: "DELETE" });
 export const blockList = () => worldCall<{ blocks: { member_id: string; world_name: string; created_at: string }[] }>("/api/world/blocks");
 export const unblockWorld = (memberId: string) => worldCall<{ blocks: unknown[] }>(`/api/world/blocks?member_id=${encodeURIComponent(memberId)}`, { method: "DELETE" });

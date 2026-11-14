@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanChatText, containsLink, isBlankChatText } from "./chatText";
+import { cleanChatText, containsContact, containsLink, isBlankChatText } from "./chatText";
+import { CONTACT_BLOCKED, CONTACT_PASSED } from "./filterCases";
 
 describe("cleanChatText", () => {
   it("collapses whitespace and line breaks, trims", () => {
@@ -44,4 +45,9 @@ describe("containsLink", () => {
     "That's it.Okay", "I'm home.Today was long", "done. Org meeting tonight", "it's 5:30 at the cafe", "a dot b", "polka dot top", "dot to dot",
     "be there at 7.30", "see you at the com centre", "orgs", ".com", "and/or", "km/h", "w/ friends", "10/10 would fish again",
   ])("%s", (text) => expect(containsLink(text)).toBe(false));
+});
+
+describe("containsContact", () => {
+  it.each(CONTACT_BLOCKED)("blocked: %s", (text) => expect(containsContact(text)).toBe(true));
+  it.each(CONTACT_PASSED)("passed: %s", (text) => expect(containsContact(text)).toBe(false));
 });

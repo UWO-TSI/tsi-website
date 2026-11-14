@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "noEmit": true,
@@ -16,7 +16,8 @@
     "types": ["node"],
     "paths": {
       "@net/*": ["../web/lib/net/*"],
-      "@moderation/*": ["../web/lib/moderation/*"]
+      "@moderation/*": ["../web/lib/moderation/*"],
+      "@/*": ["../web/*"]
     }
   },
   "include": ["src", "test", "scripts", "vitest.config.ts"]

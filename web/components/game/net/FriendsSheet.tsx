@@ -3,7 +3,7 @@
 /**
  * Your friends (specs/v1-drop.md §3): who's on the island and where (Join puts you in their shard), requests to answer
  * or take back, your friend code to share and a box to add someone by theirs (people who aren't online), and the
- * players you've blocked (unblock). A paper sheet through the one dialog system. World names only (row 222). While
+ * players you've blocked or muted (unblock, unmute). A paper sheet through the one dialog system. World names only (row 222). While
  * you're with the others, "Who's on the island" opens everyone here (round 8: the Esc dock's "Here (n)" folded in).
  */
 import { useEffect, useState, type FormEvent } from "react";
@@ -13,30 +13,45 @@ import { chatStore } from "@/lib/net/chat";
 import { useNetStatus, useRoster } from "@/lib/net/netStore";
 import { setNetSheet } from "./sheets";
 import { formatFriendCode } from "@/lib/world/friendCode";
-import { blockList, unblockWorld } from "@/lib/world/api";
+import { blockList, muteList, unblockWorld, unmuteWorld } from "@/lib/world/api";
 import { addFriend, answer, joinFriend, refreshFriends, unfriend, useFriends, whereOf } from "./friendActions";
 import { openCard } from "./cards";
 import s from "./card.module.css";
 
 type Tab = "friends" | "requests" | "add" | "blocked";
 
+type Listed = { member_id: string; world_name: string }[];
+
+/** Players you blocked (no chat or emotes either way) and muted (their chat and emotes hidden from you), each undoable here. */
 function Blocked() {
-  const [list, setList] = useState<{ member_id: string; world_name: string }[] | null>(null);
+  const [blocked, setBlocked] = useState<Listed | null>(null);
+  const [muted, setMuted] = useState<Listed | null>(null);
   useEffect(() => {
     let alive = true;
-    void blockList().then(r => { if (alive) setList(r.ok ? r.blocks : []); });
+    void blockList().then(r => { if (alive) setBlocked(r.ok ? r.blocks : []); });
+    void muteList().then(r => { if (alive) setMuted(r.ok ? r.mutes : []); });
     return () => { alive = false; };
   }, []);
-  if (!list) return <p className={s.small}>Loading…</p>;
-  if (!list.length) return <Empty title="Nobody blocked">Anyone you block shows here, to unblock later.</Empty>;
-  return <List label="Blocked">{list.map(b => <ListRow key={b.member_id} title={b.world_name}
-    value={<Button size="sm" variant="secondary" onClick={async () => {
-      const r = await unblockWorld(b.member_id);
-      if (!r.ok) { toast(r.error); return; }
-      chatStore().unmute(b.member_id);
-      setList(l => l?.filter(x => x.member_id !== b.member_id) ?? null);
-      toast(`${b.world_name} is unblocked.`);
-    }}>Unblock</Button>} />)}</List>;
+  if (!blocked || !muted) return <p className={s.small}>Loading…</p>;
+  if (!blocked.length && !muted.length) return <Empty title="Nobody blocked or muted">Anyone you block or mute shows here, to undo it later.</Empty>;
+  return <>
+    {blocked.length > 0 && <List label="Blocked">{blocked.map(b => <ListRow key={b.member_id} title={b.world_name} detail="No chat or emotes either way"
+      value={<Button size="sm" variant="secondary" onClick={async () => {
+        const r = await unblockWorld(b.member_id);
+        if (!r.ok) { toast(r.error); return; }
+        chatStore().unmute(b.member_id);
+        setBlocked(l => l?.filter(x => x.member_id !== b.member_id) ?? null);
+        toast(`${b.world_name} is unblocked.`);
+      }}>Unblock</Button>} />)}</List>}
+    {muted.length > 0 && <List label="Muted">{muted.map(m => <ListRow key={m.member_id} title={m.world_name} detail="Their chat and emotes are hidden from you"
+      value={<Button size="sm" variant="secondary" onClick={async () => {
+        const r = await unmuteWorld(m.member_id);
+        if (!r.ok) { toast(r.error); return; }
+        chatStore().unmute(m.member_id);
+        setMuted(l => l?.filter(x => x.member_id !== m.member_id) ?? null);
+        toast(`${m.world_name} is unmuted.`);
+      }}>Unmute</Button>} />)}</List>}
+  </>;
 }
 
 function AddByCode({ code }: { code: string | null }) {
@@ -92,7 +107,7 @@ export default function FriendsSheet({ open, onClose }: { open: boolean; onClose
     {status.kind === "joined" && <Button size="sm" variant="secondary" onClick={() => setNetSheet("people")} data-testid="friends-people">
       <Users size={15} aria-hidden /> Who&apos;s on the island ({roster.length})</Button>}
     <Tabs label="Friends" value={tab} onChange={setTab} tabs={[
-      { id: "friends", label: "Friends" }, { id: "requests", label: "Requests", badge: f.asking || undefined }, { id: "add", label: "Add" }, { id: "blocked", label: "Blocked" },
+      { id: "friends", label: "Friends" }, { id: "requests", label: "Requests", badge: f.asking || undefined }, { id: "add", label: "Add" }, { id: "blocked", label: "Blocked and muted" },
     ]} />
     <div className={s.tabBody}>
       {!v && tab !== "blocked" ? <p className={s.small}>Friends aren&apos;t available right now.</p>

@@ -51,3 +51,27 @@ export function containsLink(text: string): boolean {
   const t = text.normalize("NFKC").toLowerCase().replace(HIDDEN, "").replace(/[。｡]/g, ".");
   return LINK_PATTERNS.some((re) => re.test(t));
 }
+
+// Contact details (terms §3: no way to reach a player off the island). Read on the same folded text as links.
+const EMAIL = [
+  /[a-z0-9._%+-]{1,64}\s*@\s*[a-z0-9-]{1,63}(?:\s*\.\s*[a-z0-9-]{1,63})*\s*\.\s*[a-z]{2,24}/,                                    // bob@mail.com
+  /[a-z0-9._%+-]{2,64}\s*(?:\(\s*at\s*\)|\[\s*at\s*\]|\{\s*at\s*\})\s*[a-z0-9-]{2,63}\s*(?:\.|\(\s*dot\s*\)|\[\s*dot\s*\]|\s+dot\s+)\s*[a-z]{2,24}/, // bob (at) mail dot com
+  /\b[a-z0-9._%+-]{2,64}\s+at\s+(?:gmail|hotmail|outlook|yahoo|icloud|proton|protonmail|live|msn|aol|uwo|uwaterloo|ubc)\b/,        // bob at gmail
+];
+/** An @handle: "@bob_99" (not "@ home", not a lone "@"). */
+const HANDLE = /(?:^|[^a-z0-9_])@[a-z0-9_][a-z0-9_.]{1,29}/;
+/** "ig: bob", "snap = bob", "my insta is bob", "discord tag: bob#1234". */
+const PLATFORMS = "ig|insta|instagram|snap|snapchat|kik|wechat|skype|whatsapp|telegram|tiktok|twitter|facebook|fb|discord|dc|steam|roblox|xbox|psn";
+const PLATFORM_HANDLE = new RegExp(`\\b(?:${PLATFORMS})\\b\\s*(?:id|tag|name|handle|user|username|acc|account)?\\s*(?:[:=@]|\\bis\\b)\\s*[a-z0-9_.#-]{2,}`);
+const PHONES = [
+  /(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)/,   // 416-555-0199, (416) 555 0199, +1 4165550199
+  /\+\d{1,3}[\s.-]?\d(?:[\s.-]?\d){7,11}(?!\d)/,                               // +44 7700 900123
+  /\b\d{3}[\s.-]\d{4}\b/,                                                      // 555-0199
+  /\d{10,}/,                                                                   // ten digits or more run together
+];
+
+/** Whether a line carries an email address, a phone number or an @handle (refused from public chat for everyone). */
+export function containsContact(text: string): boolean {
+  const t = text.normalize("NFKC").toLowerCase().replace(HIDDEN, "");
+  return EMAIL.some((re) => re.test(t)) || HANDLE.test(t) || PLATFORM_HANDLE.test(t) || PHONES.some((re) => re.test(t));
+}

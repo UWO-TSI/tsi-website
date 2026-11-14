@@ -1,3 +1,4 @@
+import { containsProfanity } from "@/lib/moderation/profanity";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -125,6 +126,10 @@ export async function PATCH(request: Request) {
     );
   }
 
+  // Text other members read (the directory, the ID card): the one word filter, here on the server.
+  if ([parsed.data.bio, parsed.data.fun_fact].some((t) => t && containsProfanity(t))) {
+    return NextResponse.json({ error: "Please keep your profile friendly.", code: "profanity" }, { status: 400 });
+  }
   const { avatar_config, ...fields } = parsed.data;
   const admin = createAdminClient();
   // avatar_config is server-only (20260926180000_ownership): the look may wear

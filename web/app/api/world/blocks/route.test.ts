@@ -37,7 +37,7 @@ describe("/api/world/blocks", () => {
   it("passes signed-out through", async () => {
     const out = () => (mock.ctx = NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 }));
     out();
-    expect((await GET()).status).toBe(401);
+    expect((await GET(new Request("http://localhost/api/world/blocks"))).status).toBe(401);
     out();
     expect((await post({ member_id: B })).status).toBe(401);
     out();
@@ -51,7 +51,7 @@ describe("/api/world/blocks", () => {
     expect(mock.notices).toEqual([["/internal/block", { blocker_id: A, blocked_id: B, blocked: true }]]);
     mock.answer = "skipped";
     expect((await post({ member_id: C.toUpperCase() })).body).toMatchObject({ realtime: "skipped" });
-    const list = await json(await GET());
+    const list = await json(await GET(new Request("http://localhost/api/world/blocks")));
     expect(list.body.blocks.map((b: { world_name: string }) => b.world_name)).toEqual(["Islander", "Birch"]);
   });
 

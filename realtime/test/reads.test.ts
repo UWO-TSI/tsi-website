@@ -38,7 +38,7 @@ describe("world reads", () => {
     await vi.advanceTimersByTimeAsync(199);
     expect(loadBlocks).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(401);
-    expect(await p).toEqual({ blocks: [FRIEND], blockedBy: [] });
+    expect(await p).toEqual({ blocks: [FRIEND], blockedBy: [], mutes: [] });
     expect(logs).toMatchObject([
       { event: "db_read", read: "blocks", uid: ME.uid, attempt: 0, ok: false, reason: "fetch failed" },
       { event: "db_read", read: "blocks", uid: ME.uid, attempt: 1, ok: true },

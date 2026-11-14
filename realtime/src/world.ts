@@ -18,8 +18,8 @@ import { timedRead, type Log } from "./read";
 
 /** A sanction change: a field that's present replaces the old value (ISO time, or null for none). */
 export type SanctionPatch = { muted_until?: string | null; removed_until?: string | null };
-/** A player's blocks: whom they blocked, and who blocked them. */
-export type Blocks = { blocks: string[]; blockedBy: string[] };
+/** A player's blocks: whom they blocked, and who blocked them; `mutes`: whom they muted (their lines and emotes stop for them only). */
+export type Blocks = { blocks: string[]; blockedBy: string[]; mutes?: string[] };
 export type SanctionRow = { member_id: string; muted_until: string | null; removed_until: string | null };
 
 /** What a room offers the world. */
@@ -28,6 +28,8 @@ export interface WorldRoom {
   applySanction(uid: string, patch: SanctionPatch): number;
   /** A block between two players changed. Returns the sessions touched. */
   applyBlock(blocker: string, blocked: string, on: boolean): number;
+  /** A player's mute of another changed. Returns the sessions touched. */
+  applyMute(muter: string, muted: string, on: boolean): number;
   /** The member ids with a session here. */
   memberIds(): string[];
   /** Where this member is, if they have a session here (one still in its reconnection grace counts). */
@@ -83,6 +85,8 @@ export type World = {
   /** A sanction from the admin routes or the poll: held over cards and applied to every session. */
   sanction(uid: string, patch: SanctionPatch): number;
   block(blocker: string, blocked: string, on: boolean): number;
+  /** A player muted (on) or unmuted another: from now on their lines and emotes stop (or flow again) for the muter. */
+  mute(muter: string, muted: string, on: boolean): number;
   /** One pass of the safety net. */
   poll(): Promise<void>;
   start(): void;
@@ -130,7 +134,7 @@ export function createWorld(o: WorldOptions): World {
       const b = await timedRead("blocks", { timeoutMs, log: o.log, retries: 1, fields: { uid: identity.uid } }, (signal) =>
         o.loadBlocks(identity.uid, signal),
       );
-      return { blocks: [...new Set(b.blocks)], blockedBy: [...new Set(b.blockedBy)] };
+      return { blocks: [...new Set(b.blocks)], blockedBy: [...new Set(b.blockedBy)], mutes: [...new Set(b.mutes ?? [])] };
     },
 
     async loadFriends(identity) {
@@ -182,6 +186,12 @@ export function createWorld(o: WorldOptions): World {
     sanction(uid, patch) {
       hold(uid, patch, now());
       return apply(uid, patch);
+    },
+
+    mute(muter, muted, on) {
+      let n = 0;
+      for (const r of rooms) n += r.applyMute(muter, muted, on);
+      return n;
     },
 
     block(blocker, blocked, on) {

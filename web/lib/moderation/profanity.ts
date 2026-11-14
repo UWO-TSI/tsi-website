@@ -179,3 +179,15 @@ export function containsProfanity(text: string): boolean {
   for (const word of profanityWords(text)) for (const c of COMPILED) if (matches(word, c)) return true;
   return false;
 }
+
+/**
+ * The text with every flagged word starred out (letters and digits only; edge punctuation stays), for world chat, where a
+ * line is masked rather than refused. Words are judged one at a time, so a word spread over several ("f u c k") isn't
+ * found here: callers check the result with containsProfanity and refuse the line if it still trips.
+ */
+export function maskProfanity(text: string): string {
+  return text
+    .split(/(\s+)/)
+    .map((part) => (/^\s*$/.test(part) || !containsProfanity(part) ? part : part.replace(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u, (_, a: string, b: string, c: string) => a + "*".repeat([...b].length) + c)))
+    .join("");
+}

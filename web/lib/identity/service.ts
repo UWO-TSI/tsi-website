@@ -2,6 +2,7 @@
 import { canChangeName, checkName, NAME_CHANGE_COOLDOWN_DAYS } from "./names";
 import { mergeSettings, type AccountSettings } from "./settings";
 import { toFailure, type Result } from "@/lib/result";
+import type { ReportNotice } from "@/lib/server/discordReports";
 import { IdentityError, type IdentityStore } from "./store";
 
 const ERR: Record<string, [number, string]> = {
@@ -70,10 +71,25 @@ export async function updateSettings(store: IdentityStore, m: string, patch: unk
   }
 }
 
-export async function reportName(store: IdentityStore, reporter: string, target: string, reason: string): Promise<Result<{ reported: true }>> {
+/** At most this many name reports an hour, so reports can't flood the moderators. */
+export const NAME_REPORTS_PER_HOUR = 5;
+
+/** `onNew`: told about each new report after it's saved (the route posts it to the mods' Discord); what it does never fails the report. */
+export async function reportName(store: IdentityStore, reporter: string, target: string, reason: string, now: Date = new Date(), onNew?: (n: ReportNotice) => Promise<unknown>): Promise<Result<{ reported: true }>> {
   if (reporter === target) return { ok: false, status: 400, code: "invalid", error: "You can't report yourself." };
   try {
-    await store.report(reporter, target, reason.slice(0, 200));
+    if ((await store.reportsSince(reporter, new Date(now.getTime() - 3_600_000))) >= NAME_REPORTS_PER_HOUR) {
+      return { ok: false, status: 429, code: "rate_limited", error: "You've sent several reports this hour. Try again later." };
+    }
+    const fresh = await store.report(reporter, target, reason.slice(0, 200));
+    if (fresh && onNew) {
+      try {
+        const [by, of] = await Promise.all([store.identity(reporter), store.identity(target)]);
+        await onNew({ kind: "name", reporter: { id: reporter, name: by.world_name }, target: { id: target, name: of.world_name }, reason: reason.slice(0, 200) || "(no reason)", text: of.world_name, where: "world name", at: now });
+      } catch {
+        // Saved; a Discord that's down never fails the report.
+      }
+    }
     return { ok: true, data: { reported: true } };
   } catch (err) {
     return fail(err);

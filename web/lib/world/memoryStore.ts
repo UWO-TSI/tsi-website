@@ -7,6 +7,7 @@ export function memoryWorldStore(now: () => Date = () => new Date()) {
   const lines: (WorldLine & { reported: boolean })[] = [];
   const reports: MemoryReport[] = [];
   const blocks: { blocker: string; blocked: string; created_at: string }[] = [];
+  const mutes: { muter: string; muted: string; created_at: string }[] = [];
   const members = new Map<string, string | null>(); // id → world name
   let n = 0;
   const byNewest = <T extends { created_at: string }>(a: T, b: T) => b.created_at.localeCompare(a.created_at);
@@ -29,7 +30,9 @@ export function memoryWorldStore(now: () => Date = () => new Date()) {
     },
     async insertReport(r) {
       if (r.context.length > 20) throw new Error("context check");
-      const same = r.line_id ? reports.find((x) => x.reporter_id === r.reporter_id && x.line_id === r.line_id) : undefined;
+      const same = r.line_id
+        ? reports.find((x) => x.reporter_id === r.reporter_id && x.line_id === r.line_id)
+        : reports.find((x) => x.reporter_id === r.reporter_id && x.target_id === r.target_id && !x.line_id && x.status === "open");
       if (same) return { id: same.id, duplicate: true };
       const id = `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
       reports.push({ ...r, id, created_at: now().toISOString(), status: "open" });
@@ -52,12 +55,29 @@ export function memoryWorldStore(now: () => Date = () => new Date()) {
       const i = blocks.findIndex((b) => b.blocker === blocker && b.blocked === blocked);
       if (i >= 0) blocks.splice(i, 1);
     },
+    async mutes(memberId): Promise<BlockRow[]> {
+      return mutes.filter((m) => m.muter === memberId).sort(byNewest).map((m) => ({ member_id: m.muted, world_name: members.get(m.muted) ?? null, created_at: m.created_at }));
+    },
+    async addMute(muter, muted) {
+      if (!members.has(muted)) return "not_found";
+      if (mutes.some((m) => m.muter === muter && m.muted === muted)) return "exists";
+      mutes.push({ muter, muted, created_at: new Date(now().getTime() + mutes.length).toISOString() });
+      return "added";
+    },
+    async removeMute(muter, muted) {
+      const i = mutes.findIndex((m) => m.muter === muter && m.muted === muted);
+      if (i >= 0) mutes.splice(i, 1);
+    },
+    async worldNames(ids) {
+      return new Map(ids.map((id) => [id, members.get(id) ?? null]));
+    },
   };
   return {
     store,
     lines,
     reports,
     blocks,
+    mutes,
     member(id: string, worldName: string | null = null) {
       members.set(id, worldName);
     },
