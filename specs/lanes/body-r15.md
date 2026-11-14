@@ -101,68 +101,80 @@ Gates:
 
 ## Status
 
-- **Head:** see the last `[build]` commit on `game/body-r15` (the coordinator's report has the SHA).
-- **Done (steps 1 to 4, and a first pass of 5).** Nothing in the game has changed yet: no runtime code and no `web/public` file.
-- **Step 1, the skeleton:** `art/characters/r15/`, documented in its `README.md`.
-  - It is R15 exactly: `Root > HumanoidRootNode > LowerTorso > UpperTorso > Head`, the arms off `UpperTorso` and the legs off `LowerTorso`.
-  - The joint heights are Roblox's (`r15_reference.json`, measured from `R15_Block.fbx`) at STUD = 0.35833 m a stud.
-  - Every bone points up with roll 0, so the rest rotations are identity.
-  - The attachments use Roblox's names (the grips, `BodyBackAttachment`, hair, hat and the rest).
-- **Step 2, the body:** `build_body.py` builds three variants from David's words only: slim, between and athletic.
-  - A ring cage is subdivided twice into the HD body (12,384 tris), then decimated to the world body (778 tris, the budget of today's body plus tee plus shorts).
-  - The character is 1.90 m tall and 4.2 heads, against today's 1.0 m.
-  - Our v8 head and face sit on the R15 neck, raised 0.2 stud. The hair moves with the head.
-- **Step 3, the converter:** `web/scripts/roblox-anim.mjs`, with 10 tests in `roblox-anim.test.ts`.
-  - It reads `.rbxmx` KeyframeSequences, with the Motor6D `C0` and `C1` if the file holds the rig, and samples the easing at 30 fps.
-  - The overlay check (`convert_overlay.py`): the worst error is 0.0001 degrees and 0.0001 mm over 61 frames.
-  - It refuses `.rbxm` and curve animations, with a message that says how to fix each.
-- **Step 4, the Studio rig:** `out/r15_<variant>.fbx`.
-  - `check_studio.py` passes all three against Roblox's FBX: the same bone tree, studs, hip origin, 15 skinned `_Geo` parts, and all 17 `_Att` on the same bones.
-  - David's steps: `specs/characters/roblox-animation.md`.
-- **Step 5, first pass:** `web/scripts/retarget-r15.mjs` retargets all 263 clips mechanically (73 village, 170 verbs, 3 staff, 17 volleyball) with the same timing. Only idle, walk, run, wave and shrug have been looked at.
-  - **Clavicle loss** (turns R15 has no joint for): Shrug 17.6 degrees and Sad 8; Ult_Necromancer 30 and Ult_Transmuter 14.6; volleyball heavily, with vb_slide_dive 63, vb_dive 58, vb_block 41, vb_celebrate_win 36 and 13 more over 8.
-  - **Toe roll lost:** Run 30 degrees, Walk 21.
-  - **Run needs a hand fix:** the toy run's knee bend and hip drop are too deep on the long legs.
-- **Gates:** tsc clean; vitest 415 files and 3,863 tests passed; eslint clean on the three scripts. `perf:check` and pack were not run: nothing the game renders changed, and no GLB went into `web/public`.
+- **Head:** see the last `[build]` commit on `game/body-r15` (the coordinator's report has the SHA). Round 2 is done; David picks a body next.
+- **Licence (round 2):** nothing is derived from `R15_Block.fbx` any more.
+  - `measure_ref.py` and `r15_reference.json` are deleted.
+  - Joints come from our anatomy at classic proportions times the published Rthro multipliers.
+  - Names, the tree and attachment names come from Roblox's public specification.
+  - `check_studio.py` still compares against the FBX locally (untracked `ref/`).
+  - The round 1 commit `4b8354def` still has `r15_reference.json` in its history; the coordinator may want to squash it before merging.
+- **Bodies:** `build_body.py` builds three:
+  - Rthro Normal (head 0.264 m, 5.7 heads);
+  - Rthro Slender (head 0.290 m, 5.2 heads);
+  - snatched (between the two, Normal's legs, waist ×0.84, hips ×1.04; head 0.271 m, 5.5 heads).
+  - All are 1.50 m. Each is 776 to 778 tris in the world and 12,384 in close-up, with at most 4 influences a vertex.
+  - The head (faces and hair with it) is the Rthro head at each build's scale.
+- **Rig:** Advanced R15, 23 bones: R15, plus `Spine` and `Chest`, plus `Left/RightClavicle` (under Chest, parenting the upper arms, as Roblox's specification has it), plus `Left/RightToeBase`.
+  - The coordinator asked for the clavicles under UpperTorso. The spec requires the Spine > Chest chain for them, so it is included.
+  - Attachments: the spec's 19, including the foot ones.
+- **Studio:** `check_studio.py` passes all three FBXs:
+  - the Advanced R15 tree;
+  - Root and LowerTorso at 0, 0, 0;
+  - 15 skinned parts, at most 4 influences, none on Root;
+  - all 17 of Roblox's own attachments on the same bones.
+  - The steps page says to import with Rig Type Rthro (Rthro Narrow for slender) and to add a HumanoidRigDescription.
+- **Retarget:** all clips moved onto Advanced R15. The collarbones now carry Shrug (17.6 degrees), the volleyball reaches and dives (up to 63) and Ult_Necromancer and Ult_Transmuter. `ToeBase` carries the walk and run toe roll (21 and 30).
+  - `FIX.Run` keeps 72% of the knee bend, 88% of the thigh swing and 45% of the hips' rise and fall.
+- **Converter:** the root move now scales by the body's own metres a stud (its JSON), or by `--hip` for Studio's dummy. The overlay check passes on the snatched rig (0.0001 degrees, 0.0000 mm).
+- **In-world harness (dev only):** `/student/dashboard?r15=idle|walk` (`components/lab/R15Preview.tsx`, `/api/lab/r15/[file]`). Shots under the devserver lock with `specs/evidence/body-r15/run.sh`.
+- **Gates (round 2):**
+  - tsc clean;
+  - eslint clean on the touched files;
+  - vitest: 415 files, 3,863 tests passed, 4 skipped;
+  - `perf:check` and pack not run: production renders nothing new (the harness is dev-gated) and no GLB went into `web/public`.
 - **Evidence** (`specs/evidence/body-r15/`):
-  - br-skeleton: `br-skeleton.png`.
-  - br-body: `br-body-turntable.mp4`, `br-body-{front,side,three-quarter,back}.webp` and `br-body-hd-vs-world.webp`.
-  - br-bend: `br-bend.mp4`.
-  - br-clips: `br-clips-retargeted.mp4` and `-sheet.webp`. These are Blender renders; in game needs step 6.
-  - br-convert: `br-convert-wave.mp4`, `br-convert-overlay.png` and `br-convert-tests.txt`.
-  - br-studio: `br-studio-check.txt`.
-- **Approved:** nothing yet. David picks a body first.
+  - in the world: `br-world-{door,bench,dock,resident}-{play,close}.webp`, `br-world-wide.webp`, `br-world-walk-{plaza,dock}.mp4`;
+  - bodies: `br-body-turntable.mp4`, `br-body-{front,side,three-quarter,back,hd-vs-world}.webp`;
+  - joints: `br-bend.mp4` (with the collarbones and toes), `br-skeleton.png` (no Roblox rig in it);
+  - clips: `br-clips-retargeted.mp4` and `-sheet.webp`, `br-clips-collarbones-volleyball.mp4`;
+  - converter: `br-convert-wave.mp4`, `br-convert-overlay.png`, `br-convert-tests.txt`;
+  - Studio: `br-studio-check.txt`;
+  - open questions: `br-question-neck-{front,three-quarter}.webp`, `br-question-baselayer-{front,three-quarter}.webp`.
+- **Approved:** nothing yet.
 
 ## David's decisions
 
-- (none yet on this lane)
+Round 2 (2026-11-14, verbatim, relayed by the coordinator):
+- On the body: "look into the rthro character body shape"
+- On height: "shrink head and make the character 1.5 m tall and let me see what they look like against the world"
+- On joints: add Roblox's optional collarbone and toe joints (he picked "Add them").
+- Coordinator's licence rule (hard, from now on): github.com/Roblox/avatar's LICENSE limits its files to building for the Roblox platform and reserves derivatives. The game's skeleton and body are not derived from `R15_Block.fbx`: joints come from our own body's anatomy plus Roblox's public docs (names, hierarchy, attachment names, the Rthro scaling numbers). `check_studio.py` may compare our Studio FBX to it locally; the FBX stays untracked under `ref/`.
 
 ## Next
 
-1. Wait for David's pick (slim, between or athletic, or his reference screenshots) and his answers on world height and the 22 joints. Rebuild the picked body to his references if they come.
-2. **Step 5, finish:**
-   - make the picked body's clip files from the four sources (`retarget-r15.mjs --src`);
-   - hand-fix Run, the clavicle-heavy volleyball clips and Shrug (or add the 22-joint clavicles if David says so);
-   - look at every clip.
+1. Wait for David's pick (Normal, Slender or snatched) and his answers on the base layer and the neck (0, 0.15 or 0.4 stud).
+2. **Step 5, finish:** look at every retargeted clip on the picked body and hand-fix what reads wrong (add entries to `FIX` in `web/scripts/retarget-r15.mjs`).
 3. **Step 6:**
-   - `Character.tsx`, `clips.ts`, `rig.ts` and `heldMesh.ts` move to R15 names, with `Socket_*` becoming the Roblox attachments.
-   - Then LODs, the creator portrait and the tests.
-   - The world height decision lands here: the camera, seats (`seatHeight`), doors and the collision capsule.
-4. **Wardrobe:** refit a representative set first.
-   - The set: 2 tops, 2 bottoms, a one-piece, 3 hairs, a hat, glasses and the backpack.
-   - Then the rest, listed under Tools and gotchas.
-5. Gates, `perf:check` once on the new world, pack the GLBs into `web/public`, evidence in game.
+   - `Character.tsx`, `clips.ts`, `rig.ts` and `heldMesh.ts` move to the Advanced R15 names, with `Socket_*` becoming the Roblox attachments.
+   - Then the LODs, the creator portrait and the tests.
+   - The 1.5 m height: the camera, seats (`seatHeight`), doors and the collision capsule.
+   - Delete the harness (`R15Preview.tsx`, `/api/lab/r15`, the mount in `DefaultIslandWorld.tsx`) once the real runtime shows the bodies.
+4. **Wardrobe:** a representative set first, then the rest (sizes under Tools and gotchas). The head pieces now scale as well as move (`head_matrix` in the body's JSON).
+5. Gates, `perf:check` once on the new world, pack the GLBs into `web/public`, evidence in the game.
 
 ## Tools and gotchas
 
 - **Blender:** `LANE=game/body-r15 /Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh blender /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P art/characters/r15/<script>.py -- ...`
   - It runs fast: the build is about 20 s for all three, the lineup render about 30 s.
 - **Swap** was 36 GB during this round, so hold only one lock at a time.
-- **The reference FBX** lives in the untracked `art/characters/r15/ref/`; the curl command is in the README. `out/r15_clips.glb` and `out/studio_clips.glb` are untracked: the scripts regenerate them in under a second.
+- **The reference FBX** lives in the untracked `art/characters/r15/ref/`, for `check_studio.py` only; the curl command is in the README.
+- **Untracked outputs:** `out/*_{preview,dressed,walk,clips}.glb` and `studio_clips.glb`. Regenerate them with the README's commands before running the harness.
+- **World shots:** `run.sh` changes into `web/`, so pass it an absolute output directory. The default follow camera looks toward +z, so the harness row's "right" is -x; pass `side=-1` to put the row on +x.
+- **Shell loops:** zsh doesn't word-split `$var`, so loop over explicit commands.
 - **Blender reading packed GLBs:** Blender can't import meshopt-packed GLBs. The unpacked sources are `art/characters/base/v8_clips.glb` (body, head and clips) and `art/characters/hair/full/*.glb`. The Node scripts read packed GLBs too.
 - **Render JSON:** `render_r15.py clips` finds the body's JSON beside the GLB, or falls back to `out/r15_between.json` for the head offset.
 - **Wardrobe refit size** (catalogue): 25 outfits, 12 accessories, 34 hairs and 24 Roblox accessories, plus 91 LOD1 GLBs and LOD2.
-  - **Head pieces** (32 hairs, 2 hair accessories, about 9 accessories, about 20 Roblox accessories): 100% on the head, so they are a rigid move by `head_dy_studs` plus a rename of `mixamorig:Head` to `Head`. One script, about half a day with the hidden cuts and `fit_check.py`.
+  - **Head pieces** (32 hairs, 2 hair accessories, about 9 accessories, about 20 Roblox accessories): 100% on the head, so they are a rigid transform by the body's `head_matrix` (a move and a scale) plus a rename of `mixamorig:Head` to `Head`. One script, about half a day with the hidden cuts and `fit_check.py`.
   - **Body pieces:**
     - 19 garment models in `outfits/build_outfits.py` (shells on `base/body_shape.py` with weights from the v6 skin), about 1.5 days: port `body_shape` and the weight source to the R15 body, then rerun.
     - 4 shoe models.

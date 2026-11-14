@@ -6,9 +6,9 @@
  *
  * Each R15 bone takes its source bone's change in world rotation from the source's rest (the T-pose), on the R15 bone's
  * rest turned into that T-pose first (the arms hang at rest on R15: a quarter turn out to the side), so the timing and
- * every key stay as authored. Spine, Spine1 and Spine2 fold into UpperTorso (Spine2's world rotation), Neck and Head
- * into Head. The hips' move scales by the hip heights. What has nowhere to go is measured and reported: the clavicles'
- * own turn (mixamorig:*Shoulder: a shrug moves the shoulder joint, which R15 keeps fixed) and the toes (ToeBase).
+ * every key stay as authored. Advanced R15 (David, round 2: the optional collarbones and toes) has a bone for every
+ * Mixamo one but the neck: Spine, Spine1 and Spine2 go to UpperTorso, Spine and Chest, the shoulders to the clavicles,
+ * the toes to ToeBase, Neck and Head into Head. The hips' move scales by the hip heights. FIX holds the hand fixes.
  */
 import { writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -19,7 +19,8 @@ import { addClips, rigOf } from "./roblox-anim.mjs";
 const M = "mixamorig:";
 /** R15 bone <- Mixamo bone whose world rotation it takes. */
 export const MAP = {
-  LowerTorso: "Hips", UpperTorso: "Spine2", Head: "Head",
+  LowerTorso: "Hips", UpperTorso: "Spine", Spine: "Spine1", Chest: "Spine2", Head: "Head",
+  LeftClavicle: "LeftShoulder", RightClavicle: "RightShoulder", LeftToeBase: "LeftToeBase", RightToeBase: "RightToeBase",
   LeftUpperArm: "LeftArm", LeftLowerArm: "LeftForeArm", LeftHand: "LeftHand",
   RightUpperArm: "RightArm", RightLowerArm: "RightForeArm", RightHand: "RightHand",
   LeftUpperLeg: "LeftUpLeg", LeftLowerLeg: "LeftLeg", LeftFoot: "LeftFoot",
@@ -27,6 +28,11 @@ export const MAP = {
 };
 /** The bone whose rest direction decides the T-pose turn (the arm chain turns as one). */
 const ALIGN = { LeftUpperArm: ["LeftArm", "LeftForeArm", "LeftUpperArm", "LeftLowerArm"], RightUpperArm: ["RightArm", "RightForeArm", "RightUpperArm", "RightLowerArm"] };
+/**
+ * Hand fixes, by clip: `bend` keeps that share of a bone's turn from rest (our rest is unrotated), `rootY` that share of
+ * the hips' rise and fall. Run: the toy run's deep knees and hip drop read as a crouch on the long Rthro legs.
+ */
+export const FIX = { Run: { bend: { LeftLowerLeg: 0.72, RightLowerLeg: 0.72, LeftUpperLeg: 0.88, RightUpperLeg: 0.88 }, rootY: 0.45 } };
 const ALIGN_OF = { LeftLowerArm: "LeftUpperArm", LeftHand: "LeftUpperArm", RightLowerArm: "RightUpperArm", RightHand: "RightUpperArm", LeftUpperArm: "LeftUpperArm", RightUpperArm: "RightUpperArm" };
 
 /** A node tree's rest: { name: { parent, t, q } } for every node under the skin's joints. */
@@ -99,7 +105,8 @@ export function retarget(clip, src, dst) {
   const order = Object.keys(dst.bones);
   const tracks = Object.fromEntries(Object.keys(MAP).map(b => [b, { q: [], p: b === "LowerTorso" ? [] : null }]));
   let clavicle = 0, toes = 0;
-  for (const t of clip.times) {
+  const fix = FIX[clip.name] ?? {};
+    for (const t of clip.times) {
     const local = {};
     for (const [node, ch] of Object.entries(clip.channels)) {
       const b = src.bones[node]; if (!b) continue;
@@ -116,12 +123,13 @@ export function retarget(clip, src, dst) {
     }
     for (const b of Object.keys(MAP)) {
       const pr = dst.bones[b].parent;
-      const l = W[pr].clone().invert().multiply(W[b]).normalize();
+      let l = W[pr].clone().invert().multiply(W[b]).normalize();
+      if (fix.bend?.[b] !== undefined) l = new Quaternion().slerp(l, fix.bend[b]);
       tracks[b].q.push(l.x, l.y, l.z, l.w);
     }
     // the hips' move, scaled to R15's hip height, into LowerTorso's parent's frame
     const move = S[M + "Hips"].p.clone().sub(srcRestW[M + "Hips"].p).multiplyScalar(hipScale).applyQuaternion(W[dst.bones.LowerTorso.parent].clone().invert());
-    tracks.LowerTorso.p.push(dst.bones.LowerTorso.t[0] + move.x, dst.bones.LowerTorso.t[1] + move.y, dst.bones.LowerTorso.t[2] + move.z);
+    tracks.LowerTorso.p.push(dst.bones.LowerTorso.t[0] + move.x, dst.bones.LowerTorso.t[1] + move.y * (fix.rootY ?? 1), dst.bones.LowerTorso.t[2] + move.z);
     for (const side of ["Left", "Right"]) {
       const sh = local[M + side + "Shoulder"];
       if (sh) clavicle = Math.max(clavicle, angle(new Quaternion(...sh.q), new Quaternion(...src.bones[M + side + "Shoulder"].q)));
@@ -142,7 +150,7 @@ async function main(argv) {
   await MeshoptDecoder.ready; await MeshoptEncoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder, "meshopt.encoder": MeshoptEncoder });
   const srcDoc = await io.read(opt("--src", join(art, "base", "v8_clips.glb")));
-  const dstDoc = await io.read(opt("--rig", join(art, "r15", "out", "r15_between.glb")));
+  const dstDoc = await io.read(opt("--rig", join(art, "r15", "out", "r15_snatched_preview.glb")));
   const only = opt("--only", "") ? new Set(opt("--only", "").split(",")) : null;
   const src = { bones: restOf(srcDoc) }, dst = { bones: rigOf(dstDoc).bones };
   const out = [], report = {};
@@ -156,8 +164,10 @@ async function main(argv) {
   await io.write(outPath, dstDoc);
   if (opt("--report", "")) writeFileSync(opt("--report", ""), JSON.stringify(report, null, 1));
   const shrugs = Object.entries(report).filter(([, r]) => r.clavicleDeg > 8).map(([n, r]) => `${n} ${r.clavicleDeg}`);
+  const toes = Object.entries(report).filter(([, r]) => r.toeDeg > 8).map(([n, r]) => `${n} ${r.toeDeg}`);
   console.log(`retargeted ${out.length} clips to ${outPath}`);
-  console.log(`clavicle turns R15 can't carry (>8 deg): ${shrugs.length ? shrugs.join(", ") : "none"}`);
+  console.log(`collarbone turns carried by the clavicles (>8 deg): ${shrugs.length ? shrugs.join(", ") : "none"}`);
+  console.log(`toe turns carried by ToeBase (>8 deg): ${toes.length ? toes.join(", ") : "none"}`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main(process.argv.slice(2));

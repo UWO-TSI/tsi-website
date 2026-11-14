@@ -10,10 +10,11 @@
  * rest, on the bone's rest rotation. If the file holds the rig too (right-click the model, Save to File), its Motor6Ds'
  * C0 and C1 are used; otherwise the joints are taken as Roblox's R15 has them, unrotated.
  * Roblox is Y up, the character facing -Z; glTF faces +Z: a half turn about Y. Positions (the Root joint's move) scale
- * by our hip height over the rig's (studs). Easing is sampled to keyframes at --fps.
+ * by the body's metres a stud (its .json), or by our hip height over --hip studs for another rig. Easing is sampled to
+ * keyframes at --fps.
  * Not read: .rbxm (binary: save as .rbxmx instead) and curve animations (CurveAnimation: an error says so).
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Matrix4, Quaternion, Vector3 } from "three";
@@ -173,8 +174,8 @@ export function readJoints(list) {
  * rig: { bones: { name: { parent, t: [x,y,z] rest translation, q: [x,y,z,w] rest rotation } }, hip: metres }
  * joints: readJoints output, or {} for R15's unrotated joints.
  */
-export function bake(seq, rig, { joints = {}, fps = 30, hipStuds = 2.0 } = {}) {
-  const scale = rig.hip / hipStuds;
+export function bake(seq, rig, { joints = {}, fps = 30, hipStuds = 2.0, studM = 0 } = {}) {
+  const scale = studM || rig.hip / hipStuds;   // metres a stud: our Studio rig's own, or by the hip heights (Studio's dummy)
   const n = Math.max(2, Math.round(seq.duration * fps) + 1);
   const times = Array.from({ length: n }, (_, i) => Math.min(seq.duration, i / fps));
   const names = Object.keys(rig.bones);
@@ -284,9 +285,13 @@ async function main(argv) {
   const art = resolve(here, "../../art/characters/r15");
   const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
   const input = argv.find((a, i) => !a.startsWith("--") && !argv[i - 1]?.startsWith("--")) ?? join(art, "studio");
-  const rigPath = opt("--rig", join(art, "out", "r15_between.glb"));
+  const rigPath = opt("--rig", join(art, "out", "r15_snatched_preview.glb"));
   const outPath = opt("--out", join(art, "out", "studio_clips.glb"));
   const fps = Number(opt("--fps", 30)), hipStuds = Number(opt("--hip", 2.0));
+  // Animated on our own Studio rig (the body's .fbx), a stud is the body's own (its .json); --hip <studs> is for a rig of
+  // another size, Studio's stock R15 dummy (hips 2 studs up).
+  const info = rigPath.replace(/(_preview|_hd|_walk|_clips)?\.glb$/, ".json");
+  const studM = !argv.includes("--hip") && existsSync(info) ? JSON.parse(readFileSync(info, "utf8")).stud_m : 0;
   const files = statSync(input).isDirectory() ? readdirSync(input).filter(f => /\.rbxmx?$/i.test(f)).map(f => join(input, f)) : [input];
   const { NodeIO } = await import("@gltf-transform/core");
   const { ALL_EXTENSIONS } = await import("@gltf-transform/extensions");
@@ -311,7 +316,7 @@ async function main(argv) {
       const { sequences, curves } = found;
       const joints = Object.keys(found.joints).length ? found.joints : shared;
       for (const seq of sequences) {
-        const clip = bake(seq, rig, { joints, fps, hipStuds });
+        const clip = bake(seq, rig, { joints, fps, hipStuds, studM });
         if (sequences.length === 1 && seq.name === "Animation") clip.name = basename(f, extname(f));
         clips.push(clip);
         const unknown = Object.keys(seq.joints).filter(j => !rig.bones[j] && j !== "HumanoidRootPart");

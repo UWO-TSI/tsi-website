@@ -1,0 +1,328 @@
+{
+ "build": "snatched",
+ "stud_m": 0.22732,
+ "height_m": 1.5007,
+ "head_m": 0.2709,
+ "heads_tall": 5.54,
+ "head_scale": 0.5976,
+ "head_matrix": [
+  [
+   0.597575843334198,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.597575843334198,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   0.597575843334198,
+   0.9024243354797363
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "body_tris": 778,
+ "hd_tris": 12384,
+ "base_layer_tris": {
+  "R15_Tee": 2944,
+  "R15_Shorts": 1472
+ },
+ "hip_m": 0.668,
+ "joints_studs": {
+  "Root": [
+   0,
+   2.9386,
+   0
+  ],
+  "HumanoidRootNode": [
+   0,
+   2.9386,
+   0
+  ],
+  "LowerTorso": [
+   0,
+   2.9386,
+   0
+  ],
+  "UpperTorso": [
+   0,
+   3.4014,
+   0
+  ],
+  "Spine": [
+   0,
+   4.0047,
+   0
+  ],
+  "Chest": [
+   0,
+   4.6081,
+   0
+  ],
+  "Head": [
+   0,
+   5.4126,
+   0
+  ],
+  "LeftClavicle": [
+   0.1163,
+   5.1712,
+   0.06
+  ],
+  "LeftUpperArm": [
+   0.9808,
+   5.1109,
+   0
+  ],
+  "LeftLowerArm": [
+   1.0683,
+   4.0276,
+   0
+  ],
+  "LeftHand": [
+   1.0683,
+   3.008,
+   0
+  ],
+  "LeftUpperLeg": [
+   0.4598,
+   2.9386,
+   0
+  ],
+  "LeftLowerLeg": [
+   0.4598,
+   1.6434,
+   0
+  ],
+  "LeftFoot": [
+   0.4598,
+   0.288,
+   0
+  ],
+  "LeftToeBase": [
+   0.4598,
+   0.084,
+   0.3413
+  ],
+  "RightClavicle": [
+   -0.1163,
+   5.1712,
+   0.06
+  ],
+  "RightUpperArm": [
+   -0.9808,
+   5.1109,
+   0
+  ],
+  "RightLowerArm": [
+   -1.0683,
+   4.0276,
+   0
+  ],
+  "RightHand": [
+   -1.0683,
+   3.008,
+   0
+  ],
+  "RightUpperLeg": [
+   -0.4598,
+   2.9386,
+   0
+  ],
+  "RightLowerLeg": [
+   -0.4598,
+   1.6434,
+   0
+  ],
+  "RightFoot": [
+   -0.4598,
+   0.288,
+   0
+  ],
+  "RightToeBase": [
+   -0.4598,
+   0.084,
+   0.3413
+  ]
+ },
+ "attachments_studs": {
+  "RootAttachment": [
+   0,
+   2.9386,
+   0
+  ],
+  "WaistCenterAttachment": [
+   0,
+   2.9386,
+   0
+  ],
+  "WaistFrontAttachment": [
+   0,
+   2.9386,
+   0.4306
+  ],
+  "WaistBackAttachment": [
+   0,
+   2.9386,
+   -0.5382
+  ],
+  "BodyFrontAttachment": [
+   0,
+   4.407,
+   0.4532
+  ],
+  "BodyBackAttachment": [
+   0,
+   4.407,
+   -0.4118
+  ],
+  "NeckAttachment": [
+   0,
+   5.4126,
+   0
+  ],
+  "LeftCollarAttachment": [
+   0.75,
+   5.1652,
+   0
+  ],
+  "LeftShoulderAttachment": [
+   1.0683,
+   5.1983,
+   0
+  ],
+  "LeftGripAttachment": [
+   1.0683,
+   2.782,
+   0
+  ],
+  "LeftFootAttachment": [
+   0.4598,
+   0,
+   0
+  ],
+  "RightCollarAttachment": [
+   -0.75,
+   5.1652,
+   0
+  ],
+  "RightShoulderAttachment": [
+   -1.0683,
+   5.1983,
+   0
+  ],
+  "RightGripAttachment": [
+   -1.0683,
+   2.782,
+   0
+  ],
+  "RightFootAttachment": [
+   -0.4598,
+   0,
+   0
+  ],
+  "HairAttachment": [
+   0.0,
+   6.5988,
+   -0.0315
+  ],
+  "HatAttachment": [
+   0.0,
+   6.5988,
+   -0.0315
+  ],
+  "FaceCenterAttachment": [
+   0,
+   6.0336,
+   0
+  ],
+  "FaceFrontAttachment": [
+   0,
+   6.0336,
+   0.5652
+  ]
+ },
+ "tree": {
+  "Root": null,
+  "HumanoidRootNode": "Root",
+  "LowerTorso": "HumanoidRootNode",
+  "UpperTorso": "LowerTorso",
+  "Spine": "UpperTorso",
+  "Chest": "Spine",
+  "Head": "Chest",
+  "LeftClavicle": "Chest",
+  "LeftUpperArm": "LeftClavicle",
+  "LeftLowerArm": "LeftUpperArm",
+  "LeftHand": "LeftLowerArm",
+  "RightClavicle": "Chest",
+  "RightUpperArm": "RightClavicle",
+  "RightLowerArm": "RightUpperArm",
+  "RightHand": "RightLowerArm",
+  "LeftUpperLeg": "LowerTorso",
+  "LeftLowerLeg": "LeftUpperLeg",
+  "LeftFoot": "LeftLowerLeg",
+  "LeftToeBase": "LeftFoot",
+  "RightUpperLeg": "LowerTorso",
+  "RightLowerLeg": "RightUpperLeg",
+  "RightFoot": "RightLowerLeg",
+  "RightToeBase": "RightFoot"
+ },
+ "rthro": {
+  "Head": [
+   0.919,
+   0.942,
+   0.919
+  ],
+  "UpperTorso": [
+   0.969,
+   1.2570000000000001,
+   1.0764999999999998
+  ],
+  "LowerTorso": [
+   1.0095,
+   1.157,
+   1.0764999999999998
+  ],
+  "UpperArm": [
+   1.0665,
+   1.2745000000000002,
+   1.069
+  ],
+  "LowerArm": [
+   1.0665,
+   1.2745000000000002,
+   1.069
+  ],
+  "Hand": [
+   1.0070000000000001,
+   1.174,
+   1.1625
+  ],
+  "UpperLeg": [
+   0.9994999999999999,
+   1.506,
+   0.966
+  ],
+  "LowerLeg": [
+   0.9994999999999999,
+   1.506,
+   0.966
+  ],
+  "Foot": [
+   1.0545,
+   1.2,
+   1.0665
+  ]
+ },
+ "lift_studs": 0.15
+}

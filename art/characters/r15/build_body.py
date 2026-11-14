@@ -1,44 +1,118 @@
-"""The R15 body (ledger rows 336 and 337): Roblox's 15-part joint system and a smooth, continuous, "snatched" body.
+"""The R15 body, round 2 (ledger rows 336 and 337; David 2026-11-14: "look into the rthro character body shape",
+"shrink head and make the character 1.5 m tall", and Roblox's optional collarbone and toe joints).
 
-  Blender -b --factory-startup -P art/characters/r15/build_body.py -- [slim|between|athletic|all]
+  Blender -b --factory-startup -P art/characters/r15/build_body.py -- [normal|slender|snatched|all] [lift=<studs>] [tag=<name>]
 
-Writes, per variant, into art/characters/r15/out/:
-  r15_<variant>.glb   the game body: the R15 rig, the skinned body, our head (v8, face) on the Head bone, the attachments
-  r15_<variant>.fbx   the Studio rig: the same body split into Roblox's 15 <Part>_Geo pieces (still skinned across the
-                      joints, so no seams), Roblox's bone tree and _Att names, in studs, as Roblox's own R15 FBX is laid out
+Writes, per build, into art/characters/r15/out/:
+  r15_<build>.glb          the game body: the rig, the skinned world body (778 tris or fewer), our head (v8, face) on Head
+  r15_<build>_hd.glb       the close-up body (the cage subdivided twice), same rig and head
+  r15_<build>_dressed.glb  the HD body with a base layer (tee and shorts shells) and the default hair: the open question
+  r15_<build>_preview.glb  the world body with the default hair, for the in-world harness (/student/dashboard?r15=1)
+  r15_<build>.fbx          the Studio rig: Roblox's 15 <Part>_Geo pieces (still skinned across the joints), its Advanced R15
+                           bone names and tree, _Att attachments, in studs, the origin at the hips
+  r15_<build>.json         the joints, attachments, head size and counts
+With tag=<name> (and lift=...), only r15_<build>_<name>_preview.glb is written: the neck-length stills.
 
-The skeleton is R15 exactly: Root > HumanoidRootNode > LowerTorso > UpperTorso > Head, the arms off UpperTorso and the
-legs off LowerTorso, joint heights from Roblox's reference rig (r15_reference.json, measured by measure_ref.py) at
-STUD metres per stud: the size at which our head is Roblox's classic head and David's hairs attach (skull.json).
-Every bone points up with roll 0, as in Roblox's FBX, so each joint's frame is the world's at rest (glTF rotation
-identity): a Roblox Pose.CFrame is the bone's local rotation as it stands (web/scripts/roblox-anim.mjs).
-The variants come from David's words only ("roblox like ... smoothed out body parts ... snatched like the modern
-roblox body"): slim, between and athletic. His references, when they come, win.
+Where the numbers come from (none from Roblox's rig files; licence: art/characters/r15/README.md):
+  - Proportions: our own anatomy at the classic 5-stud R15 heights (head 1.2, torso 2.0 of which the lower torso 0.4,
+    legs 2.0, arms 2.0 studs), each segment scaled by Roblox's published Rthro multipliers (DevForum "Rthro Scaling
+    Specification", devforum.roblox.com/t/rthro-scaling-specification/199611: Classic to Rthro Normal and to Slender, per
+    part X/Y/Z). Where the joints sit inside a segment (knee, elbow, the clavicle's sternal end, the toe) is ours.
+  - Widths: our own body (round 1's "between"), times the same Rthro X and Z multipliers.
+  - Joint names and tree: Roblox's public character specification (create.roblox.com/docs/avatar/character-bodies/
+    specifications, "Advanced R15 rigs"): UpperTorso > Spine > Chest > Head, Chest > Left/RightClavicle > UpperArm,
+    Foot > ToeBase. Attachment names: the same page.
+  - Size: the whole character is 1.5 m (David); the head is the Rthro head (classic x 0.942) at the build's scale.
+Every bone points up with roll 0, so every joint's glTF rest rotation is identity: a Roblox Pose.CFrame (a Motor6D or
+Bone Transform) is the bone's local rotation (web/scripts/roblox-anim.mjs).
 """
 import bpy, bmesh, json, math, os, sys
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
-REF = json.load(open(os.path.join(HERE, "r15_reference.json")))
 SKULL = json.load(open(os.path.join(HERE, "..", "skull", "skull.json")))
-STUD = SKULL["roblox"]["stud_m"]                 # 0.3583 m: our head is the classic head at this scale
-FLOOR = -REF["floor"]                            # the reference's floor is 2 studs under the hip joints
-SRC = os.path.join(HERE, "..", "base", "v8_clips.glb")   # today's character (unpacked): the head and its face
-CLASSIC_Y = SKULL["roblox"]["classic_centre"][1]          # where today's head centre is the classic head's centre (m)
-ROBLOX_HEAD_Y = REF["parts"]["Head"]["min"][1] + REF["parts"]["Head"]["max"][1]  # the classic head's centre x2 (studs)
+STUD = SKULL["roblox"]["stud_m"]                     # our head is the classic 1.2-stud head at this many metres a stud
+CLASSIC_C = SKULL["roblox"]["classic_centre"]        # where today's head has the classic head's centre (glTF metres)
+SRC = os.path.join(HERE, "..", "base", "v8_clips.glb")   # today's character (unpacked): the head, its face, the materials
+HAIR = os.path.join(HERE, "..", "hair", "full", "hair_bob_pigtail.glb")   # the engine's default hairstyle
+HEIGHT = 1.5                                         # metres, the whole character (David)
 
-# Widths in studs (half-widths, half-depths). Heights are R15's for all three.
-#   sh: shoulder half-width   chest/waist/hip: torso half-widths   *_d: half-depths (front; back for butt and back)
-#   arm_x: the arm's centre line   ua/fa/wr: upper arm, forearm, wrist radii   thigh/knee/calf/ank: leg radii
-VARIANTS = {
-    "slim":     dict(sh=0.78, chest=0.64, waist=0.38, hip=0.80, arm_x=0.96, ua=0.18, fa=0.155, wr=0.115, thigh=0.33, knee=0.21, calf=0.23, ank=0.135,
-                     chest_d=0.42, back_d=0.37, waist_d=0.30, hip_d=0.38, butt=0.48, neck=0.19, lift=0.2),
-    "between":  dict(sh=0.86, chest=0.72, waist=0.45, hip=0.85, arm_x=1.03, ua=0.205, fa=0.175, wr=0.125, thigh=0.355, knee=0.235, calf=0.25, ank=0.145,
-                     chest_d=0.46, back_d=0.40, waist_d=0.33, hip_d=0.40, butt=0.5, neck=0.2, lift=0.2),
-    "athletic": dict(sh=1.0, chest=0.84, waist=0.56, hip=0.86, arm_x=1.15, ua=0.25, fa=0.205, wr=0.14, thigh=0.38, knee=0.255, calf=0.275, ank=0.155,
-                     chest_d=0.5, back_d=0.44, waist_d=0.37, hip_d=0.41, butt=0.49, neck=0.23, lift=0.18),
+# ------------------------------------------------------------------------------------------------ proportions
+CLASSIC = dict(head=1.2, ut=1.6, lt=0.4, thigh=0.86, shin=0.90, ankle=0.24, ua=0.85, fa=0.80, hand=0.35)
+RTHRO = {   # Roblox's published Classic -> Rthro multipliers (X, Y, Z)
+    "normal": {"Head": (0.942, 0.942, 0.942), "UpperTorso": (1.033, 1.310, 1.140), "LowerTorso": (1.033, 1.309, 1.140),
+               "UpperArm": (1.129, 1.342, 1.132), "LowerArm": (1.129, 1.342, 1.132), "Hand": (1.066, 1.174, 1.231),
+               "UpperLeg": (1.023, 1.506, 1.023), "LowerLeg": (1.023, 1.506, 1.023), "Foot": (1.079, 1.267, 1.129)},
+    "slender": {"Head": (0.896, 0.942, 0.896), "UpperTorso": (0.905, 1.204, 1.013), "LowerTorso": (0.986, 1.005, 1.013),
+                "UpperArm": (1.004, 1.207, 1.006), "LowerArm": (1.004, 1.207, 1.006), "Hand": (0.948, 1.174, 1.094),
+                "UpperLeg": (0.976, 1.401, 0.909), "LowerLeg": (0.976, 1.301, 0.909), "Foot": (1.030, 1.133, 1.004)},
 }
+# Snatched: between the two, the legs at Normal's length (longer), a defined waist, clean shoulders.
+RTHRO["snatched"] = {p: tuple((a + b) / 2 for a, b in zip(RTHRO["normal"][p], RTHRO["slender"][p])) for p in RTHRO["normal"]}
+for p in ("UpperLeg", "LowerLeg"): RTHRO["snatched"][p] = (RTHRO["snatched"][p][0], 1.506, RTHRO["snatched"][p][2])
+# Our anatomy (half-widths and half-depths, classic-scale studs): round 1's "between" body.
+BASE = dict(sh=0.86, chest=0.72, waist=0.45, hip=0.85, ua=0.205, fa=0.175, wr=0.125, thigh=0.355, knee=0.235, calf=0.25, ank=0.145,
+            chest_d=0.46, back_d=0.40, waist_d=0.33, hip_d=0.40, butt=0.5, neck=0.2)
+SHAPE = {"normal": dict(waist=1.0, hip=1.0, sh=1.0), "slender": dict(waist=0.95, hip=0.98, sh=0.97),
+         "snatched": dict(waist=0.84, hip=1.04, sh=1.0)}
+LIFT = 0.15   # studs (classic scale) of neck between the torso's top and the head
+
+
+def build_numbers(name, lift=LIFT):
+    """The build's widths (v), segment lengths (L) and joints (J), all in classic-scale studs (floor at 0), and its scale."""
+    R, S = RTHRO[name], SHAPE[name]
+    X = lambda p: R[p][0]; Y = lambda p: R[p][1]; Z = lambda p: R[p][2]
+    v = dict(BASE)
+    for k in ("sh", "chest"): v[k] *= X("UpperTorso")
+    v["waist"] *= (X("UpperTorso") + X("LowerTorso")) / 2 * S["waist"]
+    v["hip"] *= X("LowerTorso") * S["hip"]; v["sh"] *= S["sh"]
+    for k in ("chest_d", "back_d", "waist_d"): v[k] *= Z("UpperTorso")
+    for k in ("hip_d", "butt"): v[k] *= Z("LowerTorso")
+    for k in ("ua", "fa"): v[k] *= X("UpperArm")
+    v["wr"] *= X("Hand")
+    for k in ("thigh", "knee"): v[k] *= X("UpperLeg")
+    for k in ("calf", "ank"): v[k] *= X("LowerLeg")
+    v["foot_w"], v["foot_l"] = X("Foot"), Z("Foot")
+    v["neck"] *= X("Head")
+    L = dict(head=CLASSIC["head"] * Y("Head"), ut=CLASSIC["ut"] * Y("UpperTorso"), lt=CLASSIC["lt"] * Y("LowerTorso"),
+             thigh=CLASSIC["thigh"] * Y("UpperLeg"), shin=CLASSIC["shin"] * Y("LowerLeg"), ankle=CLASSIC["ankle"] * Y("Foot"),
+             ua=CLASSIC["ua"] * Y("UpperArm"), fa=CLASSIC["fa"] * Y("LowerArm"), hand=CLASSIC["hand"] * Y("Hand"))
+    v["hs"] = Y("Head")
+    v["lift"] = lift
+    ankle = L["ankle"]; knee = ankle + L["shin"]; hip = knee + L["thigh"]; waist = hip + L["lt"]; neck = waist + L["ut"]
+    arm_x = max(v["sh"] * 0.92 + v["ua"] * 0.85, v["hip"] + v["wr"] + 0.05)
+    v["arm_x"] = arm_x
+    shoulder = neck - 0.15 * L["ut"]; elbow = shoulder - L["ua"]; wrist = elbow - L["fa"]
+    leg_x = 0.46 * X("UpperLeg")
+    J = {"Root": [0, hip, 0], "HumanoidRootNode": [0, hip, 0], "LowerTorso": [0, hip, 0], "UpperTorso": [0, waist, 0],
+         "Spine": [0, waist + 0.30 * L["ut"], 0], "Chest": [0, waist + 0.60 * L["ut"], 0], "Head": [0, neck, 0]}
+    for s, sx in (("Left", 1), ("Right", -1)):
+        J[s + "Clavicle"] = [sx * 0.12 * X("UpperTorso"), neck - 0.12 * L["ut"], 0.06]        # the sternal end
+        J[s + "UpperArm"] = [sx * (arm_x - 0.4 * v["ua"]), shoulder, 0]
+        J[s + "LowerArm"] = [sx * arm_x, elbow, 0]
+        J[s + "Hand"] = [sx * arm_x, wrist, 0]
+        J[s + "UpperLeg"] = [sx * leg_x, hip, 0]
+        J[s + "LowerLeg"] = [sx * leg_x, knee, 0]
+        J[s + "Foot"] = [sx * leg_x, ankle, 0]
+        J[s + "ToeBase"] = [sx * leg_x, 0.07 * Y("Foot"), 0.32 * v["foot_l"]]                 # the ball of the foot
+    head_c = neck + lift + 0.5 * v["hs"]
+    top = head_c + 0.6 * v["hs"]
+    k = HEIGHT / top                                      # metres a stud for this build
+    return v, L, J, dict(k=k, head_c=head_c, top=top, hip=hip, waist=waist, neck=neck, knee=knee, ankle=ankle, shoulder=shoulder,
+                         elbow=elbow, wrist=wrist)
+
+
+TREE = [("Root", None), ("HumanoidRootNode", "Root"), ("LowerTorso", "HumanoidRootNode"), ("UpperTorso", "LowerTorso"),
+        ("Spine", "UpperTorso"), ("Chest", "Spine"), ("Head", "Chest")]
+for _s in ("Left", "Right"):
+    TREE += [(_s + "Clavicle", "Chest"), (_s + "UpperArm", _s + "Clavicle"), (_s + "LowerArm", _s + "UpperArm"), (_s + "Hand", _s + "LowerArm")]
+for _s in ("Left", "Right"):
+    TREE += [(_s + "UpperLeg", "LowerTorso"), (_s + "LowerLeg", _s + "UpperLeg"), (_s + "Foot", _s + "LowerLeg"), (_s + "ToeBase", _s + "Foot")]
+PART_OF = {"Spine": "UpperTorso", "Chest": "UpperTorso", "LeftClavicle": "UpperTorso", "RightClavicle": "UpperTorso",
+           "LeftToeBase": "LeftFoot", "RightToeBase": "RightFoot", "Root": "LowerTorso", "HumanoidRootNode": "LowerTorso"}
+PARTS = ["Head", "UpperTorso", "LowerTorso"] + [s + p for s in ("Left", "Right") for p in ("UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot")]
+
 N_TORSO, N_LIMB = 12, 8
 SE = 2.3   # superellipse exponent of the torso's cross-section: a touch squarer than round, clean sides
 
@@ -48,34 +122,19 @@ def smooth(e0, e1, x):
     t = min(1.0, max(0.0, (x - e0) / (e1 - e0)))
     return t * t * (3 - 2 * t)
 def se(v, p=SE): return math.copysign(abs(v) ** (2.0 / p), v)
-
-
-def joints(v):
-    """R15 joint positions (studs, glTF axes, floor at 0) for a variant: heights as on Roblox's rig; the shoulder sits
-    at the torso's edge over the arm's inner side, as Roblox's does (its x moves in with the slimmer torso)."""
-    j = {n: list(d["pos"]) for n, d in REF["joints"].items()}
-    for p in j.values(): p[1] += FLOOR
-    for s, sx in (("Left", 1), ("Right", -1)):
-        j[s + "UpperArm"][0] = sx * (v["arm_x"] - v["ua"])
-        j[s + "LowerArm"][0] = j[s + "Hand"][0] = sx * v["arm_x"]
-    return j
-
-
-def to_bl(p, k=STUD):  # glTF (x, y up, z front) studs -> Blender (x, -z, y) metres
-    return Vector((p[0] * k, -p[2] * k, p[1] * k))
+def to_bl(p, k): return Vector((p[0] * k, -p[2] * k, p[1] * k))   # glTF (x, y up, z front) studs -> Blender metres
 
 
 # ------------------------------------------------------------------------------------------------ the body mesh
 class Body:
-    """One continuous quad mesh in studs (Blender axes: z up, the face toward -y), every vertex tagged with its weights."""
+    """One continuous quad mesh in classic-scale studs (Blender axes: z up, the face toward -y), every vertex weighted."""
 
     def __init__(self):
         self.bm = bmesh.new()
-        self.w = {}   # vert -> {bone: weight}
+        self.w = {}
 
     def vert(self, x, y, z, w):
-        v = self.bm.verts.new((x, y, z))
-        self.w[v] = w
+        v = self.bm.verts.new((x, y, z)); self.w[v] = w
         return v
 
     def ring(self, cx, cy, cz, hw, front, back, n, w, p=2.0, axis=None):
@@ -85,26 +144,20 @@ class Body:
             a = math.tau * i / n
             s, c = se(math.sin(a), p), se(math.cos(a), p)
             dx, dy = hw * s, -(front if c > 0 else back) * c
-            if axis:
-                u, vv, _ = axis
-                q = Vector((cx, cy, cz)) + u * dx + vv * dy
-                out.append(self.vert(q.x, q.y, q.z, w(i) if callable(w) else w))
-            else:
-                out.append(self.vert(cx + dx, cy + dy, cz, w(i) if callable(w) else w))
+            q = Vector((cx, cy, cz)) + (axis[0] * dx + axis[1] * dy if axis else Vector((dx, dy, 0)))
+            out.append(self.vert(q.x, q.y, q.z, w(i) if callable(w) else w))
         return out
 
     def bridge(self, a, b):
         """Quads between two closed loops of equal length, matched by the offset and direction that pair them closest."""
-        n = len(a)
-        best = None
+        n, best = len(a), None
         for d in (1, -1):
             for off in range(n):
                 cost = sum((a[i].co - b[(off + d * i) % n].co).length_squared for i in range(n))
                 if best is None or cost < best[0]: best = (cost, d, off)
         _, d, off = best
         for i in range(n):
-            j0, j1 = (off + d * i) % n, (off + d * (i + 1)) % n
-            self.bm.faces.new((a[i], a[(i + 1) % n], b[j1], b[j0]))
+            self.bm.faces.new((a[i], a[(i + 1) % n], b[(off + d * (i + 1)) % n], b[(off + d * i) % n]))
 
     def fan(self, loop, tip, w):
         c = self.vert(*tip, w)
@@ -113,41 +166,55 @@ class Body:
     def cap(self, loop): self.bm.faces.new(loop)
 
 
-def build_mesh(v, J):
+def spine_w(z, H):
+    """Tent weights along the spine: each torso bone's influence peaks mid-way up its own segment."""
+    pts = [("LowerTorso", (H["hip"] + H["waist"]) / 2), ("UpperTorso", (H["waist"] + H["spine"]) / 2),
+           ("Spine", (H["spine"] + H["chest"]) / 2), ("Chest", (H["chest"] + H["neck"]) / 2)]
+    if z <= pts[0][1]: return {pts[0][0]: 1.0}
+    if z >= pts[-1][1]: return {pts[-1][0]: 1.0}
+    for (a, za), (b, zb) in zip(pts, pts[1:]):
+        if za <= z <= zb:
+            t = smooth(za, zb, z)
+            return {k: c for k, c in ((a, 1 - t), (b, t)) if c > 1e-4}
+
+
+def build_mesh(v, J, H):
     B = Body()
     W = lambda **k: k
-    z_waist = J["UpperTorso"][1]
-    def torso_w(z):
-        u = smooth(2.2, 2.9, z)                       # a long waist blend: the waist twists without collapsing
-        return W(LowerTorso=1 - u, UpperTorso=u)
-    # The torso, bottom (crotch) to the neck's top: (z, half-width, front, back)
+    h, n = H["hip"], H["neck"]
+    span = n - h
     hip, waist, chest, sh = v["hip"], v["waist"], v["chest"], v["sh"]
+    # The torso, bottom (crotch) to the neck's top: (fraction of hip..neck, half-width, front, back)
     rows = [
-        (1.9, hip * 0.95, v["hip_d"] * 0.86, v["butt"] * 0.88),
-        (2.1, hip, v["hip_d"], v["butt"]),
-        (2.40, lerp(hip, waist, 0.62), lerp(v["hip_d"], v["waist_d"], 0.6), lerp(v["butt"], v["waist_d"], 0.55)),
-        (2.72, waist, v["waist_d"], v["waist_d"] * 0.96),
-        (3.08, lerp(waist, chest, 0.72), lerp(v["waist_d"], v["chest_d"], 0.8), lerp(v["waist_d"], v["back_d"], 0.85)),
-        (3.40, chest, v["chest_d"], v["back_d"]),
-        (3.54, lerp(chest, sh, 0.35), v["chest_d"] * 0.96, v["back_d"] * 0.98),   # the armpit ring
-        (3.68, lerp(chest, sh, 0.75), v["chest_d"] * 0.88, v["back_d"] * 0.92),
-        (3.80, sh * 0.9, v["chest_d"] * 0.7, v["back_d"] * 0.76),                  # the shoulder line
-        (3.97, v["neck"] * 2.0, v["neck"] * 1.35, v["neck"] * 1.6),               # the neck's base: the trapezius slopes to it
-        (4.32, v["neck"], v["neck"] * 0.95, v["neck"] * 0.95),                     # the neck's top, inside the head
+        (-0.05, hip * 0.95, v["hip_d"] * 0.86, v["butt"] * 0.88),
+        (0.05, hip, v["hip_d"], v["butt"]),
+        (0.20, lerp(hip, waist, 0.62), lerp(v["hip_d"], v["waist_d"], 0.6), lerp(v["butt"], v["waist_d"], 0.55)),
+        (0.36, waist, v["waist_d"], v["waist_d"] * 0.96),
+        (0.54, lerp(waist, chest, 0.72), lerp(v["waist_d"], v["chest_d"], 0.8), lerp(v["waist_d"], v["back_d"], 0.85)),
+        (0.70, chest, v["chest_d"], v["back_d"]),
+        (0.77, lerp(chest, sh, 0.35), v["chest_d"] * 0.96, v["back_d"] * 0.98),   # the armpit ring
+        (0.84, lerp(chest, sh, 0.75), v["chest_d"] * 0.88, v["back_d"] * 0.92),
+        (0.90, sh * 0.9, v["chest_d"] * 0.7, v["back_d"] * 0.76),                  # the shoulder line
+        (0.985, v["neck"] * 2.0, v["neck"] * 1.35, v["neck"] * 1.6),             # the neck's base: the trapezius slopes to it
     ]
-    K_ARM = 6        # the armpit ring's index: the arm holes span rings 6..8, columns 2..4 (left) and 8..10 (right)
+    rows = [(h + f * span, a, b, c) for f, a, b, c in rows]
+    rows.append((n + v["lift"] + 0.22 * v["hs"], v["neck"], v["neck"] * 0.95, v["neck"] * 0.95))   # the neck's top, in the head
+    K_ARM = 6
     R = []
     for k, (z, hw, f, b) in enumerate(rows):
         def wk(i, z=z, k=k):
-            w = dict(torso_w(z))
-            if k == len(rows) - 1: w = W(UpperTorso=0.45, Head=0.55)
+            w = spine_w(z, H)
+            if k == len(rows) - 1: w = W(Chest=0.4, Head=0.6)
             if k == 0:   # the crotch ring: the legs pull on it
                 side = "Left" if 0 < i < 6 else "Right" if i > 6 else None
                 w = W(LowerTorso=0.62, **{side + "UpperLeg": 0.38}) if side else W(LowerTorso=0.7, LeftUpperLeg=0.15, RightUpperLeg=0.15)
             if K_ARM <= k <= K_ARM + 2 and i in (2, 3, 4, 8, 9, 10):
                 side = "Left" if i < 6 else "Right"
-                arm = 0.18 if k == K_ARM else 0.3
-                w = W(UpperTorso=1 - arm, **{side + "UpperArm": arm})
+                arm, clav = (0.12, 0.2) if k == K_ARM else (0.22, 0.38)
+                w = {**{b2: c * (1 - arm - clav) for b2, c in w.items()}, side + "UpperArm": arm, side + "Clavicle": clav}
+            elif k == K_ARM + 2 and i in (1, 5, 7, 11):   # the shoulder line in front of and behind the arm: the collarbone lifts it
+                side = "Left" if i < 6 else "Right"
+                w = {**{b2: c * 0.7 for b2, c in w.items()}, side + "Clavicle": 0.3}
             return w
         R.append(B.ring(0, 0, z, hw, f, b, N_TORSO, wk, p=SE if 1 <= k <= 8 else 2.0))
     for k in range(len(R) - 1):
@@ -159,35 +226,42 @@ def build_mesh(v, J):
     B.cap(R[-1])
 
     # Legs: the crotch ring splits into two loops of 8 through a crotch vertex.
-    crotch = B.vert(0, 0.02, 1.83, W(LowerTorso=0.4, LeftUpperLeg=0.3, RightUpperLeg=0.3))
+    th_len = h - H["knee"]
+    crotch = B.vert(0, 0.02, h - 0.2 * th_len, W(LowerTorso=0.4, LeftUpperLeg=0.3, RightUpperLeg=0.3))
     R0 = R[0]
     for s, sx, side in ((1, 1, "Left"), (-1, -1, "Right")):
         loop = [R0[0]] + ([R0[i] for i in range(1, 7)] if s > 0 else [R0[i] for i in range(11, 5, -1)]) + [crotch]
         x = J[side + "UpperLeg"][0]
-        knee, ankle = J[side + "LowerLeg"][1], J[side + "Foot"][1]
+        knee, ankle = H["knee"], H["ankle"]
+        sh_len = knee - ankle
         def lw(z):
-            t = smooth(knee + 0.16, knee - 0.18, z); f = smooth(ankle + 0.07, ankle - 0.12, z)
+            t = smooth(knee + 0.2 * th_len, knee - 0.2 * sh_len, z); f = smooth(ankle + 0.07, ankle - 0.12, z)
             w = {side + "UpperLeg": (1 - t), side + "LowerLeg": t * (1 - f), side + "Foot": f}
-            return {k: c for k, c in w.items() if c > 1e-4}
+            return {k2: c for k2, c in w.items() if c > 1e-4}
         th, kn, ca, an = v["thigh"], v["knee"], v["calf"], v["ank"]
         legrows = [  # (z, centre x offset outward, half-width, front, back, centre y)
-            (1.62, -0.03, th, th * 0.95, th * 1.0, 0.0),
-            (1.32, 0.0, lerp(th, kn, 0.45), th * 0.82, th * 0.86, 0.0),
-            (1.17, -0.01, kn, kn * 1.05, kn * 0.92, 0.0),
-            (0.98, -0.01, lerp(kn, ca, 0.6), ca * 0.92, ca * 1.08, 0.0),
-            (0.66, 0.0, ca * 0.9, ca * 0.82, ca * 0.95, 0.02),
-            (0.27, 0.0, an, an * 1.0, an * 1.0, 0.0),
+            (h - 0.46 * th_len, -0.03, th, th * 0.95, th * 1.0, 0.0),
+            (knee + 0.17 * th_len, 0.0, lerp(th, kn, 0.45), th * 0.82, th * 0.86, 0.0),
+            (knee, -0.01, kn, kn * 1.05, kn * 0.92, 0.0),
+            (knee - 0.22 * sh_len, -0.01, lerp(kn, ca, 0.6), ca * 0.92, ca * 1.08, 0.0),
+            (knee - 0.56 * sh_len, 0.0, ca * 0.9, ca * 0.82, ca * 0.95, 0.02),
+            (ankle + 0.02, 0.0, an, an * 1.0, an * 1.0, 0.0),
         ]
         prev = loop
-        for (z, dx, hw, f, b, cy) in legrows:
-            ring = B.ring(x + sx * dx, cy, z, hw, f, b, N_LIMB, lw(z) if z > 1.4 else lw(z))
-            if z > 1.4:   # the thigh's top ring: a little of the hip
+        for j, (z, dx, hw, f, b, cy) in enumerate(legrows):
+            ring = B.ring(x + sx * dx, cy, z, hw, f, b, N_LIMB, lw(z))
+            if j == 0:   # the thigh's top ring: a little of the hip
                 for vv in ring: B.w[vv] = W(LowerTorso=0.15, **{side + "UpperLeg": 0.85})
             B.bridge(prev, ring); prev = ring
-        foot = {side + "Foot": 1.0}
-        fw = an * 1.55
-        r1 = B.ring(x + sx * 0.02, -0.1, 0.11, fw, 0.5, 0.26, N_LIMB, foot, p=2.4)   # the foot's top: long toward the toe
-        r2 = B.ring(x + sx * 0.02, -0.1, 0.0, fw * 0.94, 0.47, 0.24, N_LIMB, foot, p=2.4)  # the sole's edge
+        toe_y = -J[side + "ToeBase"][2]   # Blender y of the ball of the foot (forward is -y)
+        def fw_(vv):
+            t = smooth(toe_y + 0.08, toe_y - 0.12, vv)
+            return {k2: c for k2, c in ((side + "Foot", 1 - t), (side + "ToeBase", t)) if c > 1e-4}
+        fwid = an * 1.55 * v["foot_w"]
+        fl = v["foot_l"]
+        r1 = B.ring(x + sx * 0.02, -0.1 * fl, 0.46 * ankle, fwid, 0.5 * fl, 0.26 * fl, N_LIMB, lambda i: None, p=2.4)   # the foot's top
+        r2 = B.ring(x + sx * 0.02, -0.1 * fl, 0.0, fwid * 0.94, 0.47 * fl, 0.24 * fl, N_LIMB, lambda i: None, p=2.4)    # the sole's edge
+        for vv in r1 + r2: B.w[vv] = fw_(vv.co.y)
         B.bridge(prev, r1); B.bridge(r1, r2); B.cap(r2)
 
     # Arms: each hole (8 torso verts) -> the shoulder's ball -> down the hanging arm -> the mitten hand.
@@ -196,30 +270,30 @@ def build_mesh(v, J):
         k = K_ARM
         hole = [R[k][cols[0]], R[k][cols[1]], R[k][cols[2]], R[k + 1][cols[2]], R[k + 2][cols[2]], R[k + 2][cols[1]], R[k + 2][cols[0]], R[k + 1][cols[0]]]
         ax = v["arm_x"] * sx
-        elbow, wrist = J[side + "LowerArm"][1], J[side + "Hand"][1]
-        UA, LA, HA = side + "UpperArm", side + "LowerArm", side + "Hand"
+        shoulder, elbow, wrist = H["shoulder"], H["elbow"], H["wrist"]
+        ua_len, fa_len, hl = shoulder - elbow, elbow - wrist, H["hand"]
+        UA, LA, HA, CL = side + "UpperArm", side + "LowerArm", side + "Hand", side + "Clavicle"
         def aw(z):
-            t = smooth(elbow + 0.14, elbow - 0.14, z); h = smooth(wrist + 0.06, wrist - 0.1, z)
-            w = {UA: 1 - t, LA: t * (1 - h), HA: h}
+            t = smooth(elbow + 0.18 * ua_len, elbow - 0.18 * fa_len, z); hh = smooth(wrist + 0.07 * fa_len, wrist - 0.12 * fa_len, z)
+            w = {UA: 1 - t, LA: t * (1 - hh), HA: hh}
             return {k2: c for k2, c in w.items() if c > 1e-4}
         ua, fa, wr = v["ua"], v["fa"], v["wr"]
-        # the ball: a ring tilted 50 degrees, out and down over the shoulder joint
         tilt = math.radians(68)
         nrm = Vector((sx * math.sin(tilt), 0, -math.cos(tilt)))
         u = Vector((math.cos(tilt), 0, math.sin(tilt))) * sx
-        ball = B.ring(ax - sx * ua * 0.25, 0, 3.56, ua * 1.1, ua * 1.08, ua * 1.08, N_LIMB, W(UpperTorso=0.3, **{UA: 0.7}),
+        ball = B.ring(ax - sx * ua * 0.25, 0, shoulder - 0.28 * ua_len, ua * 1.1, ua * 1.08, ua * 1.08, N_LIMB, W(**{CL: 0.35, UA: 0.65}),
                       axis=(u, Vector((0, 1, 0)), nrm))
         B.bridge(hole, ball)
-        armrows = [(3.26, ua * 1.0, 0.0), (3.13, lerp(ua, fa, 0.35), 0.0), (2.95, fa * 1.02, 0.0), (2.62, fa * 0.92, -0.01),
-                   (2.33, wr, 0.0)]
+        armrows = [(shoulder - 0.69 * ua_len, ua * 1.0), (elbow + 0.13 * ua_len, lerp(ua, fa, 0.35)), (elbow - 0.11 * fa_len, fa * 1.02),
+                   (elbow - 0.545 * fa_len, fa * 0.92), (wrist + 0.07 * fa_len, wr)]
         prev = ball
-        for (z, r, cy) in armrows:
-            ring = B.ring(ax, cy, z, r, r, r, N_LIMB, aw(z)); B.bridge(prev, ring); prev = ring
+        for (z, r) in armrows:
+            ring = B.ring(ax, 0, z, r, r, r, N_LIMB, aw(z)); B.bridge(prev, ring); prev = ring
         hand = {HA: 1.0}
-        palm = B.ring(ax, -0.01, 2.15, wr * 1.0, wr * 2.1, wr * 1.9, N_LIMB, hand)   # flat across the palm, wide fore-aft
-        tips = B.ring(ax, -0.015, 2.0, wr * 0.85, wr * 1.85, wr * 1.6, N_LIMB, hand)
+        palm = B.ring(ax, -0.01, wrist - 0.36 * hl, wr * 1.0, wr * 2.1, wr * 1.9, N_LIMB, hand)   # flat across the palm, wide fore-aft
+        tips = B.ring(ax, -0.015, wrist - 0.78 * hl, wr * 0.85, wr * 1.85, wr * 1.6, N_LIMB, hand)
         B.bridge(prev, palm); B.bridge(palm, tips)
-        B.fan(tips, (ax, -0.015, 1.92), hand)
+        B.fan(tips, (ax, -0.015, wrist - hl), hand)
     return B
 
 
@@ -228,7 +302,7 @@ TRI_BUDGET = 778   # today's body layer (V6_Body 520 + tee 144 + shorts 114): th
 
 def apply_mod(ob, kind, **props):
     m = ob.modifiers.new(kind, kind)
-    for k, val in props.items(): setattr(m, k, val)
+    for kk, val in props.items(): setattr(m, kk, val)
     with bpy.context.temp_override(object=ob, active_object=ob):
         bpy.ops.object.modifier_apply(modifier=m.name)
 
@@ -241,8 +315,7 @@ def refine(cage):
     is the high-def decimated to the budget (symmetric, weights carried through both steps)."""
     hd = cage.copy(); hd.data = cage.data.copy(); hd.name = "R15_Body_HD"; bpy.context.collection.objects.link(hd)
     apply_mod(hd, "SUBSURF", levels=2, render_levels=2)
-    lo = None
-    ratio = TRI_BUDGET / ntris(hd)
+    lo, ratio = None, TRI_BUDGET / ntris(hd)
     for _ in range(8):
         if lo: bpy.data.objects.remove(lo, do_unlink=True)
         lo = hd.copy(); lo.data = hd.data.copy(); lo.name = "R15_Body"; bpy.context.collection.objects.link(lo)
@@ -251,15 +324,25 @@ def refine(cage):
         ratio *= TRI_BUDGET / ntris(lo) * 0.995
     for ob in (hd, lo):
         for f in ob.data.polygons: f.use_smooth = True
+        limit4(ob)
     return hd, lo
 
 
-def make_object(B, name):
+def limit4(ob):
+    """At most 4 influences a vertex (Roblox's skinning rule, and glTF's), the rest renormalised."""
+    names = [g.name for g in ob.vertex_groups]
+    for v in ob.data.vertices:
+        gs = sorted(((g.group, g.weight) for g in v.groups if g.weight > 0), key=lambda x: -x[1])
+        for gi, _ in gs[4:]: ob.vertex_groups[names[gi]].remove([v.index])
+        tot = sum(w for _, w in gs[:4]) or 1
+        for gi, w in gs[:4]: ob.vertex_groups[names[gi]].add([v.index], w / tot, "REPLACE")
+
+
+def make_object(B, name, k):
     me = bpy.data.meshes.new(name)
     bmesh.ops.recalc_face_normals(B.bm, faces=B.bm.faces)
-    for vv in B.bm.verts: vv.co = vv.co * STUD
-    verts = list(B.bm.verts)
-    weights = [B.w[vv] for vv in verts]
+    for vv in B.bm.verts: vv.co = vv.co * k
+    weights = [B.w[vv] for vv in B.bm.verts]
     B.bm.to_mesh(me)
     ob = bpy.data.objects.new(name, me)
     bpy.context.collection.objects.link(ob)
@@ -274,58 +357,55 @@ def make_object(B, name):
 
 
 # ------------------------------------------------------------------------------------------------ the rig
-ATTACH = {   # Roblox attachment -> (bone, position in studs, glTF axes; None: computed per variant)
+ATTACH = {   # Roblox's attachment names (character specification) -> the bone they ride
     "RootAttachment": "Root", "WaistCenterAttachment": "LowerTorso", "WaistFrontAttachment": "LowerTorso",
     "WaistBackAttachment": "LowerTorso", "BodyFrontAttachment": "UpperTorso", "BodyBackAttachment": "UpperTorso",
     "NeckAttachment": "UpperTorso", "LeftCollarAttachment": "UpperTorso", "RightCollarAttachment": "UpperTorso",
     "LeftShoulderAttachment": "LeftUpperArm", "RightShoulderAttachment": "RightUpperArm",
-    "LeftGripAttachment": "LeftHand", "RightGripAttachment": "RightHand",
+    "LeftGripAttachment": "LeftHand", "RightGripAttachment": "RightHand", "LeftFootAttachment": "LeftFoot", "RightFootAttachment": "RightFoot",
     "HairAttachment": "Head", "HatAttachment": "Head", "FaceFrontAttachment": "Head", "FaceCenterAttachment": "Head",
 }
 
 
-def attachments(v, J, head_dy):
-    """Where each attachment sits on this body (studs, glTF): Roblox's points moved onto our surfaces."""
-    a = {}
-    hip = J["LowerTorso"][1]
+def attachments(v, J, H, hair_top):
+    """Where each attachment sits on this body (classic-scale studs, glTF): Roblox's points, on our surfaces."""
+    a, hip = {}, H["hip"]
     a["RootAttachment"] = [0, hip, 0]
     a["WaistCenterAttachment"] = [0, hip, 0]
     a["WaistFrontAttachment"] = [0, hip, v["hip_d"]]
     a["WaistBackAttachment"] = [0, hip, -v["butt"]]
-    a["BodyFrontAttachment"] = [0, 3.0, lerp(v["waist_d"], v["chest_d"], 0.7)]
-    a["BodyBackAttachment"] = [0, 3.0, -lerp(v["waist_d"], v["back_d"], 0.75)]
+    mid = lerp(H["waist"], H["neck"], 0.5)
+    a["BodyFrontAttachment"] = [0, mid, lerp(v["waist_d"], v["chest_d"], 0.7)]
+    a["BodyBackAttachment"] = [0, mid, -lerp(v["waist_d"], v["back_d"], 0.75)]
     a["NeckAttachment"] = list(J["Head"])
     for s, sx in (("Left", 1), ("Right", -1)):
-        a[s + "CollarAttachment"] = [sx * v["sh"] * 0.97, 3.83, 0]
-        a[s + "ShoulderAttachment"] = [sx * v["arm_x"], 3.66 + v["ua"] * 0.9, 0]
-        a[s + "GripAttachment"] = [sx * v["arm_x"], 2.0, 0]    # Roblox's grip: the hand's centre at its bottom
-    hair = SKULL["anchors"]["hair_att"]["p"]
-    top = [hair[0] / STUD, hair[1] / STUD + head_dy, hair[2] / STUD]
-    a["HairAttachment"] = a["HatAttachment"] = top
-    c = CLASSIC_Y / STUD + head_dy
-    a["FaceCenterAttachment"] = [0, c, 0]
-    a["FaceFrontAttachment"] = [0, c, 0.6]
+        a[s + "CollarAttachment"] = [sx * v["sh"] * 0.9, lerp(H["hip"], H["neck"], 0.9), 0]
+        a[s + "ShoulderAttachment"] = [sx * v["arm_x"], H["shoulder"] + v["ua"] * 0.4, 0]
+        a[s + "GripAttachment"] = [sx * v["arm_x"], H["wrist"] - 0.55 * H["hand"], 0]      # in the closed hand
+        a[s + "FootAttachment"] = [J[s + "Foot"][0], 0, 0]
+    a["HairAttachment"] = a["HatAttachment"] = hair_top
+    a["FaceCenterAttachment"] = [0, H["head_c"], 0]
+    a["FaceFrontAttachment"] = [0, H["head_c"], 0.6 * v["hs"]]
     return a
 
 
-def build_rig(J, name="CharacterRig"):
+def build_rig(J, k, name="CharacterRig"):
     arm = bpy.data.armatures.new(name)
     ob = bpy.data.objects.new(name, arm)
     bpy.context.collection.objects.link(ob)
     bpy.context.view_layer.objects.active = ob
     bpy.ops.object.mode_set(mode="EDIT")
     eb = {}
-    for n, d in REF["joints"].items():   # Root, HumanoidRootNode, then parents before children (the FBX's order)
+    for n, parent in TREE:
         b = arm.edit_bones.new(n)
-        b.head = to_bl(J[n]); b.tail = b.head + Vector((0, 0, 0.12 * STUD)); b.roll = 0
-        if d["parent"]: b.parent = eb[d["parent"]]
+        b.head = to_bl(J[n], k); b.tail = b.head + Vector((0, 0, 0.12 * k)); b.roll = 0
+        if parent: b.parent = eb[parent]
         eb[n] = b
     bpy.ops.object.mode_set(mode="OBJECT")
     return ob
 
 
-def add_empties(rig, A, suffix="Attachment", k=STUD):
-    """An empty per attachment, parented to its bone, at its point (identity orientation: the joint frames are the world's)."""
+def add_empties(rig, A, k, suffix="Attachment"):
     out = []
     for n, bone in ATTACH.items():
         e = bpy.data.objects.new(n.replace("Attachment", suffix), None)
@@ -333,28 +413,46 @@ def add_empties(rig, A, suffix="Attachment", k=STUD):
         bpy.context.collection.objects.link(e)
         e.parent = rig; e.parent_type = "BONE"; e.parent_bone = bone
         bpy.context.view_layer.update()
-        e.matrix_world = Matrix.Translation(to_bl(A[n], k)) @ Matrix.Scale(1 / rig.scale.x, 4) if rig.scale.x != 1 else Matrix.Translation(to_bl(A[n], k))
+        e.matrix_world = Matrix.Translation(to_bl(A[n], k))
         out.append(e)
     return out
 
 
-def import_head(dy_m):
-    """Today's v8 head (face material and all), unskinned, moved up onto the R15 neck."""
+def imported(path):
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=SRC)
-    new = [o for o in bpy.data.objects if o not in before]
-    head = next(o for o in new if o.name.startswith("V8_Head"))
-    for m in list(head.modifiers): head.modifiers.remove(m)
-    head.parent = None
-    head.vertex_groups.clear()
-    head.data = head.data.copy()
-    head.data.transform(Matrix.Translation((0, 0, dy_m)))
-    head.matrix_world = Matrix.Identity(4)
-    skin = next(o for o in new if o.name.startswith("V6_Body")).active_material
+    bpy.ops.import_scene.gltf(filepath=path)
+    return [o for o in bpy.data.objects if o not in before]
+
+
+def rigid(ob, M):
+    """An imported skinned piece made rigid (its rig dropped), with M applied to its mesh."""
+    for m in list(ob.modifiers): ob.modifiers.remove(m)
+    ob.parent = None
+    ob.vertex_groups.clear()
+    ob.data = ob.data.copy()
+    ob.data.transform(M)
+    ob.matrix_world = Matrix.Identity(4)
+    return ob
+
+
+def import_head(M):
+    """Today's v8 head (face material and all), unskinned, moved and scaled by M; and today's skin and clothes materials."""
+    new = imported(SRC)
+    head = rigid(next(o for o in new if o.name.startswith("V8_Head")), M)
+    mats = {o.active_material.name: o.active_material for o in new if o.type == "MESH" and o.active_material}
     for o in new:
         if o is not head: bpy.data.objects.remove(o, do_unlink=True)
     for a in list(bpy.data.actions): bpy.data.actions.remove(a)
-    return head, skin
+    return head, mats
+
+
+def import_hair(M):
+    out = []
+    for o in imported(HAIR):
+        if o.type == "MESH": out.append(rigid(o, M))
+        else: bpy.data.objects.remove(o, do_unlink=True)
+    for a in list(bpy.data.actions): bpy.data.actions.remove(a)
+    return out
 
 
 def skin_to(ob, rig, groups=None):
@@ -364,60 +462,95 @@ def skin_to(ob, rig, groups=None):
         for g, w in groups.items(): ob.vertex_groups.new(name=g).add(list(range(len(ob.data.vertices))), w, "REPLACE")
 
 
-def build(variant):
-    v = VARIANTS[variant]
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    J = joints(v)
-    head_dy = ROBLOX_HEAD_Y / 2 + FLOOR + v["lift"] - CLASSIC_Y / STUD   # studs: today's head -> the R15 head
-    head, skin = import_head(head_dy * STUD)
-    head.name = "R15_Head"
-    rig = build_rig(J)
-    B = build_mesh(v, J)
-    nverts = len(B.bm.verts)
-    cage = make_object(B, "R15_Cage")
-    hd, body = refine(cage)
-    for ob in (hd, body): ob.data.materials.append(skin); skin_to(ob, rig)
-    bpy.data.objects.remove(cage, do_unlink=True)
-    skin_to(head, rig, {"Head": 1.0})
-    A = attachments(v, J, head_dy)
-    add_empties(rig, A)
-    tris, hd_tris = ntris(body), ntris(hd)
-    nverts = len(body.data.vertices)
-    os.makedirs(OUT, exist_ok=True)
-    glb = os.path.join(OUT, f"r15_{variant}.glb")
-    for path, hide in ((glb, hd), (glb[:-4] + "_hd.glb", body)):
-        bpy.ops.object.select_all(action="SELECT")
-        hide.select_set(False)
-        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_animations=False,
-                                  export_skins=True, export_def_bones=False, export_yup=True, export_apply=False)
-    top = max(vv.co.z for vv in head.data.vertices)
-    chin = min(vv.co.z for vv in head.data.vertices)
-    info = {"variant": variant, "body_tris": tris, "hd_tris": hd_tris, "body_verts": nverts, "height_m": round(top, 4), "heads_tall": round(top / (top - chin), 2),
-            "joints_studs": {k: [round(x, 4) for x in p] for k, p in J.items()}, "attachments_studs": {k: [round(x, 4) for x in p] for k, p in A.items()},
-            "head_dy_studs": round(head_dy, 4), "stud_m": STUD}
-    json.dump(info, open(os.path.join(OUT, f"r15_{variant}.json"), "w"), indent=1)
-    export_studio(variant, J, body, head, A)
-    print("BUILT", variant, "tris", tris, "height", info["height_m"], "heads", info["heads_tall"])
+def base_layer(hd, H, v, k, mats):
+    """The open question's base layer, for the look only: a tee and shorts cut from the smooth HD body (clean hems), 8 mm
+    out, one material each, shown on the HD body. Their world copies, at today's tee and shorts budgets (144 and 114 tris),
+    are made in the wardrobe refit once David decides."""
+    torso_x = (v["arm_x"] - v["ua"] * 0.9) * k
+    sleeve_z = (H["shoulder"] - 0.4 * (H["shoulder"] - H["elbow"])) * k
+    out = []
+    for name, mat, keep in (
+            ("R15_Tee", "M_Top", lambda c: (H["waist"] + 0.04 * (H["neck"] - H["hip"])) * k < c.z < (H["neck"] + 0.02) * k and (abs(c.x) < torso_x or c.z > sleeve_z)),
+            ("R15_Shorts", "M_Bottom", lambda c: (H["knee"] + 0.5 * (H["hip"] - H["knee"])) * k < c.z < (H["waist"] + 0.08 * (H["neck"] - H["hip"])) * k and abs(c.x) < torso_x)):
+        ob = hd.copy(); ob.data = hd.data.copy(); ob.name = name; bpy.context.collection.objects.link(ob)
+        bm = bmesh.new(); bm.from_mesh(ob.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(f.calc_center_median())], context="FACES")
+        bmesh.ops.delete(bm, geom=[x for x in bm.verts if not x.link_faces], context="VERTS")
+        for x in bm.verts: x.co += x.normal * 0.008
+        bm.to_mesh(ob.data); bm.free()
+        for f in ob.data.polygons: f.use_smooth = True
+        ob.data.materials.clear(); ob.data.materials.append(mats[mat])
+        out.append(ob)
+    return out
 
 
-# ------------------------------------------------------------------------------------------------ the Studio rig
-def export_studio(variant, J, body, head, A):
-    """The body as Roblox lays out an R15 character for its importer: 15 <Part>_Geo meshes, each still skinned across its
-    joints (the seams don't open), the armature in studs (the file's numbers are studs, as in Roblox's R15 FBX), _Att
-    empties, the origin at the hips (the floor 2 studs under). Our head is Head_Geo."""
-    # Split the body by each vertex's strongest bone (a face goes where most of its corners go).
-    names = [g.name for g in body.vertex_groups]
-    owner = []
-    for vv in body.data.vertices:
-        best = max(vv.groups, key=lambda g: g.weight)
-        owner.append(names[best.group])
+def export(path, objs):
     bpy.ops.object.select_all(action="DESELECT")
+    for o in objs: o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_animations=False,
+                              export_skins=True, export_def_bones=False, export_yup=True, export_apply=False)
+
+
+def build(name, lift=LIFT, tag=None):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    v, L, J, H = build_numbers(name, lift)
+    k = H["k"]
+    H.update(spine=J["Spine"][1], chest=J["Chest"][1], hand=L["hand"], arm_x=v["arm_x"])
+    # Today's head: the classic head at STUD m a stud, its centre at CLASSIC_C. Ours: the Rthro head at k, centre head_c.
+    s = v["hs"] * k / STUD
+    old_c = Vector((CLASSIC_C[0], -CLASSIC_C[2], CLASSIC_C[1]))
+    new_c = Vector((0, old_c.y * s, H["head_c"] * k))
+    M = Matrix.Translation(new_c) @ Matrix.Scale(s, 4) @ Matrix.Translation(-old_c)
+    head, mats = import_head(M)
+    head.name = "R15_Head"
+    hair = import_hair(M)
+    hp = SKULL["anchors"]["hair_att"]["p"]
+    ht = M @ Vector((hp[0], -hp[2], hp[1]))
+    hair_top = [ht.x / k, ht.z / k, -ht.y / k]
+    rig = build_rig(J, k)
+    cage = make_object(build_mesh(v, J, H), "R15_Cage", k)
+    hd, body = refine(cage)
+    bpy.data.objects.remove(cage, do_unlink=True)
+    for ob in (hd, body): ob.data.materials.append(mats["M_Skin"]); skin_to(ob, rig)
+    skin_to(head, rig, {"Head": 1.0})
+    for o in hair: skin_to(o, rig, {"Head": 1.0})
+    A = attachments(v, J, H, hair_top)
+    atts = add_empties(rig, A, k)
+    os.makedirs(OUT, exist_ok=True)
+    stem = os.path.join(OUT, f"r15_{name}")
+    if tag:
+        export(f"{stem}_{tag}_preview.glb", [rig, body, head, *hair, *atts])
+        print("BUILT", name, tag, "lift", lift)
+        return
+    clothes = base_layer(hd, H, v, k, mats)
+    for o in clothes: skin_to(o, rig)
+    export(stem + ".glb", [rig, body, head, *atts])
+    export(stem + "_hd.glb", [rig, hd, head, *atts])
+    export(stem + "_preview.glb", [rig, body, head, *hair, *atts])
+    export(stem + "_dressed.glb", [rig, hd, head, *hair, *clothes, *atts])
+    top = max((rig.matrix_world @ x.co).z for x in head.data.vertices)
+    chin = min(x.co.z for x in head.data.vertices)
+    info = {"build": name, "stud_m": round(k, 5), "height_m": round(top, 4), "head_m": round(top - chin, 4), "heads_tall": round(top / (top - chin), 2),
+            "head_scale": round(s, 4), "head_matrix": [list(r) for r in M], "body_tris": ntris(body), "hd_tris": ntris(hd),
+            "base_layer_tris": {o.name: ntris(o) for o in clothes}, "hip_m": round(H["hip"] * k, 4),
+            "joints_studs": {n: [round(x, 4) for x in p] for n, p in J.items()}, "attachments_studs": {n: [round(x, 4) for x in p] for n, p in A.items()},
+            "tree": dict(TREE), "rthro": RTHRO[name], "lift_studs": lift}
+    json.dump(info, open(stem + ".json", "w"), indent=1)
+    export_studio(name, J, k, body, head, A)
+    print("BUILT", name, "tris", info["body_tris"], "height", info["height_m"], "heads", info["heads_tall"], "head", info["head_m"], "stud_m", info["stud_m"])
+
+
+def export_studio(name, J, k, body, head, A):
+    """The body as Roblox lays out an R15 character for its importer: 15 <Part>_Geo meshes, each still skinned across its
+    joints, Advanced R15 bones (Spine, Chest, the clavicles, the toes), _Att empties, the origin at the hips (Root and
+    LowerTorso at 0, 0, 0, as the specification asks), in studs (the file's numbers are studs, as Roblox's own are)."""
+    names = [g.name for g in body.vertex_groups]
+    owner = [PART_OF.get(names[max(vv.groups, key=lambda g: g.weight).group], names[max(vv.groups, key=lambda g: g.weight).group]) for vv in body.data.vertices]
     parts = {}
-    for part in [n for n in REF["parts"] if n != "Head"]:
+    for part in [p for p in PARTS if p != "Head"]:
         ob = body.copy(); ob.data = body.data.copy(); ob.name = part + "_Geo"
         bpy.context.collection.objects.link(ob)
-        bm = bmesh.new(); bm.from_mesh(ob.data)
-        bm.verts.ensure_lookup_table()
+        bm = bmesh.new(); bm.from_mesh(ob.data); bm.verts.ensure_lookup_table()
         drop = [f for f in bm.faces if max(set(owner[x.index] for x in f.verts), key=[owner[x.index] for x in f.verts].count) != part]
         bmesh.ops.delete(bm, geom=drop, context="FACES")
         bmesh.ops.delete(bm, geom=[x for x in bm.verts if not x.link_faces], context="VERTS")
@@ -425,27 +558,26 @@ def export_studio(variant, J, body, head, A):
         parts[part] = ob
     hg = head.copy(); hg.data = head.data.copy(); hg.name = "Head_Geo"; bpy.context.collection.objects.link(hg)
     parts["Head"] = hg
-    # Studs: Blender metres = studs / 100, so the FBX (in cm) holds studs, as Roblox's own does.
-    k = 0.01 / STUD
-    studio_rig = build_rig({n: [p[0], p[1] - FLOOR, p[2]] for n, p in J.items()}, "Armature")
-    studio_rig.scale = (k, k, k)
+    hip = J["LowerTorso"][1]
+    rel = {n: [p[0], p[1] - hip, p[2]] for n, p in J.items()}
+    studio = build_rig(rel, 0.01, "Armature")           # Blender metres = studs / 100: the FBX (cm) holds studs
     for ob in parts.values():
-        ob.data.transform(Matrix.Translation((0, 0, -FLOOR * STUD)))
-        ob.parent = studio_rig
-        ob.matrix_parent_inverse.identity()
-        for m in ob.modifiers: m.object = studio_rig
+        ob.data.transform(Matrix.Scale(0.01 / k, 4) @ Matrix.Translation((0, 0, -hip * k)))
+        ob.parent = studio; ob.matrix_parent_inverse.identity()
+        for m in ob.modifiers: m.object = studio
     bpy.context.view_layer.update()
-    atts = add_empties(studio_rig, {n: [p[0], p[1] - FLOOR, p[2]] for n, p in A.items()}, "_Att", 0.01)
+    atts = add_empties(studio, {n: [p[0], p[1] - hip, p[2]] for n, p in A.items()}, 0.01, "_Att")
     bpy.ops.object.select_all(action="DESELECT")
-    for ob in [studio_rig, *parts.values(), *atts]: ob.select_set(True)
-    fbx = os.path.join(OUT, f"r15_{variant}.fbx")
-    bpy.ops.export_scene.fbx(filepath=fbx, use_selection=True, add_leaf_bones=False, bake_anim=False, object_types={"ARMATURE", "MESH", "EMPTY"},
-                             primary_bone_axis="Y", secondary_bone_axis="X", axis_forward="-Z", axis_up="Y", path_mode="COPY", embed_textures=True)
-    for ob in [studio_rig, *parts.values(), *atts]:
-        bpy.data.objects.remove(ob, do_unlink=True)
+    for ob in [studio, *parts.values(), *atts]: ob.select_set(True)
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, f"r15_{name}.fbx"), use_selection=True, add_leaf_bones=False, bake_anim=False,
+                             object_types={"ARMATURE", "MESH", "EMPTY"}, primary_bone_axis="Y", secondary_bone_axis="X",
+                             axis_forward="-Z", axis_up="Y", path_mode="COPY", embed_textures=True)
+    for ob in [studio, *parts.values(), *atts]: bpy.data.objects.remove(ob, do_unlink=True)
 
 
 if __name__ == "__main__":
-    arg = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "all"
-    for name in (VARIANTS if arg == "all" else [arg]):
-        build(name)
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    which = next((a for a in args if "=" not in a), "all")
+    opts = dict(a.split("=", 1) for a in args if "=" in a)
+    for b in (RTHRO if which == "all" else [which]):
+        build(b, float(opts.get("lift", LIFT)), opts.get("tag"))

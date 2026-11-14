@@ -1,66 +1,15 @@
-== r15_slim.fbx
-BONE  reference (studs)  ours (studs)
-  Root               (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
-  HumanoidRootNode   (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
-  LowerTorso         (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
-  LeftUpperLeg       (0.5, -0.0, -0.0)          (0.5, -0.0, -0.0)
-  LeftLowerLeg       (0.5, -0.0, -0.82)         (0.5, -0.0, -0.82)
-  LeftFoot           (0.5, -0.0, -1.75)         (0.5, -0.0, -1.75)
-  RightUpperLeg      (-0.5, -0.0, -0.0)         (-0.5, -0.0, -0.0)
-  RightLowerLeg      (-0.5, 0.0, -0.82)         (-0.5, -0.0, -0.82)
-  RightFoot          (-0.5, 0.0, -1.75)         (-0.5, 0.0, -1.75)
-  UpperTorso         (0.0, 0.0, 0.4)            (0.0, 0.0, 0.4)
-  Head               (0.0, 0.0, 2.0)            (0.0, 0.0, 2.0)
-  RightUpperArm      (-1.0, 0.0, 1.76)          (-0.78, 0.0, 1.76)
-  RightLowerArm      (-1.5, 0.0, 1.03)          (-0.96, 0.0, 1.03)
-  RightHand          (-1.5, 0.0, 0.27)          (-0.96, 0.0, 0.28)
-  LeftUpperArm       (1.0, 0.0, 1.76)           (0.78, 0.0, 1.76)
-  LeftLowerArm       (1.5, 0.0, 1.03)           (0.96, 0.0, 1.03)
-  LeftHand           (1.5, 0.0, 0.27)           (0.96, 0.0, 0.28)
-GEO   ours: {'Head_Geo': (744, 1), 'LeftFoot_Geo': (29, 2), 'LeftHand_Geo': (37, 4), 'LeftLowerArm_Geo': (14, 4), 'LeftLowerLeg_Geo': (62, 4), 'LeftUpperArm_Geo': (49, 5), 'LeftUpperLeg_Geo': (41, 5), 'LowerTorso_Geo': (98, 6), 'RightFoot_Geo': (31, 2), 'RightHand_Geo': (30, 3), 'RightLowerArm_Geo': (20, 4), 'RightLowerLeg_Geo': (53, 4), 'RightUpperArm_Geo': (38, 4), 'RightUpperLeg_Geo': (48, 5), 'UpperTorso_Geo': (220, 7)}
-ATT   ours: 17 of which Roblox's: 17 / 17
+== r15_normal.fbx
+BONES   {'Root': (0.0, 0.0, 0.0), 'HumanoidRootNode': (0.0, 0.0, 0.0), 'LowerTorso': (0.0, 0.0, 0.0), 'UpperTorso': (0.0, 0.0, 0.52), 'Spine': (0.0, 0.0, 1.15), 'Chest': (0.0, 0.0, 1.78), 'Head': (0.0, 0.0, 2.62), 'LeftClavicle': (0.12, -0.06, 2.37), 'LeftUpperArm': (0.97, 0.0, 2.31), 'LeftLowerArm': (1.06, 0.0, 1.16), 'LeftHand': (1.06, 0.0, 0.09), 'RightClavicle': (-0.12, -0.06, 2.37), 'RightUpperArm': (-0.97, 0.0, 2.31), 'RightLowerArm': (-1.06, 0.0, 1.16), 'RightHand': (-1.06, 0.0, 0.09), 'LeftUpperLeg': (0.47, 0.0, 0.0), 'LeftLowerLeg': (0.47, -0.0, -1.3), 'LeftFoot': (0.47, -0.0, -2.65), 'LeftToeBase': (0.47, -0.36, -2.87), 'RightUpperLeg': (-0.47, 0.0, 0.0), 'RightLowerLeg': (-0.47, -0.0, -1.3), 'RightFoot': (-0.47, -0.0, -2.65), 'RightToeBase': (-0.47, -0.36, -2.87)}
+GEO     {'Head': 744, 'LeftFoot': 30, 'LeftHand': 33, 'LeftLowerArm': 26, 'LeftLowerLeg': 55, 'LeftUpperArm': 53, 'LeftUpperLeg': 47, 'LowerTorso': 72, 'RightFoot': 30, 'RightHand': 33, 'RightLowerArm': 26, 'RightLowerLeg': 57, 'RightUpperArm': 46, 'RightUpperLeg': 45, 'UpperTorso': 209} max influences 4
+ATT     19 of which in Roblox's FBX: 17 / 17
 CHECK OK
-== r15_between.fbx
-BONE  reference (studs)  ours (studs)
-  Root               (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
-  HumanoidRootNode   (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
-  LowerTorso         (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
-  LeftUpperLeg       (0.5, -0.0, -0.0)          (0.5, -0.0, -0.0)
-  LeftLowerLeg       (0.5, -0.0, -0.82)         (0.5, -0.0, -0.82)
-  LeftFoot           (0.5, -0.0, -1.75)         (0.5, -0.0, -1.75)
-  RightUpperLeg      (-0.5, -0.0, -0.0)         (-0.5, -0.0, -0.0)
-  RightLowerLeg      (-0.5, 0.0, -0.82)         (-0.5, -0.0, -0.82)
-  RightFoot          (-0.5, 0.0, -1.75)         (-0.5, 0.0, -1.75)
-  UpperTorso         (0.0, 0.0, 0.4)            (0.0, 0.0, 0.4)
-  Head               (0.0, 0.0, 2.0)            (0.0, 0.0, 2.0)
-  RightUpperArm      (-1.0, 0.0, 1.76)          (-0.83, 0.0, 1.76)
-  RightLowerArm      (-1.5, 0.0, 1.03)          (-1.03, 0.0, 1.03)
-  RightHand          (-1.5, 0.0, 0.27)          (-1.03, 0.0, 0.28)
-  LeftUpperArm       (1.0, 0.0, 1.76)           (0.83, 0.0, 1.76)
-  LeftLowerArm       (1.5, 0.0, 1.03)           (1.03, 0.0, 1.03)
-  LeftHand           (1.5, 0.0, 0.27)           (1.03, 0.0, 0.28)
-GEO   ours: {'Head_Geo': (744, 1), 'LeftFoot_Geo': (27, 2), 'LeftHand_Geo': (35, 4), 'LeftLowerArm_Geo': (19, 4), 'LeftLowerLeg_Geo': (63, 4), 'LeftUpperArm_Geo': (48, 4), 'LeftUpperLeg_Geo': (42, 6), 'LowerTorso_Geo': (92, 6), 'RightFoot_Geo': (33, 2), 'RightHand_Geo': (31, 3), 'RightLowerArm_Geo': (25, 4), 'RightLowerLeg_Geo': (53, 4), 'RightUpperArm_Geo': (41, 4), 'RightUpperLeg_Geo': (46, 6), 'UpperTorso_Geo': (217, 8)}
-ATT   ours: 17 of which Roblox's: 17 / 17
+== r15_slender.fbx
+BONES   {'Root': (0.0, 0.0, 0.0), 'HumanoidRootNode': (0.0, 0.0, 0.0), 'LowerTorso': (0.0, 0.0, 0.0), 'UpperTorso': (0.0, 0.0, 0.4), 'Spine': (0.0, 0.0, 0.98), 'Chest': (0.0, 0.0, 1.56), 'Head': (0.0, 0.0, 2.33), 'LeftClavicle': (0.11, -0.06, 2.1), 'LeftUpperArm': (0.91, 0.0, 2.04), 'LeftLowerArm': (0.99, 0.0, 1.01), 'LeftHand': (0.99, 0.0, 0.05), 'RightClavicle': (-0.11, -0.06, 2.1), 'RightUpperArm': (-0.91, 0.0, 2.04), 'RightLowerArm': (-0.99, 0.0, 1.01), 'RightHand': (-0.99, 0.0, 0.05), 'LeftUpperLeg': (0.45, 0.0, 0.0), 'LeftLowerLeg': (0.45, -0.0, -1.2), 'LeftFoot': (0.45, -0.0, -2.38), 'LeftToeBase': (0.45, -0.32, -2.57), 'RightUpperLeg': (-0.45, 0.0, 0.0), 'RightLowerLeg': (-0.45, -0.0, -1.2), 'RightFoot': (-0.45, -0.0, -2.38), 'RightToeBase': (-0.45, -0.32, -2.57)}
+GEO     {'Head': 744, 'LeftFoot': 30, 'LeftHand': 34, 'LeftLowerArm': 24, 'LeftLowerLeg': 60, 'LeftUpperArm': 51, 'LeftUpperLeg': 36, 'LowerTorso': 86, 'RightFoot': 30, 'RightHand': 34, 'RightLowerArm': 24, 'RightLowerLeg': 60, 'RightUpperArm': 50, 'RightUpperLeg': 36, 'UpperTorso': 201} max influences 4
+ATT     19 of which in Roblox's FBX: 17 / 17
 CHECK OK
-== r15_athletic.fbx
-BONE  reference (studs)  ours (studs)
-  Root               (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
-  HumanoidRootNode   (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
-  LowerTorso         (0.0, 0.0, 0.0)            (0.0, 0.0, 0.0)
-  LeftUpperLeg       (0.5, -0.0, -0.0)          (0.5, -0.0, -0.0)
-  LeftLowerLeg       (0.5, -0.0, -0.82)         (0.5, -0.0, -0.82)
-  LeftFoot           (0.5, -0.0, -1.75)         (0.5, -0.0, -1.75)
-  RightUpperLeg      (-0.5, -0.0, -0.0)         (-0.5, -0.0, -0.0)
-  RightLowerLeg      (-0.5, 0.0, -0.82)         (-0.5, -0.0, -0.82)
-  RightFoot          (-0.5, 0.0, -1.75)         (-0.5, 0.0, -1.75)
-  UpperTorso         (0.0, 0.0, 0.4)            (0.0, 0.0, 0.4)
-  Head               (0.0, 0.0, 2.0)            (0.0, 0.0, 2.0)
-  RightUpperArm      (-1.0, 0.0, 1.76)          (-0.9, 0.0, 1.76)
-  RightLowerArm      (-1.5, 0.0, 1.03)          (-1.15, 0.0, 1.03)
-  RightHand          (-1.5, 0.0, 0.27)          (-1.15, 0.0, 0.28)
-  LeftUpperArm       (1.0, 0.0, 1.76)           (0.9, 0.0, 1.76)
-  LeftLowerArm       (1.5, 0.0, 1.03)           (1.15, 0.0, 1.03)
-  LeftHand           (1.5, 0.0, 0.27)           (1.15, 0.0, 0.28)
-GEO   ours: {'Head_Geo': (744, 1), 'LeftFoot_Geo': (29, 2), 'LeftHand_Geo': (34, 4), 'LeftLowerArm_Geo': (24, 4), 'LeftLowerLeg_Geo': (60, 5), 'LeftUpperArm_Geo': (44, 4), 'LeftUpperLeg_Geo': (47, 6), 'LowerTorso_Geo': (86, 6), 'RightFoot_Geo': (31, 2), 'RightHand_Geo': (30, 3), 'RightLowerArm_Geo': (28, 4), 'RightLowerLeg_Geo': (56, 5), 'RightUpperArm_Geo': (47, 4), 'RightUpperLeg_Geo': (49, 6), 'UpperTorso_Geo': (205, 10)}
-ATT   ours: 17 of which Roblox's: 17 / 17
+== r15_snatched.fbx
+BONES   {'Root': (0.0, 0.0, 0.0), 'HumanoidRootNode': (0.0, 0.0, 0.0), 'LowerTorso': (0.0, 0.0, 0.0), 'UpperTorso': (0.0, 0.0, 0.46), 'Spine': (0.0, 0.0, 1.07), 'Chest': (0.0, 0.0, 1.67), 'Head': (0.0, 0.0, 2.47), 'LeftClavicle': (0.12, -0.06, 2.23), 'LeftUpperArm': (0.98, 0.0, 2.17), 'LeftLowerArm': (1.07, 0.0, 1.09), 'LeftHand': (1.07, 0.0, 0.07), 'RightClavicle': (-0.12, -0.06, 2.23), 'RightUpperArm': (-0.98, 0.0, 2.17), 'RightLowerArm': (-1.07, 0.0, 1.09), 'RightHand': (-1.07, 0.0, 0.07), 'LeftUpperLeg': (0.46, 0.0, 0.0), 'LeftLowerLeg': (0.46, -0.0, -1.3), 'LeftFoot': (0.46, -0.0, -2.65), 'LeftToeBase': (0.46, -0.34, -2.85), 'RightUpperLeg': (-0.46, 0.0, 0.0), 'RightLowerLeg': (-0.46, -0.0, -1.3), 'RightFoot': (-0.46, -0.0, -2.65), 'RightToeBase': (-0.46, -0.34, -2.85)}
+GEO     {'Head': 744, 'LeftFoot': 31, 'LeftHand': 31, 'LeftLowerArm': 21, 'LeftLowerLeg': 52, 'LeftUpperArm': 54, 'LeftUpperLeg': 50, 'LowerTorso': 82, 'RightFoot': 31, 'RightHand': 31, 'RightLowerArm': 25, 'RightLowerLeg': 59, 'RightUpperArm': 49, 'RightUpperLeg': 43, 'UpperTorso': 201} max influences 4
+ATT     19 of which in Roblox's FBX: 17 / 17
 CHECK OK

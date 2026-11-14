@@ -1,6 +1,6 @@
 """br-convert: the converted clip, as Blender plays it from the GLB, against the joint angles the .rbxmx asks for.
 
-  python3 art/characters/r15/convert_overlay.py <file.rbxmx> <measured.json> <action> <out.png>
+  python3 art/characters/r15/convert_overlay.py <file.rbxmx> <measured.json> <action> <out.png>   (converted on r15_snatched)
 
 measured.json comes from render_r15.py's clips mode. The expected curves are computed here, independently of the
 converter: the KeyframeSequence read with ElementTree, each pose's single-axis angle, Roblox's easing (pose directions
@@ -14,7 +14,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 src, measured_path, action, out = sys.argv[1:5]
-FPS, SCALE = 30, 0.716667 / 2.0       # our hip height over R15's (studs)
+FPS = 30
+SCALE = json.load(open(__file__.rsplit("/", 1)[0] + "/out/r15_snatched.json"))["stud_m"]   # the rig the clip was converted on
 
 
 def bounce_out(t):
