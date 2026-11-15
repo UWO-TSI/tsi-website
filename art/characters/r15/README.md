@@ -57,22 +57,22 @@ The untracked outputs (`*_preview`, `*_dressed`, `*_walk`, `*_clips`, `studio_cl
 David, 2026-11-14, on his mannequin reference (`refs/david-2026-11-14-mannequin.png`: untracked, a third-party image, never committed): "use this as reference and use blender and properly fucking design it, the head needs to still be big, make neck visible and make legs thicker, make head bigger".
 
 - **Box-modelled, not lofted.** `build_body.py` places a low-poly cage vertex by vertex (`TORSO`, `ARM`, `HAND`, `THUMB`, `LEG`, `FOOT`, in metres at the boy's size), with edge loops that follow the anatomy: the pelvis loop drops to the front (the "V"), the clavicle loop rises to the neck, the arm grows out of a hole in the side of the chest through the shoulder's ball. Then it is subdivided.
-- **The forms:** the chest plate with the lower pec edge; deltoid caps; the clavicle line and a neck that shows; the ribcage into a defined waist; the pelvis "V"; full thighs bowed forward, the inner teardrop over the knee, a calf full behind with its inner head lower, a slim ankle; the upper arm with the deltoid's insertion pinch, biceps and triceps, the elbow's point and knob, the forearm full on the thumb side, a deep, thin wrist; a palm with a thumb and a finger block that curls in; feet with a sloping top and a squared sole.
-- **Form lines:** the pec edge, the "V", the arm holes (the deltoid's edge) and the soles are creased in the cage and shaded as hard edges (`sharp_edge`) on both bodies: the mannequin's seams. The girl's pec edge is soft (not a line).
-- **Two bodies:** the boy is the mannequin's build. The girl is the same design scaled region by region (`BODIES`): a smaller, slender top (shoulders ×0.84, chest ×0.85, waist ×0.83), fuller hips (×1.05) and thighs (×1.07), arms ×0.84, her knees a little in.
+- **The forms:** the chest plate with the lower pec edge; deltoid caps; the clavicle line and a neck that shows; the ribcage into a defined waist; the pelvis "V"; full thighs bowed forward, the inner teardrop over the knee and no pinch at it, a calf widest just under the knee, a slim ankle clear of the foot; the upper arm with the deltoid's insertion pinch, biceps and triceps, the elbow's point and knob, the forearm full on the thumb side, a deep, thin wrist; a broad palm with the thumb set apart and a finger block that steps down and curls in, the fingertips near mid-thigh; feet box-modelled with a flat sole, a heel, an instep plane rising to the ankle and a squared toe (`FOOT_UV`, `FOOT`).
+- **Form lines:** the pec edge, the "V", the front edge of each deltoid (where the cap meets the chest plate), the foot's top edge and the sole's edge are creased in the cage and shaded as hard edges (`sharp_edge`) on both bodies: the mannequin's seams. The rest of the deltoid's ring is creased for shape but soft (a hard ring boxed the shoulder in: round 4b's shoulder patch). On the world body an edge is hard only where it lies on a creased cage edge. The girl's pec edge is soft (not a line).
+- **Two bodies:** the boy is the mannequin's build. The girl is the same design scaled region by region (`BODIES`): a smaller, slender top (shoulders ×0.81, chest ×0.83, waist ×0.83), fuller hips (×1.05) and thighs (×1.07), arms ×0.84, her knees a little in.
 - **Head:** 0.333 m on both (David: "make head bigger"). `heads=` builds the same body under another head (the strip: 4.0, 4.5 and 5.0 heads).
 - **Neck:** 3.5 cm longer than the design's base (`neck` in `BODIES`, inside the height), picked on the stills: at +0 the default hair hides it in the three-quarter view, at +6 cm it reads long. Chin to the sternal notch is 0.12 m.
 - **Budget:**
-  - close-up: the cage subdivided twice, 21,856 tris;
-  - world: the cage itself (1,378 tris) with its vertices moved onto the smooth surface, reduced to 778 (girl) and 776 (boy) tris, symmetric, with the form lines, the neck, the hands and the feet held. Decimating the close-up body instead scattered the form lines.
+  - close-up: the cage subdivided twice, 22,496 tris;
+  - world: the cage itself (1,418 tris) with its vertices moved onto the smooth surface, reduced to 776 (girl) and 778 (boy) tris, symmetric, with the form lines, the neck, the hands and the feet held. Decimating the close-up body instead scattered the form lines.
   - at most 4 influences a vertex.
 - **Measured** (`ratios` in each JSON; head heights of 0.333 m):
 
 | | girl | boy |
 |---|---|---|
 | heads tall | 4.5 | 4.65 |
-| shoulders, deltoid to deltoid | 1.36 (0.45 m) | 1.55 (0.52 m) |
-| chest | 0.73 | 0.86 |
+| shoulders, deltoid to deltoid | 1.38 (0.46 m) | 1.62 (0.54 m) |
+| chest | 0.74 | 0.87 |
 | waist (narrowest) | 0.64 | 0.75 |
 | hips | 0.93 | 0.90 |
 | upper arm | 0.22 | 0.26 |

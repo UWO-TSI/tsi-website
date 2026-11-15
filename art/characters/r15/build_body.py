@@ -62,12 +62,12 @@ TORSO = [
               (.131, .050, .881), (.100, .081, .881), (.050, .087, .881), (0, .077, .881)]),       # the ribcage flares
     ("under_pec", [(0, -.093, .913), (.050, -.097, .906), (.100, -.089, .914), (.133, -.058, .930), (.142, .000, .926),
                    (.137, .058, .926), (.110, .092, .926), (.056, .098, .926), (0, .087, .926)]),   # the lower pec edge: creased
-    ("pec", [(0, -.114, .955), (.052, -.126, .958), (.104, -.116, .963), (.144, -.080, .970), (.146, .000, .958),
+    ("pec", [(0, -.114, .955), (.052, -.126, .958), (.104, -.116, .963), (.148, -.080, .970), (.148, .000, .958),
              (.142, .066, .966), (.118, .100, .966), (.060, .106, .966), (0, .096, .966)]),        # armpit: the hole's bottom
-    ("chest", [(0, -.115, 1.022), (.053, -.126, 1.022), (.108, -.115, 1.024), (.155, -.075, 1.032), None,
+    ("chest", [(0, -.115, 1.022), (.053, -.126, 1.022), (.108, -.115, 1.024), (.160, -.076, 1.034), None,
                (.154, .070, 1.030), (.124, .105, 1.024), (.062, .111, 1.022), (0, .101, 1.022)],),   # p4 is the arm hole
-    ("clavicle", [(0, -.064, 1.128), (.046, -.074, 1.118), (.104, -.074, 1.115), (.166, -.055, 1.120), (.190, .000, 1.122),
-                  (.167, .056, 1.118), (.108, .082, 1.125), (.052, .080, 1.145), (0, .073, 1.152)]),  # the shoulder line: square
+    ("clavicle", [(0, -.064, 1.128), (.046, -.074, 1.118), (.104, -.074, 1.115), (.174, -.056, 1.124), (.200, .000, 1.126),
+                  (.176, .058, 1.122), (.108, .082, 1.125), (.052, .080, 1.145), (0, .073, 1.152)]),  # the shoulder line: square
     ("neck_base", [(0, -.046, 1.150), (.032, -.040, 1.153), (.050, -.024, 1.160), (.056, -.002, 1.166), (.056, .016, 1.172),
                    (.053, .036, 1.178), (.042, .052, 1.182), (.022, .060, 1.184), (0, .062, 1.184)]),
     ("neck_mid", [(0, -.044, 1.196), (.030, -.038, 1.198), (.046, -.022, 1.202), (.051, -.002, 1.206), (.051, .016, 1.210),
@@ -80,13 +80,13 @@ CREASE = {"under_pec": 0.7, "pelvis_v": 0.7, "clavicle": 0.3}   # the form lines
 HOLE_CREASE = 0.65
 
 # Joints (the boy, metres, Blender axes). Arms hang a few degrees out, clear of the lats and the hips.
-JOINTS = dict(hip=.600, waist=.800, spine=.880, chest=.970, neck=1.150, shoulder=(.193, 1.074), elbow=(.215, .795),
-              wrist=(.223, .585), leg=(.080, .600), knee=(.083, .290), ankle=(.083, .072), toe_y=-.085)
+JOINTS = dict(hip=.600, waist=.800, spine=.880, chest=.970, neck=1.150, shoulder=(.201, 1.076), elbow=(.222, .795),
+              wrist=(.229, .585), leg=(.080, .600), knee=(.083, .290), ankle=(.083, .072), toe_y=-.090)
 
 # Arm rings: (z, radii at 0 front, 45, 90 lateral, 135, 180 back, 225, 270 medial, 315), centred on the arm's line.
 ARM = [
-    (1.00, (.062, .072, .080, .070, .062, .053, .046, .053)),     # the deltoid at its widest
-    (.940, (.050, .050, .045, .049, .053, .047, .044, .046)),     # its insertion: the pinch under the cap
+    (1.00, (.064, .075, .085, .074, .064, .054, .046, .054)),     # the deltoid at its widest: a cap     # the deltoid at its widest
+    (.938, (.050, .050, .044, .049, .053, .047, .044, .046)),     # its insertion: the pinch under the cap
     (.875, (.053, .048, .045, .048, .053, .047, .043, .048)),     # biceps in front, triceps behind
     (.825, (.044, .043, .040, .041, .046, .043, .041, .043)),
     (.795, (.039, .040, .041, .044, .046, .043, .043, .039)),     # the elbow: the point behind, the knob inside
@@ -95,32 +95,35 @@ ARM = [
     (.597, (.029, .027, .023, .026, .028, .026, .022, .025)),     # the wrist: deep front to back, thin across
 ]
 # The hand hangs with its palm to the thigh: rings across it, (z below the wrist, front-back half, across half, inward shift).
-HAND = [(.022, .037, .025, .000), (.052, .043, .026, .002), (.078, .042, .025, .004),     # the palm, to the knuckles
-        (.090, .039, .020, .009), (.112, .037, .020, .018), (.132, .032, .017, .029)]     # the finger block, curling in
-THUMB = dict(dir=(-.30, -.62, -.72), r=(.014, .012), len=(.020, .045, .062))
+HAND = [(.025, .043, .027, .000), (.058, .050, .028, .002), (.088, .049, .027, .004),     # the palm, to the knuckles
+        (.100, .046, .022, .010), (.128, .044, .021, .019), (.152, .037, .018, .030)]     # the finger block: a step down     # the finger block, curling in
+THUMB = dict(dir=(-.34, -.74, -.58), r=(.017, .015), len=(.022, .050, .070))   # forward and out: apart from the fingers
 # Leg rings: (z, centre x, centre y, radii at 0 front, 45, 90 lateral, 135, 180 back, 225, 270 medial, 315).
 LEG = [
     (.500, .079, .002, (.071, .074, .077, .075, .075, .070, .064, .067)),   # the thigh's top: full
     (.420, .080, -.006, (.068, .070, .066, .063, .062, .060, .058, .065)),  # bowed forward
-    (.345, .082, -.006, (.054, .053, .048, .046, .047, .048, .055, .057)),   # the inner teardrop over the knee
-    (.292, .083, -.004, (.046, .045, .043, .041, .039, .041, .045, .046)),   # the knee: flat in front
-    (.250, .083, .003, (.041, .043, .044, .048, .051, .051, .046, .041)),
-    (.200, .083, .009, (.038, .046, .051, .058, .063, .061, .053, .042)),   # the calf: full behind
-    (.150, .083, .009, (.033, .037, .040, .044, .046, .048, .044, .035)),   # its inner head lower
-    (.100, .083, .008, (.029, .030, .030, .030, .032, .030, .029, .029)),   # the slim ankle
+    (.350, .082, -.005, (.056, .055, .052, .050, .051, .052, .057, .058)),   # the inner teardrop over the knee
+    (.292, .083, -.003, (.050, .049, .048, .047, .046, .048, .050, .050)),   # the knee: no pinch
+    (.252, .083, .003, (.044, .048, .051, .055, .057, .057, .053, .045)),   # the calf starts right under it
+    (.212, .083, .009, (.039, .047, .052, .059, .063, .062, .055, .042)),   # the calf at its widest
+    (.162, .083, .009, (.034, .039, .042, .046, .048, .049, .045, .036)),
+    (.122, .083, .008, (.029, .031, .032, .033, .035, .034, .032, .029)),
+    (.090, .083, .008, (.026, .026, .027, .028, .030, .028, .027, .026)),   # the slim ankle, clear of the foot
 ]
-# The foot: rings from the ankle down, each the outline of the foot seen from above at that height:
-# (z at the heel, z at the toe, outline front y, back y, half width, outward shift, squareness).
-FOOT = [(.068, .064, -.066, .044, .036, .002, 2.2),     # the ankle bones
-        (.046, .034, -.150, .052, .041, .004, 2.6),     # the top of the foot sloping to the toes
-        (.008, .008, -.156, .052, .041, .004, 3.0)]     # the sole's edge
+# The foot, box-modelled: its 10 outline points (across: -1 inner, 1 outer; along: -1 heel, 1 toe), one for each leg
+# loop vertex in order (front-inner round the outside to the heel and back up the inner side), and three rings on them:
+# the instep (the plane rising to the ankle), the top edge of the block, and the sole's edge (creased flat).
+FOOT_UV = [(-.92, .99), (-.30, 1.0), (.36, 1.0), (.94, .97), (1.0, .15), (.88, -.80), (.28, -1.0), (-.32, -1.0),
+           (-.88, -.80), (-1.0, .10)]
+FOOT = dict(heel=.052, toe=-.152, half=.044, out=.004,
+            rings=[(.60, .45, .078, .062, .3), (1.0, 1.0, .046, .034, .6), (1.0, 1.0, .004, .004, .9)])   # (across, along, z heel, z toe, crease)
 
 # Each body: its height, and its widths against the boy's region by region: (boy z, across, front to back).
 BODIES = {
     "boy": dict(height=1.55, neck=0.035, profile=[(0, 1, 1)], leg=dict(x=1, t=1), arm=1.0, hand=1.0, foot=1.0, crease={}),
     "girl": dict(height=1.5, neck=0.035,
                  profile=[(.55, 1.03, 1.02), (.63, 1.05, 1.02), (.73, .95, .95), (.82, .83, .92), (.88, .85, .92),
-                          (.96, .85, .97), (1.09, .84, .92), (1.16, .86, .9)],
+                          (.96, .83, .97), (1.09, .81, .92), (1.16, .86, .9)],
                  leg=dict(x=1.03, t=[(.5, 1.07), (.34, 1.0), (.2, 1.0), (.1, .92)], knee_in=.93, ankle_in=.95),
                  arm=0.84, hand=0.9, foot=0.92,
                  crease={"under_pec": 0.35, "pelvis_v": 0.6, "hole": 0.55}),   # her chest edge soft, not a line
@@ -303,31 +306,26 @@ def build_mesh(name, spec, prof, H):
                 ring.append(B.vert(Vector((sx * (cx + r * math.sin(ra)), cy - r * math.cos(ra), z)),
                                    W(LowerTorso=0.15, **{side + "UpperLeg": 0.85}) if j == 0 else lw(z)))
             B.bridge(prev, ring); prev = ring
-        # The foot: each ring's vertex on the foot's outline at that height, along the same angles from the ankle.
+        # The foot: each loop is the block's outline (FOOT_UV) at its height; the instep loop is drawn in and
+        # sloped, so the top of the foot rises as a plane to the ankle; the sole is flat, its edge creased.
         fs = spec["foot"]
-        ac = Vector((sx * H["ankle_x"], LEG[-1][2], 0))
         toe_y = H["toe_y"]
+        heel, toe, half = FOOT["heel"] * fs, FOOT["toe"] * fs, FOOT["half"] * fs
+        cx, cy = sx * (H["ankle_x"] + FOOT["out"]), (heel + toe) / 2
 
         def fw(y):
             t = smooth(toe_y + 0.02, toe_y - 0.03, y)
             return {k2: c for k2, c in ((side + "Foot", 1 - t), (side + "ToeBase", t)) if c > 1e-4}
-        for (zh, zt, fy, by, hw, out, sq) in FOOT:
-            fy, by, hw = fy * fs, by * fs, hw * fs
-            oc = Vector((ac.x + sx * out, (fy + by) / 2, 0)); a_, b_ = hw, (by - fy) / 2
+        for k, (ka, kl, zh, zt, cr) in enumerate(FOOT["rings"]):
             ring = []
-            for a in angs:
-                ra = math.radians(a)
-                d = Vector((sx * math.sin(ra), -math.cos(ra), 0))
-                lo, hi = 0.0, 0.4
-                for _ in range(40):   # the ray from the ankle to the superellipse outline
-                    m = (lo + hi) / 2; p = ac + d * m - oc
-                    if abs(p.x / a_) ** sq + abs(p.y / b_) ** sq < 1: lo = m
-                    else: hi = m
-                p = ac + d * lo
-                zz = lerp(zh, zt, smooth(by, fy, p.y)) * fz
-                ring.append(B.vert(Vector((p.x, p.y, zz)), lw(zz) if zh == FOOT[0][0] else fw(p.y)))
+            for u, v in FOOT_UV:
+                y = cy + (heel - toe) / 2 * (-v) * kl if v > 0 else cy + (heel - cy) * (-v) * (1 if k else 0.85)
+                if k == 0 and v > 0: y = LEG[-1][2] - 0.05 * fs * v     # the instep reaches only part way to the toes
+                if k == 0 and v <= 0: y = LEG[-1][2] + (heel - LEG[-1][2]) * (-v) * 0.85
+                zz = lerp(zh, zt, (v + 1) / 2) * fz
+                ring.append(B.vert(Vector((cx + sx * u * half * ka, y, zz)), lw(zz) if k == 0 else fw(y)))
             B.bridge(prev, ring); prev = ring
-        for i in range(len(prev)): B.set_crease(prev[i], prev[(i + 1) % len(prev)], 0.8)
+            for i in range(10): B.set_crease(ring[i], ring[(i + 1) % 10], cr)
         B.bm.faces.new(prev)   # the sole
 
     # -------------------------------------------------------------------------------- arms: 8-vertex loops from the holes
@@ -335,7 +333,10 @@ def build_mesh(name, spec, prof, H):
         a, b, c = (3, 4, 5) if sx > 0 else (13, 12, 11)
         Lp, Lc, Lk = loops[pec], loops[chest], loops[clav]
         hole = [Lp[a], Lp[b], Lp[c], Lc[c], Lk[c], Lk[b], Lk[a], Lc[a]]
-        for i in range(8): B.set_crease(hole[i], hole[(i + 1) % 8], spec["crease"].get("hole", HOLE_CREASE))
+        # The deltoid's cap: the hole is creased all round for its shape, but only its front edge (armpit up to the
+        # shoulder) is a hard line, where the cap meets the chest plate; a hard ring all round boxed the shoulder in.
+        for i in range(8): B.set_crease(hole[i], hole[(i + 1) % 8], 0.42)
+        for i in (6, 7): B.set_crease(hole[i], hole[(i + 1) % 8], spec["crease"].get("hole", HOLE_CREASE))
         UA, LA, HA, CL = side + "UpperArm", side + "LowerArm", side + "Hand", side + "Clavicle"
         shz, elz, wrz = H["shoulder"], H["elbow"], H["wrist"]
 
@@ -352,7 +353,7 @@ def build_mesh(name, spec, prof, H):
         tilt = math.radians(64)
         n_ = Vector((sx * math.sin(tilt), 0, -math.cos(tilt)))
         u_ = Vector((sx * math.cos(tilt), 0, math.sin(tilt)))
-        bc = Vector((hc.x + sx * 0.044 * spec["arm"], 0.0, hc.z + 0.014))
+        bc = Vector((hc.x + sx * 0.052 * spec["arm"], 0.0, hc.z + 0.016))
         ball = [B.vert(bc + u_ * (0.064 * spec["arm"] * math.cos(math.tau * i / 8)) + Vector((0, -0.058 * spec["arm"] * math.sin(math.tau * i / 8), 0)),
                        W(**{CL: 0.3, UA: 0.7})) for i in range(8)]
         B.bridge(hole, ball)
@@ -441,6 +442,7 @@ def refine(cage):
     apply_mod(lim, "SUBSURF", levels=1, render_levels=1, use_limit_surface=True)
     src = cage.copy(); src.data = cage.data.copy(); src.name = "R15_Body_Src"; bpy.context.collection.objects.link(src)
     for v in src.data.vertices: v.co = lim.data.vertices[v.index].co   # subdivision keeps the cage's vertices first
+    lim_co = [v.co.copy() for v in src.data.vertices]
     bpy.data.objects.remove(lim, do_unlink=True)
     bm = bmesh.new(); bm.from_mesh(src.data)
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])   # the ngon caps (sole, neck top) as triangles
@@ -449,10 +451,10 @@ def refine(cage):
     # The form lines (the creased loops) are kept through the reduction and shaded as hard edges on the world body: at
     # 778 triangles, smooth normals would wash them out; hard, they read as the mannequin's seams do.
     cr = cage.data.attributes.get("crease_edge")
-    line = set()
+    line, line_edges = set(), []
     if cr:
         for e in cage.data.edges:
-            if cr.data[e.index].value >= LINE: line.update(e.vertices)
+            if cr.data[e.index].value >= LINE: line.update(e.vertices); line_edges.append(tuple(e.vertices))
     names = [g.name for g in src.vertex_groups]
     keep = src.vertex_groups.new(name="_keep")
     on_line = src.vertex_groups.new(name="_line")
@@ -472,8 +474,19 @@ def refine(cage):
     bpy.data.objects.remove(src, do_unlink=True)
     gi = lo.vertex_groups["_line"].index
     lined = set(v.index for v in lo.data.vertices if any(g.group == gi for g in v.groups))
+    # Two line vertices joined across a face (the reduction makes such edges) are not a line: an edge is hard only
+    # where its middle lies on one of the cage's creased edges (round 4b: the patch on the shoulder).
+    segs = [(lim_co[a], lim_co[b]) for a, b in line_edges]
+
+    def on_line(p):
+        for a, b in segs:
+            ab = b - a; t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-12)))
+            if (a + ab * t - p).length < 0.003: return True
+        return False
     sharp = lo.data.attributes.get("sharp_edge") or lo.data.attributes.new("sharp_edge", "BOOLEAN", "EDGE")
-    for e in lo.data.edges: sharp.data[e.index].value = e.vertices[0] in lined and e.vertices[1] in lined
+    for e in lo.data.edges:
+        a, b = e.vertices
+        sharp.data[e.index].value = a in lined and b in lined and on_line((lo.data.vertices[a].co + lo.data.vertices[b].co) / 2)
     for g in ("_keep", "_line"): lo.vertex_groups.remove(lo.vertex_groups[g])
     # The close-up body's form lines: the subdivided creased loops, hard as on the world body (one design at both sizes).
     hc = hd.data.attributes.get("crease_edge")
