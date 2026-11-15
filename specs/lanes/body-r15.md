@@ -165,6 +165,9 @@ Gates:
 
 ## David's decisions
 
+Round 4 (2026-11-14, verbatim, on Body R15 2, with his second reference `art/characters/r15/refs/david-2026-11-14-mannequin.png`: a grey mannequin body, three-quarter view; untracked, third-party, never committed; vault copy `References/Character references/2026-11-14 body design (mannequin).png`):
+- "the r15 body is horrible, use this as reference and use blender and properly fucking design it, the head needs to still be big, make neck visible and make legs thicker, make head bigger"
+
 Round 3 (2026-11-14, verbatim, on Body R15 1 and his reference `art/characters/r15/refs/david-2026-11-14-girl.png`: untracked, third-party, never committed):
 - "look at the body proportions and redo the game character avatar. top body should be smaller slender for girls, and look at the waist and the legs, male will be slightly more built"
 
@@ -176,7 +179,25 @@ Round 2 (2026-11-14, verbatim, relayed by the coordinator):
 
 ## Next
 
-1. Wait for David's review of the girl and boy (round 3) and his answers on the base layer and the neck (0.05, 0.18 or 0.35 stud).
+1. **Round 4: design the body properly (now).** Round 3 is rejected. What was wrong, seen side by side with the reference: the round 3 bodies are tubes of ellipse rings with no forms; the neck hides under the hair; the legs are pencils; the head is too small.
+   - **Model it as an artist would, in Blender (headless, scripted).** Not rings of ellipses. Box-model a low-poly cage whose vertices sit on the forms in the mannequin, vertex by vertex, with edge loops that follow the anatomy, then subdivide. Look at the reference image for each step. The forms to get:
+     - a chest plate with the lower pec edge;
+     - shoulder caps (deltoids) that read as their own shape;
+     - the clavicle line, and a neck that clearly shows between the head and the shoulders;
+     - the ribcage tapering into a defined waist;
+     - the pelvis line (the reference's "V" at the hips);
+     - full thighs that taper to the knee, a calf with a curve, a slim ankle;
+     - an upper arm, an elbow and a tapering forearm;
+     - hands with a thumb and a finger block (the reference's hands, not mittens);
+     - shaped feet.
+   - **Shading:** smooth, the way David asked in row 337 ("smoothed out body parts"). The reference is faceted. Add one card showing the same body flat-shaded, and ask him which.
+   - **Head:** bigger than round 3's 0.27 m. Build at 4.5 heads tall (about 0.33 m head at 1.5 m). Add one strip card at 4.0, 4.5 and 5.0 heads, same body, and ask which.
+   - **Neck:** visible from the front and the three-quarter view under the default hair. Longer than round 3's 0.18 stud. Pick the length from the stills, not from a number.
+   - **Legs:** thicker. Match the reference's thigh and calf widths against its own shoulders, measured off the image.
+   - **Two bodies stay** (round 3's decision). The boy is the mannequin's build. The girl uses the same design language: a smaller, slender top, a defined waist and fuller hips and thighs. Keep 1.5 m for her and 1.55 m for him.
+   - **Keep everything else:** the Advanced R15 rig and names, the weights rules (elbows and knees keep their volume), the poly budget, the Studio FBX, our head, faces and hairs, the licence rule. Model by eye from David's image only. Never download or open a Roblox body mesh.
+   - **Evidence:** the same set as round 3 (front, three-quarter, side, back, with the reference beside the boy, a turntable, the joints bending, the world shots, a walk), plus the head-size strip and the flat-shaded card. The reference comparison stays local (gitignored), as before.
+2. When David approves a body: the rest below.
 2. **Step 5, finish:** look at every retargeted clip on the picked body and hand-fix what reads wrong (add entries to `FIX` in `web/scripts/retarget-r15.mjs`).
 3. **Step 6:**
    - `Character.tsx`, `clips.ts`, `rig.ts` and `heldMesh.ts` move to the Advanced R15 names, with `Socket_*` becoming the Roblox attachments.
