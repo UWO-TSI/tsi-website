@@ -10,7 +10,7 @@ lineup: today's body and the three builds side by side (head and the engine's de
 bend:   the three variants bending every R15 joint in turn (elbow, knee, waist twist, shoulder raise, hip lift).
 clips:  a GLB with a rig and actions (the converter's or the retargeter's output), each action played in turn.
 compare <name> <cz> <width> <glb>:<label>...: bodies side by side, front and three-quarter (the open questions).
-Round 2: the R15 bodies are Rthro Normal, Rthro Slender and snatched at 1.5 m (their _preview GLBs carry the hair).
+Round 3: the R15 bodies are the girl (1.5 m, from David's reference) and the boy (1.55 m) (their _preview GLBs carry the hair).
 """
 import bpy, json, math, os, sys
 from mathutils import Matrix
@@ -22,8 +22,8 @@ import kit  # noqa: E402
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 OUT, MODE = ARGS[0], ARGS[1]
 os.makedirs(OUT, exist_ok=True)
-VARIANTS = ("normal", "slender", "snatched")   # round 2: Rthro Normal, Rthro Slender, and snatched between them
-LABEL = {"normal": "Rthro Normal", "slender": "Rthro Slender", "snatched": "snatched"}
+VARIANTS = ("girl", "boy")   # round 3: David's reference
+LABEL = {"girl": "girl, 1.5 m", "boy": "boy, 1.55 m"}
 HAIR = os.path.join(HERE, "..", "hair", "full", "hair_bob_pigtail.glb")   # the engine's default hairstyle
 TODAY = os.path.join(HERE, "..", "base", "v8_clips.glb")
 
@@ -137,11 +137,11 @@ def apply_keys(rig, keys):
 
 
 if MODE in ("lineup", "stills"):
-    xs = (-1.3, -0.42, 0.42, 1.26)
+    xs = (-1.0, 0.0, 1.0)
     turns = [character(TODAY, xs[0])[0]]
     label("today, 1.0 m", xs[0])
     for v, x in zip(VARIANTS, xs[1:]):
-        turns.append(character(os.path.join(HERE, "out", f"r15_{v}_dressed.glb"), x, hair=False)[0]); label(f"{LABEL[v]}, 1.5 m", x)   # the base layer on
+        turns.append(character(os.path.join(HERE, "out", f"r15_{v}_dressed.glb"), x, hair=False)[0]); label(LABEL[v], x)   # the base layer on
     ground(); matte()
     camera(3.6, 0.78)
     for name, yaw in (("front", 0), ("side", 90), ("three_quarter", 35), ("back", 180)):
@@ -151,7 +151,7 @@ if MODE in ("lineup", "stills"):
     for t in turns: t.hide_render = True; [c.__setattr__("hide_render", True) for c in t.children_recursive]
     for o in sc.objects:
         if o.name.startswith("L_"): o.hide_render = True
-    pair = [character(os.path.join(HERE, "out", f), x, hair=False)[0] for f, x in (("r15_snatched.glb", -0.4), ("r15_snatched_hd.glb", 0.4))]
+    pair = [character(os.path.join(HERE, "out", f), x, hair=False)[0] for f, x in (("r15_girl.glb", -0.4), ("r15_girl_hd.glb", 0.4))]
     label("world (778 tris)", -0.4); label("close-up (HD)", 0.4)
     matte(); camera(2.3, 0.75, (960, 720))
     for t in pair: t.rotation_euler.z = math.radians(35)
@@ -167,7 +167,7 @@ if MODE in ("lineup", "stills"):
         render(os.path.join(OUT, f"tt_{i:03d}.png"))
 
 elif MODE == "bend":
-    xs = (-0.8, 0.0, 0.8)
+    xs = (-0.55, 0.55)
     rigs = []
     for v, x in zip(VARIANTS, xs):
         turn, rig = character(os.path.join(HERE, "out", f"r15_{v}_preview.glb"), x, hair=False); rigs.append(rig); label(LABEL[v], x)

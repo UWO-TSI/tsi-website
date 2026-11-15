@@ -151,9 +151,22 @@ Gates:
   - **Base layer:** the world shots and the turntable wear it (`_dressed`: shells from the once-subdivided cage, the skin under them cut away). One skin-only still remains for the question.
   - **Evidence:** `br-fixes-before-after.webp` is the arm, hands and feet before and after.
   - **Gates (2b):** tsc clean; eslint clean on the touched files; vitest 415 files, 3,863 tests passed; Studio check OK on all three FBXs; overlay 0.0001 degrees. `perf:check` not run (the harness is dev-only).
+- **Round 3:** two bodies replace the three builds.
+  - **Girl:** 1.5 m and 5.6 heads tall, the reference's ratios. She measures:
+    - shoulders 1.02, chest 0.70, waist 0.56 at 0.62 of her height, hips 0.72, upper arm 0.20, thigh 0.38 (head heights);
+    - knees close together and feet a little in;
+    - neck lift 0.18 stud.
+  - **Boy:** 1.55 m with the same 0.270 m head. He measures shoulders 1.27, chest 0.87, waist 0.73, hips 0.79, upper arm 0.25.
+  - **Ratios:** the README's "Round 3 ratios" table sets the reference against both.
+  - **Where the numbers live:** `BODIES` and `SHRINK` in `build_body.py`; `measure` writes each body's ratios into its JSON.
+  - **Reference comparison:** `br-body-front-with-ref.webp` stays local (`specs/evidence/body-r15/.gitignore`).
+  - **Gates (round 3):** tsc clean; eslint clean on the touched files; vitest 415 files, 3,863 tests passed; Studio check OK on both FBXs; overlay 0.0001 degrees.
 - **Approved:** nothing yet.
 
 ## David's decisions
+
+Round 3 (2026-11-14, verbatim, on Body R15 1 and his reference `art/characters/r15/refs/david-2026-11-14-girl.png`: untracked, third-party, never committed):
+- "look at the body proportions and redo the game character avatar. top body should be smaller slender for girls, and look at the waist and the legs, male will be slightly more built"
 
 Round 2 (2026-11-14, verbatim, relayed by the coordinator):
 - On the body: "look into the rthro character body shape"
@@ -163,7 +176,7 @@ Round 2 (2026-11-14, verbatim, relayed by the coordinator):
 
 ## Next
 
-1. Wait for David's pick (Normal, Slender or snatched) and his answers on the base layer and the neck (0, 0.15 or 0.4 stud).
+1. Wait for David's review of the girl and boy (round 3) and his answers on the base layer and the neck (0.05, 0.18 or 0.35 stud).
 2. **Step 5, finish:** look at every retargeted clip on the picked body and hand-fix what reads wrong (add entries to `FIX` in `web/scripts/retarget-r15.mjs`).
 3. **Step 6:**
    - `Character.tsx`, `clips.ts`, `rig.ts` and `heldMesh.ts` move to the Advanced R15 names, with `Socket_*` becoming the Roblox attachments.

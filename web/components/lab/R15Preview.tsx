@@ -1,6 +1,6 @@
 "use client";
 /**
- * Dev-only (lane body-r15, round 2): the three R15 bodies at 1.5 m stood in the real world beside you (today's 1.0 m
+ * Dev-only (lane body-r15): the R15 bodies (round 3: the girl at 1.5 m and the boy at 1.55 m) stood in the real world beside you (today's 1.0 m
  * character), for David to judge them against doors, benches, the dock and residents. Not the game's character runtime
  * (that is step 6, after he picks): each body is its GLB (art/characters/r15/out/r15_<build>_walk.glb, via
  * /api/lab/r15) with its retargeted Idle or Walk, in a row to your right as the camera sees it, facing the camera.
@@ -12,7 +12,7 @@ import { useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-const BUILDS = ["normal", "slender", "snatched"] as const;
+const BUILDS = ["girl", "boy"] as const;
 const WALK_SPEED = 1.1, WALK_SPAN = 2.4;   // m/s, metres before turning back
 
 export default function R15Preview({ ground, player }: { ground: (x: number, z: number) => number; player: RefObject<THREE.Vector3> }) {

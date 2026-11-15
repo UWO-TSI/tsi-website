@@ -285,7 +285,7 @@ async function main(argv) {
   const art = resolve(here, "../../art/characters/r15");
   const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
   const input = argv.find((a, i) => !a.startsWith("--") && !argv[i - 1]?.startsWith("--")) ?? join(art, "studio");
-  const rigPath = opt("--rig", join(art, "out", "r15_snatched_preview.glb"));
+  const rigPath = opt("--rig", join(art, "out", "r15_girl_preview.glb"));
   const outPath = opt("--out", join(art, "out", "studio_clips.glb"));
   const fps = Number(opt("--fps", 30)), hipStuds = Number(opt("--hip", 2.0));
   // Animated on our own Studio rig (the body's .fbx), a stud is the body's own (its .json); --hip <studs> is for a rig of

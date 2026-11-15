@@ -49,63 +49,79 @@ RTHRO = {   # Roblox's published Classic -> Rthro multipliers (X, Y, Z)
                 "UpperArm": (1.004, 1.207, 1.006), "LowerArm": (1.004, 1.207, 1.006), "Hand": (0.948, 1.174, 1.094),
                 "UpperLeg": (0.976, 1.401, 0.909), "LowerLeg": (0.976, 1.301, 0.909), "Foot": (1.030, 1.133, 1.004)},
 }
-# Snatched: between the two, the legs at Normal's length (longer), a defined waist, clean shoulders.
-RTHRO["snatched"] = {p: tuple((a + b) / 2 for a, b in zip(RTHRO["normal"][p], RTHRO["slender"][p])) for p in RTHRO["normal"]}
-for p in ("UpperLeg", "LowerLeg"): RTHRO["snatched"][p] = (RTHRO["snatched"][p][0], 1.506, RTHRO["snatched"][p][2])
-# Our anatomy (half-widths and half-depths, classic-scale studs): round 1's "between" body.
-BASE = dict(sh=0.86, chest=0.72, waist=0.45, hip=0.85, ua=0.205, fa=0.175, wr=0.125, thigh=0.355, knee=0.235, calf=0.25, ank=0.145,
-            chest_d=0.46, back_d=0.40, waist_d=0.33, hip_d=0.40, butt=0.5, neck=0.2)
-# The builds' own shape on top of the Rthro numbers (round 2b appeal pass): Normal broad-shouldered and athletic, Slender
-# narrow all over, snatched an hourglass (a small waist, full hips and seat, a fuller chest, shaped calves).
-SHAPE = {"normal": dict(waist=0.94, hip=0.98, sh=1.06, chest_d=1.0, butt=1.0, calf=1.0),
-         "slender": dict(waist=0.9, hip=0.95, sh=0.97, chest_d=0.96, butt=0.96, calf=0.94),
-         "snatched": dict(waist=0.78, hip=1.08, sh=1.0, chest_d=1.08, butt=1.1, calf=1.05)}
-LIFT = 0.15   # studs (classic scale) of neck between the torso's top and the head
+# Round 3 (David, 2026-11-14, on his reference art/characters/r15/refs/david-2026-11-14-girl.png: "top body should be
+# smaller slender for girls, and look at the waist and the legs, male will be slightly more built"): two bodies, girl and
+# boy. Lengths keep the published Rthro Y multipliers (Normal's legs, the torso and arms halfway between Normal and
+# Slender). Widths are in head heights (our head, chin to top), the girl's measured on David's reference (README, "Round 3
+# ratios"), the boy's "slightly more built".
+Y_LEN = {p: (RTHRO["normal"][p][1] + RTHRO["slender"][p][1]) / 2 for p in RTHRO["normal"]}
+Y_LEN["UpperLeg"] = Y_LEN["LowerLeg"] = 1.506
+HEAD_STUDS = 1.253          # our head's height (chin to top) in classic studs at STUD: 0.449 m / 0.3583
+BODIES = {
+    "girl": dict(height=1.5, heads=5.6, lift=0.18, waist_at=0.5, knees_in=0.78, feet_in=0.86,
+                 w=dict(shoulders=1.1, chest=0.7, waist=0.55, hip=0.72, ua=0.21, fa=0.18, wr=0.14, thigh=0.4, knee=0.22,
+                        calf=0.25, ank=0.13, neck=0.28),
+                 d=dict(chest=0.66, back=0.58, waist=0.74, hip=0.64, butt=0.84)),
+    "boy": dict(height=1.55, head_as="girl", lift=0.2, waist_at=0.4, knees_in=0.9, feet_in=0.95,
+                w=dict(shoulders=1.42, chest=0.86, waist=0.74, hip=0.78, ua=0.27, fa=0.23, wr=0.16, thigh=0.42, knee=0.26,
+                       calf=0.28, ank=0.15, neck=0.36),
+                d=dict(chest=0.64, back=0.6, waist=0.76, hip=0.64, butt=0.72)),
+}
+SHRINK = dict(shoulders=1.12, chest=1.07, hip=1.08, ua=1.35, fa=1.3, wr=1.1, thigh=1.14, knee=1.1, calf=1.1, ank=1.05)
+LIFT = 0.1   # studs (classic scale) of neck between the torso's top and the head (the girl's default; each body has its own)
 
 
-def build_numbers(name, lift=LIFT):
-    """The build's widths (v), segment lengths (L) and joints (J), all in classic-scale studs (floor at 0), and its scale."""
-    R, S = RTHRO[name], SHAPE[name]
-    X = lambda p: R[p][0]; Y = lambda p: R[p][1]; Z = lambda p: R[p][2]
-    v = dict(BASE)
-    for k in ("sh", "chest"): v[k] *= X("UpperTorso")
-    v["waist"] *= (X("UpperTorso") + X("LowerTorso")) / 2 * S["waist"]
-    v["hip"] *= X("LowerTorso") * S["hip"]; v["sh"] *= S["sh"]
-    v["chest_d"] *= S["chest_d"]; v["butt"] *= S["butt"]; v["calf"] *= S["calf"]
-    for k in ("chest_d", "back_d", "waist_d"): v[k] *= Z("UpperTorso")
-    for k in ("hip_d", "butt"): v[k] *= Z("LowerTorso")
-    for k in ("ua", "fa"): v[k] *= X("UpperArm")
-    v["wr"] *= X("Hand")
-    for k in ("thigh", "knee"): v[k] *= X("UpperLeg")
-    for k in ("calf", "ank"): v[k] *= X("LowerLeg")
-    v["foot_w"], v["foot_l"] = X("Foot"), Z("Foot")
-    v["neck"] *= X("Head")
-    L = dict(head=CLASSIC["head"] * Y("Head"), ut=CLASSIC["ut"] * Y("UpperTorso"), lt=CLASSIC["lt"] * Y("LowerTorso"),
-             thigh=CLASSIC["thigh"] * Y("UpperLeg"), shin=CLASSIC["shin"] * Y("LowerLeg"), ankle=CLASSIC["ankle"] * Y("Foot"),
-             ua=CLASSIC["ua"] * Y("UpperArm"), fa=CLASSIC["fa"] * Y("LowerArm"), hand=CLASSIC["hand"] * Y("Hand"))
-    v["hs"] = Y("Head")
-    v["lift"] = lift
+def build_numbers(name, lift=None):
+    """The body's widths (v), segment lengths (L) and joints (J), all in classic-scale studs (floor at 0), and its scale."""
+    spec = BODIES[name]
+    lift = spec["lift"] if lift is None else lift
+    Y = lambda p: Y_LEN[p]
+    L = dict(ut=CLASSIC["ut"] * Y("UpperTorso"), lt=CLASSIC["lt"] * Y("LowerTorso"), thigh=CLASSIC["thigh"] * Y("UpperLeg"),
+             shin=CLASSIC["shin"] * Y("LowerLeg"), ankle=CLASSIC["ankle"] * Y("Foot"), ua=CLASSIC["ua"] * Y("UpperArm"),
+             fa=CLASSIC["fa"] * Y("LowerArm"), hand=CLASSIC["hand"] * Y("Hand"))
     ankle = L["ankle"]; knee = ankle + L["shin"]; hip = knee + L["thigh"]; waist = hip + L["lt"]; neck = waist + L["ut"]
-    arm_x = max(v["sh"] * 0.92 + v["ua"] * 0.85, v["hip"] + v["wr"] + 0.05)
+    # The head: hs (its scale against the classic head) from the body's head-to-height ratio, or the same metres as another
+    # body's head (so one head, its faces and hairs fit both). top = neck + lift + 1.1 hs; head height = HEAD_STUDS hs.
+    H_m, B = spec["height"], neck + lift
+    if "heads" in spec:
+        hs = B / (spec["heads"] * HEAD_STUDS - 1.1)
+    else:
+        other = BODIES[spec["head_as"]]
+        head_m = other["height"] / other["heads"]
+        hs = head_m * B / (HEAD_STUDS * H_m - 1.1 * head_m)
+    hh = HEAD_STUDS * hs                                   # a head height, in studs: the unit the widths are in
+    # The cage is drawn wider than the target: subdividing it twice pulls the surface in (measured, round 3).
+    half = {k: w * hh / 2 * SHRINK.get(k, 1.0) for k, w in spec["w"].items()}
+    v = {k: half[k] for k in ("chest", "waist", "hip", "ua", "fa", "wr", "thigh", "knee", "calf", "ank", "neck")}
+    d = spec["d"]
+    v.update(chest_d=half["chest"] * d["chest"], back_d=half["chest"] * d["back"], waist_d=half["waist"] * d["waist"],
+             hip_d=half["hip"] * d["hip"], butt=half["hip"] * d["butt"], foot_w=1.05, foot_l=1.07, hs=hs, lift=lift,
+             waist_at=spec["waist_at"])
+    # The arm hangs at its shoulder width, clear of the chest and of the hips under the hand (on the target widths: the
+    # surfaces after subdivision, which the cage's extra width only reaches).
+    t = {k: w * hh / 2 for k, w in spec["w"].items()}
+    arm_x = max(t["shoulders"] - t["ua"] * 1.1, t["chest"] + t["ua"] + 0.01, t["hip"] + t["wr"] * 0.9 + 0.01)
     v["arm_x"] = arm_x
+    v["sh"] = arm_x - half["ua"] * 0.55
     shoulder = neck - 0.15 * L["ut"]; elbow = shoulder - L["ua"]; wrist = elbow - L["fa"]
-    leg_x = 0.46 * X("UpperLeg")
+    leg_x = max(half["hip"] - half["thigh"] * 0.95, half["thigh"] * 0.85)
+    v["leg_x"], v["knee_x"], v["ankle_x"] = leg_x, leg_x * spec["knees_in"], leg_x * spec["feet_in"]
     J = {"Root": [0, hip, 0], "HumanoidRootNode": [0, hip, 0], "LowerTorso": [0, hip, 0], "UpperTorso": [0, waist, 0],
          "Spine": [0, waist + 0.30 * L["ut"], 0], "Chest": [0, waist + 0.60 * L["ut"], 0], "Head": [0, neck, 0]}
     for s, sx in (("Left", 1), ("Right", -1)):
-        J[s + "Clavicle"] = [sx * 0.12 * X("UpperTorso"), neck - 0.12 * L["ut"], 0.06]        # the sternal end
+        J[s + "Clavicle"] = [sx * 0.28 * v["sh"], neck - 0.12 * L["ut"], 0.06]               # the sternal end
         J[s + "UpperArm"] = [sx * (arm_x - 0.4 * v["ua"]), shoulder, 0]
         J[s + "LowerArm"] = [sx * arm_x, elbow, 0]
         J[s + "Hand"] = [sx * arm_x, wrist, 0]
         J[s + "UpperLeg"] = [sx * leg_x, hip, 0]
-        J[s + "LowerLeg"] = [sx * leg_x, knee, 0]
-        J[s + "Foot"] = [sx * leg_x, ankle, 0]
-        J[s + "ToeBase"] = [sx * leg_x, 0.07 * Y("Foot"), 0.32 * v["foot_l"]]                 # the ball of the foot
-    head_c = neck + lift + 0.5 * v["hs"]
-    top = head_c + 0.6 * v["hs"]
-    k = HEIGHT / top                                      # metres a stud for this build
+        J[s + "LowerLeg"] = [sx * v["knee_x"], knee, 0]
+        J[s + "Foot"] = [sx * v["ankle_x"], ankle, 0]
+        J[s + "ToeBase"] = [sx * v["ankle_x"], 0.07 * Y("Foot"), 0.32 * v["foot_l"]]           # the ball of the foot
+    head_c = neck + lift + 0.5 * hs
+    top = head_c + 0.6 * hs
+    k = H_m / top                                         # metres a stud for this body
     return v, L, J, dict(k=k, head_c=head_c, top=top, hip=hip, waist=waist, neck=neck, knee=knee, ankle=ankle, shoulder=shoulder,
-                         elbow=elbow, wrist=wrist)
+                         elbow=elbow, wrist=wrist, hh=hh)
 
 
 TREE = [("Root", None), ("HumanoidRootNode", "Root"), ("LowerTorso", "HumanoidRootNode"), ("UpperTorso", "LowerTorso"),
@@ -193,9 +209,9 @@ def build_mesh(v, J, H):
     rows = [
         (-0.05, hip * 0.95, v["hip_d"] * 0.86, v["butt"] * 0.88),
         (0.05, hip, v["hip_d"], v["butt"]),
-        (0.20, lerp(hip, waist, 0.55), lerp(v["hip_d"], v["waist_d"], 0.6), lerp(v["butt"], v["waist_d"], 0.5)),
-        (0.36, waist, v["waist_d"], v["waist_d"] * 0.96),
-        (0.54, lerp(waist, chest, 0.72), lerp(v["waist_d"], v["chest_d"], 0.8), lerp(v["waist_d"], v["back_d"], 0.85)),
+        (lerp(0.05, v["waist_at"], 0.45), lerp(hip, waist, 0.55), lerp(v["hip_d"], v["waist_d"], 0.6), lerp(v["butt"], v["waist_d"], 0.5)),
+        (v["waist_at"], waist, v["waist_d"], v["waist_d"] * 0.96),                   # the waist: high on the girl
+        (lerp(v["waist_at"], 0.70, 0.5), lerp(waist, chest, 0.72), lerp(v["waist_d"], v["chest_d"], 0.8), lerp(v["waist_d"], v["back_d"], 0.85)),
         (0.70, chest, v["chest_d"], v["back_d"]),
         (0.77, lerp(chest, sh, 0.35), v["chest_d"] * 0.96, v["back_d"] * 0.98),   # the armpit ring
         (0.84, lerp(chest, sh, 0.75), v["chest_d"] * 0.88, v["back_d"] * 0.92),
@@ -256,9 +272,11 @@ def build_mesh(v, J, H):
             (knee - 0.68 * sh_len, 0.0, lerp(ca, an, 0.6), lerp(ca, an, 0.6) * 0.9, lerp(ca, an, 0.6) * 1.0, 0.0),
             (ankle + 0.02, 0.0, an, an * 1.0, an * 1.0, 0.0),
         ]
+        def lx(z):   # the leg's centre line: hip, knee and ankle joints (the knees close together, the feet a little in)
+            return sx * (lerp(v["knee_x"], v["leg_x"], (z - knee) / (h - knee)) if z >= knee else lerp(v["ankle_x"], v["knee_x"], (z - ankle) / (knee - ankle)))
         prev = loop
         for j, (z, dx, hw, f, b, cy) in enumerate(legrows):
-            ring = B.ring(x + sx * dx, cy, z, hw, f, b, N_LIMB, lw(z))
+            ring = B.ring(lx(z) + sx * dx, cy, z, hw, f, b, N_LIMB, lw(z))
             if j == 0:   # the thigh's top ring: a little of the hip
                 for vv in ring: B.w[vv] = W(LowerTorso=0.15, **{side + "UpperLeg": 0.85})
             B.bridge(prev, ring); prev = ring
@@ -268,7 +286,7 @@ def build_mesh(v, J, H):
             return {k2: c for k2, c in ((side + "Foot", 1 - t), (side + "ToeBase", t)) if c > 1e-4}
         # The foot: the instep, then its widest (the ball forward, the heel back, the toes rounded together), then the
         # sole's edge flat on the ground, its inner middle lifted for the arch.
-        fwid, fl, cf = an * 1.5 * v["foot_w"], v["foot_l"], x + sx * 0.02
+        fwid, fl, cf = an * 1.5 * v["foot_w"], v["foot_l"], sx * v["ankle_x"] + sx * 0.02
         inner = 6 if sx > 0 else 2                       # ring index on the foot's inner side (toward the other foot)
         r1 = B.ring(cf, -0.07 * fl, 0.62 * ankle, fwid * 0.8, 0.30 * fl, 0.2 * fl, N_LIMB, lambda i: None, p=2.2)
         r2 = B.ring(cf, -0.13 * fl, 0.27 * ankle, fwid, 0.5 * fl, 0.25 * fl, N_LIMB, lambda i: None, p=2.6)
@@ -535,6 +553,38 @@ def base_layer(hd, body, H, v, k, mats):
     return out, cut
 
 
+def measure(body, head, H, k):
+    """The body's front silhouette in head heights (our head, chin to top), the numbers README "Round 3 ratios" sets
+    against David's reference: widths across the deltoids, chest, narrowest waist and hips, an upper arm, a thigh and the
+    neck; the waist's and the crotch's height and the heads tall, as fractions of the height."""
+    names = [g.name for g in body.vertex_groups]
+    pts = [(v.co.x, v.co.z, names[max(v.groups, key=lambda g: g.weight).group] if v.groups else "") for v in body.data.vertices]
+    top = max(x.co.z for x in head.data.vertices); chin = min(x.co.z for x in head.data.vertices); hh = top - chin
+    torso = ("LowerTorso", "UpperTorso", "Spine", "Chest")
+    def width(z0, z1, ok):
+        xs = [abs(x) for x, z, g in pts if z0 <= z <= z1 and ok(g)]
+        return 2 * max(xs) if xs else 0.0
+    def span(z0, z1, ok):
+        xs = [x for x, z, g in pts if z0 <= z <= z1 and ok(g)]
+        return max(xs) - min(xs) if xs else 0.0
+    T = lambda g: g in torso
+    zs = [H["hip"] * k + i * 0.01 for i in range(int((H["neck"] - H["hip"]) * k / 0.01))]
+    mid = [z for z in zs if 0.2 <= (z / k - H["hip"]) / (H["neck"] - H["hip"]) <= 0.75]
+    waist_w, waist_z = min((w, z) for z in mid for w in [width(z - 0.006, z + 0.006, T)] if w > 0)
+    sh, el = H["shoulder"] * k, H["elbow"] * k
+    r = {"heads_tall": top / hh, "head_m": hh,
+         "shoulders": width(sh - 0.3 * hh, sh + 0.05 * hh, lambda g: True) / hh,
+         "chest": width(lerp(H["waist"], H["neck"], 0.6) * k - 0.008, lerp(H["waist"], H["neck"], 0.6) * k + 0.008, T) / hh,
+         "waist": waist_w / hh, "waist_height": waist_z / top,
+         "hips": max(width(z - 0.006, z + 0.006, T) for z in [H["hip"] * k - 0.15 * hh + i * 0.01 for i in range(int((waist_z - H["hip"] * k + 0.15 * hh) / 0.01) + 1)]) / hh,
+         "upper_arm": span((sh + el) / 2 - 0.008, (sh + el) / 2 + 0.008, lambda g: g == "LeftUpperArm") / hh,
+         "thigh": span((H["hip"] - 0.3 * (H["hip"] - H["knee"])) * k - 0.008, (H["hip"] - 0.3 * (H["hip"] - H["knee"])) * k + 0.008, lambda g: g == "LeftUpperLeg") / hh,
+         "neck": width(chin - 0.012, chin - 0.002, lambda g: g in ("Chest", "Head", "Spine")) / hh,   # just under the chin
+         "crotch_height": min(z for x, z, g in pts if abs(x) < 0.015 and g == "LowerTorso") / top,
+         "shoulder_height": sh / top}
+    return {kk: round(vv, 3) for kk, vv in r.items()}
+
+
 def export(path, objs):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs: o.select_set(True)
@@ -542,7 +592,7 @@ def export(path, objs):
                               export_skins=True, export_def_bones=False, export_yup=True, export_apply=False)
 
 
-def build(name, lift=LIFT, tag=None):
+def build(name, lift=None, tag=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     v, L, J, H = build_numbers(name, lift)
     k = H["k"]
@@ -586,7 +636,7 @@ def build(name, lift=LIFT, tag=None):
             "head_scale": round(s, 4), "head_matrix": [list(r) for r in M], "body_tris": ntris(body), "hd_tris": ntris(hd),
             "base_layer_tris": {o.name: ntris(o) for o in clothes}, "dressed_body_tris": ntris(cut), "hip_m": round(H["hip"] * k, 4),
             "joints_studs": {n: [round(x, 4) for x in p] for n, p in J.items()}, "attachments_studs": {n: [round(x, 4) for x in p] for n, p in A.items()},
-            "tree": dict(TREE), "rthro": RTHRO[name], "lift_studs": lift}
+            "tree": dict(TREE), "spec": BODIES[name], "lift_studs": v["lift"], "ratios": measure(hd, head, H, k)}
     json.dump(info, open(stem + ".json", "w"), indent=1)
     export_studio(name, J, k, body, head, A)
     print("BUILT", name, "tris", info["body_tris"], "height", info["height_m"], "heads", info["heads_tall"], "head", info["head_m"], "stud_m", info["stud_m"])
@@ -631,5 +681,5 @@ if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     which = next((a for a in args if "=" not in a), "all")
     opts = dict(a.split("=", 1) for a in args if "=" in a)
-    for b in (RTHRO if which == "all" else [which]):
-        build(b, float(opts.get("lift", LIFT)), opts.get("tag"))
+    for b in (BODIES if which == "all" else [which]):
+        build(b, float(opts["lift"]) if "lift" in opts else None, opts.get("tag"))

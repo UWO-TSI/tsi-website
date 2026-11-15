@@ -169,7 +169,7 @@ async function main(argv) {
   await MeshoptDecoder.ready; await MeshoptEncoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder, "meshopt.encoder": MeshoptEncoder });
   const srcDoc = await io.read(opt("--src", join(art, "base", "v8_clips.glb")));
-  const dstDoc = await io.read(opt("--rig", join(art, "r15", "out", "r15_snatched_preview.glb")));
+  const dstDoc = await io.read(opt("--rig", join(art, "r15", "out", "r15_girl_preview.glb")));
   const only = opt("--only", "") ? new Set(opt("--only", "").split(",")) : null;
   const src = { bones: restOf(srcDoc) }, dst = { bones: rigOf(dstDoc).bones };
   const out = [], report = {};

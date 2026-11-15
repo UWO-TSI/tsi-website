@@ -7,7 +7,7 @@
   - every attachment Roblox's own FBX has, on the same bone (when ref/R15_Block.fbx is present: a local dev check, as
     making a file Studio imports is a Roblox-platform use; the FBX is never committed). Exits 1 on a difference.
 
-  Blender -b --factory-startup -P art/characters/r15/check_studio.py -- art/characters/r15/out/r15_snatched.fbx
+  Blender -b --factory-startup -P art/characters/r15/check_studio.py -- art/characters/r15/out/r15_girl.fbx
 """
 import bpy, os, sys
 

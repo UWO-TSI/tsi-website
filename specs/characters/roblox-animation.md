@@ -8,8 +8,8 @@ Our character runs on Roblox's R15 joints (row 336), with Roblox's optional coll
 
 1. **Bring our character into Studio (once per body).**
    - Open a place.
-   - Avatar tab, then **Import 3D**. Pick `art/characters/r15/out/r15_<body>.fbx` (`normal`, `slender` or `snatched`; `snatched` until you pick).
-   - In the importer, set **Rig Type** to **Rthro** (for `slender`, **Rthro Narrow**) and leave the rest as it is. It should arrive about 6.5 studs tall, like an Rthro avatar.
+   - Avatar tab, then **Import 3D**. Pick `art/characters/r15/out/r15_girl.fbx` or `r15_boy.fbx`.
+   - In the importer, set **Rig Type** to **Rthro** and leave the rest as it is. It should arrive about 6.5 studs tall, like an Rthro avatar.
    - Because it has the collarbones and toes, insert a **HumanoidRigDescription** into the character after the import. Roblox's docs say Advanced R15 animations need it to work properly ("Character body specifications", "Advanced R15 rigs").
 2. **Animate it.**
    - Avatar tab, then **Animation Editor**. Click the character and give the animation a name.
@@ -28,7 +28,7 @@ You can also animate Studio's stock R15 dummy. Our rig is the same joint system,
 
 `cd web && node scripts/roblox-anim.mjs [file or folder] [--rig <body.glb>] [--out <clips.glb>] [--fps 30] [--hip <studs>]`
 
-The defaults are `art/characters/r15/studio/`, `art/characters/r15/out/r15_snatched_preview.glb` and `art/characters/r15/out/studio_clips.glb`.
+The defaults are `art/characters/r15/studio/`, `art/characters/r15/out/r15_girl_preview.glb` and `art/characters/r15/out/studio_clips.glb`.
 
 - **Reads** every `KeyframeSequence` in an `.rbxmx`: each `Keyframe`'s time, and the nested `Pose`s under it.
   - Poses with `Weight` 0 are the editor's placeholders and are skipped.

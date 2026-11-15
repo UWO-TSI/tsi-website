@@ -1,28 +1,28 @@
 {
- "build": "snatched",
- "stud_m": 0.22732,
+ "build": "girl",
+ "stud_m": 0.22617,
  "height_m": 1.5007,
- "head_m": 0.2709,
- "heads_tall": 5.54,
- "head_scale": 0.5976,
+ "head_m": 0.2704,
+ "heads_tall": 5.55,
+ "head_scale": 0.5966,
  "head_matrix": [
   [
-   0.597575843334198,
+   0.5965754389762878,
    0.0,
    0.0,
    0.0
   ],
   [
    0.0,
-   0.597575843334198,
+   0.5965754389762878,
    0.0,
    0.0
   ],
   [
    0.0,
    0.0,
-   0.597575843334198,
-   0.9024243354797363
+   0.5965754389762878,
+   0.9034246802330017
   ],
   [
    0.0,
@@ -31,14 +31,14 @@
    1.0
   ]
  ],
- "body_tris": 778,
+ "body_tris": 776,
  "hd_tris": 15456,
  "base_layer_tris": {
-  "R15_Tee": 728,
-  "R15_Shorts": 368
+  "R15_Tee": 720,
+  "R15_Shorts": 280
  },
- "dressed_body_tris": 734,
- "hip_m": 0.668,
+ "dressed_body_tris": 752,
+ "hip_m": 0.6646,
  "joints_studs": {
   "Root": [
    0,
@@ -76,84 +76,84 @@
    0
   ],
   "LeftClavicle": [
-   0.1163,
+   0.1278,
    5.1712,
    0.06
   ],
   "LeftUpperArm": [
-   1.0151,
+   0.4817,
    5.1109,
    0
   ],
   "LeftLowerArm": [
-   1.1026,
+   0.5489,
    4.0276,
    0
   ],
   "LeftHand": [
-   1.1026,
+   0.5489,
    3.008,
    0
   ],
   "LeftUpperLeg": [
-   0.4598,
+   0.2295,
    2.9386,
    0
   ],
   "LeftLowerLeg": [
-   0.4598,
+   0.179,
    1.6434,
    0
   ],
   "LeftFoot": [
-   0.4598,
+   0.1974,
    0.288,
    0
   ],
   "LeftToeBase": [
-   0.4598,
+   0.1974,
    0.084,
-   0.3413
+   0.3424
   ],
   "RightClavicle": [
-   -0.1163,
+   -0.1278,
    5.1712,
    0.06
   ],
   "RightUpperArm": [
-   -1.0151,
+   -0.4817,
    5.1109,
    0
   ],
   "RightLowerArm": [
-   -1.1026,
+   -0.5489,
    4.0276,
    0
   ],
   "RightHand": [
-   -1.1026,
+   -0.5489,
    3.008,
    0
   ],
   "RightUpperLeg": [
-   -0.4598,
+   -0.2295,
    2.9386,
    0
   ],
   "RightLowerLeg": [
-   -0.4598,
+   -0.179,
    1.6434,
    0
   ],
   "RightFoot": [
-   -0.4598,
+   -0.1974,
    0.288,
    0
   ],
   "RightToeBase": [
-   -0.4598,
+   -0.1974,
    0.084,
-   0.3413
+   0.3424
   ]
  },
  "attachments_studs": {
@@ -170,22 +170,22 @@
   "WaistFrontAttachment": [
    0,
    2.9386,
-   0.4306
+   0.2947
   ],
   "WaistBackAttachment": [
    0,
    2.9386,
-   -0.5921
+   -0.3868
   ],
   "BodyFrontAttachment": [
    0,
    4.407,
-   0.4809
+   0.2772
   ],
   "BodyBackAttachment": [
    0,
    4.407,
-   -0.4118
+   -0.2532
   ],
   "NeckAttachment": [
    0,
@@ -193,64 +193,64 @@
    0
   ],
   "LeftCollarAttachment": [
-   0.75,
+   0.4109,
    5.1652,
    0
   ],
   "LeftShoulderAttachment": [
-   1.1026,
-   5.1983,
+   0.5489,
+   5.178,
    0
   ],
   "LeftGripAttachment": [
-   1.1026,
+   0.5489,
    2.782,
    0
   ],
   "LeftFootAttachment": [
-   0.4598,
+   0.1974,
    0,
    0
   ],
   "RightCollarAttachment": [
-   -0.75,
+   -0.4109,
    5.1652,
    0
   ],
   "RightShoulderAttachment": [
-   -1.1026,
-   5.1983,
+   -0.5489,
+   5.178,
    0
   ],
   "RightGripAttachment": [
-   -1.1026,
+   -0.5489,
    2.782,
    0
   ],
   "RightFootAttachment": [
-   -0.4598,
+   -0.1974,
    0,
    0
   ],
   "HairAttachment": [
    0.0,
-   6.5988,
-   -0.0315
+   6.6323,
+   -0.0317
   ],
   "HatAttachment": [
    0.0,
-   6.5988,
-   -0.0315
+   6.6323,
+   -0.0317
   ],
   "FaceCenterAttachment": [
    0,
-   6.0336,
+   6.0652,
    0
   ],
   "FaceFrontAttachment": [
    0,
-   6.0336,
-   0.5652
+   6.0652,
+   0.5671
   ]
  },
  "tree": {
@@ -278,52 +278,48 @@
   "RightFoot": "RightLowerLeg",
   "RightToeBase": "RightFoot"
  },
- "rthro": {
-  "Head": [
-   0.919,
-   0.942,
-   0.919
-  ],
-  "UpperTorso": [
-   0.969,
-   1.2570000000000001,
-   1.0764999999999998
-  ],
-  "LowerTorso": [
-   1.0095,
-   1.157,
-   1.0764999999999998
-  ],
-  "UpperArm": [
-   1.0665,
-   1.2745000000000002,
-   1.069
-  ],
-  "LowerArm": [
-   1.0665,
-   1.2745000000000002,
-   1.069
-  ],
-  "Hand": [
-   1.0070000000000001,
-   1.174,
-   1.1625
-  ],
-  "UpperLeg": [
-   0.9994999999999999,
-   1.506,
-   0.966
-  ],
-  "LowerLeg": [
-   0.9994999999999999,
-   1.506,
-   0.966
-  ],
-  "Foot": [
-   1.0545,
-   1.2,
-   1.0665
-  ]
+ "spec": {
+  "height": 1.5,
+  "heads": 5.6,
+  "lift": 0.18,
+  "waist_at": 0.5,
+  "knees_in": 0.78,
+  "feet_in": 0.86,
+  "w": {
+   "shoulders": 1.1,
+   "chest": 0.7,
+   "waist": 0.55,
+   "hip": 0.72,
+   "ua": 0.21,
+   "fa": 0.18,
+   "wr": 0.14,
+   "thigh": 0.4,
+   "knee": 0.22,
+   "calf": 0.25,
+   "ank": 0.13,
+   "neck": 0.28
+  },
+  "d": {
+   "chest": 0.66,
+   "back": 0.58,
+   "waist": 0.74,
+   "hip": 0.64,
+   "butt": 0.84
+  }
  },
- "lift_studs": 0.15
+ "lift_studs": 0.18,
+ "ratios": {
+  "heads_tall": 5.55,
+  "head_m": 0.27,
+  "shoulders": 1.022,
+  "chest": 0.696,
+  "waist": 0.562,
+  "waist_height": 0.623,
+  "hips": 0.719,
+  "upper_arm": 0.202,
+  "thigh": 0.376,
+  "neck": 0.488,
+  "crotch_height": 0.391,
+  "shoulder_height": 0.77
+ }
 }
