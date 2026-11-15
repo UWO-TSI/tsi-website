@@ -15,12 +15,22 @@ for (const spec of shots) {
   const walk = mode === "walk";
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, ...(walk ? { recordVideo: { dir: OUT, size: { width: 1280, height: 800 } } } : {}) });
   const page = await ctx.newPage();
-  const url = `http://localhost:${PORT}/student/dashboard?time=day&weather=clear&season=summer&at=${x},${z}&r15=${mode}&r15side=${side}&zoom=${zoom}`;
+  const url = process.env.BODY
+    ? `http://localhost:${PORT}/student/dashboard?time=day&weather=clear&season=summer&at=${x},${z}&zoom=${zoom}&body=${process.env.BODY}`
+    : `http://localhost:${PORT}/student/dashboard?time=day&weather=clear&season=summer&at=${x},${z}&r15=${mode}&r15side=${side}&zoom=${zoom}`;
   await page.goto(url, { timeout: 300000 });
   await page.getByRole("button", { name: "Skip", exact: true }).click({ timeout: 180000 }).catch(() => {});
   await page.waitForFunction(() => document.querySelector("canvas") && ![...document.querySelectorAll("[role=status]")].some(e => /Preparing the island|Tethos Island/.test(e.textContent) && !e.hasAttribute("data-leaving")), null, { timeout: 240000, polling: 250 })
     .catch(async e => { await page.screenshot({ path: `${OUT}/${name}-stuck.png` }); console.log(await page.evaluate(() => document.body.innerText.slice(0, 300))); });
-  await page.waitForTimeout(walk ? 9000 : 7000);
+  if (process.env.BODY) {
+    await page.waitForTimeout(5000);
+    // The player spawns facing away from the camera: a short step back turns them to face it.
+    const keys = walk ? [["w", 2500], ["d", 1500], ["s", 2500], ["a", 1500]] : [["s", 250]];
+    for (const [k, ms] of keys) { await page.keyboard.down(k); await page.waitForTimeout(ms); await page.keyboard.up(k); }
+    await page.waitForTimeout(walk ? 500 : 2000);
+  } else {
+    await page.waitForTimeout(walk ? 9000 : 7000);
+  }
   await page.screenshot({ path: `${OUT}/${name}.png` });
   console.log(`${OUT}/${name}.png`);
   const video = walk ? page.video() : null;

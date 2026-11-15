@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useCallback, useMemo } from "react";
+import { Suspense, useRef, useState, useEffect, useCallback, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
@@ -14,6 +14,7 @@ import { calculateCurvedHtmlPosition, pickCurvedSurface } from "@/lib/game/world
 import MoveTargetIndicator from "./MoveTargetIndicator";
 import { newMoveMark, placeMark, settleMark } from "@/lib/game/moveMark";
 import Character, { CHARACTER_HEIGHT, CHARACTER_SCALE, LEAF_URL, type CharacterMotion, type ClipName, type HeldView } from "./character/Character";
+import ModelBody, { MODEL_BODY_HEIGHT } from "./character/ModelBody";
 import { toolByKey } from "@/lib/game/tools";
 import { itemModel } from "@/lib/game/itemModels";
 import { timeScale as worldSpeed } from "@/lib/game/slowMotion";
@@ -187,6 +188,14 @@ const AIR_TAP = 0.18;
 /** `hide`: seen first person, your own avatar unseen (the sushi bar's stools); `exit`: where getting up puts you, facing `yaw`. */
 type SeatExit = { x: number; z: number; yaw: number };
 type Seat = { x: number; z: number; clip: ClipName; lift: number; yaw: number; ground?: boolean; drive?: SeatDrive; hide?: boolean; exit?: SeatExit };
+
+/** Dev (David, 2026-11-15): the player wears his own body model; ?body=girl for the girl, ?body=old for today's character. */
+function bodyModel(): "boy" | "girl" | null {
+  if (process.env.NODE_ENV !== "development" || typeof location === "undefined") return null;
+  const q = new URLSearchParams(location.search).get("body");
+  return q === "old" ? null : q === "girl" ? "girl" : "boy";
+}
+const BODY_MODEL = bodyModel();
 
 export default function PlayerAvatar({ spawnPosition, player, world, groundHeight, groundSurface, camTarget, playerName = "Player", showNameplate = false, playerLevel, member = false, combat: inCombat = false, respawn = 0, glider = false, frozen = false, clips, desktopClickToMove = false, tuning, juice, timeScale, telemetry, walkSpeed = MOVE_TUNING.walkSpeed, walkOnly = false, held = null, ride }: PlayerAvatarProps) {
   const anchor = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null), head = useRef<THREE.Group>(null);
@@ -802,11 +811,11 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
       <MoveTargetIndicator mark={moveMark} />
       <group ref={anchor} position={spawnPosition}>
         {/* Named: a volleyball dig's blink finds your body by it (VolleyMatch, fxBus.body). */}
-        <group ref={body} name="player-body"><PlayerCharacter look={look} motion={motion} inCombat={inCombat} walkSpeed={walkSpeed} leaf={leafOwned} held={held} clips={clips} /></group>
+        <group ref={body} name="player-body">{BODY_MODEL ? <Suspense fallback={null}><ModelBody build={BODY_MODEL} motion={motion} walkSpeed={walkSpeed} /></Suspense> : <PlayerCharacter look={look} motion={motion} inCombat={inCombat} walkSpeed={walkSpeed} leaf={leafOwned} held={held} clips={clips} />}</group>
       </group>
       <group ref={head} position={spawnPosition}>
         {showNameplate && <Html calculatePosition={calculateCurvedHtmlPosition} zIndexRange={[40, 0]}
-          position={[0, CHARACTER_HEIGHT + 0.28, 0]}
+          position={[0, (BODY_MODEL ? MODEL_BODY_HEIGHT : CHARACTER_HEIGHT) + 0.28, 0]}
           center
           style={{ pointerEvents: "none" }}
         >
