@@ -161,6 +161,21 @@ Gates:
   - **Where the numbers live:** `BODIES` and `SHRINK` in `build_body.py`; `measure` writes each body's ratios into its JSON.
   - **Reference comparison:** `br-body-front-with-ref.webp` stays local (`specs/evidence/body-r15/.gitignore`).
   - **Gates (round 3):** tsc clean; eslint clean on the touched files; vitest 415 files, 3,863 tests passed; Studio check OK on both FBXs; overlay 0.0001 degrees.
+- **Round 4:** the bodies are designed on David's mannequin (`refs/david-2026-11-14-mannequin.png`), box-modelled in Blender. Round 3's ellipse-ring builder is gone.
+  - **The cage:** `build_body.py` places every vertex by hand (`TORSO`, `ARM`, `HAND`, `THUMB`, `LEG`, `FOOT`, metres at the boy's size), edge loops on the anatomy (the pelvis loop drops to the front, the clavicle loop rises to the neck, the arm grows from a hole in the chest's side), subdivided twice for the close-up body.
+  - **The forms:** chest plate and lower pec edge, deltoid caps, clavicles and a visible neck, ribcage into a defined waist, the pelvis "V", full thighs to the knee, a calf with a curve, a slim ankle, upper arm, elbow, tapering forearm, palm with a thumb and a finger block, shaped feet with a squared sole.
+  - **Form lines:** the pec edge, the "V", the arm holes and the soles are creased and shaded hard (`sharp_edge`) on both bodies, like the mannequin's seams. The girl's pec edge is soft.
+  - **World body:** the cage itself on the smooth surface, reduced to the budget with the form lines, neck, hands and feet held (decimating the close-up body scattered the lines). Girl 778 tris, boy 776; close-up 21,856.
+  - **Head:** 0.333 m on both: the girl is 4.5 heads tall, the boy 4.65. `heads=` builds the strip.
+  - **Neck:** +3.5 cm inside the height, picked on `br-neck.webp` (at +0 the hair hides it in three-quarter; at +6 cm it reads long). Chin to sternal notch 0.12 m.
+  - **Legs:** thigh 0.145 m (boy) and 0.151 m (girl): 0.28 and 0.33 of the shoulders, against the mannequin's 0.25.
+  - **Measured** (head heights of 0.333 m), girl / boy: shoulders 1.36 / 1.55 (0.45 / 0.52 m), chest 0.73 / 0.86, waist 0.64 / 0.75, hips 0.93 / 0.90, upper arm 0.22 / 0.26, thigh 0.45 / 0.43, neck 0.26 / 0.30, crotch height 0.32 of the height. Table in the README, "The bodies (round 4)".
+  - **Girl:** the same design scaled by region (`BODIES`): shoulders x0.84, chest x0.85, waist x0.83, hips x1.05, thighs x1.07, arms x0.84, knees a little in.
+  - **Base layer:** cut by owning bone with straight hems (`bisect_plane`); the tee 1,200 tris, the shorts 920 (a look; budget copies come with the wardrobe).
+  - **Renders:** `look_r15.py` (new) renders the bodies under a key light from the front left, front, three-quarter at the mannequin's angle (yaw -35), side and back, optional `world`, `flat`, tagged builds and labels. `render_r15.py` uses the same key light and the mannequin's three-quarter angle.
+  - **Rig, weights, Studio FBX, converter:** unchanged in kind. Joints are now placed on the modelled body in metres; `stud_m` is our hip height over Rthro Normal's (2.96 studs). Clips retargeted onto both; `roblox-anim.mjs` rerun.
+  - **Gates (round 4):** tsc clean; vitest 415 files, 3,863 tests passed (4 skipped); eslint: no TS or JS touched; Studio check OK on both FBXs (`br-studio-check.txt`); converter overlay 0.0001 degrees, 0.0000 mm. `perf:check` and pack not run: no GLB went into `web/public` and production renders nothing new (the harness is dev-only).
+  - **Evidence** (`specs/evidence/body-r15/`): `br-body-design.webp` (new: skin, four views), `br-body-front-with-ref.webp` (local only), `br-body-{front,three-quarter,side,back}.webp`, `br-body-turntable.mp4`, `br-body-hd-vs-world.webp`, `br-body-flat.webp` (new), `br-head-strip.webp` (new), `br-neck.webp` (new), `br-bend.mp4`, `br-clips-retargeted.mp4` and `-sheet.webp`, `br-convert-wave.mp4`, `br-convert-overlay.png`, `br-skeleton.png`, `br-studio-check.txt`, the world shots `br-world-{plaza,bench,dock}-{play,close}.webp`, `br-world-wide.webp`, `br-world-walk-{plaza,dock}.mp4`. Deleted as stale: `br-world-{door,resident}-*` (the door spot put the camera in a house), `br-question-neck-*`, `br-question-baselayer-*`, `br-fixes-before-after.webp`, `br-clips-collarbones-volleyball.mp4`.
 - **Approved:** nothing yet.
 
 ## David's decisions
@@ -179,7 +194,7 @@ Round 2 (2026-11-14, verbatim, relayed by the coordinator):
 
 ## Next
 
-1. **Round 4: design the body properly (now).** Round 3 is rejected. What was wrong, seen side by side with the reference: the round 3 bodies are tubes of ellipse rings with no forms; the neck hides under the hair; the legs are pencils; the head is too small.
+1. **Round 4: design the body properly.** Done (Status, Round 4); waiting on David: the head size from the strip, smooth or flat, the form lines. Round 3 is rejected. What was wrong, seen side by side with the reference: the round 3 bodies are tubes of ellipse rings with no forms; the neck hides under the hair; the legs are pencils; the head is too small.
    - **Model it as an artist would, in Blender (headless, scripted).** Not rings of ellipses. Box-model a low-poly cage whose vertices sit on the forms in the mannequin, vertex by vertex, with edge loops that follow the anatomy, then subdivide. Look at the reference image for each step. The forms to get:
      - a chest plate with the lower pec edge;
      - shoulder caps (deltoids) that read as their own shape;
@@ -209,6 +224,9 @@ Round 2 (2026-11-14, verbatim, relayed by the coordinator):
 
 ## Tools and gotchas
 
+- **Look renders while designing:** `look_r15.py -- <dir> build` rebuilds both bodies and renders them under the key light; set them beside the mannequin to judge. The key light stays with the camera: never rotate it with the bodies (the side and back go dark).
+- **Blender 5 glTF import** adds an `Icosphere` mesh (a bone shape) to imported rigs: `import_hair` skips it.
+- **zsh:** `rm -rf dir/x_*` with no match fails and stops a `&&` chain.
 - **Blender:** `LANE=game/body-r15 /Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh blender /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P art/characters/r15/<script>.py -- ...`
   - It runs fast: the build is about 20 s for all three, the lineup render about 30 s.
 - **Swap** was 36 GB during this round, so hold only one lock at a time.

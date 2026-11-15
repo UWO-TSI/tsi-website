@@ -30,7 +30,11 @@ TODAY = os.path.join(HERE, "..", "base", "v8_clips.glb")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.fps = 30
-kit.render_setup(sc)
+SUN = kit.render_setup(sc)
+# Round 4: a key light at the camera's front left over a dimmer sky (as in David's mannequin image), so the forms read.
+SUN.data.energy = 4.2
+SUN.rotation_euler = (math.radians(50), 0, math.radians(-28))
+next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND").inputs[1].default_value = 0.55
 
 
 def imported(path):
@@ -144,17 +148,17 @@ if MODE in ("lineup", "stills"):
         turns.append(character(os.path.join(HERE, "out", f"r15_{v}_dressed.glb"), x, hair=False)[0]); label(LABEL[v], x)   # the base layer on
     ground(); matte()
     camera(3.6, 0.78)
-    for name, yaw in (("front", 0), ("side", 90), ("three_quarter", 35), ("back", 180)):
+    for name, yaw in (("front", 0), ("side", 90), ("three_quarter", -35), ("back", 180)):
         for t in turns: t.rotation_euler.z = math.radians(yaw)
         render(os.path.join(OUT, f"{name}.png"))
     # the two versions of one body (design bible, Models 2): the world body and the close-up one it is decimated from
     for t in turns: t.hide_render = True; [c.__setattr__("hide_render", True) for c in t.children_recursive]
     for o in sc.objects:
         if o.name.startswith("L_"): o.hide_render = True
-    pair = [character(os.path.join(HERE, "out", f), x, hair=False)[0] for f, x in (("r15_girl.glb", -0.4), ("r15_girl_hd.glb", 0.4))]
+    pair = [character(os.path.join(HERE, "out", f), x, hair=False)[0] for f, x in (("r15_boy.glb", -0.4), ("r15_boy_hd.glb", 0.4))]
     label("world (778 tris)", -0.4); label("close-up (HD)", 0.4)
     matte(); camera(2.3, 0.75, (960, 720))
-    for t in pair: t.rotation_euler.z = math.radians(35)
+    for t in pair: t.rotation_euler.z = math.radians(-35)
     render(os.path.join(OUT, "hd_vs_world.png"))
     for t in pair: t.hide_render = True; [c.__setattr__("hide_render", True) for c in t.children_recursive]
     for o in sc.objects:
@@ -172,7 +176,7 @@ elif MODE == "bend":
     for v, x in zip(VARIANTS, xs):
         turn, rig = character(os.path.join(HERE, "out", f"r15_{v}_preview.glb"), x, hair=False); rigs.append(rig); label(LABEL[v], x)
         turn.rotation_euler.z = math.radians(30)
-    ground(); matte(); camera(2.9, 0.8)
+    ground(); matte(); camera(3.1, 0.84)
     S = 36   # frames per move
     keys = {}
     def seg(bone, ax, start, peak, sign=1, hold=0):
