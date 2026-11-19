@@ -2,6 +2,19 @@
 
 Worktree `.claude/worktrees/moderation`, branch `game/moderation`, cut from `feat/game-default-island` at the commit that adds this file. Agent type `uwotsi-lane-light`. Dev port 3489.
 
+## Round 2: David's marks on Moderation 1, approved, ready to merge (2026-11-19, verbatim; https://claude.ai/artifact/HcshW8gG7WcPKhj35RWHY6)
+
+Approved with no note: md1-flow, md1-mask, md1-contact, md1-list, md1-queue, md1-limits, md1-discord, md1-rules, md1-also, md1-questions.
+- md1-card (approve): "why is the ui still the old ui? didnt we say flat ui"
+
+Every card approved. md1-card's note ("why is the ui still the old ui? didnt we say flat ui") is the flat-only lane not being merged yet: the player card turns flat with it.
+
+Merge prerequisites (coordinator):
+1. Merge `game/flat-only` (its round 2a) first. Then merge origin/main into `game/moderation`, check the player card (Mute, Block, Report) is on the flat kit, reshoot it on desktop and phone, and rerun the gates.
+2. **Migration clash:** `20261114120000_world_mutes.sql` has the same timestamp as the prereg lane's `20261114120000_preregistration.sql`. Rename to after the newest migration on main at merge time. It's unapplied, so renaming is safe.
+3. Apply the migration after a prod dump, then deploy the realtime server, then the web.
+4. Set `DISCORD_REPORTS_WEBHOOK_URL` on the web host before December 20.
+
 ## Why
 
 On December 20 strangers chat with strangers (`specs/launch/blockers-dec20.md` §4). Players are 13 and up, and many are under 18.
