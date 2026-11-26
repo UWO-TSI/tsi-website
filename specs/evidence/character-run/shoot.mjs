@@ -246,7 +246,7 @@ Object.assign(SESSIONS, {
   "p1-shovel": p1Tool("shovel-basic", [["Dig", 600], ["Strike", 500]]),
   ...Object.fromEntries([["hq", "hq=inside"], ["shop", "shop=inside"], ["museum", "museum=inside"], ["temple", "temple=inside"], ["home", "home=inside"], ["cafe", "cafe=inside"]]
     .map(([n, q]) => [`p1-in-${n}`, { q: `body=girl&${q}`, loose: true, steps: [{ wait: 5000 }, { shot: `p1-in-${n}` }, { keys: [["s", 900]] }, { wait: 1200 }, { shot: `p1-in-${n}-walk` }] }])),
-  "p1-in-wharf": { path: "/lab/interior", q: "room=wharf&body=girl", loose: true, steps: [{ wait: 6000 }, { drag: [0, 260] }, { wait: 800 }, { shot: "p1-in-wharf" }, { keys: [["s", 900]] }, { wait: 1200 }, { shot: "p1-in-wharf-walk" }] },
+  "p1-in-wharf": { path: "/lab/interior", q: "room=wharf&body=girl", loose: true, steps: [{ wait: 6000 }, { drag: [0, 260] }, { keys: [["w", 1400]] }, { wait: 1200 }, { shot: "p1-in-wharf" }, { keys: [["d", 900]] }, { wait: 1200 }, { shot: "p1-in-wharf-walk" }] },
 });
 
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });

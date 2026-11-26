@@ -50,6 +50,26 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 8. **The switch:** her body becomes the player's default body (off the dev switch). This needs David's go.
 9. **Glider and campfire** (a11, a12).
 
+## Status
+
+- Phase 1 (body runtime) built, on review: page https://claude.ai/artifact/C51vU4XRnWqM5b7BqrouFx (`specs/evidence/body-2m/page-1/`, capabilities db and comments, marks in its `approvals` collection). Commit 4b1916070 plus the page commit.
+- `Character.tsx`: the clip state machine, holds, upper body and held items are `ClipRig`, shared by today's `Puppet` and her `ModelBody`; `HeldGear` draws the weapon, tool and leaf for either.
+- `ModelBody.tsx` loads `r15_dl_<build>_g15_h115_clips.glb`: today's 73 clips retargeted (stand-ins) with 7 Studio clips laid over by name (Sit, Study, Sleep, SitWarm, DanceStomp, Wave, Glide). Sockets carried over by `retarget-r15.mjs`; tools and leaf at today's world size (`SOCKET_SCALE`). Seat lift: `modelSeatHeight(clip)`, measured on her body at load, used by `PlayerAvatar` and `interiorShared` seats.
+- Every interior draws her behind `?body=` (HQ, shop, museum, temple, home via `InteriorPlayer`; cafe via `PlayerAvatar`; the wharf shack is only reachable on `/lab/interior?room=wharf`).
+- Converter (`roblox-anim.mjs`): the Spine/Chest/clavicle pose tree works on her rig; fixed two gaps with tests: a rig without those bones lost the torso's turn (walks up the pose tree now), and AnimationConstraint and Bone joints were not read (they are now).
+- Not on her yet: the classes v2 verb library, the volleyball and sushi-staff clip files, afterimages (dash ghosts), fade, face animation, LOD. Remote players, residents and the boat ride frame are later phases.
+
 ## Next
 
-Phase 1. Its page shows each pose and clip on her, the hand socket holding a stand-in tool, and every interior drawing her body.
+1. Wait for David's marks on page 1 (the coordinator relays).
+2. Phase 2 (numbers), then 3 (tools in hand at 1.3 to 1.5x: `SOCKET_SCALE` in `ModelBody.tsx`, the leaf's scale passed to `HeldGear`).
+3. Redo the 66 stand-ins in Studio as their phases reach them (the list is on page 1: locomotion and air, slide, holds, fishing, foraging, emotes, dances, legacy combat).
+
+## Tools and gotchas
+
+- Studio (tethos-kit, placeId 126658128217801): `ReplicatedStorage.BodyAnims` (= `art/roblox/kit/BodyAnims.luau`), preview rig `Workspace.BodyClips.Her` (a copy of the kit's imported R15; FishingCam untouched), sequences in `ServerStorage.RBX_ANIMSAVES.Her`. Saved as place version 15.
+- AnimationConstraint rigs do not pose in Edit mode: preview in Play (start_stop_play), disable the FishingCamPreview client script and drive `workspace.CurrentCamera` from the Client datamodel.
+- Getting clips out of Studio: `BodyAnims.toXml(seq)` per sequence, joined, zstd-compressed and base64'd with `EncodingService` (7 clips: 353 KB of XML, 8.6 KB of base64), decoded locally with `base64 -d` and `zstd -d`, split into `art/characters/r15/studio/her/*.rbxmx`.
+- Rebuild her clip file: `art/characters/r15/README.md` "Her clip file" (retarget first, then roblox-anim with `--hip 2.93`; the retarget overwrites the Studio clips).
+- Shots: `specs/evidence/character-run/shoot.mjs` sessions `p1-*` (steps `force`, `play`, `event`, `drag`; session `path`). Dev hooks in `ModelBody`: `?bodyheld=<tool key>`, `?bodyleaf=1`, `window.__body`, `window.__bodyForce`.
+- The `?girth=`/`&head=` comparison switch was removed from `ModelBody` (row 346 settled it); `R15Preview` still has its own.
