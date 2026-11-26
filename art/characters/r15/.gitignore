@@ -1,0 +1,10 @@
+ref/
+out/*_clips.glb
+out/*_walk.glb
+out/*_preview.glb
+out/*_dressed.glb
+out/studio_clips.glb
+refs/
+out/r15_*_*_hd.glb
+models/
+out/r15_dl_*
