@@ -1,0 +1,43 @@
+# Lane: character-run
+
+Worktree `.claude/worktrees/character-run`, branch `game/character-run` (cut from `origin/main` c19023221, then `ds/body-models` merged in a37f2f356). Do not merge to main.
+
+## Brief (coordinator, 2026-11-25)
+
+David, verbatim: "can we do a character run, where i see where the character body will be incorperated, how the head and facial features look like, and like the boat cut scene and how the body height interacts with the buildings"
+
+Observation run: show David's new body models (`ds/body-models`: rigged on R15 at 2.0 m, dev switch `?body=girl|boy|old` in `web/components/game/PlayerAvatar.tsx`, drawn by `web/components/game/character/ModelBody.tsx`) in the real current game. Do not redesign the body, its proportions, face or height. If something blocks a shot, make the smallest dev-only fix and list it; otherwise just record.
+
+Shots:
+1. Head and face: girl, boy, old close up in game lighting (front, three-quarter, side), plus each at the normal follow-camera distance.
+2. Height against buildings: the girl past each main building (HQ, shops, wharf, doorways, fences, lamp posts, trees, NPCs) at the follow camera and a low side angle. Lineup of all three beside a doorway. Before/after against the current default avatar at the same spot.
+3. Boat cutscene: the full wharf trip (`web/components/game/wharf/`) with the new body as a clip. Note scale, seat, clipping, rope and hands.
+4. Short walk and run clip with the girl at the follow camera (Idle/Walk/Run).
+
+Clips mp4 under ~20 s, stills webp/png. Review page via `~/Developer/claudebrain-tools/review-page/mkpage.py` in `specs/evidence/character-run/page-1/`, one markable card per shot, published with Artifact capabilities {"db":{},"comments":{}}, render-checked with gstack browse first.
+
+## Status
+
+- a37f2f356: merge done. The one conflict (`DefaultIslandWorld.tsx` DEV_SHEETS) kept main's list and added the `?r15` preview line.
+- Shots done and published: https://claude.ai/artifact/S4nVzvtB4WbLZHtJJC9Gu5 (page in `specs/evidence/character-run/page-1/`, capabilities db and comments, decisions in its `approvals` collection). 27 cards: heads (1a-1e), doors square-on, lineup, before/after, 12 places (2a-2q), boat trip out and back plus close-ups and today's character for comparison (3a-3d), Idle/Walk/Run clip (4).
+- Dev-only change: `web/components/lab/R15Preview.tsx` takes `&r15set=dl` to stand David's bodies (`r15_dl_*`) instead of the old R15 bodies, for the lineup shot.
+- Findings (for David): the body stands in the boat with its shins sunk into the bench (ModelBody ignores the seat pose); no sit or stand-up at boarding or landing; the shop door has no headroom (head level with the frame top), cafe about a head, HQ plenty; face unreadable at default zoom, eyes and blush only at the closest zoom; girl and boy look the same at play size; face markers flat on the front of a round head with ears far back, no nose, so 45 degrees already reads as profile; bald and bare skin, no hair or outfit.
+
+## David's decisions
+
+(none yet)
+
+## Next
+
+1. Wait for David's marks and notes on the page (coordinator relays). This lane does not redesign the body.
+
+## Tools and gotchas
+
+- In dev, no `?body` gives the BOY body (not today's character). `?body=old` gives today's character. `?body=girl` the girl.
+- The body GLBs `art/characters/r15/out/r15_dl_*` are gitignored; copied from the `ds-body-models` worktree. Served by the dev-only `/api/lab/r15/[file]` route.
+- `ModelBody` plays only Idle/Walk/Run by speed. It ignores `motion.pose` (sit, ride), so seats and the boat show it standing.
+- Shots: `LANE=game/character-run withlock.sh devserver specs/evidence/character-run/run.sh <out> <session>...` (port 3491). Sessions in `shoot.mjs` SESSIONS. A free camera is set by wrapping `gl.render` (`window.__cam`), clips are the context video cut by ffmpeg. CDP screencast gave 3 frames headless; use recordVideo.
+- Close-up heading: the body group heading is right (diag: facing, group yaw, Head bone all agree). 45 degrees looks like profile because of the head shape, not the camera.
+- Teleporting today's character (?body=old) with a facing does not turn it at once; it often faces away. The dl body snaps.
+- Museum has no door point; its low camera lands inside the building. The oracle and the `border` barriers sit in the unreleased area.
+- node_modules cloned (`cp -cR`) from the fish-list worktree (same lockfile); `web/.env.local` symlinked.

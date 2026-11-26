@@ -1,0 +1,203 @@
+// Character run (lane character-run): David's body models (?body=girl|boy, ?body=old for today's character) in the
+// real member island on the dev server. Stills (png) and clips (CDP screencast frames, joined to mp4 by clip.sh).
+//   PORT=3491 node specs/evidence/character-run/shoot.mjs <out-dir> <session>...   (through run.sh, under the browser lock)
+// A session is one page load (a body and a spot) and a list of steps; see SESSIONS below.
+import { createRequire } from "node:module";
+import { mkdirSync, renameSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+const require = createRequire("/opt/homebrew/lib/node_modules/");
+const { chromium } = require("playwright");
+const [OUT, ...want] = process.argv.slice(2), PORT = process.env.PORT ?? 3491;
+mkdirSync(OUT, { recursive: true });
+
+const PI = Math.PI;
+// Front: square to the heading (the face is flat on the front of the head and the ears sit far back, so 45 deg already reads as near profile).
+const FRONT = 0;
+const BASE = "time=day&weather=clear&season=summer";
+// Head heights to frame (m above the feet) and the close-up distance, per body.
+const HEAD = { girl: [1.8, 1.25], boy: [1.8, 1.25], old: [0.95, 1.4] };
+// Doors and features: the point, the outward normal (toward where the camera stands), the side tangent.
+const norm = (x, z) => { const l = Math.hypot(x, z); return [x / l, z / l]; };
+const door = (name, cx, cz, dx, dz, out = 0.6) => { const n = norm(dx - cx, dz - cz); return { name, x: dx + n[0] * out, z: dz + n[1] * out, n, fx: dx, fz: dz }; };
+const beside = (name, fx, fz, nx, nz, s = 0.9) => { const n = norm(nx, nz), t = [n[1], -n[0]]; return { name, x: fx + n[0] * 0.6 + t[0] * s, z: fz + n[1] * 0.6 + t[1] * s, n, fx, fz }; };
+const SPOTS = [
+  door("hq", 12.5, 50, 16.52, 50.24),
+  door("shop", 33, 66, 32.71, 63.11),
+  door("cafe", 33, 33.8, 32.71, 37.48),
+  door("museum", 4, 70.5, 7.11, 68.05, 0.2),
+  beside("house", -0.24 + 3.6, 50, 1, 0, 1.6),
+  beside("lamp", 24.6, 50, 0, -1),
+  beside("tree", 15.08, 66.83, 0, -1, 1.4),
+  beside("fence", 43.46, 54.67, -13.46, -4.67, 0.0),
+  beside("bench", 20.29, 44.84, 0.5, -0.87, 0.9),
+  beside("wharf-jetty", 92.5, 46, 0, -1, 0.0),
+  beside("fish-market", 65.59, 26.09, -0.7, 0.72, 1.0),
+];
+const spot = name => SPOTS.find(s => s.name === name);
+
+// Steps (run in order): teleport, cam (free camera relative to the player, or null for the game's follow camera),
+// orbit (the follow camera's angles), hud, wait, shot, keys, clip (start/stop), eval.
+const faceSteps = body => {
+  const [h, d] = HEAD[body];
+  return [
+    { teleport: [27, 59, PI] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: d, off: FRONT, h, look: h, head: 0.17 } }, { wait: 900 }, { shot: `face-${body}-front` },
+    { cam: { rel: true, dist: d, off: FRONT + PI / 4, h, look: h, head: 0.17 } }, { wait: 900 }, { shot: `face-${body}-3q` },
+    { cam: { rel: true, dist: d, off: FRONT + PI / 2, h, look: h, head: 0.17 } }, { wait: 900 }, { shot: `face-${body}-side` },
+    { cam: { rel: true, dist: d * 2.6, off: PI / 5, h: h * 0.7, look: h * 0.55 } }, { wait: 900 }, { shot: `face-${body}-full` },
+    { cam: null }, { hud: true }, { orbit: { yaw: 0, zoom: 1 } }, { keys: [["s", 160]] }, { wait: 1800 }, { shot: `face-${body}-play` },
+    { orbit: { yaw: 0, zoom: 0.6 } }, { wait: 1500 }, { shot: `face-${body}-play-near` },
+  ];
+};
+const spotSteps = (s, body) => {
+  const yaw = Math.atan2(-s.n[0], -s.n[1]), t = [s.n[1], -s.n[0]];
+  return [
+    { teleport: [s.x, s.z, Math.atan2(s.n[0], s.n[1])] }, { cam: null }, { orbit: { yaw, zoom: 1 } }, { wait: 2200 },
+    { shot: `h-${s.name}-${body}-follow` },
+    { hud: false }, { cam: { abs: true, from: [s.fx + s.n[0] * 4 + t[0] * 3.5, 0.9, s.fz + s.n[1] * 4 + t[1] * 3.5], to: [(s.x + s.fx) / 2, 1.5, (s.z + s.fz) / 2] } },
+    { wait: 900 }, { shot: `h-${s.name}-${body}-low` }, { hud: true },
+  ];
+};
+// The lineup and the before/after stand at the shop door (its facade runs along x, square to the default camera).
+const SHOP = spot("shop");
+const shopCams = tag => [
+  { teleport: [SHOP.x, SHOP.z + 0.3, PI] }, { cam: null }, { orbit: { yaw: 0, zoom: 1 } }, { keys: [["s", 140]] }, { wait: 2500 }, { shot: `${tag}-follow` },
+  { hud: false }, { cam: { abs: true, from: [SHOP.x - 1.2, 1.0, SHOP.z - 6.5], to: [SHOP.x - 1.2, 1.4, SHOP.z + 0.4] } }, { wait: 900 }, { shot: `${tag}-low` },
+  { cam: { abs: true, from: [SHOP.x - 4.2, 1.1, SHOP.z - 4.6], to: [SHOP.x + 1.0, 1.3, SHOP.z + 0.2] } }, { wait: 900 }, { shot: `${tag}-low2` }, { hud: true },
+];
+
+// Square-on to a door, level, from 7 m: the head against the lintel with little parallax.
+const doorSquare = body => ["hq", "shop", "cafe"].flatMap(n => { const d = spot(n), x = d.fx + d.n[0] * 0.35, z = d.fz + d.n[1] * 0.35; return [
+  { teleport: [x, z, Math.atan2(d.n[0], d.n[1])] }, { hud: false }, { cam: { abs: true, from: [d.fx + d.n[0] * 7, 1.0, d.fz + d.n[1] * 7], to: [d.fx, 1.0, d.fz] } }, { wait: 2200 }, { shot: `door-${n}-${body}` }]; });
+const SESSIONS = {
+  "doors-girl": { q: "body=girl&at=16.5,50.2", steps: doorSquare("girl") },
+  "doors-old": { q: "body=old&at=16.5,50.2", steps: doorSquare("old") },
+  "face-girl": { q: "body=girl&at=27,59", steps: faceSteps("girl") },
+  "face-boy": { q: "body=boy&at=27,59", steps: faceSteps("boy") },
+  "face-old": { q: "body=old&at=27,59", steps: faceSteps("old") },
+  "height-girl": { q: "body=girl&at=16.5,50.2", steps: SPOTS.flatMap(s => spotSteps(s, "girl")) },
+  "npc-girl": { q: "body=girl&at=30,47", steps: [{ npc: true }, { wait: 2000 }, { shot: "h-npc-girl-follow" }, { npcLow: true }, { wait: 900 }, { shot: "h-npc-girl-low" }] },
+  "lineup": { q: `body=old&at=${SHOP.x},${SHOP.z}&r15=idle&r15set=dl&r15gap=1.05&r15side=1`, steps: [{ wait: 4000 }, ...shopCams("lineup")] },
+  "before-old": { q: `body=old&at=${SHOP.x},${SHOP.z}`, steps: shopCams("ba-old") },
+  "after-girl": { q: `body=girl&at=${SHOP.x},${SHOP.z}`, steps: shopCams("ba-girl") },
+  "walk-girl": { q: "body=girl&at=30,40", steps: [
+    { teleport: [30, 40, 0] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { clip: "walk-girl" }, { wait: 1500 },
+    { keys: [["w", 3000]] }, { keys: [["a", 1200]] }, { wait: 1200 }, { keys: [["Shift+w", 3500]] }, { keys: [["Shift+d", 1500]] }, { keys: [["s", 2000]] }, { wait: 1500 }, { clip: null },
+  ] },
+  "walk-hq": { q: "body=girl&at=20,46", steps: [
+    { teleport: [21, 45.5, -PI / 2] }, { orbit: { yaw: -PI / 2 - 0.35, zoom: 1 } }, { wait: 2500 }, { clip: "walk-hq-girl" },
+    { keys: [["a", 4200]] }, { wait: 600 }, { keys: [["w", 1500]] }, { wait: 1200 }, { clip: null },
+  ] },
+  "boat-girl": { q: "body=girl&at=92.5,46", steps: [{ teleport: [92.5, 46, PI / 2] }, { wait: 2500 }, { trip: ["village", "home"], clipName: "boat-out-girl" }, { wait: 2500 }, { trip: ["home", "village"], clipName: "boat-back-girl" }] },
+  "boat-close": { q: "body=girl&at=92.5,46", steps: [{ teleport: [92.5, 46, PI / 2] }, { wait: 2500 }, { tripGo: ["village", "home"] }, { wait: 1200 },
+    { hud: false }, { cam: { rel: true, dist: 3.2, off: 0.9, h: 1.7, look: 1.0 } }, { wait: 300 }, { shot: "boat-close-girl-board" }, { wait: 1800 }, { shot: "boat-close-girl-castoff" },
+    { cam: { rel: true, dist: 3.4, off: 2.2, h: 1.5, look: 0.9 } }, { wait: 2500 }, { shot: "boat-close-girl-sail" }, { cam: { rel: true, dist: 2.6, off: -1.4, h: 0.9, look: 0.8 } }, { wait: 300 }, { shot: "boat-close-girl-sail-low" }] },
+  "boat-old": { q: "body=old&at=92.5,46", steps: [{ teleport: [92.5, 46, PI / 2] }, { wait: 2500 }, { trip: ["village", "home"], clipName: "boat-out-old", stills: false }] },
+};
+
+const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });
+for (const name of want) {
+  const S = SESSIONS[name];
+  if (!S) { console.log(`no session ${name}`); continue; }
+  // Clips: the context's own video (real time), cut to each clip's span afterwards.
+  const video = S.steps.some(st => st.clip || st.trip);
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, ...(video ? { recordVideo: { dir: `${OUT}/video-tmp`, size: { width: 1280, height: 800 } } } : {}) });
+  const page = await ctx.newPage(), t0 = Date.now();
+  page.on("pageerror", e => console.log(`[${name}] pageerror ${String(e).slice(0, 200)}`));
+  await page.goto(`http://localhost:${PORT}/student/dashboard?${BASE}&${S.q}`, { timeout: 300000 });
+  await page.getByRole("button", { name: "Skip", exact: true }).click({ timeout: 180000 }).catch(() => {});
+  await page.waitForFunction(() => window.__move && window.__orbit && document.querySelector("canvas") && ![...document.querySelectorAll("[role=status]")].some(e => /Preparing the island|Tethos Island/.test(e.textContent) && !e.hasAttribute("data-leaving")), null, { timeout: 240000, polling: 250 })
+    .catch(async () => { await page.screenshot({ path: `${OUT}/${name}-stuck.png` }); console.log(await page.evaluate(() => document.body.innerText.slice(0, 300))); });
+  await page.waitForTimeout(4000);
+  // The free camera: set just before the game's own camera renders (the pixel pass's own camera is left alone).
+  await page.evaluate(() => {
+    const st = window.__orbit.three(), gl = st.gl, render = gl.render.bind(gl);
+    const body = () => st.scene.getObjectByName("player-body");
+    gl.render = (scene, cam) => {
+      const c = window.__cam, main = window.__orbit.three().camera;
+      if (c && cam === main) {
+        const s = window.__move.sim.current?.state, b = body();
+        const p = new cam.position.constructor(); b ? b.getWorldPosition(p) : p.set(s.x, s.y, s.z);
+        if (c.rel) {
+          // Frame off the body's own heading (the model group ModelBody turns), else the sim's facing.
+          const g = b?.children[0]?.children[0], dir = g && new cam.position.constructor();
+          if (g) g.getWorldDirection(dir);
+          const a = (g ? Math.atan2(dir.x, dir.z) : (s?.facing ?? 0)) + c.off;
+          // Round the head (its bone, when the body has one) for close-ups; round the feet otherwise.
+          let hx = p.x, hy = p.y + c.look, hz = p.z;
+          if (c.head && b) { let hb = null; b.traverse(o => { if (!hb && /^head$/i.test(o.name)) hb = o; }); if (hb) { const q = new cam.position.constructor(); hb.getWorldPosition(q); hx = q.x; hy = q.y + c.head; hz = q.z; } }
+          cam.position.set(hx + Math.sin(a) * c.dist, hy + (c.h - c.look), hz + Math.cos(a) * c.dist);
+          cam.lookAt(hx, hy, hz);
+        } else {
+          cam.position.set(c.from[0], p.y + c.from[1], c.from[2]);
+          cam.lookAt(c.to[0], p.y + c.to[1], c.to[2]);
+        }
+        cam.updateMatrixWorld();
+      }
+      return render(scene, cam);
+    };
+    const style = document.createElement("style"); style.id = "__nohud"; style.media = "not all";
+    style.textContent = "body *{visibility:hidden!important} canvas{visibility:visible!important}";
+    document.head.appendChild(style);
+  });
+
+  const clips = []; let clip = null;
+  const startClip = async n => { clip = { name: n, from: (Date.now() - t0) / 1000 }; };
+  const stopClip = async () => { clip.to = (Date.now() - t0) / 1000; clips.push(clip); console.log(`[${name}] clip ${clip.name} ${clip.from.toFixed(1)}-${clip.to.toFixed(1)} s`); clip = null; };
+
+  for (const st of S.steps) {
+    if ("teleport" in st) await page.evaluate(([x, z, f]) => window.__move.teleport(x, z, f), st.teleport);
+    else if ("cam" in st) await page.evaluate(c => { window.__cam = c; }, st.cam);
+    else if ("orbit" in st) await page.evaluate(o => { const O = window.__orbit.orbit; Object.assign(O.target, o); O.idle = 0; }, st.orbit);
+    else if ("hud" in st) await page.evaluate(on => { document.getElementById("__nohud").media = on ? "not all" : "all"; }, st.hud);
+    else if ("wait" in st) await page.waitForTimeout(st.wait);
+    else if ("shot" in st) { await page.screenshot({ path: `${OUT}/${st.shot}.png` }); console.log(`${OUT}/${st.shot}.png`); }
+    else if ("keys" in st) for (const [k, ms] of st.keys) {
+      const ks = k.split("+"); for (const x of ks) await page.keyboard.down(x); await page.waitForTimeout(ms); for (const x of ks.reverse()) await page.keyboard.up(x);
+    }
+    else if ("clip" in st) st.clip ? await startClip(st.clip) : await stopClip();
+    else if ("tripGo" in st) await page.evaluate(([a, b]) => window.__trip.start(a, b), st.tripGo);
+    else if ("diag" in st) for (let i = 0; i < 12; i++) {
+      console.log(`[${name}] diag`, await page.evaluate(() => {
+        const st = window.__orbit.three(), b = st.scene.getObjectByName("player-body"), s = window.__move.sim.current.state;
+        const V = st.camera.position.constructor, d = new V(), r = n => Math.round(n * 100) / 100;
+        const g = b.children[0]; let head = null; b.traverse(o => { if (!head && o.name === "Head") head = o; });
+        g.children[0].getWorldDirection(d); const hd = head ? head.getWorldDirection(new V()) : null;
+        return { facing: r(s.facing), groupYaw: r(g.rotation.y), scene: r(Math.atan2(d.x, d.z)), head: hd && r(Math.atan2(hd.x, hd.z)) };
+      }));
+      await page.waitForTimeout(400);
+    }
+    else if ("npc" in st) {
+      const r = await page.evaluate(() => { const s = window.__move.sim.current.state; const list = window.__residents().filter(r => !r.hidden); list.sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z)); return list[0]; });
+      console.log(`[${name}] nearest resident ${JSON.stringify(r)}`);
+      await page.evaluate(r => { window.__npc = r; window.__move.teleport(r.x + 1.1, r.z - 0.4, Math.PI); Object.assign(window.__orbit.orbit.target, { yaw: 0, zoom: 0.8 }); }, r);
+    }
+    else if ("npcLow" in st) await page.evaluate(() => { const r = window.__npc; window.__cam = { abs: true, from: [r.x + 0.5, 0.9, r.z - 5.5], to: [r.x + 0.5, 1.3, r.z] }; });
+    else if ("trip" in st) {
+      await startClip(st.clipName);
+      await page.evaluate(([a, b]) => window.__trip.start(a, b), st.trip);
+      let last = null; const t0 = Date.now();
+      while (Date.now() - t0 < 90000) {
+        const s = await page.evaluate(() => window.__trip.state());
+        const ph = s?.phase ?? "none";
+        if (ph !== last) {
+          console.log(`[${name}] ${((Date.now() - t0) / 1000).toFixed(1)} s phase ${ph}`);
+          if (st.stills !== false && ph !== "none") await page.screenshot({ path: `${OUT}/${st.clipName}-${ph}.png` });
+          last = ph;
+        }
+        if (!s && Date.now() - t0 > 3000) break;
+        await page.waitForTimeout(120);
+      }
+      await page.waitForTimeout(2500);
+      await stopClip();
+    }
+  }
+  const vid = video ? await page.video().path() : null;
+  await ctx.close();
+  for (const c of clips) {
+    const r = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-ss", String(c.from), "-to", String(c.to), "-i", vid, "-vf", "scale=960:-2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26", "-an", "-movflags", "+faststart", `${OUT}/${c.name}.mp4`]);
+    console.log(`${OUT}/${c.name}.mp4 ${r.status}`);
+  }
+  if (vid) rmSync(vid, { force: true });
+}
+await browser.close();

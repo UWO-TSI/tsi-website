@@ -4,7 +4,7 @@
  * character), for David to judge them against doors, benches, the dock and residents. Not the game's character runtime
  * (that is step 6, after he picks): each body is its GLB (art/characters/r15/out/r15_<build>_walk.glb, via
  * /api/lab/r15) with its retargeted Idle or Walk, in a row to your right as the camera sees it, facing the camera.
- *   /student/dashboard?r15=idle|walk[&r15side=-1][&r15gap=0.9]
+ *   /student/dashboard?r15=idle|walk[&r15side=-1][&r15gap=0.9][&r15set=dl]   (dl: David's body models, lane character-run)
  */
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -23,7 +23,7 @@ export default function R15Preview({ ground, player }: { ground: (x: number, z: 
 
 function Body({ build, slot, walk, side, gap, ground, player }: { build: string; slot: number; walk: boolean; side: number; gap: number;
   ground: (x: number, z: number) => number; player: RefObject<THREE.Vector3> }) {
-  const gltf = useGLTF(`/api/lab/r15/r15_${build}_walk.glb`);
+  const gltf = useGLTF(`/api/lab/r15/r15_${new URLSearchParams(location.search).get("r15set") === "dl" ? "dl_" : ""}${build}_walk.glb`);
   const { scene, mixer } = useMemo(() => {
     const s = clone(gltf.scene);
     s.traverse(o => { o.castShadow = true; o.frustumCulled = false; });
