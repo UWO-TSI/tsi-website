@@ -23,13 +23,20 @@ Clips mp4 under ~20 s, stills webp/png. Review page via `~/Developer/claudebrain
 - Dev-only change: `web/components/lab/R15Preview.tsx` takes `&r15set=dl` to stand David's bodies (`r15_dl_*`) instead of the old R15 bodies, for the lineup shot.
 - Findings (for David): the body stands in the boat with its shins sunk into the bench (ModelBody ignores the seat pose); no sit or stand-up at boarding or landing; the shop door has no headroom (head level with the frame top), cafe about a head, HQ plenty; face unreadable at default zoom, eyes and blush only at the closest zoom; girl and boy look the same at play size; face markers flat on the front of a round head with ears far back, no nose, so 45 degrees already reads as profile; bald and bare skin, no hair or outfit.
 
+- Round 2 (world scale and camera prototype): page 2 https://claude.ai/artifact/FXy1bt56uMMrciD3Y6HkBz (`specs/evidence/character-run/page-2/`). Dev-only switches `?world=` and `?cam=` in `web/lib/game/devWorldScale.ts`, used by `PlayerAvatar.tsx` (body scale) and `IslandAtmosphere.tsx` useFollowCamera (distance, look-ahead, look height). Audit: `specs/world-scale-audit.md`.
+- Correction to round 1: the shop, HQ and museum door leaves are 2.38 m (measured from the scene meshes). Page 1's "no headroom at the shop" was camera perspective (she stood at the porch foot, in front of the doors).
+
 ## David's decisions
 
-(none yet)
+- 2026-11-25: keep the body at 2.0 m and scale the world so it "feels bigger around her": more room than today's character has, not just a fit. A real world rescale.
+- 2026-11-25: the head goes to about 4 heads tall later (waits on his head reference). Not this round.
+- 2026-11-25: residents move onto the same body system later. Not this round.
+- 2026-11-25: "i was thinking also to change camera height to default to closer to character maybe?"
 
 ## Next
 
-1. Wait for David's marks and notes on the page (coordinator relays). This lane does not redesign the body.
+1. Wait for David's picks on page 2 (world factor, camera) and marks on pages 1 and 2 (coordinator relays). This lane does not redesign the body.
+2. A real rescale follows the audit's recommendation once he picks a factor.
 
 ## Tools and gotchas
 
@@ -40,4 +47,7 @@ Clips mp4 under ~20 s, stills webp/png. Review page via `~/Developer/claudebrain
 - Close-up heading: the body group heading is right (diag: facing, group yaw, Head bone all agree). 45 degrees looks like profile because of the head shape, not the camera.
 - Teleporting today's character (?body=old) with a facing does not turn it at once; it often faces away. The dl body snaps.
 - Museum has no door point; its low camera lands inside the building. The oracle and the `border` barriers sit in the unreleased area.
+- `?world=f` is done as its visual equivalent: the player body scales by 1/f and the follow camera reach by cam/f; the world keeps its numbers. Not scaled: her speeds, jump, collision radius, fog, shadow and LOD distances. Residents and the boat scale with the world.
+- Round 2 sessions: `r2-<tag>` (all six spots) and `r2b-<tag>` (shop and residents only), tags in `R2` in shoot.mjs. `doordiag` logs door mesh heights, `posdiag` where teleports land.
+- The shop's door point is the foot of its porch steps; the doors stand behind it on the porch and the porch is not reachable by teleport.
 - node_modules cloned (`cp -cR`) from the fish-list worktree (same lockfile); `web/.env.local` symlinked.

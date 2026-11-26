@@ -69,7 +69,34 @@ const shopCams = tag => [
 // Square-on to a door, level, from 7 m: the head against the lintel with little parallax.
 const doorSquare = body => ["hq", "shop", "cafe"].flatMap(n => { const d = spot(n), x = d.fx + d.n[0] * 0.35, z = d.fz + d.n[1] * 0.35; return [
   { teleport: [x, z, Math.atan2(d.n[0], d.n[1])] }, { hud: false }, { cam: { abs: true, from: [d.fx + d.n[0] * 7, 1.0, d.fz + d.n[1] * 7], to: [d.fx, 1.0, d.fz] } }, { wait: 2200 }, { shot: `door-${n}-${body}` }]; });
+// Round 2: ?world= and ?cam= (lib/game/devWorldScale.ts). Every shot is the game's own follow camera, HUD hidden; spots in
+// the world's own numbers (the dev switch shrinks her and the camera instead of growing the world).
+const LOW = 0.35;   // orbitCamera PITCH_MIN: the lowest tilt a player can pick
+const r2Steps = (tag, only = null) => {
+  // Up on the shop's porch at its double doors (the door point is the foot of the porch steps; the doors stand ~1.3 m back).
+  const d = spot("shop"), dx = d.fx - d.n[0] * 1.3, dz = d.fz - d.n[1] * 1.3, yawShop = Math.atan2(-d.n[0], -d.n[1]);
+  const shot = (name, tp, orbit, wait = 2200) => [{ teleport: tp }, { cam: null }, { orbit: { zoom: 1, ...orbit } }, { wait }, { shot: `r2-${name}-${tag}` }];
+  const all = [{ hud: false },
+    ...shot("shop", [dx, dz, Math.atan2(d.n[0], d.n[1])], { yaw: yawShop, pitch: LOW }),
+    ...shot("chalet", [3.6, 50, PI / 2], { yaw: -PI / 2 + 0.55, pitch: LOW }),
+    ...shot("cliff", [60, 13.2, -0.6], { yaw: PI - 0.6, pitch: LOW }),
+    { npcNear: [16, 52] }, { wait: 1800 }, { shot: `r2-residents-${tag}` },
+    ...shot("plaza", [24, 47, PI / 2], { yaw: -PI / 2, pitch: 0.6 }),
+    { teleport: [92.5, 46, PI / 2] }, { orbit: { yaw: 0, pitch: 0.6, zoom: 1 } }, { wait: 2000 }, { tripGo: ["village", "home"] }, { wait: 1000 }, { shot: `r2-boat-${tag}` },
+  ];
+  if (!only) return all;
+  // Only the shop and the residents (a reshoot): the steps up to and including those shots.
+  const cut = all.findIndex(s => s.shot === `r2-residents-${tag}`);
+  return [all[0], ...all.slice(1, 6), ...all.slice(cut - 2, cut + 1)];
+};
+const R2 = [["w1-c1", "body=girl"], ["w1.5-c1", "body=girl&world=1.5"], ["w1.75-c1", "body=girl&world=1.75"], ["w2-c1", "body=girl&world=2"],
+  ["old-w1", "body=old"], ["w1.5-c0.7", "body=girl&world=1.5&cam=0.7"], ["w1.75-c0.7", "body=girl&world=1.75&cam=0.7"], ["w2-c0.7", "body=girl&world=2&cam=0.7"]];
 const SESSIONS = {
+  "doordiag": { q: "body=girl&at=30,44", steps: [{ doors: [["hq", 16.52, 50.24], ["shop", 32.71, 63.11], ["cafe", 32.71, 37.48], ["chalet-8", 2.9, 50], ["museum", 7.11, 68.05]] }] },
+  "posdiag": { q: "body=girl&at=30,44", steps: ["hq", "shop", "cafe"].flatMap(n => { const d = spot(n); return [0.35, -1.3].flatMap(o => [
+    { teleport: [d.fx + d.n[0] * o, d.fz + d.n[1] * o, 0] }, { wait: 1200 }, { pos: `${n} door ${d.fx.toFixed(2)},${d.fz.toFixed(2)} asked +${o}` }]); }) },
+  ...Object.fromEntries(R2.map(([tag, q]) => [`r2-${tag}`, { q: `${q}&at=30,44`, steps: r2Steps(tag) }])),
+  ...Object.fromEntries(R2.map(([tag, q]) => [`r2b-${tag}`, { q: `${q}&at=30,44`, steps: r2Steps(tag, true) }])),
   "doors-girl": { q: "body=girl&at=16.5,50.2", steps: doorSquare("girl") },
   "doors-old": { q: "body=old&at=16.5,50.2", steps: doorSquare("old") },
   "face-girl": { q: "body=girl&at=27,59", steps: faceSteps("girl") },
@@ -157,6 +184,24 @@ for (const name of want) {
     }
     else if ("clip" in st) st.clip ? await startClip(st.clip) : await stopClip();
     else if ("tripGo" in st) await page.evaluate(([a, b]) => window.__trip.start(a, b), st.tripGo);
+    else if ("doors" in st) for (const [n, x, z] of st.doors) console.log(`[${name}] ${n}`, await page.evaluate(([x, z]) => {
+      // Meshes named or dressed like a door within 6 m: their world box, and the ground there.
+      const st = window.__orbit.three(), B = st.camera.position.constructor, out = [];
+      st.scene.updateMatrixWorld(true);
+      st.scene.traverse(o => {
+        if (!o.isMesh) return;
+        const mats = [].concat(o.material || []).map(m => m.name).join("|"), key = `${o.name}|${o.parent?.name}|${mats}`;
+        if (!/door/i.test(key)) return;
+        o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone();
+        if (o.isInstancedMesh) return;
+        b.applyMatrix4(o.matrixWorld);
+        const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
+        if (Math.hypot(cx - x, cz - z) > 6) return;
+        out.push(`${key.slice(0, 60)} y ${b.min.y.toFixed(2)}..${b.max.y.toFixed(2)} at ${cx.toFixed(1)},${cz.toFixed(1)} w ${Math.max(b.max.x - b.min.x, b.max.z - b.min.z).toFixed(2)}`);
+      });
+      return out.join(" || ") || "none";
+    }, [x, z]));
+    else if ("pos" in st) console.log(`[${name}] ${st.pos} ->`, await page.evaluate(() => { const s = window.__move.sim.current.state; return `${s.x.toFixed(2)},${s.z.toFixed(2)} y ${s.y.toFixed(2)}`; }));
     else if ("diag" in st) for (let i = 0; i < 12; i++) {
       console.log(`[${name}] diag`, await page.evaluate(() => {
         const st = window.__orbit.three(), b = st.scene.getObjectByName("player-body"), s = window.__move.sim.current.state;
@@ -171,6 +216,13 @@ for (const name of want) {
       const r = await page.evaluate(() => { const s = window.__move.sim.current.state; const list = window.__residents().filter(r => !r.hidden); list.sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z)); return list[0]; });
       console.log(`[${name}] nearest resident ${JSON.stringify(r)}`);
       await page.evaluate(r => { window.__npc = r; window.__move.teleport(r.x + 1.1, r.z - 0.4, Math.PI); Object.assign(window.__orbit.orbit.target, { yaw: 0, zoom: 0.8 }); }, r);
+    }
+    else if ("npcNear" in st) {
+      // The resident standing nearest the point (a seated one if none stands), her beside them, the follow camera on both.
+      const r = await page.evaluate(([px, pz]) => { const all = window.__residents().filter(r => !r.hidden); const up = all.filter(r => !r.seat); const list = up.length ? up : all;
+        list.sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz)); return list[0]; }, st.npcNear);
+      console.log(`[${name}] resident ${r?.name} ${r?.x?.toFixed(1)},${r?.z?.toFixed(1)} seat ${r?.seat}`);
+      if (r) await page.evaluate(r => { window.__move.teleport(r.x + 0.2, r.z + 1.0, 0); window.__cam = null; Object.assign(window.__orbit.orbit.target, { yaw: Math.PI, pitch: 0.35, zoom: 1 }); }, r);
     }
     else if ("npcLow" in st) await page.evaluate(() => { const r = window.__npc; window.__cam = { abs: true, from: [r.x + 0.5, 0.9, r.z - 5.5], to: [r.x + 0.5, 1.3, r.z] }; });
     else if ("trip" in st) {

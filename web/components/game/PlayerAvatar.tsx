@@ -15,6 +15,7 @@ import MoveTargetIndicator from "./MoveTargetIndicator";
 import { newMoveMark, placeMark, settleMark } from "@/lib/game/moveMark";
 import Character, { CHARACTER_HEIGHT, CHARACTER_SCALE, LEAF_URL, type CharacterMotion, type ClipName, type HeldView } from "./character/Character";
 import ModelBody, { MODEL_BODY_HEIGHT } from "./character/ModelBody";
+import { DEV_BODY_SCALE } from "@/lib/game/devWorldScale";
 import { toolByKey } from "@/lib/game/tools";
 import { itemModel } from "@/lib/game/itemModels";
 import { timeScale as worldSpeed } from "@/lib/game/slowMotion";
@@ -155,7 +156,7 @@ function rideFrame(r: AvatarRide, g: THREE.Group, bd: THREE.Group, hd: THREE.Gro
   g.position.set(r.x, r.y, r.z);
   f.sq = f.sqv = 0;
   f.rise.set(0, 0);
-  bd.scale.set(1, 1, 1);
+  bd.scale.setScalar(DEV_BODY_SCALE); // 1 in production (dev ?world=, lib/game/devWorldScale.ts)
   bankAbout(bd, r.yaw, r.roll, r.seated ? RIDE_PIVOT.seated : RIDE_PIVOT.standing, r.pitch);
   hd.position.set(r.x, r.y, r.z);
   Object.assign(m, { yaw: r.yaw, speed: r.seated ? 0 : r.speed, lift: r.seated ? r.lift : 0, pose: r.seated ? "Sit" : null, move: r.move ?? null, air: r.air, rate: 1 });
@@ -703,7 +704,8 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
     g.position.set(rx, groundY, rz);
     // Classes v2 size (Titan): the body grows to it over a moment and shrinks back the same way.
     f.grow = THREE.MathUtils.damp(f.grow, inCombat ? 1 + combat.rt.buffs.reduce((n, b) => n + (b.stat === "size" && b.t > 0 ? b.value : 0), 0) : 1, 6, rawDelta);
-    bd.scale.set(sxz * f.grow, sy * f.grow, sxz * f.grow);
+    const gs = f.grow * DEV_BODY_SCALE; // DEV_BODY_SCALE: 1 in production (dev ?world=)
+    bd.scale.set(sxz * gs, sy * gs, sxz * gs);
     hd.position.set(rx, sitting ? groundY : y + Math.min(1, f.leaf) * 0.45, rz); // the nameplate clears an open leaf
     hudLive.at.x = rx; hudLive.at.y = sitting ? groundY : y; hudLive.at.z = rz; // the HUD's stamina arc stands beside it
 
