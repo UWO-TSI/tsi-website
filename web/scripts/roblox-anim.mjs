@@ -155,16 +155,30 @@ function slerpUnclamped(a, b, w) {
 export const toGltfQ = q => new Quaternion(-q.x, q.y, -q.z, q.w);
 export const toGltfV = v => new Vector3(-v.x, v.y, -v.z);
 
-/** The Motor6Ds in a file (the rig saved with its animations): { part1Name: { part0, c0, c1 } } as rotations. */
+/**
+ * The joints in a file (the rig saved with its animations): { part1Name: { part0, c0, c1 } } as rotations. A Motor6D
+ * joins Part0 to Part1 by C0 and C1. An imported body's joints are AnimationConstraints (the kit README): Attachment0
+ * hangs off Part0 or off a Bone under it (our bodies chain the arms and head through the Spine, Chest and clavicle
+ * bones), Attachment1 off Part1, and each Bone is a joint of its own on its parent, by its CFrame.
+ */
 export function readJoints(list) {
   const byRef = new Map([...walk(list)].map(i => [i.referent, i]));
+  const parent = new Map();
+  const link = (l, up) => l.forEach(i => { parent.set(i, up); link(i.children, i); });
+  link(list, null);
+  const rot = c => new Quaternion().setFromRotationMatrix(new Matrix4().set(c.r[0], c.r[1], c.r[2], 0, c.r[3], c.r[4], c.r[5], 0, c.r[6], c.r[7], c.r[8], 0, 0, 0, 0, 1));
   const out = {};
   for (const i of walk(list)) {
-    if (i.className !== "Motor6D") continue;
-    const p1 = byRef.get(i.props.Part1), p0 = byRef.get(i.props.Part0);
-    if (!p1 || !p0) continue;
-    const rot = c => new Quaternion().setFromRotationMatrix(new Matrix4().set(c.r[0], c.r[1], c.r[2], 0, c.r[3], c.r[4], c.r[5], 0, c.r[6], c.r[7], c.r[8], 0, 0, 0, 0, 1));
-    out[p1.props.Name] = { part0: p0.props.Name, c0: rot(i.props.C0), c1: rot(i.props.C1), c0p: i.props.C0.p };
+    if (i.className === "Motor6D") {
+      const p1 = byRef.get(i.props.Part1), p0 = byRef.get(i.props.Part0);
+      if (p1 && p0) out[p1.props.Name] = { part0: p0.props.Name, c0: rot(i.props.C0), c1: rot(i.props.C1), c0p: i.props.C0.p };
+    } else if (i.className === "AnimationConstraint") {
+      const a0 = byRef.get(i.props.Attachment0), a1 = byRef.get(i.props.Attachment1);
+      const p0 = a0 && parent.get(a0), p1 = a1 && parent.get(a1);
+      if (p0 && p1) out[p1.props.Name] = { part0: p0.props.Name, c0: rot(a0.props.CFrame), c1: rot(a1.props.CFrame), c0p: a0.props.CFrame.p };
+    } else if (i.className === "Bone" && parent.get(i)) {
+      out[i.props.Name] = { part0: parent.get(i).props.Name, c0: rot(i.props.CFrame), c1: new Quaternion(), c0p: i.props.CFrame.p };
+    }
   }
   return out;
 }
@@ -185,6 +199,13 @@ export function bake(seq, rig, { joints = {}, fps = 30, hipStuds = 2.0, studM = 
   // Rest world rotations: ours, and the Roblox joint frames' (Part0 * C0 at rest).
   const restW = {}, jointRestW = {};
   const partR = (part, worldJ) => worldJ[part] ? worldJ[part].clone().multiply(joints[part]?.c1.clone().invert() ?? new Quaternion()) : new Quaternion();
+  // The part a joint hangs off, on our rig: up the pose tree (or the saved joints) past any part or bone our rig lacks
+  // (a plain 15-bone R15 under a clip keyed through Spine, Chest and the clavicles), so the parent's turn is never lost.
+  const part0Of = b => {
+    let p = joints[b]?.part0 ?? seq.parent[b];
+    while (p && !rig.bones[p]) p = joints[p]?.part0 ?? seq.parent[p];
+    return p ?? rig.bones[b].parent;
+  };
   for (const b of order) {
     const pr = rig.bones[b].parent;
     restW[b] = (pr && restW[pr] ? restW[pr].clone() : new Quaternion()).multiply(new Quaternion(...rig.bones[b].q));
@@ -192,7 +213,7 @@ export function bake(seq, rig, { joints = {}, fps = 30, hipStuds = 2.0, studM = 
   const robloxWorld = at => {   // each joint frame's world rotation (Roblox space), HumanoidRootPart fixed
     const J = {};
     for (const b of order) {
-      const jt = joints[b], part0 = jt?.part0 ?? seq.parent[b] ?? rig.bones[b].parent;
+      const jt = joints[b], part0 = part0Of(b);
       const p0 = part0 && J[part0] ? partR(part0, J) : new Quaternion();
       J[b] = p0.multiply(jt ? jt.c0.clone() : new Quaternion()).multiply(at(b));
     }
@@ -218,7 +239,7 @@ export function bake(seq, rig, { joints = {}, fps = 30, hipStuds = 2.0, studM = 
       out[b].q.push(local.x, local.y, local.z, local.w);
       if (out[b].p) {
         // the joint's move (Transform.p, in the C0 frame) in the world, then in the parent bone's frame, in metres
-        const jt = joints[b], part0 = jt?.part0 ?? seq.parent[b] ?? pr;
+        const jt = joints[b], part0 = part0Of(b);
         const frame = (part0 && J[part0] ? partR(part0, J) : new Quaternion()).multiply(jt ? jt.c0.clone() : new Quaternion());
         const world = toGltfV(s[b].p.clone().applyQuaternion(frame)).multiplyScalar(scale);
         const local = world.applyQuaternion(pr && W[pr] ? W[pr].clone().invert() : new Quaternion());

@@ -197,6 +197,58 @@ const SESSIONS = {
   "boat-old": { q: "body=old&at=92.5,46", steps: [{ teleport: [92.5, 46, PI / 2] }, { wait: 2500 }, { trip: ["village", "home"], clipName: "boat-out-old", stills: false }] },
 };
 
+// Lane body-2m phase 1: her body runtime. `force` lays fields over her motion every frame (window.__bodyForce, ModelBody's
+// dev hook), `play` starts a one-shot, `event` dispatches a game event (tsi:sit-here, tsi:stand).
+const BENCH = spot("bench"), benchAt = [BENCH.fx + BENCH.n[0] * 0.55, BENCH.fz + BENCH.n[1] * 0.55, Math.atan2(-BENCH.n[0], -BENCH.n[1])];
+const near = (name, off = 0.5, dist = 3.4, h = 1.7, look = 1.0) => [{ cam: { rel: true, dist, off, h, look } }, { wait: 700 }, { shot: name }];
+const ground = clip => [{ event: ["tsi:stand", {}] }, { wait: 500 }, { event: ["tsi:sit-here", { clip }] }, { wait: 1800 }];
+const oneShot = (clip, at) => [{ play: clip }, { wait: at }, { shot: `p1-once-${clip}` }, { wait: 1500 }];
+const P1 = "body=girl&at=20.6,44.3";
+const p1Poses = [
+  { teleport: benchAt }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+  ...near("p1-stand-idle", 0.5, 4.2, 1.8, 1.1),
+  { keys: [["e", 120]] }, { wait: 2200 }, ...near("p1-pose-Sit", 0.5), ...near("p1-pose-Sit-side", 1.5),
+  { force: { pose: "Study" } }, { wait: 1500 }, ...near("p1-pose-Study", 0.6), ...near("p1-pose-Study-side", 1.5),
+  { force: { pose: "Stretch" } }, { wait: 1300 }, ...near("p1-pose-Stretch", 0.5), { force: null },
+  { event: ["tsi:stand", {}] }, { wait: 600 }, { teleport: [23.5, 48.5, PI / 2] }, { wait: 1500 },
+  ...ground("SitWarm"), ...near("p1-pose-SitWarm", 0.6, 3.4, 1.4, 0.6), ...near("p1-pose-SitWarm-side", 1.5, 3.4, 1.4, 0.6),
+  ...ground("SitGround"), ...near("p1-pose-SitGround", 0.6, 3.4, 1.4, 0.6),
+  ...ground("Sleep"), ...near("p1-pose-Sleep", 1.4, 3.6, 2.4, 0.3), ...near("p1-pose-Sleep-top", 0.9, 1.6, 3.6, 0.2),
+  ...ground("DanceStomp"), ...near("p1-pose-DanceStomp", 0.4, 4.2, 1.8, 1.1), { wait: 260 }, { shot: "p1-pose-DanceStomp-b" },
+  { event: ["tsi:stand", {}] }, { wait: 1200 },
+  { force: { move: "Glide", leaf: 1 } }, { wait: 1500 }, ...near("p1-glide", 0.6, 4.6, 2.2, 1.5), ...near("p1-glide-back", 2.6, 4.6, 2.2, 1.5), { force: null }, { wait: 800 },
+  ...near("p1-once-cam", 0.4, 4.2, 1.8, 1.1),
+  ...oneShot("Wave", 600), ...oneShot("Cheer", 500), ...oneShot("Clap", 500), ...oneShot("Bow", 700), ...oneShot("Laugh", 600),
+  ...oneShot("Shrug", 500), ...oneShot("Pickup", 600), ...oneShot("Sad", 900), ...oneShot("Eat", 700), ...oneShot("Shake", 600),
+];
+const p1Motion = [
+  { teleport: benchAt }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false }, { cam: { rel: true, dist: 4.4, off: 0.5, h: 1.9, look: 1.0 } }, { wait: 800 },
+  { clip: "p1-motion" },
+  { keys: [["e", 120]] }, { wait: 2600 }, { force: { pose: "Study" } }, { wait: 2500 }, { force: null }, { event: ["tsi:stand", {}] }, { wait: 1300 },
+  { event: ["tsi:sit-here", { clip: "DanceStomp" }] }, { wait: 3000 }, { event: ["tsi:stand", {}] }, { wait: 800 },
+  { play: "Wave" }, { wait: 1900 }, { play: "Cheer" }, { wait: 1700 },
+  { force: { move: "Glide", leaf: 1 } }, { wait: 2500 }, { force: null }, { wait: 800 },
+  { clip: null },
+];
+const p1Tool = (key, shots) => ({ q: `${P1}&bodyheld=${key}`, steps: [
+  { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 3000 }, { hud: false },
+  ...near(`p1-hand-${key}`, 0.6, 3.0, 1.6, 1.1), ...near(`p1-hand-${key}-close`, 0.9, 1.5, 1.4, 1.0), ...near(`p1-hand-${key}-side`, 1.6, 3.0, 1.6, 1.1),
+  ...shots.flatMap(([clip, at]) => [{ cam: { rel: true, dist: 3.4, off: 0.7, h: 1.7, look: 1.1 } }, { play: clip }, { wait: at }, { shot: `p1-hand-${key}-${clip}` }, { wait: 1500 }]),
+] });
+Object.assign(SESSIONS, {
+  "p1-poses": { q: `${P1}&bodyleaf=1`, steps: p1Poses },
+  "p1-motion": { q: `${P1}&bodyleaf=1`, steps: p1Motion },
+  "p1-rod": p1Tool("rod_flimsy", [["CastSwing", 450], ["Reel", 500]]),
+  "p1-rod-walk": { q: `${P1}&bodyheld=rod_flimsy`, steps: [
+    { teleport: [30, 40, 0] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false }, { cam: { rel: true, dist: 4.4, off: 0.6, h: 2.0, look: 1.0 } }, { clip: "p1-rod-walk" },
+    { wait: 800 }, { keys: [["w", 2500]] }, { keys: [["d", 1500]] }, { wait: 1000 }, { play: "CastSwing" }, { wait: 1500 }, { play: "Dig" }, { wait: 1500 }, { clip: null }] },
+  "p1-net": p1Tool("net-basic", [["Net", 500]]),
+  "p1-shovel": p1Tool("shovel-basic", [["Dig", 600], ["Strike", 500]]),
+  ...Object.fromEntries([["hq", "hq=inside"], ["shop", "shop=inside"], ["museum", "museum=inside"], ["temple", "temple=inside"], ["home", "home=inside"], ["cafe", "cafe=inside"]]
+    .map(([n, q]) => [`p1-in-${n}`, { q: `body=girl&${q}`, loose: true, steps: [{ wait: 5000 }, { shot: `p1-in-${n}` }, { keys: [["s", 900]] }, { wait: 1200 }, { shot: `p1-in-${n}-walk` }] }])),
+  "p1-in-wharf": { path: "/lab/interior", q: "room=wharf&body=girl", loose: true, steps: [{ wait: 6000 }, { drag: [0, 260] }, { wait: 800 }, { shot: "p1-in-wharf" }, { keys: [["s", 900]] }, { wait: 1200 }, { shot: "p1-in-wharf-walk" }] },
+});
+
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });
 for (const name of want) {
   const S = SESSIONS[name];
@@ -207,7 +259,7 @@ for (const name of want) {
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, ...(video ? { recordVideo: { dir: `${OUT}/video-tmp`, size: { width: VW, height: VH } } } : {}) });
   const page = await ctx.newPage(), t0 = Date.now();
   page.on("pageerror", e => console.log(`[${name}] pageerror ${String(e).slice(0, 200)}`));
-  await page.goto(`http://localhost:${PORT}/student/dashboard?${BASE}&${S.q}`, { timeout: 300000 });
+  await page.goto(`http://localhost:${PORT}${S.path ?? "/student/dashboard"}?${BASE}&${S.q}`, { timeout: 300000 });
   await page.getByRole("button", { name: "Skip", exact: true }).click({ timeout: 180000 }).catch(() => {});
   await page.waitForFunction(loose => (loose || window.__move && window.__orbit) && document.querySelector("canvas") && ![...document.querySelectorAll("[role=status]")].some(e => /Preparing the island|Tethos Island/.test(e.textContent) && !e.hasAttribute("data-leaving")), !!S.loose, { timeout: 240000, polling: 250 })
     .catch(async () => { await page.screenshot({ path: `${OUT}/${name}-stuck.png` }); console.log(await page.evaluate(() => document.body.innerText.slice(0, 300))); });
@@ -253,6 +305,10 @@ for (const name of want) {
     else if ("cam" in st) await page.evaluate(c => { window.__cam = c; }, st.cam);
     else if ("orbit" in st) await page.evaluate(o => { const O = window.__orbit.orbit; Object.assign(O.target, o); O.idle = 0; }, st.orbit);
     else if ("hud" in st) await page.evaluate(on => { document.getElementById("__nohud").media = on ? "not all" : "all"; }, st.hud);
+    else if ("drag" in st) { await page.mouse.move(640, 400); await page.mouse.down(); await page.mouse.move(640 + st.drag[0], 400 + st.drag[1], { steps: 12 }); await page.mouse.up(); }
+    else if ("force" in st) await page.evaluate(f => { window.__bodyForce = f; }, st.force);
+    else if ("play" in st) await page.evaluate(c => { window.__body.play = c; }, st.play);
+    else if ("event" in st) await page.evaluate(([n, d]) => window.dispatchEvent(new CustomEvent(n, { detail: d })), st.event);
     else if ("wait" in st) await page.waitForTimeout(st.wait);
     else if ("shot" in st) { await page.screenshot({ path: `${OUT}/${st.shot}.png` }); console.log(`${OUT}/${st.shot}.png`); }
     else if ("keys" in st) for (const [k, ms] of st.keys) {

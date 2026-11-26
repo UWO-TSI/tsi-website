@@ -7,7 +7,7 @@
  * station type the central E-handler consumes.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { bindGameKeys } from "@/lib/game/keyboardInput";
@@ -15,6 +15,7 @@ import { PIECE_TINTS, type Tint } from "@/lib/game/furniturePalettes";
 import { remodelledPiece } from "@/lib/game/propModels";
 import * as THREE from "three";
 import Character, { CHARACTER_SCALE, type CharacterMotion, type ClipName, type HeldView } from "./character/Character";
+import ModelBody, { DEV_BODY, modelSeatHeight } from "./character/ModelBody";
 import { useWorldClips } from "./character/useWorldClips";
 import { useLocalAvatarTap } from "@/lib/net/localAvatar";
 import { useMyLook } from "@/lib/game/character/lookStore";
@@ -143,7 +144,7 @@ export function InteriorPlayer({
     const onSit = (e: Event) => {
       const { x, z, clip = "Sit", seatY = 0, yaw = 0 } = (e as CustomEvent<{ x: number; z: number; clip?: ClipName; seatY?: number; yaw?: number }>).detail;
       const cur = seatRef.current, down = !(cur && cur.x === x && cur.z === z);
-      seatRef.current = down ? { x, z, clip, yaw, lift: seatLift(clip, seatY, CHARACTER_SCALE) } : null;
+      seatRef.current = down ? { x, z, clip, yaw, lift: DEV_BODY ? seatY - modelSeatHeight(clip) : seatLift(clip, seatY, CHARACTER_SCALE) } : null;
       motion.current.pose = down ? clip : null;
     };
     window.addEventListener("tsi:sit", onSit);
@@ -223,7 +224,7 @@ export function InteriorPlayer({
 
   return (
     <group ref={groupRef} position={[bounds.spawn[0], 0, bounds.spawn[1]]}>
-      <Character look={look} motion={motion} walkSpeed={PLAYER_SPEED} held={actHeld} keepFace />
+      {DEV_BODY ? <Suspense fallback={null}><ModelBody build={DEV_BODY} motion={motion} walkSpeed={PLAYER_SPEED} held={actHeld} /></Suspense> : <Character look={look} motion={motion} walkSpeed={PLAYER_SPEED} held={actHeld} keepFace />}
       <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.42, 20]} />
         <meshBasicMaterial color="#000000" transparent opacity={0.18} depthWrite={false} />

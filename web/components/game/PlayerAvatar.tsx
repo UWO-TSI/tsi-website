@@ -14,7 +14,7 @@ import { calculateCurvedHtmlPosition, pickCurvedSurface } from "@/lib/game/world
 import MoveTargetIndicator from "./MoveTargetIndicator";
 import { newMoveMark, placeMark, settleMark } from "@/lib/game/moveMark";
 import Character, { CHARACTER_HEIGHT, CHARACTER_SCALE, LEAF_URL, type CharacterMotion, type ClipName, type HeldView } from "./character/Character";
-import ModelBody, { MODEL_BODY_HEIGHT } from "./character/ModelBody";
+import ModelBody, { DEV_BODY, MODEL_BODY_HEIGHT, modelSeatHeight } from "./character/ModelBody";
 import { DEV_BODY_SCALE } from "@/lib/game/devWorldScale";
 import { toolByKey } from "@/lib/game/tools";
 import { itemModel } from "@/lib/game/itemModels";
@@ -190,13 +190,6 @@ const AIR_TAP = 0.18;
 type SeatExit = { x: number; z: number; yaw: number };
 type Seat = { x: number; z: number; clip: ClipName; lift: number; yaw: number; ground?: boolean; drive?: SeatDrive; hide?: boolean; exit?: SeatExit };
 
-/** Dev (David, 2026-11-15): the player wears his own body model; ?body=girl for the girl, ?body=old for today's character. */
-function bodyModel(): "boy" | "girl" | null {
-  if (process.env.NODE_ENV !== "development" || typeof location === "undefined") return null;
-  const q = new URLSearchParams(location.search).get("body");
-  return q === "old" ? null : q === "girl" ? "girl" : "boy";
-}
-const BODY_MODEL = bodyModel();
 
 export default function PlayerAvatar({ spawnPosition, player, world, groundHeight, groundSurface, camTarget, playerName = "Player", showNameplate = false, playerLevel, member = false, combat: inCombat = false, respawn = 0, glider = false, frozen = false, clips, desktopClickToMove = false, tuning, juice, timeScale, telemetry, walkSpeed = MOVE_TUNING.walkSpeed, walkOnly = false, held = null, ride }: PlayerAvatarProps) {
   const anchor = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null), head = useRef<THREE.Group>(null);
@@ -306,7 +299,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
       const cur = seat.current, same = !!cur && cur.x === x && cur.z === z;
       // Over water the avatar is drawn at the water's line, WATER_DROP under the ground there (here and on others' screens, drive.ts floorUnder): the lift is from it.
       const floor = groundHeight(x, z) - (world.wet(x, z) ? WATER_DROP : 0);
-      const at = (c: ClipName): Seat => ({ x, z, clip: c, yaw, lift: seatY === undefined ? 0 : seatLift(c, seatY - floor, CHARACTER_SCALE), ground, drive, hide, exit });
+      const at = (c: ClipName): Seat => ({ x, z, clip: c, yaw, lift: seatY === undefined ? 0 : DEV_BODY ? seatY - floor - modelSeatHeight(c) : seatLift(c, seatY - floor, CHARACTER_SCALE), ground, drive, hide, exit });
       if (same && clip) { seat.current = at(clip); return; }
       if (same) { leaveSeat(); return; }
       seat.current = at(clip ?? "Sit");
@@ -813,11 +806,11 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
       <MoveTargetIndicator mark={moveMark} />
       <group ref={anchor} position={spawnPosition}>
         {/* Named: a volleyball dig's blink finds your body by it (VolleyMatch, fxBus.body). */}
-        <group ref={body} name="player-body">{BODY_MODEL ? <Suspense fallback={null}><ModelBody build={BODY_MODEL} motion={motion} walkSpeed={walkSpeed} /></Suspense> : <PlayerCharacter look={look} motion={motion} inCombat={inCombat} walkSpeed={walkSpeed} leaf={leafOwned} held={held} clips={clips} />}</group>
+        <group ref={body} name="player-body"><PlayerCharacter look={look} motion={motion} inCombat={inCombat} walkSpeed={walkSpeed} leaf={leafOwned} held={held} clips={clips} /></group>
       </group>
       <group ref={head} position={spawnPosition}>
         {showNameplate && <Html calculatePosition={calculateCurvedHtmlPosition} zIndexRange={[40, 0]}
-          position={[0, (BODY_MODEL ? MODEL_BODY_HEIGHT : CHARACTER_HEIGHT) + 0.28, 0]}
+          position={[0, (DEV_BODY ? MODEL_BODY_HEIGHT : CHARACTER_HEIGHT) + 0.28, 0]}
           center
           style={{ pointerEvents: "none" }}
         >
@@ -899,5 +892,7 @@ function PlayerCharacter({ look, motion, inCombat, walkSpeed, leaf, held, clips 
     return w?.model && (shown || heldWeapon) ? { kind: w.kind, model: w.model, modelScale: w.modelScale, inHand: inCombat || !!heldWeapon, grip: w.grip, hand, pulse: w.pulse, paint: v2 && inCombat ? signaturePaint : undefined } : null;
   }, [key, heldWeapon, shown, inCombat, v2]);
   const item = useMemo(() => (inCombat ? null : heldView(held)), [inCombat, held]);
+  // Dev ?body=: her model body (ModelBody.tsx), holding the same things; the verb library and scene clip files are today's body's.
+  if (DEV_BODY) return <Suspense fallback={null}><ModelBody build={DEV_BODY} motion={motion} walkSpeed={walkSpeed} weapon={weapon} held={item} leaf={leaf} /></Suspense>;
   return <Character look={look} motion={motion} walkSpeed={walkSpeed} weapon={weapon} held={item} leaf={leaf} verbs={inCombat && v2} keepFace clips={clips} />;
 }

@@ -236,34 +236,16 @@ function lookPieces(look: CharacterLook, parts: ResolvedPart[], base: THREE.Obje
       design: p.design === null ? null : { use: designUse(p.design), materials: DESIGNS.materials } }))];
 }
 
-/** One character instance: its own bones and mixer, shared geometry/materials. */
-class Puppet {
-  readonly root: THREE.Object3D;
-  readonly sockets: Record<"R" | "L" | "Back", THREE.Object3D>;
+/**
+ * A character's clips and what it holds, shared by today's body (Puppet) and the model body (ModelBody.tsx): the mixer
+ * driven by the clip state machine (clips.ts), the arm hold and the upper-body one-shot laid over it, held items in the
+ * hand sockets.
+ */
+export class ClipRig {
   private readonly mixer: THREE.AnimationMixer;
   private readonly clips: Map<string, THREE.AnimationClip>;
   /** What a verb clip plays until the verb library has loaded (the legacy attack clip for the weapon in hand). */
   fallback: ClipName = "AttackMelee";
-  private readonly bones: THREE.Bone[];
-  private readonly body: THREE.SkinnedMesh;
-  private readonly face: THREE.SkinnedMesh;
-  private bodyKey = "";
-  /** The look's full merged geometry, and its LOD 1 (lod.ts: drawn while the character is small) once its GLBs load. */
-  private full: THREE.BufferGeometry | null = null;
-  private lodGeometry: THREE.BufferGeometry | null = null;
-  private lodKey = "";
-  /** LOD 2 (lod.ts: far and small): the whole hairstyle's far mesh, every other part's LOD 1. */
-  private lod2Geometry: THREE.BufferGeometry | null = null;
-  private lod2Key = "";
-  /** Detail by screen size this frame (lod.ts). */
-  readonly lod = createLodState();
-  private look: CharacterLook | null = null;
-  private faceMat: FaceMaterial | null = null;
-  /** The face atlas's second page, once a look of this character has needed it (David's 19 faces). */
-  private faceAtlas2: THREE.Texture | null = null;
-  private readonly faceAnim = new FaceAnimator();
-  private faceLookKey = "";
-  private shownFace = "";
   private action: THREE.AnimationAction | null = null;
   private clip: ClipName | null = null;
   private oneShot: ClipName | null = null;
@@ -272,16 +254,6 @@ class Puppet {
   private upperClip: ClipName | null = null;
   private upperT = 0;
   private upperRate = 1;
-  private readonly skeleton: THREE.Skeleton;
-  /** The GLB's bind matrix, folded into the bone matrices (the meshes bind detached at identity). */
-  private readonly bind: THREE.Matrix4;
-  /** The bones moved since the pose was last uploaded (Puppet.update ran). */
-  private posed = true;
-  private readonly ghostParent: THREE.Object3D;
-  private readonly ghosts: Ghost[] = [];
-  private ghostNext = 0;
-  /** While faded (motion.fade < 1): the body's own translucent copy of the shared material, and the material it replaced. */
-  private faded: { body: THREE.MeshPhysicalMaterial; was: THREE.Material } | null = null;
   /** The arm hold laid over locomotion (specs/game-ui.md §2): its clip (kept while it eases out) and weight. */
   private holdClip: ClipName | null = null;
   private holdShown: ClipName | null = null;
@@ -291,126 +263,10 @@ class Puppet {
   private readonly layerTracks = new Map<string, { bone: THREE.Bone; at: THREE.Interpolant }[]>();
   /** Held items put away: they shrink into the hand before they go (never a pop). */
   private readonly retiring: { model: THREE.Object3D; t: number; from: number }[] = [];
-  /** Another player (Character `remote`): their afterimages are the body alone, from the LOD 1 mesh once it has loaded. */
-  remote = false;
-  /** A player's face stays as they set it through every clip (Character `keepFace`; face.ts FaceAnimator.keep). */
-  set keepFace(on: boolean) { this.faceAnim.keep = on; }
 
-  constructor(private readonly base: Gltf) {
-    this.root = cloneSkinned(base.scene);
-    const prims = skinnedPrimitives(this.root);
-    const first = prims[0], skeleton = first.skeleton, parent = first.parent!;
-    const facePrim = prims.find(m => materialName(m) === "M_Face")!;
-    prims.forEach(m => m.removeFromParent());
-    this.bones = skeleton.bones;
-    const make = (geometry: THREE.BufferGeometry, material: THREE.Material) => {
-      const mesh = new THREE.SkinnedMesh(geometry, material);
-      parent.add(mesh);
-      mesh.bind(skeleton, first.bindMatrix);
-      // Bone matrices relative to the body (uploadPose), so a pose that hasn't changed is never uploaded again, however
-      // the character moves: detached, with the bind folded into the bones. Raycasts (a resident's click) still meet
-      // the mesh in its own space.
-      mesh.bindMode = THREE.DetachedBindMode;
-      mesh.bindMatrix.identity(); mesh.bindMatrixInverse.identity();
-      mesh.applyBoneTransform = localBoneTransform;
-      mesh.receiveShadow = true;
-      // Characters are solids that move: they cast the sun shadow every frame (SunShadows).
-      mesh.castShadow = true;
-      mesh.userData.sunCaster = "dynamic";
-      // Lying and rolling clips leave the rest pose; one generous sphere keeps culling cheap and never clips a pose.
-      mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 1.2);
-      return mesh;
-    };
-    this.body = make(new THREE.BufferGeometry(), BODY_MATERIAL);
-    this.face = make(facePrim.geometry, BODY_MATERIAL);
-    // The face is not a caster: a shell over the head (art/characters/build_lod.py) whose shadow falls inside the head's
-    // (specs/perf/effects-cost.md).
-    this.face.castShadow = false; delete this.face.userData.sunCaster;
-    this.body.visible = this.face.visible = false; // until dress()
-    this.sockets = { R: this.root.getObjectByName("Socket_R_Hand")!, L: this.root.getObjectByName("Socket_L_Hand")!, Back: this.root.getObjectByName("Socket_Back")! };
-    this.skeleton = skeleton;
-    this.bind = first.bindMatrix.clone();
-    skeleton.update = () => this.uploadPose();
-    // Two afterimages, made when first asked for (only the player dashes).
-    this.ghostParent = parent;
-    this.mixer = new THREE.AnimationMixer(this.root);
-    this.clips = new Map(base.animations.map(c => [c.name, c]));
-  }
-
-  dress(look: CharacterLook, parts: ResolvedPart[], scenes: THREE.Object3D[], atlas: THREE.Texture) {
-    const key = bodyKey(look);
-    if (key !== this.bodyKey) {
-      this.full = bodies.acquire(key, () => mergeLook(lookPieces(look, parts, this.base.scene, scenes), this.bones));
-      this.body.geometry = this.full;
-      if (this.bodyKey) bodies.release(this.bodyKey);
-      this.bodyKey = key;
-      this.body.visible = this.face.visible = true;
-    }
-    // The face is one material per character over the shared atlas; a new look or atlas only re-uploads uniforms.
-    if (!this.faceMat) this.faceMat = createFaceMaterial(atlas);
-    this.faceMat.setAtlas(atlas);
-    if (this.faceAtlas2) this.faceMat.setAtlas2(this.faceAtlas2);
-    this.face.material = this.faceMat.material;
-    this.look = look;
-    this.faceLookKey = JSON.stringify([look.skin, look.eyes, look.mouth, look.extras, look.place ?? null]);
-    this.shownFace = "";
-  }
-
-  /** The look's LOD 1 (Character's LodMesh, once its GLBs load): the LOD skin and each part's scene. Drawn only while it matches the look shown. */
-  setLod(look: CharacterLook, parts: ResolvedPart[], skin: THREE.Object3D, scenes: THREE.Object3D[]) {
-    const key = `${bodyKey(look)}|lod1`;
-    if (key === this.lodKey) return;
-    this.lodGeometry = bodies.acquire(key, () => mergeLook(lookPieces(look, parts, skin, scenes), this.bones));
-    if (this.lodKey) bodies.release(this.lodKey);
-    this.lodKey = key;
-  }
-
-  /** The look's LOD 2 (Character's LodMesh2): as setLod, from each part's far GLB. */
-  setLod2(look: CharacterLook, parts: ResolvedPart[], skin: THREE.Object3D, scenes: THREE.Object3D[]) {
-    const key = `${bodyKey(look)}|lod2`;
-    if (key === this.lod2Key) return;
-    this.lod2Geometry = bodies.acquire(key, () => mergeLook(lookPieces(look, parts, skin, scenes), this.bones));
-    if (this.lod2Key) bodies.release(this.lod2Key);
-    this.lod2Key = key;
-  }
-
-  /** A player's id (Character `id`): drawn at Full while their card is open (detailFocus.ts). */
-  id: string | undefined;
-
-  /**
-   * Where the character is this frame (lod.ts: `d` from the camera, `px` drawn tall, in view or not, in situation
-   * `at`): LOD 1 in play, LOD 2 zoomed out or far, Full up close in photo mode or on an open card (for this look
-   * only), and no sun shadow when tiny (SunShadows skips a caster marked `shadowCulled`; its contact shadow stays).
-   */
-  view(d: number, px: number, visible: boolean, at?: DetailSituation) {
-    const s = characterLod(this.lod, d, px, visible, at);
-    const lod1 = s.lod && this.lodGeometry && this.lodKey === `${this.bodyKey}|lod1` ? this.lodGeometry : null;
-    const lod2 = s.lod2 && this.lod2Geometry && this.lod2Key === `${this.bodyKey}|lod2` ? this.lod2Geometry : null;
-    const g = lod2 ?? lod1 ?? this.full;
-    if (g && this.body.geometry !== g) this.body.geometry = g;
-    if (g === this.lodGeometry || g === this.lod2Geometry) frameStats.lodMeshes++;
-    if (g === this.lod2Geometry) frameStats.lod2Meshes++;
-    else if (g === this.full && visible) frameStats.fullMeshes++;
-    if (s.hz !== Infinity) frameStats.throttled++;
-    this.body.userData.shadowCulled = this.face.userData.shadowCulled = !s.shadow;
-  }
-
-  /** The second face page arrived: a uniform swap on the face, no new material or program. */
-  setFaceAtlas2(tex: THREE.Texture) {
-    this.faceAtlas2 = tex;
-    this.faceMat?.setAtlas2(tex);
-  }
-
-  /** Blink, talk and expression for this frame: uniform writes only, and only when the frame changes. */
-  private animateFace(delta: number, clip: ClipName, motion: CharacterMotion) {
-    if (!this.look || !this.faceMat) return;
-    const talking = (motion.talk ?? 0) > 0;
-    if (talking) motion.talk = Math.max(0, motion.talk! - delta);
-    const pose = this.faceAnim.update(delta, this.look, clip, talking, motion.face);
-    const key = `${this.faceLookKey}|${poseKey(pose)}`;
-    if (key === this.shownFace) return;
-    this.shownFace = key;
-    this.faceMat.set(PALETTE.skin[this.look.skin], faceSlots(this.look, pose));
+  constructor(readonly root: THREE.Object3D, animations: THREE.AnimationClip[], protected readonly bones: THREE.Bone[], readonly sockets: Record<"R" | "L" | "Back", THREE.Object3D>) {
+    this.mixer = new THREE.AnimationMixer(root);
+    this.clips = new Map(animations.map(c => [c.name, c]));
   }
 
   /** The weapon takes its attack grip while an attack clip or a verb plays, on the body or the upper body. */
@@ -507,6 +363,206 @@ class Puppet {
     this.clip = name;
   }
 
+  /** This frame's clip (one-shot > move > pose > locomotion), the mixer stepped, the hold and the upper body laid over it; returns the clip shown. */
+  animate(delta: number, motion: CharacterMotion, walkSpeed: number): ClipName {
+    let restart = false;
+    // A looping clip asked for as a one-shot (Dance) holds as a pose; moving ends any pose.
+    if (motion.stop) { this.oneShot = null; motion.stop = false; }
+    if (motion.play && isLoop(motion.play)) { motion.pose = motion.play; motion.play = null; }
+    if (motion.play) { this.oneShot = motion.play; this.oneShotRate = motion.playRate ?? 1; motion.play = null; restart = true; }
+    if (motion.upper) { this.upperClip = motion.upper; this.upperT = 0; this.upperRate = motion.playRate ?? 1; motion.upper = null; }
+    motion.playRate = undefined;
+    if (motion.speed >= 0.08) motion.pose = null;
+    if (this.oneShot && this.clip === this.oneShot && !restart && this.action && this.action.time >= this.action.getClip().duration - 1e-3) this.oneShot = null;
+    const want = resolveClip({ speed: motion.speed, walkSpeed, pose: motion.pose ?? null, oneShot: this.oneShot, move: motion.move, current: this.clip });
+    const changed = want !== this.clip || restart;
+    if (changed) this.play(want);
+    const action = this.action!, length = action.getClip().duration;
+    // A volleyball jump (vb_spike_jump held as the move) is posed by the court's jump, as Air is by the island's.
+    const airPosed = want === "Air" || (want === motion.move && isVbClip(want) && !isLoop(want));
+    if (CLIP_BY_NAME.get(want)?.scrub || airPosed) {
+      // Posed by its phase (Air by vertical speed, CastWindup by the cast's power), not by the clock.
+      action.setEffectiveTimeScale(0);
+      action.time = Math.min(1, Math.max(0, (airPosed ? motion.air : motion.scrub) ?? 0)) * length * 0.999;
+    } else if (motion.freeze !== undefined && want === motion.pose) {
+      action.setEffectiveTimeScale(0);                 // the avatar bench: a pose held still at one phase
+      action.time = Math.min(1, Math.max(0, motion.freeze)) * length * 0.999;
+    } else action.setEffectiveTimeScale(want === this.oneShot ? this.oneShotRate : want === motion.pose && motion.poseRate ? motion.poseRate : tempo(want, motion.speed, walkSpeed));
+    // Dancing in a group: the loop eases onto the shared beat (each keeping their own move).
+    if (motion.beat != null && want === motion.pose && !changed && isLoop(want)) action.setEffectiveTimeScale(beatRate(action.time, motion.beat, length, delta));
+    // Walk and Run count each foot's contact as the playhead passes it (footsteps come from the feet, not a timer).
+    const contacts = changed ? undefined : CLIP_BY_NAME.get(want)?.contacts, before = action.time / length;
+    this.mixer.update(delta);
+    frameStats.mixers++;
+    this.hold(delta, want, motion.hold ?? null);
+    this.upper(delta);
+    this.retireStep(delta);
+    const foot = contactCrossed(contacts, before, action.time / length);
+    if (foot >= 0) { motion.steps = (motion.steps ?? 0) + 1; motion.foot = foot; }
+    return want;
+  }
+
+  /** Stop and forget (also a reset: Strict Mode re-runs effects after it). */
+  stop() {
+    for (const r of this.retiring) r.model.removeFromParent();
+    this.retiring.length = 0;
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.root);
+    this.action = null; this.clip = null; this.oneShot = null; this.upperClip = null;
+  }
+}
+
+/** One character instance: its own bones and mixer, shared geometry/materials. */
+class Puppet extends ClipRig {
+  private readonly body: THREE.SkinnedMesh;
+  private readonly face: THREE.SkinnedMesh;
+  private bodyKey = "";
+  /** The look's full merged geometry, and its LOD 1 (lod.ts: drawn while the character is small) once its GLBs load. */
+  private full: THREE.BufferGeometry | null = null;
+  private lodGeometry: THREE.BufferGeometry | null = null;
+  private lodKey = "";
+  /** LOD 2 (lod.ts: far and small): the whole hairstyle's far mesh, every other part's LOD 1. */
+  private lod2Geometry: THREE.BufferGeometry | null = null;
+  private lod2Key = "";
+  /** Detail by screen size this frame (lod.ts). */
+  readonly lod = createLodState();
+  private look: CharacterLook | null = null;
+  private faceMat: FaceMaterial | null = null;
+  /** The face atlas's second page, once a look of this character has needed it (David's 19 faces). */
+  private faceAtlas2: THREE.Texture | null = null;
+  private readonly faceAnim = new FaceAnimator();
+  private faceLookKey = "";
+  private shownFace = "";
+  private readonly skeleton: THREE.Skeleton;
+  /** The GLB's bind matrix, folded into the bone matrices (the meshes bind detached at identity). */
+  private readonly bind: THREE.Matrix4;
+  /** The bones moved since the pose was last uploaded (Puppet.update ran). */
+  private posed = true;
+  private readonly ghostParent: THREE.Object3D;
+  private readonly ghosts: Ghost[] = [];
+  private ghostNext = 0;
+  /** While faded (motion.fade < 1): the body's own translucent copy of the shared material, and the material it replaced. */
+  private faded: { body: THREE.MeshPhysicalMaterial; was: THREE.Material } | null = null;
+  /** Another player (Character `remote`): their afterimages are the body alone, from the LOD 1 mesh once it has loaded. */
+  remote = false;
+  /** A player's face stays as they set it through every clip (Character `keepFace`; face.ts FaceAnimator.keep). */
+  set keepFace(on: boolean) { this.faceAnim.keep = on; }
+
+  constructor(private readonly base: Gltf) {
+    const root = cloneSkinned(base.scene);
+    const prims = skinnedPrimitives(root);
+    const first = prims[0], skeleton = first.skeleton, parent = first.parent!;
+    super(root, base.animations, skeleton.bones, { R: root.getObjectByName("Socket_R_Hand")!, L: root.getObjectByName("Socket_L_Hand")!, Back: root.getObjectByName("Socket_Back")! });
+    const facePrim = prims.find(m => materialName(m) === "M_Face")!;
+    prims.forEach(m => m.removeFromParent());
+    const make = (geometry: THREE.BufferGeometry, material: THREE.Material) => {
+      const mesh = new THREE.SkinnedMesh(geometry, material);
+      parent.add(mesh);
+      mesh.bind(skeleton, first.bindMatrix);
+      // Bone matrices relative to the body (uploadPose), so a pose that hasn't changed is never uploaded again, however
+      // the character moves: detached, with the bind folded into the bones. Raycasts (a resident's click) still meet
+      // the mesh in its own space.
+      mesh.bindMode = THREE.DetachedBindMode;
+      mesh.bindMatrix.identity(); mesh.bindMatrixInverse.identity();
+      mesh.applyBoneTransform = localBoneTransform;
+      mesh.receiveShadow = true;
+      // Characters are solids that move: they cast the sun shadow every frame (SunShadows).
+      mesh.castShadow = true;
+      mesh.userData.sunCaster = "dynamic";
+      // Lying and rolling clips leave the rest pose; one generous sphere keeps culling cheap and never clips a pose.
+      mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 1.2);
+      return mesh;
+    };
+    this.body = make(new THREE.BufferGeometry(), BODY_MATERIAL);
+    this.face = make(facePrim.geometry, BODY_MATERIAL);
+    // The face is not a caster: a shell over the head (art/characters/build_lod.py) whose shadow falls inside the head's
+    // (specs/perf/effects-cost.md).
+    this.face.castShadow = false; delete this.face.userData.sunCaster;
+    this.body.visible = this.face.visible = false; // until dress()
+    this.skeleton = skeleton;
+    this.bind = first.bindMatrix.clone();
+    skeleton.update = () => this.uploadPose();
+    // Two afterimages, made when first asked for (only the player dashes).
+    this.ghostParent = parent;
+  }
+
+  dress(look: CharacterLook, parts: ResolvedPart[], scenes: THREE.Object3D[], atlas: THREE.Texture) {
+    const key = bodyKey(look);
+    if (key !== this.bodyKey) {
+      this.full = bodies.acquire(key, () => mergeLook(lookPieces(look, parts, this.base.scene, scenes), this.bones));
+      this.body.geometry = this.full;
+      if (this.bodyKey) bodies.release(this.bodyKey);
+      this.bodyKey = key;
+      this.body.visible = this.face.visible = true;
+    }
+    // The face is one material per character over the shared atlas; a new look or atlas only re-uploads uniforms.
+    if (!this.faceMat) this.faceMat = createFaceMaterial(atlas);
+    this.faceMat.setAtlas(atlas);
+    if (this.faceAtlas2) this.faceMat.setAtlas2(this.faceAtlas2);
+    this.face.material = this.faceMat.material;
+    this.look = look;
+    this.faceLookKey = JSON.stringify([look.skin, look.eyes, look.mouth, look.extras, look.place ?? null]);
+    this.shownFace = "";
+  }
+
+  /** The look's LOD 1 (Character's LodMesh, once its GLBs load): the LOD skin and each part's scene. Drawn only while it matches the look shown. */
+  setLod(look: CharacterLook, parts: ResolvedPart[], skin: THREE.Object3D, scenes: THREE.Object3D[]) {
+    const key = `${bodyKey(look)}|lod1`;
+    if (key === this.lodKey) return;
+    this.lodGeometry = bodies.acquire(key, () => mergeLook(lookPieces(look, parts, skin, scenes), this.bones));
+    if (this.lodKey) bodies.release(this.lodKey);
+    this.lodKey = key;
+  }
+
+  /** The look's LOD 2 (Character's LodMesh2): as setLod, from each part's far GLB. */
+  setLod2(look: CharacterLook, parts: ResolvedPart[], skin: THREE.Object3D, scenes: THREE.Object3D[]) {
+    const key = `${bodyKey(look)}|lod2`;
+    if (key === this.lod2Key) return;
+    this.lod2Geometry = bodies.acquire(key, () => mergeLook(lookPieces(look, parts, skin, scenes), this.bones));
+    if (this.lod2Key) bodies.release(this.lod2Key);
+    this.lod2Key = key;
+  }
+
+  /** A player's id (Character `id`): drawn at Full while their card is open (detailFocus.ts). */
+  id: string | undefined;
+
+  /**
+   * Where the character is this frame (lod.ts: `d` from the camera, `px` drawn tall, in view or not, in situation
+   * `at`): LOD 1 in play, LOD 2 zoomed out or far, Full up close in photo mode or on an open card (for this look
+   * only), and no sun shadow when tiny (SunShadows skips a caster marked `shadowCulled`; its contact shadow stays).
+   */
+  view(d: number, px: number, visible: boolean, at?: DetailSituation) {
+    const s = characterLod(this.lod, d, px, visible, at);
+    const lod1 = s.lod && this.lodGeometry && this.lodKey === `${this.bodyKey}|lod1` ? this.lodGeometry : null;
+    const lod2 = s.lod2 && this.lod2Geometry && this.lod2Key === `${this.bodyKey}|lod2` ? this.lod2Geometry : null;
+    const g = lod2 ?? lod1 ?? this.full;
+    if (g && this.body.geometry !== g) this.body.geometry = g;
+    if (g === this.lodGeometry || g === this.lod2Geometry) frameStats.lodMeshes++;
+    if (g === this.lod2Geometry) frameStats.lod2Meshes++;
+    else if (g === this.full && visible) frameStats.fullMeshes++;
+    if (s.hz !== Infinity) frameStats.throttled++;
+    this.body.userData.shadowCulled = this.face.userData.shadowCulled = !s.shadow;
+  }
+
+  /** The second face page arrived: a uniform swap on the face, no new material or program. */
+  setFaceAtlas2(tex: THREE.Texture) {
+    this.faceAtlas2 = tex;
+    this.faceMat?.setAtlas2(tex);
+  }
+
+  /** Blink, talk and expression for this frame: uniform writes only, and only when the frame changes. */
+  private animateFace(delta: number, clip: ClipName, motion: CharacterMotion) {
+    if (!this.look || !this.faceMat) return;
+    const talking = (motion.talk ?? 0) > 0;
+    if (talking) motion.talk = Math.max(0, motion.talk! - delta);
+    const pose = this.faceAnim.update(delta, this.look, clip, talking, motion.face);
+    const key = `${this.faceLookKey}|${poseKey(pose)}`;
+    if (key === this.shownFace) return;
+    this.shownFace = key;
+    this.faceMat.set(PALETTE.skin[this.look.skin], faceSlots(this.look, pose));
+  }
+
+
   /**
    * What an afterimage freezes: the body and the face; another player's, the body alone at the lower detail (the LOD 1
    * mesh once loaded: a faint copy for a fifth of a second, specs/perf/effects-cost.md).
@@ -566,57 +622,20 @@ class Puppet {
   }
 
   update(delta: number, motion: CharacterMotion, walkSpeed: number) {
-    let restart = false;
     this.fade(motion.fade ?? 1);
     if (motion.afterimages && this.body.visible) this.prepareGhosts();
     if (motion.ghost) { motion.ghost = false; if (this.body.visible) this.ghost(); }
     for (const g of this.ghosts) g.update(delta);
-    // A looping clip asked for as a one-shot (Dance) holds as a pose; moving ends any pose.
-    if (motion.stop) { this.oneShot = null; motion.stop = false; }
-    if (motion.play && isLoop(motion.play)) { motion.pose = motion.play; motion.play = null; }
-    if (motion.play) { this.oneShot = motion.play; this.oneShotRate = motion.playRate ?? 1; motion.play = null; restart = true; }
-    if (motion.upper) { this.upperClip = motion.upper; this.upperT = 0; this.upperRate = motion.playRate ?? 1; motion.upper = null; }
-    motion.playRate = undefined;
-    if (motion.speed >= 0.08) motion.pose = null;
-    if (this.oneShot && this.clip === this.oneShot && !restart && this.action && this.action.time >= this.action.getClip().duration - 1e-3) this.oneShot = null;
-    const want = resolveClip({ speed: motion.speed, walkSpeed, pose: motion.pose ?? null, oneShot: this.oneShot, move: motion.move, current: this.clip });
-    const changed = want !== this.clip || restart;
-    if (changed) this.play(want);
-    const action = this.action!, length = action.getClip().duration;
-    // A volleyball jump (vb_spike_jump held as the move) is posed by the court's jump, as Air is by the island's.
-    const airPosed = want === "Air" || (want === motion.move && isVbClip(want) && !isLoop(want));
-    if (CLIP_BY_NAME.get(want)?.scrub || airPosed) {
-      // Posed by its phase (Air by vertical speed, CastWindup by the cast's power), not by the clock.
-      action.setEffectiveTimeScale(0);
-      action.time = Math.min(1, Math.max(0, (airPosed ? motion.air : motion.scrub) ?? 0)) * length * 0.999;
-    } else if (motion.freeze !== undefined && want === motion.pose) {
-      action.setEffectiveTimeScale(0);                 // the avatar bench: a pose held still at one phase
-      action.time = Math.min(1, Math.max(0, motion.freeze)) * length * 0.999;
-    } else action.setEffectiveTimeScale(want === this.oneShot ? this.oneShotRate : want === motion.pose && motion.poseRate ? motion.poseRate : tempo(want, motion.speed, walkSpeed));
-    // Dancing in a group: the loop eases onto the shared beat (each keeping their own move).
-    if (motion.beat != null && want === motion.pose && !changed && isLoop(want)) action.setEffectiveTimeScale(beatRate(action.time, motion.beat, length, delta));
-    this.animateFace(delta, want, motion);
-    // Walk and Run count each foot's contact as the playhead passes it (footsteps come from the feet, not a timer).
-    const contacts = changed ? undefined : CLIP_BY_NAME.get(want)?.contacts, before = action.time / length;
-    this.mixer.update(delta);
+    const want = this.animate(delta, motion, walkSpeed);
     this.posed = true;
-    frameStats.mixers++;
-    this.hold(delta, want, motion.hold ?? null);
-    this.upper(delta);
-    this.retireStep(delta);
-    const foot = contactCrossed(contacts, before, action.time / length);
-    if (foot >= 0) { motion.steps = (motion.steps ?? 0) + 1; motion.foot = foot; }
+    this.animateFace(delta, want, motion);
   }
 
   /** Also a reset: Strict Mode re-runs effects after this, so the next dress()/update() starts clean. */
   dispose() {
     for (const g of this.ghosts) g.dispose();
     this.ghosts.length = 0;
-    for (const r of this.retiring) r.model.removeFromParent();
-    this.retiring.length = 0;
-    this.mixer.stopAllAction();
-    this.mixer.uncacheRoot(this.root);
-    this.action = null; this.clip = null; this.oneShot = null; this.upperClip = null;
+    this.stop();
     if (this.bodyKey) bodies.release(this.bodyKey);
     if (this.lodKey) bodies.release(this.lodKey);
     if (this.lod2Key) bodies.release(this.lod2Key);
@@ -651,7 +670,7 @@ const GRIP: Record<WeaponKind, WeaponGrip> = {
 };
 const gripQ = new THREE.Quaternion(), gripE = new THREE.Euler();
 
-function HeldWeapon({ puppet, motion, weapon: { kind, model: url, modelScale, inHand, grip, hand, pulse, paint }, remote }: { puppet: Puppet; motion: RefObject<CharacterMotion>; weapon: WeaponView; remote: boolean }) {
+function HeldWeapon({ puppet, motion, weapon: { kind, model: url, modelScale, inHand, grip, hand, pulse, paint }, remote }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; weapon: WeaponView; remote: boolean }) {
   const { scene } = useGLTF(url);
   // One mesh per look class (heldMesh.ts), shared by every copy; a painted weapon (yours, classes v2) keeps its named
   // parts, which the paint recolours one by one.
@@ -761,7 +780,7 @@ const gripAt = new THREE.Vector3();
  * the head whatever the wrist does), sized by `motion.leaf` from the grip, so it grows out of the hand as it opens and
  * lifts a little as it pops past full size.
  */
-function HeldLeaf({ puppet, motion, scale, remote }: { puppet: Puppet; motion: RefObject<CharacterMotion>; scale: number; remote: boolean }) {
+function HeldLeaf({ puppet, motion, scale, remote }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; scale: number; remote: boolean }) {
   const { scene } = useGLTF(LEAF_URL);
   // One mesh (heldMesh.ts). Yours casts its sun shadow; another player's casts none (specs/perf/effects-cost.md).
   const model = useMemo(() => tagLookClasses(heldTemplate(scene, LEAF_URL).clone(true), LEAF_URL), [scene]);
@@ -838,7 +857,7 @@ function fitted(scene: THREE.Object3D, url: string, size: number) {
   return outer;
 }
 
-function HeldItem({ puppet, motion, view: { url, hold, fit }, remote }: { puppet: Puppet; motion: RefObject<CharacterMotion>; view: HeldView; remote: boolean }) {
+function HeldItem({ puppet, motion, view: { url, hold, fit }, remote }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; view: HeldView; remote: boolean }) {
   const { scene } = useGLTF(url);
   // One mesh per look class (heldMesh.ts): a rod, a net, a shovel is one draw, shared by every copy.
   const model = useMemo(() => {
@@ -967,18 +986,24 @@ export default function Character({ look, motion, walkSpeed = MOVE_TUNING.walkSp
   }, -1);
   return <group ref={group}>
     <primitive object={puppet.root} scale={scale} dispose={null} />
-    {weapon && <HeldWeapon puppet={puppet} motion={motion} weapon={weapon} remote={remote} />}
     {/* Its own boundary: the LOD 1 GLBs load after the character shows, never suspending it. */}
     {lod && <Suspense fallback={null}><LodMesh puppet={puppet} look={shown} parts={parts} /></Suspense>}
     {lod && <Suspense fallback={null}><LodMesh2 puppet={puppet} look={shown} parts={parts} /></Suspense>}
     {/* Its own boundary: the ruins never wait for the verb library; a verb asked for meanwhile plays the attack clip. */}
     {verbs && <Suspense fallback={null}><MoreClips puppet={puppet} url={VERBS_URL} /></Suspense>}
     {clips && <Suspense fallback={null}><MoreClips puppet={puppet} url={clips} /></Suspense>}
-    {/* Its own boundary: taking out a tool never suspends the scene while its model loads. */}
-    {held && <Suspense fallback={null}><HeldItem key={`${held.hold}:${held.url}`} puppet={puppet} motion={motion} view={held} remote={remote} /></Suspense>}
-    {/* Its own boundary: crafting the glider mid-session must not suspend the scene while the leaf loads. */}
-    {leaf && <Suspense fallback={null}><HeldLeaf puppet={puppet} motion={motion} scale={scale} remote={remote} /></Suspense>}
+    <HeldGear rig={puppet} motion={motion} weapon={weapon} held={held} leaf={leaf} scale={scale} remote={remote} />
   </group>;
+}
+/** What a character holds, in its rig's sockets: the weapon, the wheel's tool or snack, the leaf while it glides. */
+export function HeldGear({ rig, motion, weapon, held, leaf, scale, remote }: { rig: ClipRig; motion: RefObject<CharacterMotion>; weapon: WeaponView | null; held: HeldView | null; leaf: boolean; scale: number; remote: boolean }) {
+  return <>
+    {weapon && <HeldWeapon puppet={rig} motion={motion} weapon={weapon} remote={remote} />}
+    {/* Its own boundary: taking out a tool never suspends the scene while its model loads. */}
+    {held && <Suspense fallback={null}><HeldItem key={`${held.hold}:${held.url}`} puppet={rig} motion={motion} view={held} remote={remote} /></Suspense>}
+    {/* Its own boundary: crafting the glider mid-session must not suspend the scene while the leaf loads. */}
+    {leaf && <Suspense fallback={null}><HeldLeaf puppet={rig} motion={motion} scale={scale} remote={remote} /></Suspense>}
+  </>;
 }
 /** The look's LOD 1 parts (art/characters/build_lod.py), merged once per look and shared like the full one. */
 function LodMesh({ puppet, look, parts }: { puppet: Puppet; look: CharacterLook; parts: ResolvedPart[] }) {

@@ -80,13 +80,14 @@ const isVerb = (name: string): name is VerbClip => VERB_BY_NAME.has(name) && !na
 
 /**
  * Overlay layers (Character.tsx): which bone tracks a layer drives. "upper": the spine up (spine, neck, head, both
- * arms), a cast or shot over a run or a slide; "arms": both arms (a two-handed hold); "rightArm": a tool's hold.
+ * arms), a cast or shot over a run or a slide; "arms": both arms (a two-handed hold); "rightArm": a tool's hold. Today's
+ * body's bones (Mixamo's) or the model body's (R15: UpperTorso, Spine, Chest, the clavicles; ModelBody.tsx).
  */
 export type Layer = "upper" | "arms" | "rightArm";
 const LAYER_BONES: Record<Layer, RegExp> = {
-  upper: /^mixamorig(Spine|Spine1|Spine2|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|Hand))\.quaternion$/,
-  arms: /^mixamorig(Left|Right)(Shoulder|Arm|ForeArm|Hand)\.quaternion$/,
-  rightArm: /^mixamorigRight(Shoulder|Arm|ForeArm|Hand)\.quaternion$/,
+  upper: /^(mixamorig(Spine|Spine1|Spine2|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|Hand))|UpperTorso|Spine|Chest|Head|(Left|Right)(Clavicle|UpperArm|LowerArm|Hand))\.quaternion$/,
+  arms: /^(mixamorig(Left|Right)(Shoulder|Arm|ForeArm|Hand)|(Left|Right)(Clavicle|UpperArm|LowerArm|Hand))\.quaternion$/,
+  rightArm: /^(mixamorigRight(Shoulder|Arm|ForeArm|Hand)|Right(Clavicle|UpperArm|LowerArm|Hand))\.quaternion$/,
 };
 export const layerTrack = (layer: Layer, track: string) => LAYER_BONES[layer].test(track);
 /** The arm hold a clip lays: a tool's is the right arm; holding in front and the grips' hold idles take both. */

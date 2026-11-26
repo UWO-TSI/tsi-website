@@ -9,6 +9,8 @@
  * every key stay as authored. Advanced R15 (David, round 2: the optional collarbones and toes) has a bone for every
  * Mixamo one but the neck: Spine, Spine1 and Spine2 go to UpperTorso, Spine and Chest, the shoulders to the clavicles,
  * the toes to ToeBase, Neck and Head into Head. The hips' move scales by the hip heights. FIX holds the hand fixes.
+ * The source's sockets (Socket_R_Hand, Socket_L_Hand, Socket_Back) are added to the R15 rig (`sockets`), so what today's
+ * body holds sits the same way in the R15 hand.
  */
 import { writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -160,6 +162,45 @@ export function retarget(clip, src, dst) {
   return { clip: { name: clip.name, times: clip.times.map(x => x - t0), duration: clip.times.at(-1) - t0, tracks }, lost: { clavicleDeg: +clavicle.toFixed(1), toeDeg: +toes.toFixed(1) } };
 }
 
+/** A mesh node's vertices at rest (the bodies are rigid parts bound at rest, so their bind space is the world). */
+function restVerts(doc, name) {
+  const node = doc.getRoot().listNodes().find(n => n.getName() === name);
+  const a = node?.getMesh()?.listPrimitives()[0]?.getAttribute("POSITION");
+  if (!a) return [];
+  return Array.from({ length: a.getCount() }, (_, i) => new Vector3(...a.getElement(i, [])));
+}
+/**
+ * The source's sockets on the R15 rig: a socket's world turn is the same as on the source in every frame. R15's bone
+ * takes the source bone's change from rest on its own rest (turned into the T-pose for the arms), so the socket's
+ * turn on it is that rest's inverse times the source bone's rest, times the socket's own. The hands' sockets sit at the
+ * centre of R15's hand (its grip), the back's just behind the chest.
+ */
+export function sockets(srcDoc, src, dst, dstDoc) {
+  const srcRestW = world(src.bones, {}), dstRestW = world(dst.bones, {});
+  const parentOf = n => srcDoc.getRoot().listNodes().find(p => p.listChildren().includes(n));
+  const out = [];
+  for (const [name, bone, align] of [["Socket_R_Hand", "RightHand", "RightUpperArm"], ["Socket_L_Hand", "LeftHand", "LeftUpperArm"], ["Socket_Back", "Chest", null]]) {
+    const s = srcDoc.getRoot().listNodes().find(n => n.getName() === name);
+    if (!s || !dst.bones[bone]) continue;
+    const sb = parentOf(s).getName();
+    let turn = new Quaternion();
+    if (align) {
+      const [sa, sb2, da, db] = ALIGN[align];
+      const sd = srcRestW[M + sb2].p.clone().sub(srcRestW[M + sa].p).normalize(), dd = dstRestW[db].p.clone().sub(dstRestW[da].p).normalize();
+      turn = new Quaternion().setFromUnitVectors(dd, sd);
+    }
+    const T = turn.multiply(dstRestW[bone].q);
+    const q = T.clone().invert().multiply(srcRestW[sb].q).multiply(new Quaternion(...s.getRotation())).normalize();
+    const verts = restVerts(dstDoc, bone === "Chest" ? "UpperTorso_Geo" : `${bone}_Geo`), at = dstRestW[bone].p;
+    let p = new Vector3();
+    if (bone === "Chest") p.set(0, 0, Math.min(...verts.map(v => v.z)) - at.z - 0.02);
+    else if (verts.length) p = verts.reduce((a, v) => a.add(v), new Vector3()).divideScalar(verts.length).sub(at);
+    p.applyQuaternion(dstRestW[bone].q.clone().invert());
+    out.push({ name, bone, t: p.toArray(), q: q.toArray() });
+  }
+  return out;
+}
+
 async function main(argv) {
   const here = dirname(fileURLToPath(import.meta.url)), art = resolve(here, "../../art/characters");
   const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
@@ -179,6 +220,11 @@ async function main(argv) {
     out.push(c); report[clip.name] = { seconds: +c.duration.toFixed(3), frames: c.times.length, ...lost };
   }
   addClips(dstDoc, out);
+  const nodes = new Map(dstDoc.getRoot().listNodes().map(n => [n.getName(), n]));
+  for (const k of sockets(srcDoc, src, dst, dstDoc)) {
+    nodes.get(k.name)?.dispose();
+    nodes.get(k.bone).addChild(dstDoc.createNode(k.name).setTranslation(k.t).setRotation(k.q));
+  }
   const outPath = opt("--out", join(art, "r15", "out", "r15_clips.glb"));
   await io.write(outPath, dstDoc);
   if (opt("--report", "")) writeFileSync(opt("--report", ""), JSON.stringify(report, null, 1));

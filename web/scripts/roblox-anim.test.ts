@@ -1,7 +1,7 @@
 import { Document } from "@gltf-transform/core";
 import { Euler, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { addClips, bake, ease, rigOf, sample, sequencesIn } from "./roblox-anim.mjs";
+import { addClips, bake, ease, instances, readJoints, rigOf, sample, sequencesIn } from "./roblox-anim.mjs";
 
 // Hand-written Studio files: a KeyframeSequence as "Save to File" writes it (.rbxmx).
 type P = { name: string; cf?: number[]; style?: number; dir?: number; weight?: number; kids?: P[] };
@@ -78,6 +78,66 @@ describe("roblox-anim: a nested pose tree", () => {
     const clip = bake(seq, RIG, { joints: j });
     // Transform about Z in a frame turned 90 degrees about Y is a turn about the part's X; the half turn to glTF flips it.
     const want = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -80 * Math.PI / 180);
+    expect(deg(qOf(clip.tracks.RightUpperArm, 0), want)).toBeLessThan(0.01);
+  });
+});
+
+// Our bodies (Advanced R15, the kit README): the arms and head hang off Chest through Spine and the clavicle bones, so
+// the Animation Editor's pose tree runs HumanoidRootPart/LowerTorso/UpperTorso/Spine/Chest/RightClavicle/RightUpperArm.
+const ADV_PARENT: Record<string, string | null> = { ...PARENT, Spine: "UpperTorso", Chest: "Spine", Head: "Chest", LeftClavicle: "Chest", RightClavicle: "Chest",
+  LeftUpperArm: "LeftClavicle", RightUpperArm: "RightClavicle" };
+const ADV_RIG = { hip: HIP, bones: Object.fromEntries(Object.entries(ADV_PARENT).map(([n, parent]) => [n, { parent, t: n === "Root" ? [0, HIP, 0] : [0, 0.1, 0], q: [0, 0, 0, 1] }])) };
+const advTree = (leaf: Record<string, Partial<P>>) => {
+  const n = (name: string, kids: P[] = []): P => ({ name, weight: leaf[name] ? 1 : 0, ...leaf[name], kids });
+  return [n("HumanoidRootPart", [n("LowerTorso", [
+    n("UpperTorso", [n("Spine", [n("Chest", [n("Head"), n("LeftClavicle", [n("LeftUpperArm", [n("LeftLowerArm", [n("LeftHand")])])]),
+      n("RightClavicle", [n("RightUpperArm", [n("RightLowerArm", [n("RightHand")])])])])])]),
+    n("LeftUpperLeg", [n("LeftLowerLeg", [n("LeftFoot")])]), n("RightUpperLeg", [n("RightLowerLeg", [n("RightFoot")])])])])];
+};
+const g = (x: number, y: number, z: number) => new Quaternion().setFromEuler(new Euler(-x * Math.PI / 180, y * Math.PI / 180, -z * Math.PI / 180));
+
+describe("roblox-anim: our bodies' pose tree (Spine, Chest and the clavicles)", () => {
+  const seq = sequencesIn(file([{ t: 0, poses: advTree({ UpperTorso: { name: "UpperTorso", cf: cf([0, 0, 0], rot(0, 30, 0)) },
+    RightUpperArm: { name: "RightUpperArm", cf: cf([0, 0, 0], rot(0, 0, 80)) }, Head: { name: "Head", cf: cf([0, 0, 0], rot(-15, 0, 0)) } }) }])).sequences[0];
+  it("reads the arm and head under the placeholder bones", () => {
+    expect(Object.keys(seq.joints).sort()).toEqual(["Head", "RightUpperArm", "UpperTorso"]);
+    expect([seq.parent.RightUpperArm, seq.parent.Head, seq.parent.Chest]).toEqual(["RightClavicle", "Chest", "Spine"]);
+  });
+  it("on our rig, the arm and head carry their own turns, the torso's inherited through the unkeyed bones", () => {
+    const clip = bake(seq, ADV_RIG);
+    expect(Object.keys(clip.tracks).sort()).toEqual(["Head", "RightUpperArm", "UpperTorso"]);
+    expect(deg(qOf(clip.tracks.RightUpperArm, 0), g(0, 0, 80))).toBeLessThan(0.01);
+    expect(deg(qOf(clip.tracks.Head, 0), g(-15, 0, 0))).toBeLessThan(0.01);
+  });
+  it("on a plain R15 rig without those bones, the arm still hangs off the torso (not off the world)", () => {
+    const clip = bake(seq, RIG);
+    expect(deg(qOf(clip.tracks.RightUpperArm, 0), g(0, 0, 80))).toBeLessThan(0.01);
+    expect(deg(qOf(clip.tracks.Head, 0), g(-15, 0, 0))).toBeLessThan(0.01);
+  });
+});
+
+describe("roblox-anim: an imported body's AnimationConstraint rig", () => {
+  // The rig saved to file: the shoulder's Attachment0 on the RightClavicle bone under UpperTorso/Spine/Chest, its
+  // Attachment1 on the arm, both turned 90 degrees about Y, and the bones' own frames.
+  const R = (y: number) => rot(0, y, 0);
+  const item = (cls: string, ref: string, name: string, extra = "", kids = "") => `<Item class="${cls}" referent="${ref}"><Properties><string name="Name">${name}</string>${extra}</Properties>${kids}</Item>`;
+  const frame = (r: number[]) => `<CoordinateFrame name="CFrame">${[0, 0, 0, ...r].map((v, i) => `<${N[i]}>${v}</${N[i]}>`).join("")}</CoordinateFrame>`;
+  const text = `<roblox version="4">${item("Model", "M", "Her", "",
+    item("MeshPart", "UT", "UpperTorso", "", item("Bone", "SP", "Spine", frame(R(0)), item("Bone", "CH", "Chest", frame(R(0)), item("Bone", "RC", "RightClavicle", frame(R(20)),
+      item("Attachment", "A0", "RightShoulderRigAttachment", frame(R(90)))))))
+    + item("MeshPart", "RA", "RightUpperArm", "", item("Attachment", "A1", "RightShoulderRigAttachment", frame(R(90)))
+      + item("AnimationConstraint", "AC", "RightShoulder", `<Ref name="Attachment0">A0</Ref><Ref name="Attachment1">A1</Ref>`)))}</roblox>`;
+  const joints = readJoints(instances(text)) as Record<string, { part0: string; c0: Quaternion; c1: Quaternion; c0p: number[] }>;
+  it("reads the constraint (off the clavicle bone) and each bone as joints", () => {
+    expect(joints.RightUpperArm.part0).toBe("RightClavicle");
+    expect([joints.Spine.part0, joints.Chest.part0, joints.RightClavicle.part0]).toEqual(["UpperTorso", "Spine", "Chest"]);
+    expect(deg(joints.RightUpperArm.c0, new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2))).toBeLessThan(0.01);
+  });
+  it("turns the arm's Transform by the attachment's and the bones' frames, as a Motor6D's C0 would", () => {
+    const seq = sequencesIn(file([{ t: 0, poses: advTree({ RightUpperArm: { name: "RightUpperArm", cf: cf([0, 0, 0], rot(0, 0, 80)) } }) }])).sequences[0];
+    const clip = bake(seq, ADV_RIG, { joints });
+    // About Z in a frame turned 90 + 20 degrees about Y (the attachment on the clavicle bone), in glTF's half turn.
+    const a = 110 * Math.PI / 180, want = new Quaternion().setFromAxisAngle(new Vector3(-Math.sin(a), 0, -Math.cos(a)), 80 * Math.PI / 180);
     expect(deg(qOf(clip.tracks.RightUpperArm, 0), want)).toBeLessThan(0.01);
   });
 });

@@ -1,0 +1,221 @@
+-- Her body clips (lane body-2m phase 1): the seat, study, sleep, campfire and dance poses, the wave and the glide, for
+-- the 2 m model body. In Studio it is ReplicatedStorage.BodyAnims (a ModuleScript); build(rig) makes the
+-- KeyframeSequences, saved in ServerStorage.RBX_ANIMSAVES.Her for the Animation Editor, and toXml(seq) writes one as
+-- an .rbxmx for web/scripts/roblox-anim.mjs.
+-- Each pose is joint -> {pitch, yaw, roll} in degrees (+ optional x, y, z studs), as the joint's Transform, the same
+-- convention as FishingAnims: +X her right, +Y up, -Z forward. Pitch + swings a hanging limb forward (and tips an
+-- upright one back: UpperTorso and Head pitch - lean and nod forward). Right arm roll + is out to her right, left -.
+-- Root drops (LowerTorso y) are in studs on the preview rig, whose hip is 2.93 studs up (convert with --hip 2.93).
+local M = {}
+
+local function with(base, over)
+	local p = {}
+	for k, v in pairs(base) do p[k] = v end
+	for k, v in pairs(over or {}) do p[k] = v end
+	return p
+end
+
+-- On a chair: thighs level, shins down, hands resting on the thighs.
+local SEATED = {
+	LowerTorso = { -3, 0, 0, 0, -1.27, 0 },
+	LeftUpperLeg = { 90, 0, -5 }, RightUpperLeg = { 90, 0, 5 },
+	LeftLowerLeg = { -86, 0, 0 }, RightLowerLeg = { -86, 0, 0 },
+	LeftFoot = { -4, 0, 0 }, RightFoot = { -4, 0, 0 },
+	UpperTorso = { 0, 0, 0 }, Head = { 0, 0, 0 },
+	LeftUpperArm = { 28, 0, 6 }, RightUpperArm = { 28, 0, -6 },
+	LeftLowerArm = { 38, 0, 0 }, RightLowerArm = { 38, 0, 0 },
+	LeftHand = { -8, 0, 0 }, RightHand = { -8, 0, 0 },
+}
+
+-- At the desk: leaning in over the book, forearms on the table.
+local STUDY = with(SEATED, {
+	UpperTorso = { -13, 0, 0 }, Head = { -16, 0, 0 },
+	LeftUpperArm = { 34, 0, 8 }, RightUpperArm = { 34, 0, -8 },
+	LeftLowerArm = { 72, -10, 0 }, RightLowerArm = { 72, 10, 0 },
+})
+
+-- On the ground at the campfire: knees up, leaning in, both palms held out to the fire.
+local WARM = {
+	LowerTorso = { 0, 0, 0, 0, -2.5, 0 },
+	LeftUpperLeg = { 120, 0, -8 }, RightUpperLeg = { 120, 0, 8 },
+	LeftLowerLeg = { -67, 0, 0 }, RightLowerLeg = { -67, 0, 0 },
+	LeftFoot = { -50, 0, 0 }, RightFoot = { -50, 0, 0 },
+	UpperTorso = { -10, 0, 0 }, Head = { -6, 0, 0 },
+	LeftUpperArm = { 62, 0, 10 }, RightUpperArm = { 62, 0, -10 },
+	LeftLowerArm = { 28, 0, 0 }, RightLowerArm = { 28, 0, 0 },
+	LeftHand = { -55, 12, 0 }, RightHand = { -55, -12, 0 },
+}
+
+-- Lying on her back (head toward her back), hands folded on her tummy, head turned on the pillow.
+local SLEEP = {
+	LowerTorso = { 90, 0, 0, 0, -2.35, 0 },
+	LeftUpperLeg = { 6, 0, -3 }, RightUpperLeg = { 6, 0, 3 },
+	LeftLowerLeg = { -10, 0, 0 }, RightLowerLeg = { -10, 0, 0 },
+	LeftFoot = { 10, 0, 0 }, RightFoot = { 10, 0, 0 },
+	UpperTorso = { 0, 0, 0 }, Head = { -8, 20, 0 },
+	LeftUpperArm = { 25, -75, 0 }, RightUpperArm = { 25, 75, 0 },
+	LeftLowerArm = { 90, 0, 0 }, RightLowerArm = { 90, 0, 0 },
+}
+
+-- The stomp: both arms thrown up in a V, chest out, head back; `lift` raises one knee.
+local function stomp(lift, dip)
+	local p = {
+		LowerTorso = { 0, 0, 0, 0, -0.12 * dip, 0 },
+		UpperTorso = { 6, 0, 0 }, Head = { 12, 0, 0 },
+		RightUpperArm = { 10, 0, 148 - 8 * dip }, LeftUpperArm = { 10, 0, -148 + 8 * dip },
+		RightLowerArm = { 12, 0, 0 }, LeftLowerArm = { 12, 0, 0 },
+		LeftUpperLeg = { 0, 0, -3 }, RightUpperLeg = { 0, 0, 3 },
+		LeftLowerLeg = { 0, 0, 0 }, RightLowerLeg = { 0, 0, 0 },
+	}
+	if lift then
+		p[lift .. "UpperLeg"] = { 58, 0, lift == "Left" and -6 or 6 }
+		p[lift .. "LowerLeg"] = { -78, 0, 0 }
+		p.UpperTorso = { 6, 0, lift == "Left" and 4 or -4 }
+	end
+	return p
+end
+
+-- The wave: the right arm up and out, the forearm swinging side to side from the elbow.
+local function wave(fore)
+	return { RightUpperArm = { 12, 0, 100 }, RightLowerArm = { 0, 0, fore }, RightHand = { 0, 0, fore * 0.15 }, UpperTorso = { 0, 0, -3 }, Head = { 4, 0, 0 } }
+end
+
+-- Hanging under the leaf: the right hand up on the stem, the left arm out for balance, legs dangling with a slow kick.
+local function glide(s)
+	return {
+		UpperTorso = { 4, 0, 2 * s }, Head = { 8, 0, 0 },
+		RightUpperArm = { 0, 0, 168 }, RightLowerArm = { 0, 0, 6 },
+		LeftUpperArm = { 20, 0, -78 + 4 * s }, LeftLowerArm = { 12, 0, 0 },
+		LeftUpperLeg = { 14 + 9 * s, 0, -4 }, RightUpperLeg = { 14 - 9 * s, 0, 4 },
+		LeftLowerLeg = { -30 + 10 * s, 0, 0 }, RightLowerLeg = { -30 - 10 * s, 0, 0 },
+		LeftFoot = { 25, 0, 0 }, RightFoot = { 25, 0, 0 },
+	}
+end
+
+-- Clips: keys are {time, pose, style}; style is the easing from that key to the next (CubicV2 InOut unless named).
+M.clips = {
+	Sit = { loop = true, keys = {
+		{ 0, SEATED },
+		{ 0.5, with(SEATED, { UpperTorso = { -1.5, 0, 0 }, Head = { -2, 3, 0 }, LeftLowerLeg = { -80, 0, 0 }, RightLowerLeg = { -92, 0, 0 } }) },
+		{ 1.0, with(SEATED, { UpperTorso = { 1, 0, 0 } }) },
+		{ 1.5, with(SEATED, { UpperTorso = { -1.5, 0, 0 }, Head = { -2, -3, 0 }, LeftLowerLeg = { -92, 0, 0 }, RightLowerLeg = { -80, 0, 0 } }) },
+		{ 2.0, SEATED },
+	} },
+	Study = { loop = true, keys = (function()
+		local keys = {}
+		for i = 0, 8 do
+			local t, w = i * 0.25, (i % 2 == 0) and 1 or -1
+			local nod = (i == 4) and -6 or 0
+			table.insert(keys, { t, with(STUDY, {
+				RightLowerArm = { 72, 10 + 5 * w, 0 }, RightHand = { -6, 6 * w, 0 },
+				Head = { -16 + nod, 0, 0 }, UpperTorso = { -13 + ((i % 4 == 0) and 0 or -1), 0, 0 },
+			}) })
+		end
+		keys[#keys][2] = keys[1][2]
+		return keys
+	end)() },
+	Sleep = { loop = true, keys = {
+		{ 0, SLEEP },
+		{ 1.5, with(SLEEP, { UpperTorso = { -2, 0, 0 }, Head = { -6, 20, 0 }, LeftUpperArm = { 28, -75, 0 }, RightUpperArm = { 28, 75, 0 } }) },
+		{ 3.0, SLEEP },
+	} },
+	SitWarm = { loop = true, keys = {
+		{ 0, WARM },
+		{ 0.9, with(WARM, { UpperTorso = { -11.5, 0, 0 }, Head = { -8, 4, 0 } }) },
+		{ 1.5, with(WARM, { LeftHand = { -55, 30, 0 }, RightHand = { -55, -30, 0 }, LeftUpperArm = { 64, 0, 4 }, RightUpperArm = { 64, 0, -4 } }) },
+		{ 1.8, with(WARM, { LeftHand = { -55, -5, 0 }, RightHand = { -55, 5, 0 }, LeftUpperArm = { 64, 0, 14 }, RightUpperArm = { 64, 0, -14 } }) },
+		{ 2.1, with(WARM, { LeftHand = { -55, 30, 0 }, RightHand = { -55, -30, 0 }, LeftUpperArm = { 64, 0, 4 }, RightUpperArm = { 64, 0, -4 } }) },
+		{ 2.5, with(WARM, { UpperTorso = { -9, 0, 0 } }) },
+		{ 3.0, WARM },
+	} },
+	DanceStomp = { loop = true, keys = {
+		{ 0, stomp(nil, 1) }, { 0.25, stomp("Right", 0) }, { 0.5, stomp(nil, 1) }, { 0.75, stomp("Left", 0) },
+		{ 1.0, stomp(nil, 1) }, { 1.25, stomp("Right", 0) }, { 1.5, stomp(nil, 1) }, { 1.75, stomp("Left", 0) },
+		{ 2.0, stomp(nil, 1) },
+	} },
+	Glide = { loop = true, keys = { { 0, glide(0) }, { 0.5, glide(1) }, { 1.0, glide(0) }, { 1.5, glide(-1) }, { 2.0, glide(0) } } },
+}
+-- The wave rises, swings three times and comes back down to the rest pose (ends neutral, like today's Wave).
+local REST = { RightUpperArm = { 0, 0, 0 }, RightLowerArm = { 0, 0, 0 }, RightHand = { 0, 0, 0 }, UpperTorso = { 0, 0, 0 }, Head = { 0, 0, 0 } }
+M.clips.Wave = { loop = false, keys = {
+	{ 0, REST, "CubicV2Out" }, { 0.29, wave(70) }, { 0.46, wave(35) }, { 0.63, wave(85) }, { 0.8, wave(35) },
+	{ 0.97, wave(85) }, { 1.14, wave(35) }, { 1.31, wave(70) }, { 1.6, REST },
+} }
+
+local function addPose(keyframe, path, r, style)
+	local parent = keyframe
+	for _, name in ipairs(path) do
+		local found = parent:FindFirstChild(name)
+		if not found then
+			found = Instance.new("Pose")
+			found.Name = name
+			found.Weight = 0
+			found.Parent = parent
+		end
+		parent = found
+	end
+	parent.Weight = 1
+	parent.CFrame = CFrame.new(r[4] or 0, r[5] or 0, r[6] or 0) * CFrame.Angles(math.rad(r[1]), math.rad(r[2]), math.rad(r[3]))
+	parent.EasingStyle = Enum.PoseEasingStyle.CubicV2
+	parent.EasingDirection = style == "CubicV2Out" and Enum.PoseEasingDirection.Out or Enum.PoseEasingDirection.InOut
+end
+
+-- Every joint any key touches is keyed on every key (rest where a key leaves it out), so blends are clean.
+-- The pose tree comes from the rig (FishingAnims.paths: our bodies chain the arms and head through Spine, Chest and the clavicles).
+function M.build(rig)
+	local paths = require(script.Parent.FishingAnims).paths(rig)
+	local out = {}
+	for name, clip in pairs(M.clips) do
+		local joints = {}
+		for _, key in ipairs(clip.keys) do
+			for joint in pairs(key[2]) do joints[joint] = true end
+		end
+		local ks = Instance.new("KeyframeSequence")
+		ks.Name = name
+		ks.Loop = clip.loop
+		ks.Priority = Enum.AnimationPriority.Action
+		for i, key in ipairs(clip.keys) do
+			local kf = Instance.new("Keyframe")
+			kf.Time = key[1]
+			kf.Parent = ks
+			local style = clip.keys[i][3]
+			for joint in pairs(joints) do
+				if paths[joint] then addPose(kf, paths[joint], key[2][joint] or { 0, 0, 0 }, style) end
+			end
+		end
+		out[name] = ks
+	end
+	return out
+end
+
+-- A KeyframeSequence as Studio's "Save to File" writes it (.rbxmx, XML), for web/scripts/roblox-anim.mjs.
+local ROWS = { "X", "Y", "Z", "R00", "R01", "R02", "R10", "R11", "R12", "R20", "R21", "R22" }
+local function esc(s) return (string.gsub(s, "[<>&\"]", { ["<"] = "&lt;", [">"] = "&gt;", ["&"] = "&amp;", ['"'] = "&quot;" })) end
+function M.toXml(seq)
+	local n, parts = 0, {}
+	local function ref() n += 1; return "RBX" .. n end
+	local function emit(s) table.insert(parts, s) end
+	local function pose(p)
+		local c = { p.CFrame:GetComponents() }
+		local cf = {}
+		for i, k in ipairs(ROWS) do table.insert(cf, string.format("<%s>%.9g</%s>", k, c[i], k)) end
+		emit(string.format('<Item class="Pose" referent="%s"><Properties><CoordinateFrame name="CFrame">%s</CoordinateFrame><token name="EasingDirection">%d</token><token name="EasingStyle">%d</token><string name="Name">%s</string><float name="Weight">%.9g</float></Properties>',
+			ref(), table.concat(cf), p.EasingDirection.Value, p.EasingStyle.Value, esc(p.Name), p.Weight))
+		for _, k in ipairs(p:GetChildren()) do if k:IsA("Pose") then pose(k) end end
+		emit("</Item>")
+	end
+	emit('<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4"><External>null</External><External>nil</External>')
+	emit(string.format('<Item class="KeyframeSequence" referent="%s"><Properties><bool name="Loop">%s</bool><string name="Name">%s</string><token name="Priority">%d</token></Properties>',
+		ref(), tostring(seq.Loop), esc(seq.Name), seq.Priority.Value))
+	local kfs = seq:GetKeyframes()
+	table.sort(kfs, function(a, b) return a.Time < b.Time end)
+	for _, kf in ipairs(kfs) do
+		emit(string.format('<Item class="Keyframe" referent="%s"><Properties><string name="Name">%s</string><float name="Time">%.9g</float></Properties>', ref(), esc(kf.Name), kf.Time))
+		for _, p in ipairs(kf:GetChildren()) do if p:IsA("Pose") then pose(p) end end
+		emit("</Item>")
+	end
+	emit("</Item></roblox>")
+	return table.concat(parts, "\n")
+end
+
+return M

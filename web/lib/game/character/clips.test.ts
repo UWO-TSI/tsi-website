@@ -176,6 +176,14 @@ describe("the verb library (classes v2, design sheet §1.8)", () => {
     expect(layerTrack("arms", "mixamorigSpine.quaternion")).toBe(false);
     expect(layerTrack("arms", "mixamorigLeftHand.quaternion")).toBe(true);
     expect(layerTrack("rightArm", "mixamorigLeftHand.quaternion")).toBe(false);
+    // The model body's R15 bones (ModelBody.tsx)
+    expect(layerTrack("upper", "Chest.quaternion")).toBe(true);
+    expect(layerTrack("upper", "LowerTorso.quaternion")).toBe(false);
+    expect(layerTrack("upper", "LeftUpperLeg.quaternion")).toBe(false);
+    expect(layerTrack("arms", "RightClavicle.quaternion")).toBe(true);
+    expect(layerTrack("arms", "Spine.quaternion")).toBe(false);
+    expect(layerTrack("rightArm", "RightLowerArm.quaternion")).toBe(true);
+    expect(layerTrack("rightArm", "LeftHand.quaternion")).toBe(false);
     expect([holdLayer("HoldRod"), holdLayer("HoldFront"), holdLayer("HoldIdle_Fists")]).toEqual(["rightArm", "arms", "arms"]);
     expect(layerWeight(-0.01, 0.7)).toBe(0);
     expect(layerWeight(0.025, 0.7)).toBeCloseTo(0.5);

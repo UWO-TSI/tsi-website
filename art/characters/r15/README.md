@@ -36,6 +36,21 @@ LANE=game/body-r15 .../withlock.sh devserver specs/evidence/body-r15/run.sh <abs
 
 The untracked outputs (`*_preview`, `*_dressed`, `*_walk`, `*_clips`, `studio_clips`) regenerate in seconds.
 
+### Her clip file (lane body-2m phase 1)
+
+The player's model body (`web/components/game/character/ModelBody.tsx`, dev `?body=girl|boy`) loads `out/r15_dl_<build>_g15_h115_clips.glb`: today's 73 clips retargeted as stand-ins, with the Studio clips laid over them by name. Rebuild in this order (the retarget rewrites the file):
+
+```
+cd web && for b in girl boy; do f=../art/characters/r15/out/r15_dl_${b}_g15_h115_clips.glb
+  node scripts/retarget-r15.mjs --rig ../art/characters/r15/out/r15_dl_${b}_g15_h115.glb --out $f   # stand-ins + Socket_R_Hand, Socket_L_Hand, Socket_Back
+  node scripts/roblox-anim.mjs ../art/characters/r15/studio/her --rig $f --out $f --hip 2.93         # the Studio clips
+done
+```
+
+- The Studio clips are `art/roblox/kit/BodyAnims.luau` (in Studio: `ReplicatedStorage.BodyAnims`, built onto `Workspace.BodyClips.Her`, saved in `ServerStorage.RBX_ANIMSAVES.Her`). `BodyAnims.toXml(seq)` writes the .rbxmx that sits in `studio/her/`.
+- `--hip 2.93`: the kit's preview rig (a copy of its imported R15) has its hip 2.93 studs up; root moves scale to her hip by that.
+
+
 ## The in-world harness (dev only)
 
 - `/student/dashboard?r15=idle|walk[&r15side=-1][&r15gap=0.9]` stands the girl and the boy (dressed) in the real world, in a row beside you (today's 1.0 m character), facing the camera.
