@@ -28,7 +28,11 @@ Clips mp4 under ~20 s, stills webp/png. Review page via `~/Developer/claudebrain
 
 - Round 3 (girth variants, two screen sizes, world 1.75 and 2.0): `build_models.py girth=N` (radial widen per part round its bone axis; head, hands, feet untouched; torso half as much side to side), `girth_bend.py` bent-pose check, `?girth=20|40` in `ModelBody.tsx`, `&r15b=` and `&r15turn=` in `R15Preview.tsx` (also `&r15yaw=`). Page 3: https://claude.ai/artifact/29DXWDKB3s2w1ms5eJhqzd (`specs/evidence/character-run/page-3/`). Cam factors at 1440x900: 0.65 gives her 1/4 of the screen height (measured 0.2496), 0.93 gives 1/6 (0.1662).
 
+- Round 5 (audit and camera proposal, no remodel): page 5 https://claude.ai/artifact/MmuecnQG4H6JhSNQ4onyiG (`specs/evidence/character-run/page-5/`), audit `specs/character-2m-audit.md`. Dev `?pitch=<rad>` in `devWorldScale.ts` / `orbitCamera.ts`. Cam factors for 1/4 and 1/5 at 1440x900: pitch 0.70 -> 0.62 / 0.75, 0.80 -> 0.56 / 0.68, 0.90 -> 0.50 / 0.60.
+
 ## David's decisions
+
+- 2026-11-26, ledger row 346: "i lied keep it at 2m just remodel things around me and change the camera to be higher up". Body settled: girth 15, head 1.15 (2.07 m). `?world=` stays a dev tool only.
 
 - 2026-11-26 (after page 3): "ok i want the character to be proper like 2m tall but like is everything just out of proportiosn then? make her 4m tall i want to see how it looks". Page 3 marks: girth "15" ("girth 15 would be nice i think with a slightly larger head"); world "2"; screen "higher screen size"; boat at 1/6 "make camera higher this is too close"; residents at 1/4 "we gotta be way taller im thinking 2x the current height"; notes "make the current character model 2x the size its too small, we will remake things around the model once its proper size". Approved: bend, plaza 1/4, residents 1/6, shop 1/4 and 1/6, turnaround.
 
@@ -41,7 +45,8 @@ Clips mp4 under ~20 s, stills webp/png. Review page via `~/Developer/claudebrain
 
 ## Next
 
-1. Wait for David's picks on page 2 (world factor, camera) and marks on pages 1 and 2 (coordinator relays). This lane does not redesign the body.
+1. Wait for David's marks on page 5 (audit items, pitch, distance, the joints question). The first build job after that is the body runtime (audit item 1).
+2. (older) Wait for David's picks on page 2 (world factor, camera) and marks on pages 1 and 2 (coordinator relays). This lane does not redesign the body.
 2. A real rescale follows the audit's recommendation once he picks a factor.
 
 ## Tools and gotchas
@@ -60,5 +65,6 @@ Clips mp4 under ~20 s, stills webp/png. Review page via `~/Developer/claudebrain
 - The bodies are 15 rigid parts, each 100% on its own bone, so joints are doll-like steps at every girth; widening makes the steps bigger.
 - Round 4 page: https://claude.ai/artifact/N14bN6froiuUceRaZEbYfv (`specs/evidence/character-run/page-4/`). Measured her height 2.065 m (world 1) and 4.128 m (world 0.5).
 - Round 4: `build_models.py girth=15 head=1.15` (head scaled about the neck joint; girl 2.066 m) -> `r15_dl_<b>_g15_h115[_walk].glb`; dev `?girth=15&head=1.15`. 4 m is `?world=0.5`. Camera tilt for round 4 shots: orbit pitch 0.80 rad (45.8 deg; today 0.60). At that tilt and 1440x900: cam 0.45 = 1/3 of the screen height, cam 0.56 = 1/4. Measured prop heights (raycast down): plaza lamp 2.67 m, fruit tree 2.89 m, bench seat about 0.47 m, door leaves 2.38 m, today's character 1.38 m.
+- Shoot steps added in round 5: `height` (precise skinned height and screen share), `view` (ground in view), `probe` (raycast down), `sprintShot`, `npcCam`; sessions can be `loose` (no player hooks: interiors). Interiors other than the cafe draw the old body and have no `__orbit`/`__move` hooks. The cafe has `__move` but no `__orbit`.
 - Player collision is a 0.2 m radius column (`web/lib/game/movement/sim.ts:175`), not tied to the body.
 - node_modules cloned (`cp -cR`) from the fish-list worktree (same lockfile); `web/.env.local` symlinked.

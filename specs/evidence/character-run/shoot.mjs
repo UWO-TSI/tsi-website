@@ -127,7 +127,35 @@ const r4Steps = (tag, only) => {
   return only ? all.slice(0, 7) : all;
 };
 const R4 = [["h2-c3", "world=1", CAM3], ["h2-c4", "world=1", CAM4B], ["h4-c3", "world=0.5", CAM3], ["h4-c4", "world=0.5", CAM4B]];
+// Round 5: the higher camera in motion. Pitch 0.70 / 0.80 / 0.90 rad, each at the cam factor that makes her 1/4 and 1/5 of
+// the screen height at 1440x900 (cal5-* sessions).
+const R5 = [["0.7", "0.62", "0.75"], ["0.8", "0.56", "0.68"], ["0.9", "0.5", "0.6"]].flatMap(([p, c4, c5]) => [[`p${p}-s4`, p, c4], [`p${p}-s5`, p, c5]]);
+const r5Steps = tag => [{ hud: false },
+  { teleport: [36, 38, 0] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { height: true }, { view: true }, { shot: `r5-still-${tag}` },
+  { clip: `r5-plaza-${tag}` }, { wait: 800 }, { keys: [["w", 2600]] }, { keys: [["a", 1400]] }, { keys: [["Shift+w", 1600]] }, { wait: 900 }, { clip: null },
+  { teleport: [74, 46, PI / 2] }, { orbit: { yaw: PI / 2, zoom: 1 } }, { wait: 2200 },
+  { clip: `r5-wharf-${tag}` }, { wait: 800 }, { keys: [["w", 3000]] }, { keys: [["a", 1200]] }, { keys: [["Shift+w", 1400]] }, { wait: 900 }, { clip: null },
+];
 const SESSIONS = {
+  "cal5-today": { vp: [1440, 900], q: "body=girl&girth=15&head=1.15&at=27,59", steps: [{ teleport: [27, 59, PI] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { height: true }, { view: true }] },
+  // Round 5 audit stills: her (girth 15, head 1.15, 2.07 m) against what was sized for the 1.36 m character.
+  "a5-day": { vp: [1440, 900], q: "body=girl&girth=15&head=1.15&at=30,44", steps: [{ hud: false },
+    { npcNear: [30, 50] }, { wait: 1500 }, { npcCam: true }, { wait: 900 }, { shot: "a5-residents" }, { cam: null },
+    { teleport: [21.0, 45.7, 2.6] }, { wait: 1500 }, { keys: [["e", 120]] }, { wait: 1800 }, { cam: { abs: true, from: [24.6, 1.0, 42.2], to: [20.4, 0.7, 45.0] } }, { wait: 900 }, { shot: "a5-bench" }, { cam: null }, { keys: [["s", 300]] },
+    { teleport: [85.8, 46, -PI / 2] }, { wait: 1500 }, { cam: { abs: true, from: [85.8, 1.1, 41.8], to: [85.8, 0.9, 46] } }, { wait: 900 }, { shot: "a5-stairs" }, { cam: null },
+    { teleport: [60.5, 55.4, PI / 2] }, { wait: 1500 }, { cam: { abs: true, from: [57.2, 1.0, 55.6], to: [60.6, 0.8, 55.0] } }, { wait: 900 }, { shot: "a5-fence" }, { cam: null },
+    { teleport: [94, 46, PI / 2] }, { wait: 1500 }, { cam: { rel: true, dist: 4.2, off: 2.3, h: 1.6, look: 1.0 } }, { wait: 900 }, { shot: "a5-fishing" }, { cam: null },
+    { teleport: [17.4, 48.0, -PI / 2] }, { orbit: { yaw: -PI / 2, zoom: 1 } }, { wait: 1500 }, { keys: [["w", 1200]] }, { cam: { abs: true, from: [17.6, 1.0, 43.6], to: [16.6, 1.0, 48.0] } }, { wait: 900 }, { shot: "a5-wall" }, { cam: null },
+    { hud: true }, { teleport: [36, 36, 0] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 1500 }, { sprintShot: 2200, name: "a5-stamina" }, { hud: false },
+    { teleport: [92.5, 46, PI / 2] }, { wait: 2000 }, { tripGo: ["village", "home"] }, { wait: 1700 }, { cam: { rel: true, dist: 3.2, off: 0.9, h: 1.7, look: 1.0 } }, { wait: 300 }, { shot: "a5-boat" },
+  ] },
+  "a5-night": { vp: [1440, 900], q: "body=girl&girth=15&head=1.15&time=night&at=14,100.6", steps: [{ hud: false }, { teleport: [14, 101.9, PI] }, { wait: 2500 },
+    { cam: { abs: true, from: [14.4, 1.2, 96.6], to: [14.0, 0.8, 103.2] } }, { wait: 900 }, { shot: "a5-campfire" }] },
+  "a5-cafe": { loose: true, vp: [1440, 900], q: "body=girl&girth=15&head=1.15&cafe=inside", steps: [{ wait: 3000 }, { keys: [["w", 900]] }, { wait: 1200 }, { shot: "a5-cafe" }] },
+  "a5-hq": { loose: true, vp: [1440, 900], q: "body=girl&girth=15&head=1.15&hq=inside", steps: [{ wait: 3000 }, { shot: "a5-hq" }] },
+  ...Object.fromEntries(R5.map(([tag, p, c]) => [`r5-${tag}`, { vp: [1440, 900], q: `body=girl&girth=15&head=1.15&pitch=${p}&cam=${c}&at=36,38`, steps: r5Steps(tag) }])),
+  ...Object.fromEntries(["0.7", "0.8", "0.9"].flatMap(pt => ["0.55", "0.7"].map(c => [`cal5-p${pt}-c${c}`, { vp: [1440, 900], q: `body=girl&girth=15&head=1.15&cam=${c}&pitch=${pt}&at=27,59`, steps: [
+    { teleport: [27, 59, PI] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { height: true }, { view: true }] }]))),
   ...Object.fromEntries(R4.map(([tag, w, c]) => [`r4-${tag}`, { vp: [1440, 900], q: `body=girl&girth=15&head=1.15&${w}&cam=${c}&at=30,44`, steps: r4Steps(tag) }])),
   "r4-old-c3": { vp: [1440, 900], q: `body=old&cam=${CAM3}&at=30,44`, steps: r4Steps("old-c3", true) },
   ...Object.fromEntries(["0.45", "0.6", "0.75"].map(c => [`cal4-c${c}`, { vp: [1440, 900], q: `body=girl&girth=15&head=1.15&cam=${c}&at=27,59`, steps: [
@@ -181,11 +209,11 @@ for (const name of want) {
   page.on("pageerror", e => console.log(`[${name}] pageerror ${String(e).slice(0, 200)}`));
   await page.goto(`http://localhost:${PORT}/student/dashboard?${BASE}&${S.q}`, { timeout: 300000 });
   await page.getByRole("button", { name: "Skip", exact: true }).click({ timeout: 180000 }).catch(() => {});
-  await page.waitForFunction(() => window.__move && window.__orbit && document.querySelector("canvas") && ![...document.querySelectorAll("[role=status]")].some(e => /Preparing the island|Tethos Island/.test(e.textContent) && !e.hasAttribute("data-leaving")), null, { timeout: 240000, polling: 250 })
+  await page.waitForFunction(loose => (loose || window.__move && window.__orbit) && document.querySelector("canvas") && ![...document.querySelectorAll("[role=status]")].some(e => /Preparing the island|Tethos Island/.test(e.textContent) && !e.hasAttribute("data-leaving")), !!S.loose, { timeout: 240000, polling: 250 })
     .catch(async () => { await page.screenshot({ path: `${OUT}/${name}-stuck.png` }); console.log(await page.evaluate(() => document.body.innerText.slice(0, 300))); });
   await page.waitForTimeout(4000);
   // The free camera: set just before the game's own camera renders (the pixel pass's own camera is left alone).
-  await page.evaluate(() => {
+  if (!S.loose) await page.evaluate(() => {
     const st = window.__orbit.three(), gl = st.gl, render = gl.render.bind(gl);
     const body = () => st.scene.getObjectByName("player-body");
     gl.render = (scene, cam) => {
@@ -262,7 +290,7 @@ for (const name of want) {
       st.scene.traverse(o => { if (o.isMesh && /^LeftUpperLeg/.test(o.name)) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; const p = o.getWorldPosition(new V()); out.push(`w ${(b.max.x - b.min.x).toFixed(3)} at x ${p.x.toFixed(2)}`); } });
       return out.join(" | ");
     }));
-    else if ("height" in st) console.log(`[${name}] height`, await page.evaluate(() => {
+    else if ("height" in st) console.log(`[${name}] height`, JSON.stringify(await page.evaluate(() => {
       // Her drawn height (every skinned vertex as posed) and her share of the screen height through the game camera.
       const st = window.__orbit.three(), cam = st.camera, V = cam.position.constructor, b = st.scene.getObjectByName("player-body");
       let lo = Infinity, hi = -Infinity; const v = new V(), c = new V(); let n = 0;
@@ -272,6 +300,18 @@ for (const name of want) {
       c.divideScalar(n);
       const a = new V(c.x, lo, c.z).project(cam), t = new V(c.x, hi, c.z).project(cam);
       return { height: +(hi - lo).toFixed(3), share: +((t.y - a.y) / 2).toFixed(4), pitch: +window.__orbit.orbit.view.pitch.toFixed(3) };
+    })));
+    else if ("view" in st) console.log(`[${name}] view`, await page.evaluate(() => {
+      // The ground in view: screen corners cast onto the plane at her feet (rays past the horizon capped at 200 m out).
+      const st = window.__orbit.three(), cam = st.camera, V = cam.position.constructor, b = st.scene.getObjectByName("player-body");
+      const feet = b.getWorldPosition(new V()), eye = cam.position.clone(), r = n => Math.round(n);
+      let capped = false;
+      const at = (x, y) => { const d = new V(x, y, 0.5).unproject(cam).sub(eye).normalize(); let t = d.y < -1e-4 ? (feet.y - eye.y) / d.y : Infinity;
+        const cap = 200 / Math.hypot(d.x, d.z); if (t > cap) { t = cap; capped = true; } return new V(eye.x + d.x * t, feet.y, eye.z + d.z * t); };
+      const bl = at(-1, -1), br = at(1, -1), tl = at(-1, 1), tr = at(1, 1);
+      const tri = (a, b, c) => Math.abs((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)) / 2;
+      const ahead = Math.hypot((tl.x + tr.x) / 2 - feet.x, (tl.z + tr.z) / 2 - feet.z), below = Math.hypot((bl.x + br.x) / 2 - feet.x, (bl.z + br.z) / 2 - feet.z);
+      return JSON.stringify({ nearWidth: r(bl.distanceTo(br)), farWidth: r(tl.distanceTo(tr)), aheadOfHer: r(ahead), behindHer: r(below), area: r(tri(bl, br, tr) + tri(bl, tr, tl)), skyCapped: capped });
     }));
     else if ("probe" in st) for (const [n, x, z] of st.probe) console.log(`[${name}] probe ${n}`, await page.evaluate(([x, z]) => {
       // Straight down from high above: every surface hit (instanced trees and benches too), and the ground there.
@@ -302,8 +342,14 @@ for (const name of want) {
       const r = await page.evaluate(([px, pz]) => { const all = window.__residents().filter(r => !r.hidden); const up = all.filter(r => !r.seat); const list = up.length ? up : all;
         list.sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz)); return list[0]; }, st.npcNear);
       console.log(`[${name}] resident ${r?.name} ${r?.x?.toFixed(1)},${r?.z?.toFixed(1)} seat ${r?.seat}`);
-      if (r) await page.evaluate(r => { window.__move.teleport(r.x + 1.3, r.z + 0.4, 0); window.__cam = null; Object.assign(window.__orbit.orbit.target, { yaw: Math.PI, pitch: 0.35, zoom: 1 }); }, r);
+      if (r) await page.evaluate(r => { window.__npc = r; window.__move.teleport(r.x + 1.3, r.z + 0.4, 0); window.__cam = null; Object.assign(window.__orbit.orbit.target, { yaw: Math.PI, pitch: 0.35, zoom: 1 }); }, r);
     }
+    else if ("sprintShot" in st) {
+      // A shot while she sprints (the stamina arc shows only then).
+      await page.keyboard.down("Shift"); await page.keyboard.down("w"); await page.waitForTimeout(st.sprintShot);
+      await page.screenshot({ path: `${OUT}/${st.name}.png` }); await page.keyboard.up("w"); await page.keyboard.up("Shift");
+    }
+    else if ("npcCam" in st) await page.evaluate(() => { const r = window.__npc; window.__cam = { abs: true, from: [r.x + 0.7, 1.0, r.z + 5.2], to: [r.x + 0.7, 1.1, r.z] }; });
     else if ("npcLow" in st) await page.evaluate(() => { const r = window.__npc; window.__cam = { abs: true, from: [r.x + 0.5, 0.9, r.z - 5.5], to: [r.x + 0.5, 1.3, r.z] }; });
     else if ("trip" in st) {
       await startClip(st.clipName);
