@@ -12,16 +12,22 @@ import { useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-const BUILDS = ["girl", "boy"] as const;
+const BUILDS = ["girl", "boy"];
 const WALK_SPEED = 1.1, WALK_SPAN = 2.4;   // m/s, metres before turning back
 
 export default function R15Preview({ ground, player }: { ground: (x: number, z: number) => number; player: RefObject<THREE.Vector3> }) {
   const q = new URLSearchParams(location.search);
   const walk = q.get("r15") === "walk", side = Number(q.get("r15side")) || 1, gap = Number(q.get("r15gap")) || 0.9;
-  return <>{BUILDS.map((b, i) => <Body key={b} build={b} slot={i} walk={walk} side={side} gap={gap} ground={ground} player={player} />)}</>;
+  // &r15turn=<rad> (lane character-run): turn the row from facing the camera (a side view is 1.5708).
+  const turn = Number(q.get("r15turn")) || 0;
+  // &r15yaw=<rad>: every body faces this world heading instead (a straight row for a turnaround).
+  const yaw = q.get("r15yaw") === null ? null : Number(q.get("r15yaw"));
+  // &r15b=girl,girl_g20,girl_g40 (lane character-run): which builds stand in the row.
+  const builds = q.get("r15b")?.split(",").filter(b => /^[a-z0-9_]+$/.test(b)) ?? BUILDS;
+  return <>{builds.map((b, i) => <Body key={b} build={b} slot={i} walk={walk} side={side} gap={gap} turn={turn} yaw={yaw} ground={ground} player={player} />)}</>;
 }
 
-function Body({ build, slot, walk, side, gap, ground, player }: { build: string; slot: number; walk: boolean; side: number; gap: number;
+function Body({ build, slot, walk, side, gap, turn, yaw: fixed, ground, player }: { build: string; slot: number; walk: boolean; side: number; gap: number; turn: number; yaw: number | null;
   ground: (x: number, z: number) => number; player: RefObject<THREE.Vector3> }) {
   const gltf = useGLTF(`/api/lab/r15/r15_${new URLSearchParams(location.search).get("r15set") === "dl" ? "dl_" : ""}${build}_walk.glb`);
   const { scene, mixer } = useMemo(() => {
@@ -45,7 +51,7 @@ function Body({ build, slot, walk, side, gap, ground, player }: { build: string;
       const p = player.current;
       const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize().multiplyScalar(side);
       const toCam = camera.position.clone().sub(p).setY(0).normalize();
-      row.current = { base: p.clone().addScaledVector(right, gap * (slot + 1)), right, face: Math.atan2(toCam.x, toCam.z), t0: t };
+      row.current = { base: p.clone().addScaledVector(right, gap * (slot + 1)), right, face: (fixed ?? Math.atan2(toCam.x, toCam.z)) + turn, t0: t };
       g.visible = true;
     }
     const r = row.current;

@@ -13,10 +13,12 @@ import { locomotion, tempo, type CharacterMotion } from "@/lib/game/character/cl
 
 export const MODEL_BODY_HEIGHT = 2.0;
 const FADE = 0.2;
+/** Dev (lane character-run round 3): ?girth=20|40 wears the wider builds (art/characters/r15/build_models.py girth=N). */
+const GIRTH = (() => { const g = typeof location !== "undefined" ? new URLSearchParams(location.search).get("girth") : null; return g === "20" || g === "40" ? `_g${g}` : ""; })();
 type Loco = "Idle" | "Walk" | "Run";
 
 export default function ModelBody({ build, motion, walkSpeed }: { build: "boy" | "girl"; motion: RefObject<CharacterMotion>; walkSpeed: number }) {
-  const gltf = useGLTF(`/api/lab/r15/r15_dl_${build}_walk.glb`);
+  const gltf = useGLTF(`/api/lab/r15/r15_dl_${build}${GIRTH}_walk.glb`);
   const { scene, mixer, actions } = useMemo(() => {
     const s = clone(gltf.scene);
     s.traverse(o => { o.castShadow = true; o.frustumCulled = false; });

@@ -1,6 +1,11 @@
 """David's own body models (2026-11-15, art/characters/r15/models/, untracked) rigged on our Advanced R15 skeleton at 2.0 m.
 
-  Blender -b --factory-startup -P art/characters/r15/build_models.py -- [boy|girl|all]
+  Blender -b --factory-startup -P art/characters/r15/build_models.py -- [boy|girl|all] [girth=20]
+
+girth=N (lane character-run round 3, David: "the character looks too skinny"): the limbs and torso N% wider, pushed out
+from each part's bone axis (joint to the next joint down the chain). Height, joints, rig and weights stay; the head,
+hands and feet are not scaled. The torso widens half as much side to side as front to back, so it does not swallow
+the shoulder joints. Writes out/r15_dl_<build>_g<N>.glb.
 
 Each model is 15 rigid R15 parts in studs. Every part is skinned 100% to the bone of its own name; a joint sits at the
 centroid of its part's end band (the top band of a limb, the bottom band of the head and the upper torso). A plain face
@@ -106,7 +111,30 @@ def face(head, markers):
     return out
 
 
-def build(name):
+# Each widened part: its axis from its own joint to the joint below it (glTF joint coordinates from part_joints).
+GIRTH_AXIS = {"LowerTorso": ("LowerTorso", "UpperTorso"), "UpperTorso": ("UpperTorso", "Head")}
+for _s in ("Left", "Right"):
+    GIRTH_AXIS.update({_s + "UpperArm": (_s + "UpperArm", _s + "LowerArm"), _s + "LowerArm": (_s + "LowerArm", _s + "Hand"),
+                       _s + "UpperLeg": (_s + "UpperLeg", _s + "LowerLeg"), _s + "LowerLeg": (_s + "LowerLeg", _s + "Foot")})
+TORSO_SIDE = 0.5   # share of the girth the torso takes side to side
+
+
+def widen(P, J, g):
+    bl = lambda j: Vector((j[0], -j[2], j[1]))
+    for part, (a, b) in GIRTH_AXIS.items():
+        p0, p1 = bl(J[a]), bl(J[b])
+        ax = (p1 - p0).normalized()
+        torso = part.endswith("Torso")
+        for v in P[part].data.vertices:
+            c = p0 + ax * (v.co - p0).dot(ax)
+            d = v.co - c
+            if torso:
+                v.co = c + Vector((d.x * (1 + (g - 1) * TORSO_SIDE), d.y * g, d.z * g))
+            else:
+                v.co = c + d * g
+
+
+def build(name, girth=0):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     objs = imported(SRC[name])
     markers = {o.name: o.matrix_world.translation.copy() for o in objs if o.name.startswith("Marker_")}
@@ -128,7 +156,9 @@ def build(name):
     fm = {n: m for n, _, m in FACE.values()}
     for ob in feats:
         ob.data.materials.clear(); ob.data.materials.append(material(fm.get(ob.name, "Face_Shine")))
-    J = part_joints(P); rig = build_rig(J, 1.0)
+    J = part_joints(P)
+    if girth: widen(P, J, 1 + girth / 100)
+    rig = build_rig(J, 1.0)
     for n, ob in P.items():
         skin_to(ob, rig, {n: 1.0})
     for ob in feats:
@@ -136,12 +166,13 @@ def build(name):
     os.makedirs(OUT, exist_ok=True)
     for n, ob in P.items():
         ob.name = n + "_Geo"   # a mesh node must not share its bone's name: the clip writer finds the bone by name
-    export(os.path.join(OUT, f"r15_dl_{name}.glb"), [rig, *P.values(), *feats])
+    export(os.path.join(OUT, f"r15_dl_{name}{f'_g{girth}' if girth else ''}.glb"), [rig, *P.values(), *feats])
     print("BUILT", name, "height", round(max(v.co.z for v in P["Head"].data.vertices), 3), "joints", {n: [round(x, 3) for x in p] for n, p in J.items()})
 
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     which = args[0] if args else "all"
+    girth = int(next((a.split("=")[1] for a in args if a.startswith("girth=")), 0))
     for b in (("boy", "girl") if which == "all" else (which,)):
-        build(b)
+        build(b, girth)

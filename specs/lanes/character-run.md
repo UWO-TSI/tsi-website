@@ -26,7 +26,11 @@ Clips mp4 under ~20 s, stills webp/png. Review page via `~/Developer/claudebrain
 - Round 2 (world scale and camera prototype): page 2 https://claude.ai/artifact/FXy1bt56uMMrciD3Y6HkBz (`specs/evidence/character-run/page-2/`). Dev-only switches `?world=` and `?cam=` in `web/lib/game/devWorldScale.ts`, used by `PlayerAvatar.tsx` (body scale) and `IslandAtmosphere.tsx` useFollowCamera (distance, look-ahead, look height). Audit: `specs/world-scale-audit.md`.
 - Correction to round 1: the shop, HQ and museum door leaves are 2.38 m (measured from the scene meshes). Page 1's "no headroom at the shop" was camera perspective (she stood at the porch foot, in front of the doors).
 
+- Round 3 (girth variants, two screen sizes, world 1.75 and 2.0): `build_models.py girth=N` (radial widen per part round its bone axis; head, hands, feet untouched; torso half as much side to side), `girth_bend.py` bent-pose check, `?girth=20|40` in `ModelBody.tsx`, `&r15b=` and `&r15turn=` in `R15Preview.tsx` (also `&r15yaw=`). Page 3: https://claude.ai/artifact/29DXWDKB3s2w1ms5eJhqzd (`specs/evidence/character-run/page-3/`). Cam factors at 1440x900: 0.65 gives her 1/4 of the screen height (measured 0.2496), 0.93 gives 1/6 (0.1662).
+
 ## David's decisions
+
+- 2026-11-26 (page 2): "the world scale and camera, the character looks too skinny and small, can we make them bigger and make the buildings and game assets bigger like plan with me". Picks: build "Show me 3 to pick" (0, +20, +40 girth); screen size "Show me both" (1/4 and 1/6 of the screen height); world "Decide after new shots" (1.75, 2.0); buildings and all assets scale with the world, furniture included.
 
 - 2026-11-25: keep the body at 2.0 m and scale the world so it "feels bigger around her": more room than today's character has, not just a fit. A real world rescale.
 - 2026-11-25: the head goes to about 4 heads tall later (waits on his head reference). Not this round.
@@ -50,4 +54,7 @@ Clips mp4 under ~20 s, stills webp/png. Review page via `~/Developer/claudebrain
 - `?world=f` is done as its visual equivalent: the player body scales by 1/f and the follow camera reach by cam/f; the world keeps its numbers. Not scaled: her speeds, jump, collision radius, fog, shadow and LOD distances. Residents and the boat scale with the world.
 - Round 2 sessions: `r2-<tag>` (all six spots) and `r2b-<tag>` (shop and residents only), tags in `R2` in shoot.mjs. `doordiag` logs door mesh heights, `posdiag` where teleports land.
 - The shop's door point is the foot of its porch steps; the doors stand behind it on the porch and the porch is not reachable by teleport.
+- Girth builds: `withlock.sh blender Blender -b --factory-startup -P art/characters/r15/build_models.py -- all girth=20` then `cd web && node scripts/retarget-r15.mjs --rig ../art/characters/r15/out/r15_dl_<b>_g20.glb --out ../art/characters/r15/out/r15_dl_<b>_g20_walk.glb --only Idle,Walk,Run` (the same command rebuilds today's walk GLB byte for byte). Source models `art/characters/r15/models/` are untracked, copied from ds-body-models.
+- The bodies are 15 rigid parts, each 100% on its own bone, so joints are doll-like steps at every girth; widening makes the steps bigger.
+- Player collision is a 0.2 m radius column (`web/lib/game/movement/sim.ts:175`), not tied to the body.
 - node_modules cloned (`cp -cR`) from the fish-list worktree (same lockfile); `web/.env.local` symlinked.

@@ -91,7 +91,31 @@ const r2Steps = (tag, only = null) => {
 };
 const R2 = [["w1-c1", "body=girl"], ["w1.5-c1", "body=girl&world=1.5"], ["w1.75-c1", "body=girl&world=1.75"], ["w2-c1", "body=girl&world=2"],
   ["old-w1", "body=old"], ["w1.5-c0.7", "body=girl&world=1.5&cam=0.7"], ["w1.75-c0.7", "body=girl&world=1.75&cam=0.7"], ["w2-c0.7", "body=girl&world=2&cam=0.7"]];
+// Round 3: girth 0/20/40 x world 1.75/2.0 x the 1/4 and 1/6 screen cameras, at 1440x900 (the cam factors measured there).
+const CAM4 = 0.65, CAM6 = 0.93;
+const r3Steps = (tag, world) => {
+  const d = spot("shop"), dx = d.fx - d.n[0] * 1.3, dz = d.fz - d.n[1] * 1.3, yawShop = Math.atan2(-d.n[0], -d.n[1]);
+  const shot = (name, tp, orbit) => [{ teleport: tp }, { cam: null }, { orbit: { zoom: 1, ...orbit } }, { wait: 2200 }, { shot: `r3-${name}-${tag}` }];
+  return [{ hud: false },
+    { teleport: [27, 59, PI] }, { orbit: { yaw: 0, pitch: DEFAULT_PITCH, zoom: 1 } }, { wait: 2000 }, { measure: world },
+    ...shot("shop", [dx, dz, Math.atan2(d.n[0], d.n[1])], { yaw: yawShop, pitch: LOW }),
+    { npcNear: [16, 52] }, { wait: 1800 }, { shot: `r3-residents-${tag}` },
+    ...shot("plaza", [24, 47, PI / 2], { yaw: -PI / 2, pitch: 0.6 }),
+    { teleport: [92.5, 46, PI / 2] }, { orbit: { yaw: 0, pitch: 0.6, zoom: 1 } }, { wait: 2000 }, { tripGo: ["village", "home"] }, { wait: 1000 }, { shot: `r3-boat-${tag}` },
+  ];
+};
+const DEFAULT_PITCH = Math.atan2(7.4, 10.8);
+const R3 = [0, 20, 40].flatMap(g => [1.75, 2].flatMap(w => [["c4", CAM4], ["c6", CAM6]].map(([cn, c]) => [`g${g}-w${w}-${cn}`, `body=girl&girth=${g}&world=${w}&cam=${c}`, w])));
+// The three girths side by side in game light (the dev ?r15 row), front and side; the player steps out of the frame.
+const turnaround = (tag, turn) => ({ vp: [1440, 900], q: `body=girl&at=27,59&r15=idle&r15set=dl&r15b=girl,girl_g20,girl_g40&r15gap=1.1&r15side=1&r15yaw=${Math.PI}&r15turn=${turn}`, steps: [
+  { wait: 4000 }, { hud: false }, { teleport: [24.8, 49.5, 0] }, { wait: 1500 },
+  { cam: { abs: true, from: [27 - 2.2, 1.0, 59 - 5.6], to: [27 - 2.2, 1.0, 59] } }, { wait: 1200 }, { shot: `r3-turn-${tag}` }] });
 const SESSIONS = {
+  ...Object.fromEntries(R3.map(([tag, q, w]) => [`r3-${tag}`, { vp: [1440, 900], q: `${q}&at=30,44`, steps: r3Steps(tag, w) }])),
+  "r3-turndiag": { ...turnaround("diag", 0), steps: [{ wait: 4000 }, { thighs: true }] },
+  "r3-turn-front": turnaround("front", 0), "r3-turn-side": turnaround("side", 1.5708),
+  ...Object.fromEntries(["1", "0.9", "0.6"].map(c => [`measure-c${c}`, { vp: [1440, 900], q: `body=girl&world=1.75&cam=${c}&at=27,59`, steps: [
+    { teleport: [27, 59, PI] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { measure: 1.75 }, { shot: `measure-c${c}` }] }])),
   "doordiag": { q: "body=girl&at=30,44", steps: [{ doors: [["hq", 16.52, 50.24], ["shop", 32.71, 63.11], ["cafe", 32.71, 37.48], ["chalet-8", 2.9, 50], ["museum", 7.11, 68.05]] }] },
   "posdiag": { q: "body=girl&at=30,44", steps: ["hq", "shop", "cafe"].flatMap(n => { const d = spot(n); return [0.35, -1.3].flatMap(o => [
     { teleport: [d.fx + d.n[0] * o, d.fz + d.n[1] * o, 0] }, { wait: 1200 }, { pos: `${n} door ${d.fx.toFixed(2)},${d.fz.toFixed(2)} asked +${o}` }]); }) },
@@ -128,7 +152,8 @@ for (const name of want) {
   if (!S) { console.log(`no session ${name}`); continue; }
   // Clips: the context's own video (real time), cut to each clip's span afterwards.
   const video = S.steps.some(st => st.clip || st.trip);
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, ...(video ? { recordVideo: { dir: `${OUT}/video-tmp`, size: { width: 1280, height: 800 } } } : {}) });
+  const [VW, VH] = S.vp ?? [1280, 800];
+  const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, ...(video ? { recordVideo: { dir: `${OUT}/video-tmp`, size: { width: VW, height: VH } } } : {}) });
   const page = await ctx.newPage(), t0 = Date.now();
   page.on("pageerror", e => console.log(`[${name}] pageerror ${String(e).slice(0, 200)}`));
   await page.goto(`http://localhost:${PORT}/student/dashboard?${BASE}&${S.q}`, { timeout: 300000 });
@@ -201,6 +226,19 @@ for (const name of want) {
       });
       return out.join(" || ") || "none";
     }, [x, z]));
+    else if ("measure" in st) console.log(`[${name}] screen share`, await page.evaluate(f => {
+      // Her feet and the top of her head (2.0 m drawn at 1/world) projected by the game camera: her share of the screen height.
+      const st = window.__orbit.three(), cam = st.camera, V = cam.position.constructor, b = st.scene.getObjectByName("player-body");
+      const p = b.getWorldPosition(new V()), top = p.clone().add(new V(0, 2.0 / f, 0));
+      const a = p.clone().project(cam), t = top.clone().project(cam);
+      return { share: +((t.y - a.y) / 2).toFixed(4), fov: cam.fov, aspect: +cam.aspect.toFixed(3), w: innerWidth, h: innerHeight };
+    }, st.measure));
+    else if ("thighs" in st) console.log(`[${name}] thighs`, await page.evaluate(() => {
+      // Each body's thigh mesh: its bind-pose width (0.208 / 0.249 / 0.291 for girth 0 / 20 / 40) and where it stands.
+      const st = window.__orbit.three(), V = st.camera.position.constructor, out = [];
+      st.scene.traverse(o => { if (o.isMesh && /^LeftUpperLeg/.test(o.name)) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; const p = o.getWorldPosition(new V()); out.push(`w ${(b.max.x - b.min.x).toFixed(3)} at x ${p.x.toFixed(2)}`); } });
+      return out.join(" | ");
+    }));
     else if ("pos" in st) console.log(`[${name}] ${st.pos} ->`, await page.evaluate(() => { const s = window.__move.sim.current.state; return `${s.x.toFixed(2)},${s.z.toFixed(2)} y ${s.y.toFixed(2)}`; }));
     else if ("diag" in st) for (let i = 0; i < 12; i++) {
       console.log(`[${name}] diag`, await page.evaluate(() => {
@@ -222,7 +260,7 @@ for (const name of want) {
       const r = await page.evaluate(([px, pz]) => { const all = window.__residents().filter(r => !r.hidden); const up = all.filter(r => !r.seat); const list = up.length ? up : all;
         list.sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz)); return list[0]; }, st.npcNear);
       console.log(`[${name}] resident ${r?.name} ${r?.x?.toFixed(1)},${r?.z?.toFixed(1)} seat ${r?.seat}`);
-      if (r) await page.evaluate(r => { window.__move.teleport(r.x + 0.2, r.z + 1.0, 0); window.__cam = null; Object.assign(window.__orbit.orbit.target, { yaw: Math.PI, pitch: 0.35, zoom: 1 }); }, r);
+      if (r) await page.evaluate(r => { window.__move.teleport(r.x + 1.3, r.z + 0.4, 0); window.__cam = null; Object.assign(window.__orbit.orbit.target, { yaw: Math.PI, pitch: 0.35, zoom: 1 }); }, r);
     }
     else if ("npcLow" in st) await page.evaluate(() => { const r = window.__npc; window.__cam = { abs: true, from: [r.x + 0.5, 0.9, r.z - 5.5], to: [r.x + 0.5, 1.3, r.z] }; });
     else if ("trip" in st) {
