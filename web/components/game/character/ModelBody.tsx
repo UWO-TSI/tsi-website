@@ -13,8 +13,15 @@ import { locomotion, tempo, type CharacterMotion } from "@/lib/game/character/cl
 
 export const MODEL_BODY_HEIGHT = 2.0;
 const FADE = 0.2;
-/** Dev (lane character-run round 3): ?girth=20|40 wears the wider builds (art/characters/r15/build_models.py girth=N). */
-const GIRTH = (() => { const g = typeof location !== "undefined" ? new URLSearchParams(location.search).get("girth") : null; return g === "20" || g === "40" ? `_g${g}` : ""; })();
+/**
+ * Dev (lane character-run rounds 3 and 4): ?girth=15|20|40 wears the wider builds, &head=1.15 the bigger head
+ * (art/characters/r15/build_models.py girth=N head=H: out/r15_dl_<build>_g<N>[_h<H*100>]_walk.glb).
+ */
+const GIRTH = (() => {
+  const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
+  const g = q?.get("girth"), h = Math.round(Number(q?.get("head")) * 100);
+  return (g && /^\d{1,2}$/.test(g) && g !== "0" ? `_g${g}` : "") + (h > 0 && h !== 100 ? `_h${h}` : "");
+})();
 type Loco = "Idle" | "Walk" | "Run";
 
 export default function ModelBody({ build, motion, walkSpeed }: { build: "boy" | "girl"; motion: RefObject<CharacterMotion>; walkSpeed: number }) {

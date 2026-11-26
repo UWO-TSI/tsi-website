@@ -110,7 +110,30 @@ const R3 = [0, 20, 40].flatMap(g => [1.75, 2].flatMap(w => [["c4", CAM4], ["c6",
 const turnaround = (tag, turn) => ({ vp: [1440, 900], q: `body=girl&at=27,59&r15=idle&r15set=dl&r15b=girl,girl_g20,girl_g40&r15gap=1.1&r15side=1&r15yaw=${Math.PI}&r15turn=${turn}`, steps: [
   { wait: 4000 }, { hud: false }, { teleport: [24.8, 49.5, 0] }, { wait: 1500 },
   { cam: { abs: true, from: [27 - 2.2, 1.0, 59 - 5.6], to: [27 - 2.2, 1.0, 59] } }, { wait: 1200 }, { shot: `r3-turn-${tag}` }] });
+// Round 4: 2 m (world 1) and 4 m (world 0.5), girth 15 with the 1.15 head, at 1/3 and 1/4 of the screen height, the camera
+// tilted to 0.80 rad (45.8 deg; today 0.60, 34.4 deg). Cam factors measured at 1440x900 and this tilt (cal4-*).
+const TILT = 0.80, CAM3 = 0.45, CAM4B = 0.56;
+const r4Steps = (tag, only) => {
+  const d = spot("shop"), dx = d.fx - d.n[0] * 1.3, dz = d.fz - d.n[1] * 1.3, yawShop = Math.atan2(-d.n[0], -d.n[1]);
+  const shot = (name, tp, yaw, extra = []) => [{ teleport: tp }, { cam: null }, { orbit: { zoom: 1, yaw, pitch: TILT } }, { wait: 2200 }, ...extra, { shot: `r4-${name}-${tag}` }];
+  const all = [{ hud: false },
+    ...shot("shop", [dx, dz, Math.atan2(d.n[0], d.n[1])], yawShop, [{ height: true }]),
+    { npcNear: [16, 52] }, { orbit: { pitch: TILT } }, { wait: 1800 }, { shot: `r4-residents-${tag}` },
+    ...shot("plaza", [24, 47, PI / 2], -PI / 2),
+    ...shot("treeline", [60, 13.2, -0.6], PI - 0.6, [{ probe: [["fir 1.24", 56.88, -6.84], ["fir 0.86", 58.67, -6.25], ["old fir", 67.67, -6.89]] }]),
+    ...shot("lamp", [21.2, 42.6, PI], 0),
+    { teleport: [92.5, 46, PI / 2] }, { orbit: { yaw: 0, pitch: TILT, zoom: 1 } }, { wait: 2000 }, { tripGo: ["village", "home"] }, { wait: 1000 }, { shot: `r4-boat-${tag}` },
+  ];
+  return only ? all.slice(0, 7) : all;
+};
+const R4 = [["h2-c3", "world=1", CAM3], ["h2-c4", "world=1", CAM4B], ["h4-c3", "world=0.5", CAM3], ["h4-c4", "world=0.5", CAM4B]];
 const SESSIONS = {
+  ...Object.fromEntries(R4.map(([tag, w, c]) => [`r4-${tag}`, { vp: [1440, 900], q: `body=girl&girth=15&head=1.15&${w}&cam=${c}&at=30,44`, steps: r4Steps(tag) }])),
+  "r4-old-c3": { vp: [1440, 900], q: `body=old&cam=${CAM3}&at=30,44`, steps: r4Steps("old-c3", true) },
+  ...Object.fromEntries(["0.45", "0.6", "0.75"].map(c => [`cal4-c${c}`, { vp: [1440, 900], q: `body=girl&girth=15&head=1.15&cam=${c}&at=27,59`, steps: [
+    { teleport: [27, 59, PI] }, { orbit: { yaw: 0, pitch: 0.80, zoom: 1 } }, { wait: 2500 }, { height: true }, { orbit: { yaw: 0, pitch: Math.atan2(7.4, 10.8), zoom: 1 } }, { wait: 1500 }, { height: true },
+    ...(c === "0.6" ? [{ probe: [["fruit tree", 15.08, 66.83], ["forest fir 1.24", 56.88, -6.84], ["forest fir 0.97", 60.52, -8.91], ["bench-0", 20.29, 44.84], ["bench-0 +0.2", 20.29 + 0.1, 44.84 + 0.17], ["lamp", 24.6, 50], ["ground plaza", 27, 56]] }] : [])] }])),
+  "cal4-old": { vp: [1440, 900], q: "body=old&at=27,59", steps: [{ teleport: [27, 59, PI] }, { wait: 2500 }, { height: true }] },
   ...Object.fromEntries(R3.map(([tag, q, w]) => [`r3-${tag}`, { vp: [1440, 900], q: `${q}&at=30,44`, steps: r3Steps(tag, w) }])),
   "r3-turndiag": { ...turnaround("diag", 0), steps: [{ wait: 4000 }, { thighs: true }] },
   "r3-turn-front": turnaround("front", 0), "r3-turn-side": turnaround("side", 1.5708),
@@ -239,6 +262,25 @@ for (const name of want) {
       st.scene.traverse(o => { if (o.isMesh && /^LeftUpperLeg/.test(o.name)) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; const p = o.getWorldPosition(new V()); out.push(`w ${(b.max.x - b.min.x).toFixed(3)} at x ${p.x.toFixed(2)}`); } });
       return out.join(" | ");
     }));
+    else if ("height" in st) console.log(`[${name}] height`, await page.evaluate(() => {
+      // Her drawn height (every skinned vertex as posed) and her share of the screen height through the game camera.
+      const st = window.__orbit.three(), cam = st.camera, V = cam.position.constructor, b = st.scene.getObjectByName("player-body");
+      let lo = Infinity, hi = -Infinity; const v = new V(), c = new V(); let n = 0;
+      b.updateMatrixWorld(true);
+      b.traverse(o => { if (!o.isMesh || !o.visible) return; const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i += 3) { o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); c.add(v); n++; } });
+      c.divideScalar(n);
+      const a = new V(c.x, lo, c.z).project(cam), t = new V(c.x, hi, c.z).project(cam);
+      return { height: +(hi - lo).toFixed(3), share: +((t.y - a.y) / 2).toFixed(4), pitch: +window.__orbit.orbit.view.pitch.toFixed(3) };
+    }));
+    else if ("probe" in st) for (const [n, x, z] of st.probe) console.log(`[${name}] probe ${n}`, await page.evaluate(([x, z]) => {
+      // Straight down from high above: every surface hit (instanced trees and benches too), and the ground there.
+      const st = window.__orbit.three(), V = st.camera.position.constructor, rc = st.raycaster, prev = rc.far;
+      rc.set(new V(x, 80, z), new V(0, -1, 0)); rc.far = 200;
+      const hits = rc.intersectObjects(st.scene.children, true).filter(h => h.object.visible && !/player-body/.test(h.object.parent?.name ?? ""));
+      rc.far = prev;
+      return hits.slice(0, 6).map(h => `${h.point.y.toFixed(2)} ${(h.object.name || h.object.type).slice(0, 24)}`).join(" | ");
+    }, [x, z]));
     else if ("pos" in st) console.log(`[${name}] ${st.pos} ->`, await page.evaluate(() => { const s = window.__move.sim.current.state; return `${s.x.toFixed(2)},${s.z.toFixed(2)} y ${s.y.toFixed(2)}`; }));
     else if ("diag" in st) for (let i = 0; i < 12; i++) {
       console.log(`[${name}] diag`, await page.evaluate(() => {

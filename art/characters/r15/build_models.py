@@ -6,6 +6,8 @@ girth=N (lane character-run round 3, David: "the character looks too skinny"): t
 from each part's bone axis (joint to the next joint down the chain). Height, joints, rig and weights stay; the head,
 hands and feet are not scaled. The torso widens half as much side to side as front to back, so it does not swallow
 the shoulder joints. Writes out/r15_dl_<build>_g<N>.glb.
+head=H (round 4): the head and its face H times bigger about the neck joint, a stand-in until David's head reference;
+adds _h<H*100> to the name (girth=15 head=1.15 -> r15_dl_<build>_g15_h115.glb).
 
 Each model is 15 rigid R15 parts in studs. Every part is skinned 100% to the bone of its own name; a joint sits at the
 centroid of its part's end band (the top band of a limb, the bottom band of the head and the upper torso). A plain face
@@ -134,7 +136,7 @@ def widen(P, J, g):
                 v.co = c + d * g
 
 
-def build(name, girth=0):
+def build(name, girth=0, head=1.0):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     objs = imported(SRC[name])
     markers = {o.name: o.matrix_world.translation.copy() for o in objs if o.name.startswith("Marker_")}
@@ -158,6 +160,10 @@ def build(name, girth=0):
         ob.data.materials.clear(); ob.data.materials.append(material(fm.get(ob.name, "Face_Shine")))
     J = part_joints(P)
     if girth: widen(P, J, 1 + girth / 100)
+    if head != 1.0:
+        neck = Vector((J["Head"][0], -J["Head"][2], J["Head"][1]))
+        for ob in [P["Head"], *feats]:
+            for v in ob.data.vertices: v.co = neck + (v.co - neck) * head
     rig = build_rig(J, 1.0)
     for n, ob in P.items():
         skin_to(ob, rig, {n: 1.0})
@@ -166,7 +172,8 @@ def build(name, girth=0):
     os.makedirs(OUT, exist_ok=True)
     for n, ob in P.items():
         ob.name = n + "_Geo"   # a mesh node must not share its bone's name: the clip writer finds the bone by name
-    export(os.path.join(OUT, f"r15_dl_{name}{f'_g{girth}' if girth else ''}.glb"), [rig, *P.values(), *feats])
+    tag = (f"_g{girth}" if girth else "") + (f"_h{round(head * 100)}" if head != 1.0 else "")
+    export(os.path.join(OUT, f"r15_dl_{name}{tag}.glb"), [rig, *P.values(), *feats])
     print("BUILT", name, "height", round(max(v.co.z for v in P["Head"].data.vertices), 3), "joints", {n: [round(x, 3) for x in p] for n, p in J.items()})
 
 
@@ -174,5 +181,6 @@ if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     which = args[0] if args else "all"
     girth = int(next((a.split("=")[1] for a in args if a.startswith("girth=")), 0))
+    head = float(next((a.split("=")[1] for a in args if a.startswith("head=")), 1.0))
     for b in (("boy", "girl") if which == "all" else (which,)):
-        build(b, girth)
+        build(b, girth, head)

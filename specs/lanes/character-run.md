@@ -30,6 +30,8 @@ Clips mp4 under ~20 s, stills webp/png. Review page via `~/Developer/claudebrain
 
 ## David's decisions
 
+- 2026-11-26 (after page 3): "ok i want the character to be proper like 2m tall but like is everything just out of proportiosn then? make her 4m tall i want to see how it looks". Page 3 marks: girth "15" ("girth 15 would be nice i think with a slightly larger head"); world "2"; screen "higher screen size"; boat at 1/6 "make camera higher this is too close"; residents at 1/4 "we gotta be way taller im thinking 2x the current height"; notes "make the current character model 2x the size its too small, we will remake things around the model once its proper size". Approved: bend, plaza 1/4, residents 1/6, shop 1/4 and 1/6, turnaround.
+
 - 2026-11-26 (page 2): "the world scale and camera, the character looks too skinny and small, can we make them bigger and make the buildings and game assets bigger like plan with me". Picks: build "Show me 3 to pick" (0, +20, +40 girth); screen size "Show me both" (1/4 and 1/6 of the screen height); world "Decide after new shots" (1.75, 2.0); buildings and all assets scale with the world, furniture included.
 
 - 2026-11-25: keep the body at 2.0 m and scale the world so it "feels bigger around her": more room than today's character has, not just a fit. A real world rescale.
@@ -56,5 +58,7 @@ Clips mp4 under ~20 s, stills webp/png. Review page via `~/Developer/claudebrain
 - The shop's door point is the foot of its porch steps; the doors stand behind it on the porch and the porch is not reachable by teleport.
 - Girth builds: `withlock.sh blender Blender -b --factory-startup -P art/characters/r15/build_models.py -- all girth=20` then `cd web && node scripts/retarget-r15.mjs --rig ../art/characters/r15/out/r15_dl_<b>_g20.glb --out ../art/characters/r15/out/r15_dl_<b>_g20_walk.glb --only Idle,Walk,Run` (the same command rebuilds today's walk GLB byte for byte). Source models `art/characters/r15/models/` are untracked, copied from ds-body-models.
 - The bodies are 15 rigid parts, each 100% on its own bone, so joints are doll-like steps at every girth; widening makes the steps bigger.
+- Round 4 page: https://claude.ai/artifact/N14bN6froiuUceRaZEbYfv (`specs/evidence/character-run/page-4/`). Measured her height 2.065 m (world 1) and 4.128 m (world 0.5).
+- Round 4: `build_models.py girth=15 head=1.15` (head scaled about the neck joint; girl 2.066 m) -> `r15_dl_<b>_g15_h115[_walk].glb`; dev `?girth=15&head=1.15`. 4 m is `?world=0.5`. Camera tilt for round 4 shots: orbit pitch 0.80 rad (45.8 deg; today 0.60). At that tilt and 1440x900: cam 0.45 = 1/3 of the screen height, cam 0.56 = 1/4. Measured prop heights (raycast down): plaza lamp 2.67 m, fruit tree 2.89 m, bench seat about 0.47 m, door leaves 2.38 m, today's character 1.38 m.
 - Player collision is a 0.2 m radius column (`web/lib/game/movement/sim.ts:175`), not tied to the body.
 - node_modules cloned (`cp -cR`) from the fish-list worktree (same lockfile); `web/.env.local` symlinked.
