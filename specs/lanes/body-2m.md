@@ -91,6 +91,10 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 ## Clip plan (page 3 on, every clip authored in Studio on her own body)
 
 Her clip file has 73 clips; each group replaces its stand-ins and comes back on its own page with in-game clips.
+Groups 1 to 3 are done and on review (pages 3, 4, 5). **Paused 2026-11-28 by the coordinator** until David marks
+pages 3 to 5: if page 3's marks change the motion style, redo the done groups in that style before going on. Studio is
+saved at place version 32 and free for others until the lane resumes.
+
 1. **Locomotion (page 3):** Idle, Walk, Run, Jump, Air, Fall, Land, LandHeavy (done), and the turn (code: her whole body
    leans into a curve, `ModelBody` `tilt`). Also on page 3: HoldTool (the shovel fix) and the tools at 1.54x.
 2. **Fishing (page 4):** HoldRod, Fish, FishHold, CastWindup, CastSwing, HookYank, Reel, HoldUp (the catch), and a new
@@ -112,9 +116,14 @@ LandHeavy end neutral).
 
 ## Next
 
-1. Pages 3, 4 and 5 are on review: fold in David's marks as the coordinator relays them.
-   Then group 4, emotes (with Cheer and Sad, part of the fishing flow and still stand-ins), then dances.
-2. Then the groups above in order, a page each. Phase 4 (camera) and the later phases after. The boat model and the
+1. Paused. On resume, ask the coordinator for Studio, then fold in David's page 3, 4 and 5 marks (page 3's first: a
+   motion-style change reaches every done group). Open questions on the pages: page 5's net sweep (sideways as before,
+   or down in front); page 4's Cheer and Sad still stand-ins.
+2. Then group 4, emotes (Cheer and Sad included), in a new `art/roblox/kit/HerEmotes.luau` merged into BodyAnims the
+   way HerTools is (and wrapped in `local/export.sh`), smooth keys or curves, ending neutral where the catalogue says
+   so; sync to Studio with `multi_edit`, compare hashes and sums, save; page 6 filmed in-game (`play` steps, a `pg6-*`
+   session like `pg5`).
+3. Then the groups above in order, a page each. Phase 4 (camera) and the later phases after. The boat model and the
    player's dressing are creator-v2's.
 
 ## Tools and gotchas
