@@ -67,11 +67,21 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 - **glide** (redo): "the posing and micro movements should make it feel more natural, the leaf needs to be bigger and remodeled". Redo the Glide clip in Studio with micro movements (sway, breathing, legs trailing, small corrections), and remodel the leaf bigger for her.
 - In chat: "the fishing rod and tools need to be bigger in the avatars hand". Phase 3 comes first.
 
+## Page 2 marks (David, 2026-11-28)
+
+- Approved: glide, leaf, leaf-pick (card's approve value, check the card for which sheet), numbers (read the card for which optional 1.2x it covered).
+- **tools** (redo): "even bigger by 10%". 1.4x becomes about 1.54x; the shovel scraped the ground at 1.5x, so fix its grip or hold rather than shrinking it.
+- **pier** (approved with a note): "i want them to hold the fish up liek two arms up and the fish floats above kinda thing, maybe only for epic and up fish, and i want to reimagine the tag, maybe make it smaller and place it above the person and fish?". Use the Studio FishTrophy/FishCatch clips on `ds/roblox-kit` (`art/roblox/kit/FishingAnims.luau`: both arms up, fish held overhead) as the start. Two arms up with the fish floating above for epic and up; the catch tag is smaller, above her and the fish.
+- **catch** (redo, no note): the catch reveal, redone with the pier note above.
+- **motion** (redo): "better, animations could be smoother, run through roblox studio for all animations".
+- **walk** (approved with a note): "looks good, slight refinement for turning and character doesnt have their hands up". Check the walk shot for what reads as the hands problem.
+- In chat: "use roblox studio to start making proper body movement and animations".
+
 ## Next
 
-1. Read page 2's marks (`marksblock.py` on an `ArtifactData` list of `approvals` saved with `out_dir`) and act on them. A leaf-pick "A" means rebuilding from sheet A.
-2. Redo the 66 stand-ins in Studio as their phases reach them (list on page 1). Ask the coordinator for Studio first (creator-v2 has it now).
-3. Phase 4 (camera), then the later phases in order. The boat model and the player's dressing are creator-v2's now.
+1. **Every animation on her body is authored in Roblox Studio**, replacing the 66 retargeted stand-ins, in groups by priority: locomotion (idle, walk, run, turn, jump, fall, land), then fishing (start from `ds/roblox-kit` FishingAnims: cast, hold, bite, reel, catch, trophy), then holds and tools, emotes, dances, foraging, legacy combat. Smooth is the bar: follow-through, overlap, eased keys, no pops between clips. Each group comes back on a page with clips.
+2. The tools +10%, and the catch with two arms up and the smaller tag.
+3. Phase 4 (camera), then the later phases in order. The boat model and the player's dressing are creator-v2's.
 
 ## Tools and gotchas
 
