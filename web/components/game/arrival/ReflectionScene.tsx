@@ -88,9 +88,8 @@ export const SET = {
  */
 const DECK = BOAT.floor - BOAT.draft;
 export const HER_SET = {
-  /** Where she kneels, and how far the whole crouch tips out over the side about that point (radians; staging, until
-   *  the Studio clip leans further). */
-  you: { x: -0.5, y: DECK, z: 0.1, tilt: 0.4 },
+  /** Where she kneels (the boat's Kneel point), and how far the whole crouch tips about it (radians; 0: the clip's own lean). */
+  you: { x: BOAT.kneel[0], y: DECK, z: BOAT.kneel[1], tilt: 0 },
   aboard: { pos: [0.0, 0.62, 0.4] as const, look: [0.9, 1.25, -0.6] as const, roll: -4.5, fov: 46 },
   over: { aim: 0.35, dist: 4.1, azimuth: 4.0, elevation: 1.02, roll: 0, fov: 24 },
   /** `face`: the face categories (eyes, mouth, accents, head) push in on her face's reflection, a little more from the front. */

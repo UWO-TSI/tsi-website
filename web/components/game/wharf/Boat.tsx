@@ -22,8 +22,8 @@ import { RopeLine } from "./ropeLine";
 
 useGLTF.preload(BOAT.url);
 
-/** The flag hangs off its pole at the stern (model units): the pole's foot, and how far the cloth runs aft. */
-const FLAG_POLE = new THREE.Vector3(-5.46, 0, -11.52), FLAG_RUN = 7.81;
+/** The flag hangs off its pole at the stern (the flag's vertex space, BOAT.flag): the pole's foot, and how far the cloth runs aft. */
+const FLAG_POLE = new THREE.Vector3(...BOAT.flag.pole), FLAG_RUN = BOAT.flag.run;
 const FLAG_VERTEX = /* glsl */ `
   float flagW = clamp((${FLAG_POLE.z.toFixed(2)} - position.z) / ${FLAG_RUN.toFixed(2)}, 0.0, 1.0);
   transformed.x += flagW * uFlag.y * sin(6.2831853 * flagW * 1.25 - uFlag.x * 7.5) + flagW * flagW * uFlag.y * 0.35 * sin(uFlag.x * 3.1 + flagW * 4.0);
@@ -51,7 +51,7 @@ function hangLine(line: RopeLine, pier: THREE.Vector3, boatPoint: THREE.Vector3,
   line.update(_a, _b, rest * (1 - 0.7 * off), 0.12 * Math.sin(Math.PI * off));
 }
 
-type BoatParts = { model: THREE.Object3D; lantern: THREE.MeshStandardMaterial | null; pivot: THREE.Group; uniform: { value: THREE.Vector3 } };
+type BoatParts = { model: THREE.Object3D; lantern: THREE.MeshStandardMaterial | null; pivot: THREE.Group; uniform: { value: THREE.Vector3 }; prop: THREE.Object3D | null };
 type BoatLines = { bow: RopeLine; stern: RopeLine; bowRest: number; sternRest: number; bowAt: THREE.Vector3; sternAt: THREE.Vector3 } | null;
 type BoatState = { pose: BoatPose; float: Float; ride: Ride; glow: number; flagYaw: number; lastX: number; lastZ: number; time: number };
 /**
@@ -63,7 +63,11 @@ type BoatState = { pose: BoatPose; float: Float; ride: Ride; glow: number; flagY
  * Where the hull meets the water, as foam rings (v1 water item 3): three circles along its length (the boat's frame, z
  * along; the hull is about 3 long and 2 across), each its radius. Foam while it lies still; under way the wake takes over.
  */
-const HULL_RINGS = [[1.05, 0.62], [0.25, 0.86], [-0.6, 0.8]] as const;
+const HULL_RINGS = ([[1.05, 0.62], [0.25, 0.86], [-0.6, 0.8]] as const).map(([z, r]) => {
+  // Measured on the small boat (3 long, 2 across, its middle at z 0.4); the bigger one scales them to its own hull.
+  const along = (BOAT.bow - BOAT.stern) / 3, mid = (BOAT.bow + BOAT.stern) / 2;
+  return [mid + (z - 0.4) * along, r * BOAT.beam] as const;
+});
 const _ring = { x: 0, z: 0 };
 function ringHull(rings: readonly number[], dock: Dock, pose: BoatPose) {
   const c = Math.cos(pose.yaw), sn = Math.sin(pose.yaw), still = Math.max(0, 1 - pose.speed / 1.5);
@@ -85,6 +89,8 @@ function placeBoat(g: THREE.Group | null, dock: Dock, light: IslandLight, poseAt
   g.updateMatrix();
   s.glow = THREE.MathUtils.damp(s.glow, windowLit(light), 2, dt);
   if (parts.lantern) parts.lantern.emissiveIntensity = 2.4 * s.glow;
+  // The propeller (a node of its own on the bigger boat) turns with the boat's way.
+  if (parts.prop) parts.prop.rotation.z += dt * Math.min(30, s.pose.speed * 12);
   const w = liveWind(), c = Math.cos(s.pose.yaw + dock.yaw), sn = Math.sin(s.pose.yaw + dock.yaw);
   const vx = dt > 0 ? (s.pose.x - s.lastX) / dt : 0, vz = dt > 0 ? (s.pose.z - s.lastZ) / dt : 0;
   s.lastX = s.pose.x; s.lastZ = s.pose.z;
@@ -123,18 +129,21 @@ export default function Boat({ dock, light, rope, poseAt, onPlaced }: {
       // It moves every frame: drawn into the moving shadow map, never the cached one (SunShadows).
       mesh.userData.sunCaster = "dynamic";
       const m = mesh.material as THREE.MeshStandardMaterial;
-      if (m.name === "StrcKppShip_mat0" && m.emissiveMap) { lantern = m; m.emissive.set("#ffc27a"); m.emissiveIntensity = 0; }
-      if (m.name === "StrcKppShip_mat1") flag = mesh;
+      const lit = BOAT.lanternGlass.node ? mesh.name === BOAT.lanternGlass.node : m.name === BOAT.lanternGlass.material && !!m.emissiveMap;
+      if (lit) { lantern = m; m.emissive.set("#ffc27a"); m.emissiveIntensity = 0; }
+      if (BOAT.flag.node ? mesh.name === BOAT.flag.node : m.name === BOAT.flag.material) flag = mesh;
     });
     // The flag turns about its pole: hang it from a pivot there, and give its cloth the flutter.
     const pivot = new THREE.Group();
     const uniform = { value: new THREE.Vector3() };
     if (flag) {
       const f = flag as THREE.Mesh, m = f.material as THREE.MeshStandardMaterial;
+      // A flag node already stands on its pole: the pivot takes its place there.
       f.parent?.add(pivot);
-      pivot.position.copy(FLAG_POLE);
+      if (BOAT.flag.node) { pivot.position.copy(f.position); pivot.quaternion.copy(f.quaternion); f.position.set(0, 0, 0); f.quaternion.identity(); }
+      else pivot.position.copy(FLAG_POLE);
       pivot.add(f);
-      f.position.sub(FLAG_POLE);
+      if (!BOAT.flag.node) f.position.sub(FLAG_POLE);
       const base = m.onBeforeCompile, key = m.customProgramCacheKey();
       m.onBeforeCompile = (shader, renderer) => {
         base.call(m, shader, renderer);
@@ -143,7 +152,7 @@ export default function Boat({ dock, light, rope, poseAt, onPlaced }: {
       };
       m.customProgramCacheKey = () => `${key}|boat-flag`;
     }
-    return { model, lantern: lantern as THREE.MeshStandardMaterial | null, pivot, uniform };
+    return { model, lantern: lantern as THREE.MeshStandardMaterial | null, pivot, uniform, prop: model.getObjectByName("Propeller") ?? null };
   }, [scene]);
   useEffect(() => () => disposeModelMaterials(parts.model), [parts]);
 
