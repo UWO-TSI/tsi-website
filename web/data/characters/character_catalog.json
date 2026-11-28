@@ -1052,12 +1052,6 @@
    "hand": "L"
   },
   {
-   "name": "AirFast",
-   "length": 0.8,
-   "loop": true,
-   "frames": 24
-  },
-  {
    "name": "Fall",
    "length": 0.6,
    "loop": true,

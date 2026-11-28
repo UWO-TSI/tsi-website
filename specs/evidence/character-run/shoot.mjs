@@ -356,26 +356,10 @@ const TRACK = (off, dist = 6.5, h = 1.4, look = 1.0) => ({ track: true, off, dis
 const LANE = [-40, -58, PI / 2];
 const pg6 = (tag, held, clips, off = 0.7) => ({ ...pg5(tag, held, clips, off), q: `${P1}${held ? `&bodyheld=${held}` : ""}` });
 Object.assign(SESSIONS, {
-  "pg6-loco": { jpg: true, q: `body=girl&at=-40,-58`, steps: [
-    { teleport: LANE }, { orbit: { yaw: PI / 2, zoom: 1 } }, { wait: 4000 }, { hud: false }, { cam: TRACK(PI / 2) }, { wait: 800 },
-    { clip: "pg6-walk" }, { wait: 800 }, { keys: [["w", 2400]] }, { wait: 1000 }, { clip: null },
-    { teleport: LANE }, { cam: TRACK(PI / 2, 8) }, { wait: 1500 },
-    { clip: "pg6-run" }, { wait: 600 }, { keys: [["w+Shift", 2800]] }, { wait: 900 }, { clip: null },
-    { teleport: LANE }, { cam: TRACK(PI / 2, 8, 1.6, 1.4) }, { wait: 1500 },
-    { clip: "pg6-jump" }, { wait: 700 }, { keys: [["Space", 400]] }, { wait: 1600 }, { keys: [["w+Shift", 1800], ["w+Shift+Space", 400], ["w+Shift", 600]] }, { wait: 1300 }, { clip: null },
-    { teleport: LANE }, { cam: TRACK(PI / 2 + 0.6, 7) }, { wait: 1500 },
-    { clip: "pg6-front" }, { wait: 600 }, { keys: [["w", 1800]] }, { wait: 500 }, { keys: [["w+Shift", 1800]] }, { wait: 900 }, { clip: null }] },
   "pg6-shovel": pg6("shovel", "shovel-basic", [["Dig", 560, 1300], ["Strike", 530, 1133]], 1.1),
   "pg6-pickaxe": pg6("pickaxe", "pickaxe-basic", [["Strike", 530, 1133]], 1.1),
   "pg6-net": pg6("net", "net-basic", [["Net", 540, 1100]], 1.1),
   "pg6-hands": pg6("hands", null, [["Pickup", 780, 1900], ["Forage", 960, 2100], ["Shake", 690, 1500], ["Cheer", 450, 1300], ["Sad", 1100, 2000]], 1.3),
-  // The fight, over her right shoulder as the reference is filmed: the guard held, then the one-two three times.
-  "pg6-fight": { jpg: true, q: `body=girl&at=-40,-58`, steps: [
-    { teleport: LANE }, { orbit: { yaw: PI / 2, zoom: 1 } }, { wait: 4000 }, { hud: false }, { force: { hold: "HoldIdle_Fists" } },
-    { cam: { rel: true, dist: 3.4, off: PI - 0.5, h: 2.3, look: 1.6 } }, { wait: 1200 }, { clip: "pg6-fight" }, { wait: 1200 },
-    { play: "AttackMelee" }, { wait: 900 }, { play: "AttackMelee" }, { wait: 1100 }, { play: "AttackMelee" }, { wait: 150 }, { shot: "pg6-fight-jab" }, { wait: 170 }, { shot: "pg6-fight-cross" }, { wait: 900 },
-    { clip: null }, { shot: "pg6-fight-guard" },
-    { cam: { rel: true, dist: 4.2, off: 1.4, h: 1.9, look: 1.4 } }, { wait: 500 }, { play: "AttackMelee" }, { wait: 300 }, { shot: "pg6-fight-cross-side" }, { force: null }] },
   "pg6-carry": { jpg: true, q: `body=girl&at=-40,-58&bodyheld=shovel-basic`, steps: [
     { teleport: LANE }, { orbit: { yaw: PI / 2, zoom: 1 } }, { wait: 4000 }, { hud: false }, ...near("pg6-carry-shovel", 0.7, 3.6, 1.7, 1.1), ...near("pg6-carry-shovel-side", 1.7, 3.6, 1.7, 1.1),
     { cam: TRACK(PI / 2, 6) }, { wait: 600 }, { clip: "pg6-carry" }, { wait: 600 }, { keys: [["w", 1800]] }, { wait: 700 }, { clip: null }] },

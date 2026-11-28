@@ -238,8 +238,8 @@ function lookPieces(look: CharacterLook, parts: ResolvedPart[], base: THREE.Obje
       design: p.design === null ? null : { use: designUse(p.design), materials: DESIGNS.materials } }))];
 }
 
-/** A clip only some bodies have, and what the others play for it (her body's Trophy, sprint jump and shouldered tool; today's holds the catch up, its Air, its tool hold). */
-const STAND_IN: Partial<Record<ClipName, ClipName>> = { Trophy: "HoldUp", AirFast: "Air", HoldShoulder: "HoldTool" };
+/** A clip only some bodies have, and what the others play for it (her body's Trophy and shouldered tool; today's holds the catch up, and its tool hold). */
+const STAND_IN: Partial<Record<ClipName, ClipName>> = { Trophy: "HoldUp", HoldShoulder: "HoldTool" };
 /**
  * A character's clips and what it holds, shared by today's body (Puppet) and the model body (ModelBody.tsx): the mixer
  * driven by the clip state machine (clips.ts), the arm hold and the upper-body one-shot laid over it, held items in the
@@ -256,12 +256,6 @@ export class ClipRig {
    * weights summing to one. Null: three's linear crossFadeTo (today's body).
    */
   fadeK: number | null = null;
-  /**
-   * Her gaits' ground speed at rate 1 (m/s; ModelBody, from HerLoco's stride): a clip here plays at speed / stride, so a
-   * planted foot moves back exactly as fast as she moves on (page 3 mark: "walking speed should match the actual
-   * speed"). Null: clips.ts tempo (today's body).
-   */
-  strides: Partial<Record<ClipName, number>> | null = null;
   /** Eased crossfades: the clips fading out (each from its weight at the change), and the fade's clock and length. */
   private fading: { a: THREE.AnimationAction; w0: number }[] = [];
   private fadeT = 0;
@@ -432,7 +426,7 @@ export class ClipRig {
     } else if (motion.freeze !== undefined && want === motion.pose) {
       action.setEffectiveTimeScale(0);                 // the avatar bench: a pose held still at one phase
       action.time = Math.min(1, Math.max(0, motion.freeze)) * length * 0.999;
-    } else action.setEffectiveTimeScale(want === this.oneShot ? this.oneShotRate : want === motion.pose && motion.poseRate ? motion.poseRate : this.strides?.[want] ? Math.max(0.2, motion.speed / this.strides[want]!) : tempo(want, motion.speed, walkSpeed));
+    } else action.setEffectiveTimeScale(want === this.oneShot ? this.oneShotRate : want === motion.pose && motion.poseRate ? motion.poseRate : tempo(want, motion.speed, walkSpeed));
     // Dancing in a group: the loop eases onto the shared beat (each keeping their own move).
     if (motion.beat != null && want === motion.pose && !changed && isLoop(want)) action.setEffectiveTimeScale(beatRate(action.time, motion.beat, length, delta));
     // Walk and Run count each foot's contact as the playhead passes it (footsteps come from the feet, not a timer).

@@ -14,7 +14,7 @@ import { isVbClip, VB_CLIPS, type VbClip } from "@/lib/game/volleyball/clips";
 
 type VillageClip = "Idle" | "Walk" | "Run" | "Sit" | "Study" | "Sleep" | "Fish" | "FishHold" | "Forage" | "Dig" | "Net"
   | "Wave" | "Cheer" | "Laugh" | "Sad" | "Dance" | "AttackMelee" | "AttackBow" | "AttackCast" | "DodgeRoll" | "Hit" | "Defeat" | "Trace" | "Stretch"
-  | "Jump" | "Air" | "AirFast" | "Fall" | "Land" | "LandHeavy" | "Roll" | "Mantle" | "Dash" | "Skid" | "Glide"
+  | "Jump" | "Air" | "Fall" | "Land" | "LandHeavy" | "Roll" | "Mantle" | "Dash" | "Skid" | "Glide"
   | "CrouchIdle" | "CrouchWalk" | "Slide" | "SlideIn" | "SlideInDash" | "SlideUp" | "SlideJump" | "SlideStand" | "SlideBonk"
   // Residents' idles (specs/polish/living-village.md): a look round, a standing stretch, talking with someone.
   | "LookAround" | "StretchUp" | "Chat"
@@ -107,7 +107,7 @@ export function layerWeight(t: number, length: number, fadeIn = 0.05, fadeOut = 
 type Family = "loco" | "air" | "land" | "move" | "seat" | "act" | "combat" | "ability";
 const FAMILY: Record<VillageClip, Family> = {
   Idle: "loco", Walk: "loco", Run: "loco", CrouchIdle: "loco", CrouchWalk: "loco",
-  Jump: "air", Air: "air", AirFast: "air", Fall: "air", Glide: "air", SlideJump: "air",
+  Jump: "air", Air: "air", Fall: "air", Glide: "air", SlideJump: "air",
   Land: "land", LandHeavy: "land", Roll: "land", Mantle: "land",
   Dash: "move", Skid: "move", DodgeRoll: "move", Slide: "move", SlideIn: "move", SlideInDash: "move", SlideUp: "move", SlideStand: "move", SlideBonk: "move",
   Sit: "seat", Study: "seat", Stretch: "seat", Sleep: "seat", SitGround: "seat", SitWarm: "seat",

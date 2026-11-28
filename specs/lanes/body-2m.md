@@ -114,8 +114,9 @@ Coordinator, how to work: self-QA every clip frame by frame before a page (hands
 ## Handover to movement (2026-11-28)
 
 Locomotion and combat moved to the movement lane (game/movement, `specs/lanes/movement.md`). What this lane had measured
-and built before the hand-off, for it to take or leave. The draft code is on branch `body2m-movement-draft` (one commit
-on top of this lane's work; never merged here); this branch keeps none of it.
+and built before the hand-off, for it to take or leave. The draft code is on branch `body2m-movement-draft` (commit eefe04aaa,
+never merged here); the commit after it on this branch takes it back out, so this lane keeps only `HerIK`/`HerRig` and the
+`shoot.mjs` `track` camera and `LANE`. Walk, Run, Jump and the rest of `HerLoco.luau` are back at the page 3 versions.
 
 Reference measurements (the vault's `TSI Game/References/Movement/hovark-run-and-fight.mp4`, 30 fps, frame 0 = 0 s; the
 video and its frames stay out of the repo):

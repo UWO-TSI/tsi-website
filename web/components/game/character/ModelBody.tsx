@@ -78,14 +78,6 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
   m.stopAllAction();
 }
 
-/**
- * Her jump (page 3 mark, David 2026-11-28: "longer airtime and hover in air longer before landing"): a little higher,
- * slower to the top, a longer float at the apex while the button is held, a gentler fall. Laid over the movement tuning
- * for her body only (PlayerAvatar), as her collision column is.
- */
-export const MODEL_BODY_JUMP = { jumpHeight: 1.45, jumpApexTime: 0.36, fallGravity: 1.15, apexHangSpeed: 2.6, apexHangGravity: 0.3 } as const;
-/** Her gaits' ground speed at rate 1 (m/s): art/roblox/kit/HerLoco.luau `L.stride` (feet planted, no sliding). */
-const STRIDES = { Walk: 3.3693, Run: 5.7952 } as const;
 /** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
 const FADE_K = 1.6;
 /** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */
@@ -166,7 +158,6 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     if (!SEAT.size) measureSeats(gltf.scene, gltf.animations);
     const r = new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
     r.fadeK = FADE_K;
-    r.strides = STRIDES;
     return r;
   }, [gltf]);
   const ease = useRef<Ease>(newEase());

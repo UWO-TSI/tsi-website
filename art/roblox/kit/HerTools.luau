@@ -238,43 +238,7 @@ local EAT = {
 	{ 1.24, with(N, holdFront(0)) }, { 1.6, N },
 }
 
--- Basic fighting, 1:1 to David's reference (David 2026-11-28: "basic fighing as well use this as reference to be 1:1";
--- the vault's TSI Game/References/Movement/hovark-run-and-fight.mp4, 2.6 to 5.5 s, 30 fps). Read frame by frame: a boxing
--- guard, both fists at the chin; a punch snaps out to full extension in one frame (no wind-up), holds there three frames,
--- comes back to the guard in two, and the punches alternate. Her stance is a boxer's, the left foot forward; her chest
--- turns into each punch. The fists are placed and her arms reach them (HerIK).
-local GUARD_R, GUARD_L = { 0.22, 1.55, -0.75 }, { -0.2, 1.6, -0.88 }
-local UP, OUT = { 0, 0.8, -0.6 }, { 0, 0, -1 }
-local function fight(yaw, r, l, rf, lf, bob)
-	local p = body(0.3 + (bob or 0), yaw * 0.4, 0, { -6, yaw * 0.6, 0 }, { -4, -yaw, 0 }, -0.45, 0.35)
-	K.handTo(p, "Right", r, rf or UP, { 0.5, -1, 0.2 })
-	K.handTo(p, "Left", l, lf or UP, { -0.5, -1, 0.2 })
-	return p
-end
-local GUARD = fight(0, GUARD_R, GUARD_L)
-local JAB = fight(-12, GUARD_R, { -0.05, 1.32, -1.95 }, UP, OUT)
-local CROSS = fight(16, { 0.08, 1.32, -1.95 }, GUARD_L, OUT, UP)
--- The one-two: each attack throws the left jab and the right straight on the reference's beats (1 frame out, 3 held,
--- 2 back), then eases out of the guard.
-local F = 1 / 30
-local ATTACK = {
-	{ 0, GUARD }, { 1.5 * F, JAB }, { 4.5 * F, JAB }, { 6.5 * F, GUARD },
-	{ 8 * F, GUARD }, { 9.5 * F, CROSS }, { 12.5 * F, CROSS }, { 14.5 * F, GUARD },
-	{ 0.7, N },
-}
--- The guard held between punches (the fists grip's idle, over her legs): a boxer's little bounce of the fists.
-local function guardIdle(t)
-	local p = t / 1.2
-	local b = 0.04 * wave(2, p)
-	local q = {}
-	K.handTo(q, "Right", K.add(GUARD_R, { 0, b, 0 }), UP, { 0.5, -1, 0.2 })
-	K.handTo(q, "Left", K.add(GUARD_L, { 0, b * 0.8, 0.02 * wave(1, p) }), UP, { -0.5, -1, 0.2 })
-	return q
-end
-
 T.clips = {
-	AttackMelee = { loop = false, steady = true, step = 1 / 60, keys = ATTACK },
-	HoldIdle_Fists = { loop = true, len = 1.2, fn = guardIdle },
 	HoldShoulder = { loop = true, len = 2, fn = shoulder },
 	Dig = { loop = false, smooth = true, steady = true, keys = DIG },
 	Net = { loop = false, smooth = true, steady = true, keys = NET },
