@@ -53,6 +53,17 @@ David: "rebuild the initial wardrob scene". That is the first-login reflection c
 
 ## David's decisions
 
+- **Page 2 marks (2026-11-28):**
+  - Scene, crouch and face, redo: "what the fuck did you do to the characters face, you need to do it properly before showing to me, the pose needs to be natural, character holding the edge of the boat, less of the body showing and leaning out, we need to redo face placements and hair placements before reflection creator, have reflection creator just be the posing of the character and start a new branch for face placements and hair placement"
+  - Shirts, redo: "delete all the clothes we have they nolonger fit the new model, we need to remodel the clothes"
+  - Phone: redo (no note).
+  - Boat A (about 4.2 m): approved. The blueprint: approved. Boat B: rejected. Boat before: unmarked.
+  - The coordinator's reading, 2026-11-28:
+    - This lane is **posing only**: a natural pose, her hands holding the edge of the boat, leaning out less, less of her body showing.
+    - Face, hair and clothes move to lane face-hair (`game/face-hair`, `specs/lanes/face-hair.md`). Strip the face, hair and tops dressing out of the creator scene, and show her plain body until face-hair's module lands. Never put a broken face on a page again.
+    - Next: model boat A from its blueprint (/delegate, Blender), first, while body-2m has Studio. Then ask for Studio and re-author CreatorCrouch, hands gripping the new gunwale, with the staging tilt at 0. Then self-QA stills and page 3, and stop there.
+    - Disk: keep renders small, and delete scratch output once it is on a page.
+
 - **Page 1 marks (2026-11-28):** approved "today" (the current creator). A, B, C, phone and stand-ins are redo:
   - A: "we need a remodel of the boat to make it bigger and a crouch over water pose"
   - B: "the facial features are not properly showing on the head, including eyes face"
