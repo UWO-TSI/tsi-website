@@ -859,7 +859,7 @@ function fitted(scene: THREE.Object3D, url: string, size: number) {
   return outer;
 }
 
-function HeldItem({ puppet, motion, view: { url, hold, fit }, remote }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; view: HeldView; remote: boolean }) {
+function HeldItem({ puppet, motion, view: { url, hold, fit }, remote, body, gear }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; view: HeldView; remote: boolean; body?: number; gear?: number }) {
   const { scene } = useGLTF(url);
   // One mesh per look class (heldMesh.ts): a rod, a net, a shovel is one draw, shared by every copy.
   const model = useMemo(() => {
@@ -886,7 +886,7 @@ function HeldItem({ puppet, motion, view: { url, hold, fit }, remote }: { puppet
   // until remote casts are sent (specs/multiplayer.md follow-up): their rod shows alone, as it always has.
   // The Lighthouse rod is a lantern in anyone's hand (LanternGlow).
   return <>
-    {hold === "rod" && !remote && <FishingRig motion={motion} rod={model} hands={puppet.sockets} />}
+    {hold === "rod" && !remote && <FishingRig motion={motion} rod={model} hands={puppet.sockets} body={body} gear={gear} />}
     {url === LANTERN_URL && <LanternGlow rod={model} root={puppet.root} clip={puppet} />}
     {/* A rare or epic rod's glow, aura and idle animation (RodAura), named by its own GLB. */}
     {fxUrl && <Suspense fallback={null}><RodAura rod={model} url={fxUrl} /></Suspense>}
@@ -1002,11 +1002,13 @@ export default function Character({ look, motion, walkSpeed = MOVE_TUNING.walkSp
   </group>;
 }
 /** What a character holds, in its rig's sockets: the weapon, the wheel's tool or snack, the leaf while it glides. */
-export function HeldGear({ rig, motion, weapon, held, leaf, scale, remote }: { rig: ClipRig; motion: RefObject<CharacterMotion>; weapon: WeaponView | null; held: HeldView | null; leaf: boolean; scale: number; remote: boolean }) {
+/** `body` and `gear` (the holder's height, what it holds against today's size) reach the fishing; today's body leaves them out. */
+export function HeldGear({ rig, motion, weapon, held, leaf, scale, remote, body, gear }: {
+  rig: ClipRig; motion: RefObject<CharacterMotion>; weapon: WeaponView | null; held: HeldView | null; leaf: boolean; scale: number; remote: boolean; body?: number; gear?: number }) {
   return <>
     {weapon && <HeldWeapon puppet={rig} motion={motion} weapon={weapon} remote={remote} />}
     {/* Its own boundary: taking out a tool never suspends the scene while its model loads. */}
-    {held && <Suspense fallback={null}><HeldItem key={`${held.hold}:${held.url}`} puppet={rig} motion={motion} view={held} remote={remote} /></Suspense>}
+    {held && <Suspense fallback={null}><HeldItem key={`${held.hold}:${held.url}`} puppet={rig} motion={motion} view={held} remote={remote} body={body} gear={gear} /></Suspense>}
     {/* Its own boundary: crafting the glider mid-session must not suspend the scene while the leaf loads. */}
     {leaf && <Suspense fallback={null}><HeldLeaf puppet={rig} motion={motion} scale={scale} remote={remote} /></Suspense>}
   </>;

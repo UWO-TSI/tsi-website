@@ -249,6 +249,33 @@ Object.assign(SESSIONS, {
   "p1-in-wharf": { path: "/lab/interior", q: "room=wharf&body=girl", loose: true, steps: [{ wait: 6000 }, { drag: [0, 260] }, { keys: [["w", 1400]] }, { wait: 1200 }, { shot: "p1-in-wharf" }, { keys: [["d", 900]] }, { wait: 1200 }, { shot: "p1-in-wharf-walk" }] },
 });
 
+// Lane body-2m phase 3: tools in her hand. Same frames before and after (run into before/ and after/). `G` (env) adds
+// &bodygrow=<k> to compare sizes. The pier: the rod in hand from storage, the server's catch routed (`catch`), a real
+// cast from the use button (`fish`: charge, the bite hooked, a bot on the reel, stills at each beat).
+const G = process.env.G ? `&bodygrow=${process.env.G}` : "";
+const p3Tool = (key, clip, at) => ({ jpg: true, q: `${P1}&bodyheld=${key}${G}`, steps: [
+  { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 3000 }, { hud: false },
+  ...near(`p3-${key}`, 0.6, 3.4, 1.7, 1.1), ...near(`p3-${key}-side`, 1.6, 3.4, 1.7, 1.1),
+  { cam: { rel: true, dist: 3.6, off: 0.7, h: 1.7, look: 1.1 } }, { play: clip }, { wait: at }, { shot: `p3-${key}-${clip}` }, { wait: 1500 },
+] });
+const PIER = [94, 46, PI / 2];
+const HELD_ROD = { "tsi.welcomed.v1": "1", "tsi.held.v1": JSON.stringify({ held: "rod:rod_flimsy", last: null, pins: [], chosen: {} }) };
+Object.assign(SESSIONS, {
+  "p3-rod": p3Tool("rod_flimsy", "CastSwing", 450),
+  "p3-tide": p3Tool("rod_tidewarden", "CastSwing", 450),
+  "p3-net": p3Tool("net-basic", "Net", 500),
+  "p3-shovel": p3Tool("shovel-basic", "Dig", 600),
+  "p3-pickaxe": p3Tool("pickaxe-basic", "Strike", 500),
+  "p3-pier": { jpg: true, q: `body=girl&at=94,46${G}`, init: HELD_ROD, catch: "fish_dace", steps: [
+    { teleport: PIER }, { orbit: { yaw: PI / 2 + 0.5, zoom: 1 } }, { wait: 4000 }, { shot: "p3-pier-play" },
+    { hud: false }, ...near("p3-pier-stand", 2.2, 4.0, 1.9, 1.2), { cam: null }, { hud: true }, { wait: 600 },
+    { clip: "p3-pier-cast" },
+    { fish: { hold: 900, shots: { waiting: ["p3-pier-wait", 900], bite: ["p3-pier-bite", 120], reeling: ["p3-pier-reel", 1500], revealing: ["p3-pier-catch", 1800] } } },
+    { clip: null },
+    { hud: false }, { cam: { rel: true, dist: 3.6, off: 2.0, h: 1.9, look: 1.3 } }, { wait: 500 }, { shot: "p3-pier-catch-close" },
+  ] },
+});
+
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });
 for (const name of want) {
   const S = SESSIONS[name];
@@ -259,6 +286,18 @@ for (const name of want) {
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, ...(video ? { recordVideo: { dir: `${OUT}/video-tmp`, size: { width: VW, height: VH } } } : {}) });
   const page = await ctx.newPage(), t0 = Date.now();
   page.on("pageerror", e => console.log(`[${name}] pageerror ${String(e).slice(0, 200)}`));
+  if (S.init) await ctx.addInitScript(kv => { for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v); }, S.init);
+  if (S.catch) {
+    const got = c => ({ status: 200, contentType: "application/json", body: JSON.stringify(c) });
+    await page.route("**/api/collections", route => {
+      const req = route.request(), body = JSON.parse(req.postData() ?? "{}");
+      if (req.method() === "GET") return route.fulfill(got({ collections: [] }));
+      if (body.action === "cast") return route.fulfill(got({ ok: true, catch: { item_key: S.catch, size_cm: 31, roll: "evidence" } }));
+      if (body.action === "land") return route.fulfill(got({ ok: true, catch: { item_key: S.catch, size_cm: 31, total_collected: 1, new_record: false } }));
+      return route.fulfill({ status: 401, body: "{}" });
+    });
+    await page.route("**/api/collections/bag", route => route.fulfill({ status: 401, body: "{}" }));
+  }
   await page.goto(`http://localhost:${PORT}${S.path ?? "/student/dashboard"}?${BASE}&${S.q}`, { timeout: 300000 });
   await page.getByRole("button", { name: "Skip", exact: true }).click({ timeout: 180000 }).catch(() => {});
   await page.waitForFunction(loose => (loose || window.__move && window.__orbit) && document.querySelector("canvas") && ![...document.querySelectorAll("[role=status]")].some(e => /Preparing the island|Tethos Island/.test(e.textContent) && !e.hasAttribute("data-leaving")), !!S.loose, { timeout: 240000, polling: 250 })
@@ -310,12 +349,47 @@ for (const name of want) {
     else if ("play" in st) await page.evaluate(c => { window.__body.play = c; }, st.play);
     else if ("event" in st) await page.evaluate(([n, d]) => window.dispatchEvent(new CustomEvent(n, { detail: d })), st.event);
     else if ("wait" in st) await page.waitForTimeout(st.wait);
-    else if ("shot" in st) { await page.screenshot({ path: `${OUT}/${st.shot}.png` }); console.log(`${OUT}/${st.shot}.png`); }
+    else if ("shot" in st) { await page.screenshot({ path: `${OUT}/${st.shot}.${S.jpg ? "jpg" : "png"}`, ...(S.jpg ? { quality: 82 } : {}) }); console.log(`${OUT}/${st.shot}`); }
     else if ("keys" in st) for (const [k, ms] of st.keys) {
       const ks = k.split("+"); for (const x of ks) await page.keyboard.down(x); await page.waitForTimeout(ms); for (const x of ks.reverse()) await page.keyboard.up(x);
     }
     else if ("clip" in st) st.clip ? await startClip(st.clip) : await stopClip();
     else if ("tripGo" in st) await page.evaluate(([a, b]) => window.__trip.start(a, b), st.tripGo);
+    else if ("fish" in st) {
+      // One real cast (site-island-clip/island-film.mjs): the reel bot holds while the fish is ahead of the window.
+      await page.evaluate(() => {
+        let held = false, prev = null;
+        const send = type => window.dispatchEvent(new PointerEvent(type, { pointerId: 7, button: 0, pointerType: "mouse", bubbles: true, cancelable: true }));
+        const tick = () => {
+          const track = document.querySelector('[aria-label="Fishing reel"] [data-in]');
+          const w = track?.children[0]?.getBoundingClientRect(), f = track?.children[1]?.firstElementChild?.getBoundingClientRect();
+          if (w && f) {
+            const wx = w.left + w.width / 2, now = performance.now(), vel = prev ? (wx - prev.x) / Math.max(1, now - prev.t) : 0;
+            prev = { x: wx, t: now };
+            const want = f.left + f.width / 2 > wx + vel * 300;
+            if (want !== held) { send(want ? "pointerdown" : "pointerup"); held = want; }
+          } else if (held) { send("pointerup"); held = false; }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      const use = await page.evaluate(() => { const r = document.querySelector("[data-use]")?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; });
+      await page.mouse.move(...(use ?? [VW / 2, VH - 60])); await page.mouse.down(); await page.waitForTimeout(st.fish.hold ?? 900); await page.mouse.up();
+      const seen = new Set(), t1 = Date.now();
+      while (Date.now() - t1 < 60000) {
+        // The catch card has no phase of its own: the lane gone after the reel is the reveal.
+        const lane = await page.evaluate(() => document.querySelector("[data-member-fishing]")?.getAttribute("data-member-fishing") ?? null);
+        const p = lane ?? (seen.has("reeling") ? "revealing" : "idle");
+        if (!seen.has(p)) {
+          seen.add(p); console.log(`[${name}] fishing ${p} ${((Date.now() - t1) / 1000).toFixed(1)} s`);
+          const s = st.fish.shots?.[p];
+          if (s) { await page.waitForTimeout(s[1]); await page.screenshot({ path: `${OUT}/${s[0]}.jpg`, quality: 82 }); console.log(`${OUT}/${s[0]}`); }
+          if (p === "bite") { await page.waitForTimeout(60); await page.mouse.move(VW / 2, 300); await page.mouse.down(); await page.waitForTimeout(60); await page.mouse.up(); }
+          if (p === "revealing") break;
+        }
+        await page.waitForTimeout(60);
+      }
+    }
     else if ("doors" in st) for (const [n, x, z] of st.doors) console.log(`[${name}] ${n}`, await page.evaluate(([x, z]) => {
       // Meshes named or dressed like a door within 6 m: their world box, and the ground there.
       const st = window.__orbit.three(), B = st.camera.position.constructor, out = [];

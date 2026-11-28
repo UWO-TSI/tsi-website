@@ -17,8 +17,13 @@ import { toolByKey } from "@/lib/game/tools";
 import { CHARACTER_SCALE, ClipRig, HeldGear, type HeldView, type WeaponView } from "./Character";
 
 export const MODEL_BODY_HEIGHT = 2.07;
-/** What she holds is today's size in the world for now (phase 3 of lane body-2m grows it 1.3 to 1.5x). */
-const SOCKET_SCALE = CHARACTER_SCALE;
+/**
+ * What she holds against today's size in the world (lane body-2m phase 3, audit item 4: 1.3 to 1.5x; David 2026-11-28:
+ * "the fishing rod and tools need to be bigger in the avatars hand"): the rod (with its own ROD_SCALE), net, shovel,
+ * pickaxe, weapon and leaf through her sockets, and the bobber with them. Dev ?bodygrow=<k> tries another size.
+ */
+const HELD_GROW = (process.env.NODE_ENV === "development" && typeof location !== "undefined" && Number(new URLSearchParams(location.search).get("bodygrow"))) || 1.4;
+const SOCKET_SCALE = CHARACTER_SCALE * HELD_GROW;
 
 /** Dev (David, 2026-11-15): the player wears his own body model; ?body=girl for the girl, ?body=old for today's character. */
 function devBody(): "boy" | "girl" | null {
@@ -87,6 +92,6 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
   }, -1);
   return <group ref={group}>
     <primitive object={rig.root} />
-    <HeldGear rig={rig} motion={motion} weapon={weapon} held={held ?? DEV_HELD.held} leaf={leaf || DEV_HELD.leaf} scale={SOCKET_SCALE} remote={false} />
+    <HeldGear rig={rig} motion={motion} weapon={weapon} held={held ?? DEV_HELD.held} leaf={leaf || DEV_HELD.leaf} scale={SOCKET_SCALE} remote={false} body={MODEL_BODY_HEIGHT} gear={HELD_GROW} />
   </group>;
 }
