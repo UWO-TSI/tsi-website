@@ -15,29 +15,30 @@ local function with(base, over)
 end
 
 -- Kneeling close against the gunwale (David, page 2: "the pose needs to be natural, character holding the edge of the
--- boat, less of the body showing and leaning out"): both knees on the floor 0.3 m from the side, sitting up on them,
--- leaning in over the rail from the hips so her head and shoulders are over the water and the rest stays in the boat,
--- both hands gripping the rail's top with her elbows bent out, head bowed to the water to see her reflection.
--- The pelvis tips forward 15 and the chest 30 more; the thighs are given against the pelvis (a thigh's world angle + 15),
--- the arms against the chest (an arm's world angle + 45). Root drop: her hip sockets 0.48 m up (1.33 studs of 2.93).
+-- boat, less of the body showing and leaning out"): both knees on the floor at the boat's Kneel point (0.58 in from the
+-- side, where her knees clear the hull's inside), sitting up on them and leaning in from the hips, her forearms forward
+-- and both hands on the rail's top at about shoulder width, elbows bent and down at her sides, head and shoulders out
+-- over the water and the head bowed to see her reflection. Solved against her real rig (her posed bones and meshes):
+-- hands on the rail 0.68 up and 0.48 to 0.56 in front of her, knees and feet on the floor within 3 cm, elbows between her
+-- shoulders and hands. Root drop: 1.25 studs on the 2.93-stud preview hip (her knees and feet then rest on the floor within 1.5 cm).
 local KNEEL = {
-	LowerTorso = { -15, 0, 0, 0, -1.33, 0 },
-	RightUpperLeg = { 27, 0, 5 }, RightLowerLeg = { -102, 0, 0 }, RightFoot = { 55, 0, 0 },
-	LeftUpperLeg = { 30, 0, -5 }, LeftLowerLeg = { -104, 0, 0 }, LeftFoot = { 55, 0, 0 },
-	UpperTorso = { -30, 0, 0 }, Head = { -28, 0, 0 },
-	RightUpperArm = { 30, 0, 30 }, LeftUpperArm = { 30, 0, -30 },
-	RightLowerArm = { 55, 0, 0 }, LeftLowerArm = { 55, 0, 0 },
-	RightHand = { -20, 0, 0 }, LeftHand = { -20, 0, 0 },
+	LowerTorso = { -15, 0, 0, 0, -1.25, 0 },
+	RightUpperLeg = { 18.6, 0, 5 }, RightLowerLeg = { -106.1, 0, 0 }, RightFoot = { 74.6, 0, 0 },
+	LeftUpperLeg = { 21.6, 0, -5 }, LeftLowerLeg = { -108.1, 0, 0 }, LeftFoot = { 74.6, 0, 0 },
+	UpperTorso = { -31.3, 0, 0 }, Head = { -28, 0, 0 },
+	RightUpperArm = { 11.6, 35.5, 0 }, LeftUpperArm = { 11.6, -35.5, 0 },
+	RightLowerArm = { 118.8, 17, 0 }, LeftLowerArm = { 118.8, -17, 0 },
+	RightHand = { -39.5, 0, 0 }, LeftHand = { -39.5, 0, 0 },
 }
 
 -- The loop (6 s): she breathes (the chest rising a little against the lean), rocks with the swell, and turns her head a
--- touch either way as she studies the face in the water. Her hands stay on the rail.
+-- touch either way as she studies the face in the water. Her arms and hands stay as they are, on the rail.
 M.clips = {
 	CreatorCrouch = { loop = true, keys = {
 		{ 0, KNEEL },
-		{ 1.5, with(KNEEL, { UpperTorso = { -28.5, 0, 1 }, Head = { -29, 4, 2.5 }, LowerTorso = { -15, 0, 0.7, 0, -1.33, 0 } }) },
-		{ 3.0, with(KNEEL, { UpperTorso = { -29, 0, 0 }, Head = { -26, 0, 0 } }) },
-		{ 4.5, with(KNEEL, { UpperTorso = { -28.5, 0, -1 }, Head = { -29, -4, -2.5 }, LowerTorso = { -15, 0, -0.7, 0, -1.33, 0 } }) },
+		{ 1.5, with(KNEEL, { UpperTorso = { -30.3, 0, 1 }, Head = { -29, 4, 2.5 }, LowerTorso = { -15, 0, 0.6, 0, -1.25, 0 } }) },
+		{ 3.0, with(KNEEL, { UpperTorso = { -30.6, 0, 0 }, Head = { -26, 0, 0 } }) },
+		{ 4.5, with(KNEEL, { UpperTorso = { -30.3, 0, -1 }, Head = { -29, -4, -2.5 }, LowerTorso = { -15, 0, -0.6, 0, -1.25, 0 } }) },
 		{ 6.0, KNEEL },
 	} },
 }
@@ -51,7 +52,7 @@ M.clips = {
 -- web/components/game/arrival/ReflectionScene.tsx HER_SET carries these numbers.
 M.camera = {
 	aboard = { t = 0.0, pos = { 0.0, 0.62, 0.40 }, look = { 0.9, 1.25, -0.6 }, roll = -4.5, fov = 46 },
-	over = { t = 1.9, aim = 0.35, dist = 4.1, azimuth = 4.0, elevation = 1.02, roll = 0, fov = 24 },
+	over = { t = 1.9, aim = 0.2, dist = 4.0, azimuth = 3.7, elevation = 1.14, roll = 0, fov = 24 },
 	-- The face categories (eyes, mouth, accents, head) ease in on her face's reflection, a little more from the front.
 	face = { aim = 0, dist = 2.6, azimuth = 3.75, elevation = 1.02, roll = 0, fov = 24 },
 }

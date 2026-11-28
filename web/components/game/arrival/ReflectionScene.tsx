@@ -91,7 +91,7 @@ export const HER_SET = {
   /** Where she kneels (the boat's Kneel point), and how far the whole crouch tips about it (radians; 0: the clip's own lean). */
   you: { x: BOAT.kneel[0], y: DECK, z: BOAT.kneel[1], tilt: 0 },
   aboard: { pos: [0.0, 0.62, 0.4] as const, look: [0.9, 1.25, -0.6] as const, roll: -4.5, fov: 46 },
-  over: { aim: 0.35, dist: 4.1, azimuth: 4.0, elevation: 1.02, roll: 0, fov: 24 },
+  over: { aim: 0.2, dist: 4.0, azimuth: 3.7, elevation: 1.14, roll: 0, fov: 24 },
   /** `face`: the face categories (eyes, mouth, accents, head) push in on her face's reflection, a little more from the front. */
   face: { aim: 0, dist: 2.6, azimuth: 3.75, elevation: 1.02, roll: 0, fov: 24 },
 };
@@ -422,8 +422,8 @@ function drawReflection(f: Frame, dt: number) {
   // Framed in the scene's part of the canvas as the panels come in (the whole canvas aboard): the lens's frame is that
   // part (its size and shape, a phone's square or a desktop's two-thirds), and the canvas a window round it.
   const v = f.view.current, W = size.width, H = size.height;
-  // Her reflection sits a little above the middle of the scene, so "That's me" floats on the water under it, not over her.
-  const fw = v ? W + (v.w - W) * k : W, fh = v ? H + (v.h - H) * k : H, ox = v ? -v.x * k : 0, oy = (v ? -v.y * k : 0) + (her ? 0.1 * fh * k : 0);
+  // On a phone (a short scene) her reflection sits a little above the middle, so "That's me" floats on the water under it.
+  const fw = v ? W + (v.w - W) * k : W, fh = v ? H + (v.h - H) * k : H, ox = v ? -v.x * k : 0, oy = (v ? -v.y * k : 0) + (her && fh < 420 ? 0.1 * fh * k : 0);
   cam.aspect = fw / fh;
   // A phone's scene is short and wide: open the lens a little there so her head and "That's me" under it both fit.
   if (her && fh < 420) cam.fov *= 1 + 0.2 * k;
