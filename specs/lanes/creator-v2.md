@@ -31,13 +31,37 @@ David: "rebuild the initial wardrob scene". That is the first-login reflection c
 
 ## David's decisions
 
-(none yet for this lane)
+- **Page 1 marks (2026-11-28):** approved "today" (the current creator). A, B, C, phone and stand-ins are redo:
+  - A: "we need a remodel of the boat to make it bigger and a crouch over water pose"
+  - B: "the facial features are not properly showing on the head, including eyes face"
+  - C: "dont need to show pants just the shirt is fine"
+  - stand-ins: "none of the have proper pose and camera angle, i want you to send this pack and properly go though and rebuild this scene to keep it similar but fitting for this body"
+
+## Round 2: what changed from round 1, and why
+
+Round 1 offered three new stagings (A close, B full length, C lean then stand), with her look as stand-ins and her pose a tilted idle. David approved today's scene and rejected all three, so round 2 rebuilds **today's scene for her body** instead of offering new ones. The coordinator's orders, 2026-11-28:
+
+1. **One direction:** today's scene, kept similar. She crouches over the water at the gunwale and sees her reflection, framed head to shirt. No pants or legs are needed (C note), so the full-length framings (B, C) go, and so does the bottoms and shoes framing.
+2. **A bigger boat, remodelled by this lane** (moved out of body-2m phase 5): the same boat in character, blueprint first, then an ElevenLabs reference against the art direction (asset pipeline), then Blender. It has to work for the wharf trip too: keep its seat and the dock framing usable.
+3. **The crouch-over-water pose is a Roblox Studio clip** (A note), and the camera and its move are authored in Studio too. Round 1's tilted idle was only a stand-in.
+4. **Her face must read properly** (B note): eyes, mouth and accents painted on her own head, with no decal seam and nothing missing. Round 1 pressed today's face shell onto her head, which left a seam and lost features at angles. **This lane owns the player's dressing for the creator:** face, hair and tops on her body, done for real, in its own module behind a "look in, dressed body out" API. Pants and shoes can wait.
+5. Page 2, with in-engine stills: the boat before and after, the crouch, the face close-up, a shirt swap, and phone.
 
 ## Coordinator's decisions
 
 - 2026-11-28: the stand-in plan for the mocks is approved. Hair goes rigid on the Head bone, the face is a projected decal, and tinted parts stand in for the outfit, all creator-only with ModelBody untouched. The page says which parts are stand-ins. The real "dress her" API (hair, face and outfit refit to R15) belongs to **body-2m**, as part of its phase 7 (one pipeline for the player and the residents), pulled forward once David picks. Keep the scene on a narrow interface (look in, dressed body out) so the real API slots in.
 
-## Next
+## Next (round 2)
+
+1. Studio (handed over 2026-11-28; body-2m saved tethos-kit as version 17. Leave `ReplicatedStorage.BodyAnims` and `RBX_ANIMSAVES.Her` alone): `ReplicatedStorage.CreatorAnims` with the crouch-over-water loop clip and the camera path, saved in `ServerStorage.RBX_ANIMSAVES.Creator`. Export the clip's .rbxmx to `art/characters/r15/studio/creator/`, then save the place and tell the coordinator.
+2. Face: paint the face atlas straight onto her own Head_Geo. Its UVs are made from David's face markers in her model (`Face_Eye_*`, `Face_Mouth`), and her placed face meshes are hidden. No shell, no seam.
+3. Tops: refit today's top meshes onto her body (keeping their shapes, colours and prints) inside `CreatorBody`.
+4. The boat: blueprint, ElevenLabs reference sheet, Blender remodel (worker through /delegate), and a check against today's wharf trip and seat.
+5. Rebuild the scene: today's composition with her crouched at the gunwale of the new boat, framed head to shirt. Drop the round-1 `STAGES` and `?stage=`.
+6. Page 2.
+7. Earlier notes still open: rebake the option tiles on her head; the open questions on page 1 (builds, sliders, wet look).
+
+## Next (round 1, done)
 
 1. Wait for David's marks on page 1 (`ArtifactData list approvals` on the page URL).
 2. After the pick, the build: keep the picked stage, delete the other `STAGES` and the dev `?stage=` switch, and make her the creator's body when body-2m's switch (phase 8) lands.
