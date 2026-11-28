@@ -248,6 +248,16 @@ export class ClipRig {
   private readonly clips: Map<string, THREE.AnimationClip>;
   /** What a verb clip plays until the verb library has loaded (the legacy attack clip for the weapon in hand). */
   fallback: ClipName = "AttackMelee";
+  /**
+   * Eased crossfades (her body, ModelBody; David 2026-11-28: "transition between movements should feed sooth"): each
+   * change blends over its crossfade time this many times as long, on a smoothstep, from whatever was showing, the
+   * weights summing to one. Null: three's linear crossFadeTo (today's body).
+   */
+  fadeK: number | null = null;
+  /** Eased crossfades: the clips fading out (each from its weight at the change), and the fade's clock and length. */
+  private fading: { a: THREE.AnimationAction; w0: number }[] = [];
+  private fadeT = 0;
+  private fadeD = 0;
   private action: THREE.AnimationAction | null = null;
   private clip: ClipName | null = null;
   private oneShot: ClipName | null = null;
@@ -360,9 +370,34 @@ export class ClipRig {
     if (phase !== null) next.time = phase * clip.duration;
     next.clampWhenFinished = !loop;
     next.setEffectiveWeight(1).play();
-    if (this.action && this.action !== next) this.action.crossFadeTo(next, crossfade(this.clip, name), false);
+    if (this.action && this.action !== next) {
+      if (this.fadeK === null) this.action.crossFadeTo(next, crossfade(this.clip, name), false);
+      else this.easeTo(next, crossfade(this.clip, name) * this.fadeK);
+    }
     this.action = next;
     this.clip = name;
+  }
+
+  /** Eased crossfades: everything showing fades out from where it is, `next` comes in from nothing. */
+  private easeTo(next: THREE.AnimationAction, d: number) {
+    const s = this.fadeD > 0 ? THREE.MathUtils.smoothstep(this.fadeT / this.fadeD, 0, 1) : 1;
+    const out = [...this.fading.map(f => ({ a: f.a, w0: f.w0 * (1 - s) })), { a: this.action!, w0: s }];
+    this.fading = [];
+    for (const f of out) {
+      if (f.a === next) continue;
+      if (f.w0 > 1e-3) this.fading.push(f);
+      else f.a.stop();
+    }
+    this.fadeT = 0; this.fadeD = d;
+    next.setEffectiveWeight(0);
+  }
+  private easeStep(delta: number) {
+    if (this.fadeK === null || !this.action) return;
+    this.fadeT = Math.min(this.fadeD, this.fadeT + delta);
+    const s = this.fadeD > 0 ? THREE.MathUtils.smoothstep(this.fadeT / this.fadeD, 0, 1) : 1;
+    this.action.setEffectiveWeight(s);
+    for (const f of this.fading) f.a.setEffectiveWeight(f.w0 * (1 - s));
+    if (s >= 1) { for (const f of this.fading) f.a.stop(); this.fading.length = 0; }
   }
 
   /** This frame's clip (one-shot > move > pose > locomotion), the mixer stepped, the hold and the upper body laid over it; returns the clip shown. */
@@ -394,6 +429,7 @@ export class ClipRig {
     if (motion.beat != null && want === motion.pose && !changed && isLoop(want)) action.setEffectiveTimeScale(beatRate(action.time, motion.beat, length, delta));
     // Walk and Run count each foot's contact as the playhead passes it (footsteps come from the feet, not a timer).
     const contacts = changed ? undefined : CLIP_BY_NAME.get(want)?.contacts, before = action.time / length;
+    this.easeStep(delta);
     this.mixer.update(delta);
     frameStats.mixers++;
     this.hold(delta, want, motion.hold ?? null);
@@ -411,6 +447,7 @@ export class ClipRig {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     this.action = null; this.clip = null; this.oneShot = null; this.upperClip = null;
+    this.fading.length = 0; this.fadeD = 0;
   }
 }
 

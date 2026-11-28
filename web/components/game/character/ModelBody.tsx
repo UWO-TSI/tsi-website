@@ -67,6 +67,73 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
   m.stopAllAction();
 }
 
+/** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
+const FADE_K = 1.6;
+/** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */
+const SETTLE = 0.6, SETTLE_RATE = 8;
+/** Follow-through springs (stiffness, damping: a little under critical, so they overshoot once and settle). */
+const SPRING_K = 90, SPRING_C = 11;
+/** Her root as drawn, eased, and the follow-through springs: the chest's lean and bank, the head's look into a turn. */
+type Spring = { x: number; v: number };
+interface Ease {
+  ready: boolean; seated: boolean; settle: number; lift: number; yaw: number; ox: number; oz: number; px: number; pz: number;
+  yawPrev: number; speedPrev: number; lean: Spring; bank: Spring; look: Spring; chest: THREE.Quaternion; head: THREE.Quaternion; bones: THREE.Object3D[] | null;
+}
+const newEase = (): Ease => ({ ready: false, seated: false, settle: 0, lift: 0, yaw: 0, ox: 0, oz: 0, px: 0, pz: 0, yawPrev: 0, speedPrev: 0,
+  lean: { x: 0, v: 0 }, bank: { x: 0, v: 0 }, look: { x: 0, v: 0 }, chest: new THREE.Quaternion(), head: new THREE.Quaternion(), bones: null });
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const at = new THREE.Vector3();
+/**
+ * Module scope (the react compiler forbids writing through hook values). The game puts her on a seat (and off it) in
+ * one frame, its lift and facing with her; she is drawn from where she was, easing there over SETTLE.
+ */
+function placeBody(e: Ease, g: THREE.Group, m: CharacterMotion, dt: number) {
+  const seated = !!m.pose && SEAT_CLIPS.has(m.pose);
+  g.parent!.getWorldPosition(at);
+  if (!e.ready) Object.assign(e, { ready: true, lift: m.lift, yaw: m.yaw });
+  else if (seated !== e.seated && Math.hypot(e.px - at.x, e.pz - at.z) < 3) {
+    e.ox += e.px - at.x; e.oz += e.pz - at.z; e.settle = SETTLE;
+  }
+  e.seated = seated; e.px = at.x; e.pz = at.z;
+  const k = 1 - Math.exp(-SETTLE_RATE * dt);
+  e.settle = Math.max(0, e.settle - dt);
+  e.ox -= e.ox * k; e.oz -= e.oz * k;
+  if (e.settle > 0) { e.lift += (m.lift - e.lift) * k; e.yaw += wrap(m.yaw - e.yaw) * k; }
+  else { e.lift = m.lift; e.yaw = m.yaw; }
+  g.position.set(e.ox, e.lift, e.oz);
+  g.rotation.y = e.yaw;
+}
+function spring(s: Spring, to: number, dt: number) {
+  s.v += (SPRING_K * (to - s.x) - SPRING_C * s.v) * dt;
+  s.x += s.v * dt;
+  return s.x;
+}
+/**
+ * Follow-through laid over the clip (after the mixer): the chest lags a start and carries on over a stop, banks into a
+ * turn, and the head looks into it; all spring back as she settles. Off in a seat. The last frame's offsets come off
+ * first, so a bone no clip keys never drifts.
+ */
+const followBones = (e: Ease, root: THREE.Object3D) => e.bones ??= [root.getObjectByName("Chest")!, root.getObjectByName("Head")!];
+function unFollow(e: Ease, root: THREE.Object3D) {
+  const [chest, head] = followBones(e, root);
+  if (!chest || !head) return;
+  chest.quaternion.copy(e.chest); head.quaternion.copy(e.head);
+}
+function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: number) {
+  const [chest, head] = followBones(e, root);
+  if (!chest || !head) return;
+  e.chest.copy(chest.quaternion); e.head.copy(head.quaternion);
+  if (dt <= 0) return;
+  const turn = wrap(m.yaw - e.yawPrev) / dt, accel = (m.speed - e.speedPrev) / dt, free = !e.seated && !m.pose;
+  e.yawPrev = m.yaw; e.speedPrev = m.speed;
+  const clamp = THREE.MathUtils.clamp;
+  const lean = spring(e.lean, free ? clamp(-accel * 0.008, -0.1, 0.1) : 0, dt);
+  const bank = spring(e.bank, free ? clamp(-turn * m.speed * 0.012, -0.09, 0.09) : 0, dt);
+  const look = spring(e.look, free ? clamp(turn * 0.07, -0.28, 0.28) : 0, dt);
+  chest.rotateX(lean).rotateZ(bank);
+  head.rotateY(look);
+}
+
 export default function ModelBody({ build, motion, walkSpeed, weapon = null, held = null, leaf = false }: {
   build: "boy" | "girl"; motion: RefObject<CharacterMotion>; walkSpeed: number; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
   const gltf = useGLTF(`/api/lab/r15/r15_dl_${build}_g15_h115_clips.glb`);
@@ -75,8 +142,11 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     s.traverse(o => { o.castShadow = true; o.frustumCulled = false; if ((o as THREE.Bone).isBone) bones.push(o as THREE.Bone); });
     const socket = (name: string) => { const o = s.getObjectByName(name)!; o.scale.setScalar(SOCKET_SCALE); return o; };
     if (!SEAT.size) measureSeats(gltf.scene, gltf.animations);
-    return new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
+    const r = new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
+    r.fadeK = FADE_K;
+    return r;
   }, [gltf]);
+  const ease = useRef<Ease>(newEase());
   useEffect(() => () => rig.stop(), [rig]);
   const group = useRef<THREE.Group>(null);
   // Before the default frame work (-1), as today's body: what reads this frame's pose (the rod's tip) sees it.
@@ -86,9 +156,11 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     const w = window as DevWindow;
     w.__body = m;
     if (w.__bodyForce) Object.assign(m, w.__bodyForce);
-    g.rotation.y = m.yaw;
-    g.position.y = m.lift;
-    rig.animate(Math.min(dt, 0.1) * (m.rate ?? 1), m, walkSpeed);
+    const e = ease.current, step = Math.min(dt, 0.1);
+    placeBody(e, g, m, step);
+    unFollow(e, rig.root);
+    rig.animate(step * (m.rate ?? 1), m, walkSpeed);
+    followThrough(e, rig.root, m, step);
   }, -1);
   return <group ref={group}>
     <primitive object={rig.root} />
