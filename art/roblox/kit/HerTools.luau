@@ -53,39 +53,56 @@ local function body(drop, yaw, x, ut, head, lz, rz, tilt)
 end
 
 -- A tool clip's beats, held through: between the first and last beats the body's numbers, the hand's place and the
--- tool's end are each carried on one smooth curve through the beats, and the pose solved again every 1/30 s, so both
+-- tool's end are each carried on one smooth curve through the beats, and the pose solved again every 1/60 s, so both
 -- hands stay on the handle all the way (a curve between solved poses would let them drift off it). Before the first
 -- beat and after the last, her idle's pose blends in and out.
 local function B(drop, yaw, x, ut, head, lz, rz, tilt) return { drop, yaw or 0, x or 0, ut[1], ut[2], ut[3], head[1], head[2], head[3], lz or -0.05, rz or 0.05, tilt or 0 } end
 local function track(list)
-	local beats, keys = {}, { list[1] }
+	local beats, keys, memo = {}, { list[1] }, {}
 	for i = 2, #list - 1 do table.insert(beats, list[i]) end
 	local function at(field, k, t)
 		local pts = {}
 		for _, b in ipairs(beats) do table.insert(pts, { b[1], field(b)[k] }) end
 		return Loco.curve(pts, t, false)
 	end
+	local lastTh
+	for _, bt in ipairs(beats) do
+		local d = K.unit(K.sub(bt[5], bt[4]))
+		local th = math.deg(math.atan2(d[2], -d[3]))
+		if lastTh then th = th + 360 * math.floor((lastTh - th) / 360 + 0.5) end
+		bt.theta, bt.side, lastTh = th, d[1], th
+	end
 	local t0, t1 = beats[1][1], beats[#beats][1]
-	-- Every 1/30 s, and every beat exactly (the contact lands on its pose).
+	-- Every 1/60 s, and every beat exactly (the contact lands on its pose).
 	local times = {}
-	local n = math.max(1, math.floor((t1 - t0) * 30 + 0.5))
+	local n = math.max(1, math.floor((t1 - t0) * 60 + 0.5))
 	for i = 0, n do table.insert(times, t0 + (t1 - t0) * i / n) end
 	for _, b in ipairs(beats) do
-		local close = false
-		for _, t in ipairs(times) do if math.abs(t - b[1]) < 0.012 then close = true end end
-		if not close then table.insert(times, b[1]) end
+		for k, t in ipairs(times) do if math.abs(t - b[1]) < 0.006 then table.remove(times, k) break end end
+		table.insert(times, b[1])
 	end
 	table.sort(times)
 	for _, t in ipairs(times) do
 		local bv = {}
 		for k = 1, 12 do bv[k] = at(function(b) return b[2] end, k, t) end
-		local pAt, pTip = {}, {}
-		for k = 1, 3 do pAt[k] = at(function(b) return b[4] end, k, t); pTip[k] = at(function(b) return b[5] end, k, t) end
+		-- The tool's way carried as its angle round her sideways axis (0 ahead, 90 up, 180 behind: a swing over the top
+		-- turns through 90, never through her) and how far it leans to the side.
+		local pAt = {}
+		for k = 1, 3 do pAt[k] = at(function(b) return b[4] end, k, t) end
+		local th, sd = at(function(b) return { b.theta } end, 1, t), at(function(b) return { b.side } end, 1, t)
+		local r = math.sqrt(math.max(0, 1 - sd * sd))
+		local pTip = K.add(pAt, { sd, r * math.sin(math.rad(th)), -r * math.cos(math.rad(th)) })
 		local left = at(function(b) return { b[6] } end, 1, t)
 		local near = beats[1]
 		for _, b in ipairs(beats) do if math.abs(b[1] - t) < math.abs(near[1] - t) then near = b end end
 		local pose = body(bv[1], bv[2], bv[3], { bv[4], bv[5], bv[6] }, { bv[7], bv[8], bv[9] }, bv[10], bv[11], bv[12])
-		table.insert(keys, { t, tool(pose, near[3], pAt, pTip, left, near[7] and table.clone(near[7]) or nil) })
+		-- The elbows' ways carried on curves too (a pole switched between beats flips the elbow).
+		local o = { memo = memo, pole = {}, poleL = {} }
+		for k = 1, 3 do
+			o.pole[k] = at(function(b) return (b[7] and b[7].pole) or { 0.6, -1, 0.4 } end, k, t)
+			o.poleL[k] = at(function(b) return (b[7] and b[7].poleL) or { -0.6, -1, 0.4 } end, k, t)
+		end
+		table.insert(keys, { t, tool(pose, near[3], pAt, pTip, left, o) })
 	end
 	table.insert(keys, list[#list])
 	return keys
@@ -102,32 +119,39 @@ end
 -- Digging (hit 0.42: the blade goes in at 0.55 s). Both hands on the handle (the left low, toward the blade): lifted and
 -- aimed, slowly; shoved down into the ground with her weight, fast; levered back; the dirt lifted out on the blade; flung
 -- off to her left; and back.
+-- The shovel's and pickaxe's one-shots start and end on the shoulder carry (her idle, the right arm as HoldShoulder
+-- has it), so the tool comes off her shoulder into the work and goes back up after, never dropping to her side.
+local CARRY = with(N, {})
+do local c = shoulder(0); CARRY.RightUpperArm, CARRY.RightLowerArm, CARRY.RightHand = c.RightUpperArm, c.RightLowerArm, c.RightHand end
 local DIG = track({
-	{ 0, N },
+	{ 0, CARRY },
 	{ 0.3, B(0.25, 6, 0, { -14, 10, 0 }, { -10, 0, 0 }, -0.45, 0.25), "shovelDig", { 0.32, 0.55, -1.0 }, { 0.2, G + 1.0, -3.6 }, 0.55 },
 	{ 0.44, B(0.2, 6, 0, { -10, 10, 0 }, { -8, 0, 0 }, -0.45, 0.25), "shovelDig", { 0.32, 0.8, -0.95 }, { 0.2, G + 1.35, -3.6 }, 0.55 },
 	{ 0.546, B(0.6, 6, -0.04, { -30, 8, 0 }, { -6, 0, 0 }, -0.6, 0.35, -6), "shovelDig", { 0.3, 0.05, -1.25 }, { 0.2, G - 0.35, -3.0 }, 0.55 },
 	{ 0.7, B(0.5, 6, 0, { -22, 4, 0 }, { -10, 0, 0 }, -0.6, 0.35, -4), "shovelDig", { 0.32, -0.1, -0.75 }, { 0.2, G - 0.3, -3.0 }, 0.55 },
-	{ 0.86, B(0.3, 8, 0, { -14, 10, 0 }, { -10, 0, 0 }, -0.5, 0.3), "shovelDig", { 0.32, 0.45, -0.85 }, { 0.15, G + 0.9, -3.3 }, 0.55 },
-	{ 1.02, B(0.15, 18, -0.03, { -4, 26, 0 }, { -4, 20, 0 }, -0.4, 0.2), "shovelDig", { 0.15, 1.0, -0.85 }, { -2.3, G + 2.5, -2.2 }, 0.55 },
-	{ 1.3, N },
+	{ 0.86, B(0.3, 8, 0, { -14, 10, 0 }, { -10, 0, 0 }, -0.5, 0.3), "shovelDig", { 0.32, 0.5, -0.85 }, { 0.15, -0.55, -3.5 }, 0.55 },
+	{ 1.02, B(0.15, 18, -0.03, { -4, 26, 0 }, { -4, 20, 0 }, -0.4, 0.2), "shovelDig", { 0.15, 1.05, -0.85 }, { -2.3, 2.6, -1.9 }, 0.55 },
+	{ 1.3, CARRY },
 })
 
 local LIFT = { pole = { 1, 0.2, 0.6 }, poleL = { -1, 0.2, 0.6 } }
 local STRIKE = track({
-	{ 0, N },
-	{ 0.36, B(0.1, 0, 0, { 9, 0, 0 }, { 6, 0, 0 }, -0.35, 0.3), "shovelStrike", { 0.12, 2.35, 0.3 }, { 0.2, 1.25, 2.85 }, -0.4, LIFT },
-	{ 0.45, B(0.12, 0, 0, { 12, 0, 0 }, { 8, 0, 0 }, -0.35, 0.3), "shovelStrike", { 0.12, 2.42, 0.38 }, { 0.2, 0.85, 2.95 }, -0.4, LIFT },
+	{ 0, CARRY },
+	{ 0.36, B(0.1, 0, 0, { 9, 0, 0 }, { 6, 0, 0 }, -0.35, 0.3), "shovelStrike", { 0.12, 2.35, 0.3 }, { 0.2, 1.25, 2.85 }, -0.25, LIFT },
+	{ 0.45, B(0.12, 0, 0, { 12, 0, 0 }, { 8, 0, 0 }, -0.35, 0.3), "shovelStrike", { 0.12, 2.42, 0.38 }, { 0.2, 0.85, 2.95 }, -0.25, LIFT },
+	-- Coming over the top: the head swung up past vertical, so it travels over her and not through her.
+	{ 0.487, B(0.3, 0, 0, { -6, 1, 0 }, { -2, 0, 0 }, -0.45, 0.32, -2), "shovelStrike", { 0.15, 2.2, -0.55 }, { 0.18, 4.4, -1.9 }, -0.4, LIFT },
 	{ 0.521, B(0.55, 0, 0, { -26, 2, 0 }, { -8, 0, 0 }, -0.5, 0.35, -6), "shovelStrike", { 0.2, 0.25, -1.35 }, { 0.15, G + 0.3, -3.6 }, -0.4 },
 	{ 0.6, B(0.45, 0, 0, { -20, 2, 0 }, { -8, 0, 0 }, -0.5, 0.35, -4), "shovelStrike", { 0.2, 0.5, -1.25 }, { 0.15, G + 0.95, -3.5 }, -0.4 },
 	{ 0.82, B(0.25, 0, 0, { -8, 0, 0 }, { -8, 0, 0 }, -0.45, 0.3), "shovelStrike", { 0.3, 0.6, -0.9 }, { 0.15, G + 0.8, -3.1 }, -0.4 },
-	{ 1.133, N },
+	{ 1.133, CARRY },
 })
 
 local NET = track({
 	{ 0, N },
 	{ 0.32, B(0.15, -12, 0.05, { 6, -16, 0 }, { -6, 12, 0 }, -0.2, 0.35), "netUse", { 0.6, 1.8, 0.15 }, { 1.6, 4.4, 3.2 }, 0.7, { pole = { 1, -0.3, 0.3 }, poleL = { -1, -0.6, 0.2 } } },
 	{ 0.42, B(0.15, -14, 0.06, { 8, -18, 0 }, { -6, 14, 0 }, -0.2, 0.35), "netUse", { 0.6, 1.9, 0.3 }, { 1.5, 4.3, 3.5 }, 0.7, { pole = { 1, -0.3, 0.3 }, poleL = { -1, -0.6, 0.2 } } },
+	{ 0.478, B(0.35, 2, 0, { -8, 0, 0 }, { -6, 4, 0 }, -0.6, 0.45, -2), "netUse", { 0.45, 1.75, -0.7 }, { 0.5, 5.4, -2.6 }, 0.7, { pole = { 1, -0.3, 0.3 }, poleL = { -1, -0.6, 0.2 } } },
 	{ 0.528, B(0.6, 8, -0.04, { -26, 10, 0 }, { -10, 0, 0 }, -1.0, 0.55, -6), "netUse", { 0.3, 0.3, -1.25 }, { 0.0, G + 0.2, -4.7 }, 0.7 },
 	{ 0.75, B(0.7, 8, -0.04, { -28, 8, 0 }, { -12, 0, 0 }, -1.0, 0.55, -8), "netUse", { 0.3, 0.1, -1.2 }, { 0.0, G + 0.15, -4.5 }, 0.7 },
 	{ 1.1, N },
@@ -154,9 +178,9 @@ RISE.RightUpperArm, RISE.RightLowerArm, RISE.LeftUpperArm, RISE.LeftLowerArm = {
 -- a pause looking at it held up in front; and up again.
 local PICKUP = {
 	{ 0, N },
-	{ 0.52, kneel(-38, { -18, 0, 0 }, { 0.3, G + 0.62, -1.2 }, { 0, -1, -0.4 }) },
-	{ 0.76, kneel(-42, { -20, 0, 0 }, { 0.28, G + 0.42, -1.2 }, { 0, -1, -0.3 }) },
-	{ 0.98, kneel(-34, { -14, 0, 0 }, { 0.3, G + 0.6, -1.2 }, { 0, -1, -0.5 }) },
+	{ 0.52, kneel(-36, { -18, 0, 0 }, { 0.3, G + 0.62, -1.2 }, { 0, -1, -0.4 }) },
+	{ 0.76, kneel(-40, { -20, 0, 0 }, { 0.28, G + 0.42, -1.2 }, { 0, -1, -0.3 }) },
+	{ 0.98, kneel(-32, { -14, 0, 0 }, { 0.3, G + 0.6, -1.2 }, { 0, -1, -0.5 }) },
 	{ 1.3, kneel(-8, { -18, -6, 0 }, { 0.32, 0.75, -1.0 }, { 0, -0.2, -1 }) },
 	{ 1.6, RISE },
 	{ 1.9, N },
@@ -165,9 +189,9 @@ local PICKUP = {
 -- nose, and up.
 local FORAGE = {
 	{ 0, N },
-	{ 0.6, kneel(-38, { -18, 0, 0 }, { 0.3, G + 0.62, -1.2 }, { 0, -1, -0.4 }) },
-	{ 0.86, kneel(-42, { -20, 0, 0 }, { 0.28, G + 0.42, -1.25 }, { 0, -1, -0.3 }) },
-	{ 0.95, kneel(-39, { -18, 0, 0 }, { 0.28, G + 0.62, -1.22 }, { 0, -1, -0.3 }) },
+	{ 0.6, kneel(-36, { -18, 0, 0 }, { 0.3, G + 0.62, -1.2 }, { 0, -1, -0.4 }) },
+	{ 0.86, kneel(-40, { -20, 0, 0 }, { 0.28, G + 0.42, -1.25 }, { 0, -1, -0.3 }) },
+	{ 0.95, kneel(-37, { -18, 0, 0 }, { 0.28, G + 0.62, -1.22 }, { 0, -1, -0.3 }) },
 	{ 1.25, kneel(-6, { -22, 0, 6 }, { 0.12, 1.45, -0.62 }, { 0, 0.4, -1 }) },
 	{ 1.55, kneel(-6, { -20, 4, 8 }, { 0.12, 1.45, -0.6 }, { 0, 0.4, -1 }) },
 	{ 1.82, RISE },
@@ -240,9 +264,9 @@ local EAT = {
 
 T.clips = {
 	HoldShoulder = { loop = true, len = 2, fn = shoulder },
-	Dig = { loop = false, smooth = true, steady = true, keys = DIG },
-	Net = { loop = false, smooth = true, steady = true, keys = NET },
-	Strike = { loop = false, smooth = true, steady = true, keys = STRIKE },
+	Dig = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = DIG },
+	Net = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = NET },
+	Strike = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = STRIKE },
 	Craft = { loop = false, smooth = true, steady = true, keys = CRAFT },
 	Pickup = { loop = false, smooth = true, steady = true, keys = PICKUP },
 	Forage = { loop = false, smooth = true, steady = true, keys = FORAGE },

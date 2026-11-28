@@ -53,6 +53,26 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 
 ## Status
 
+- **Page 6 on review** (2026-11-28): https://claude.ai/artifact/WzzzMBZhZzmXTB9XhNr4sP (`specs/evidence/body-2m/page-6/`,
+  `spec.json`; cards shovel, pickaxe, net, hands, cast, catch, tag-trophy, after, tools). The page 3 to 5 redos in this
+  lane's scope; movement handed over. Studio place version 34 (`RBX_ANIMSAVES.Her2m`, 37 clips; HerRig, HerIK, HerTools,
+  HerFish and BodyAnims hashes and clip sums match the repo).
+  - The catch card is the bottom card again (page 3 mark; `CatchBubble` reverted, the trophy keeps the fish floating
+    over her head). Tools 1.7x (`HELD_GROW`), the leaf still 1.4x.
+  - Tools placed, not posed (`HerTools.luau` with `HerIK.luau`): each beat gives the grip's place and the tool's end; her
+    arms are two-bone IK (each bone set by its direction and hinge, so no flips overhead), the wrist turned to the most
+    relaxed hand and kept near the last frame's, the left fist on the handle (`left` studs along it). `track()` carries
+    the body numbers, the grip's place, the tool's angle round her sideways axis (a swing goes over the top) and the
+    elbow poles on curves through the beats and re-solves every 1/60 s. Shovel and pickaxe carried over the shoulder
+    (`HoldShoulder`, her body; today's body plays HoldTool). Dig: lift and aim, shove in, lever, lift the dirt, fling it
+    left. Strike: a slow charge overhead, a fast swing over the top onto the rock. Net: two hands, wound up, swept down.
+  - Pickup and Forage on her knees with a pause (1.9 s and 2.1 s on her body; `actTiming.bodyLengths` moves their
+    contacts; the catalogue keeps today's lengths). Cheer and Sad authored (`HerFish.luau`); HoldUp presented lower.
+  - Checks: `web/scripts/her-fk.mjs` (sockets, feet and a grip's tool direction from her clip file), `her-pops.mjs`
+    (fastest bone turn per clip: anything over about 30 deg a frame outside a deliberate swing is a pop), the local
+    `run.sh` with scratch Luau for each key's IK shortfall (`missRight`, `missLeft`, feet).
+  - `BodyAnims`: keyed clips unwrapped to the nearest Euler form (the page 5 "glitching" hands), `steady` clips take no
+    lag on any joint, `step` per clip.
 - **Page 5 on review** (2026-11-28): https://claude.ai/artifact/YDptQ8A3znAN2HEY2rBv8i (`specs/evidence/body-2m/page-5/`; cards shovel, pickaxe, net, hands, rod). Holds and tools authored on her (`art/roblox/kit/HerTools.luau`): Dig, Net, Strike, Craft, Pickup, Forage, Shake, HoldFront, Eat; HoldRod filmed. Tool clips solve her right hand per beat to the stand-ins' hand at the same moment (USE_GRIPS stay valid); `steady` clips take no lag on the chain to the right hand (BodyAnims `STEADY`), the fishing one-shots too. Open: the net keeps the old sideways sweep (asked on the card); Craft and Eat filmed without the hammer and snack (the dev hook only holds tools). Studio place version 32, `RBX_ANIMSAVES.Her2m` 34 clips, hashes and sums match.
 - **Page 4 on review** (2026-11-28): https://claude.ai/artifact/Svk9DiVX78ULbGKQkhx7hx (`specs/evidence/body-2m/page-4/`, `spec.json`; cards cast, catch, trophy, tag-trophy, after). Built without waiting for page 3's marks (coordinator); fold page 3 marks in when relayed.
   - Fishing authored on her (`art/roblox/kit/HerFish.luau`, merged into BodyAnims): FishHold, Reel (the left hand cranking), HoldRod, CastWindup (scrubbed), CastSwing, HookYank, Fish, HoldUp, and the new Trophy. Started from ds/roblox-kit FishingAnims, re-posed for her. The right hand is solved per key (`aim`) to the stand-in clips' hand orientation at the rod moments (targets read with `web/scripts/hand-aim.mjs`), so the rod points where the line, bobber and catch expect: checked on her rebuilt clip file (FishHold matches the target within the rod's bob). The local CFrame mock gained `Inverse`, `ToEulerAnglesXYZ` and the 12-number `new`.
@@ -173,9 +193,7 @@ LandHeavy end neutral).
 
 ## Next
 
-1. Paused. On resume, ask the coordinator for Studio, then fold in David's page 3, 4 and 5 marks (page 3's first: a
-   motion-style change reaches every done group). Open questions on the pages: page 5's net sweep (sideways as before,
-   or down in front); page 4's Cheer and Sad still stand-ins.
+1. Page 6 is on review: fold in its marks when relayed. Pages 3 to 5's marks are folded in (above).
 2. Then group 4, emotes (Cheer and Sad included), in a new `art/roblox/kit/HerEmotes.luau` merged into BodyAnims the
    way HerTools is (and wrapped in `local/export.sh`), smooth keys or curves, ending neutral where the catalogue says
    so; sync to Studio with `multi_edit`, compare hashes and sums, save; page 6 filmed in-game (`play` steps, a `pg6-*`

@@ -80,9 +80,17 @@ function K.fk(pose, joint)
 end
 
 -- Two bones from joint S (its parent turned Rp, its rest bones oa then ob) so the end reaches W, the middle joint
--- bending toward `pole`: the upper bone swung from rest onto the middle joint, the lower onto the end (least twist).
+-- displaced toward `pole`. Each bone is set by a whole frame, its direction and its hinge (the elbow's or the knee's
+-- axis, `hinge` in the bone's own frame: +X for the elbow, -X for the knee), so the solve has no singular pose: an arm
+-- swung straight up stays put instead of flipping (a shortest swing from rest would turn about any axis there).
 -- Returns the two bones' joint turns (local) and the lower bone's world turn.
-local function twoBone(Rp, S, oa, ob, W, pole)
+local function cols(a, b, c) return { a[1], b[1], c[1], a[2], b[2], c[2], a[3], b[3], c[3] } end
+local function frame(dir, hinge) -- columns: the bone's direction, its hinge made square to it, and their cross
+	local u = unit(dir)
+	local h = unit(sub(hinge, scale(u, dot(hinge, u))))
+	return cols(u, h, cross(u, h))
+end
+local function twoBone(Rp, S, oa, ob, W, pole, hinge)
 	local a, b = len(oa), len(ob)
 	local SW = sub(W, S)
 	local d = math.clamp(len(SW), math.abs(a - b) + 1e-3, a + b - 1e-3)
@@ -91,8 +99,10 @@ local function twoBone(Rp, S, oa, ob, W, pole)
 	local ca = (a * a + d * d - b * b) / (2 * a * d)
 	local E = add(S, add(scale(u, a * ca), scale(v, a * math.sqrt(math.max(0, 1 - ca * ca)))))
 	local Wd = add(S, scale(u, d))
-	local Ru = mul(arc(unit(app(Rp, oa)), unit(sub(E, S))), Rp)
-	local Rl = mul(arc(unit(app(Ru, ob)), unit(sub(Wd, E))), Ru)
+	local hw = unit(cross(v, u)) -- the hinge in the world: the middle joint bends out toward the pole
+	local hl = { hinge, 0, 0 }
+	local Ru = mul(frame(sub(E, S), hw), T(frame(oa, hl)))
+	local Rl = mul(frame(sub(Wd, E), hw), T(frame(ob, hl)))
 	return angles(mul(T(Rp), Ru)), angles(mul(T(Ru), Rl)), Rl
 end
 
@@ -103,7 +113,7 @@ function K.reach(pose, side, at, hand, pole)
 	local W = sub(at, app(hand, sock.at)) -- the wrist
 	local S = K.fk(pose, side .. "UpperArm")
 	local Rcl = select(2, K.fk(pose, side .. "Clavicle"))
-	local ua, la, Rfa = twoBone(Rcl, S, R.offset[side .. "LowerArm"], R.offset[side .. "Hand"], W, pole)
+	local ua, la, Rfa = twoBone(Rcl, S, R.offset[side .. "LowerArm"], R.offset[side .. "Hand"], W, pole, 1)
 	pose[side .. "UpperArm"], pose[side .. "LowerArm"], pose[side .. "Hand"] = ua, la, angles(mul(T(Rfa), hand))
 	-- How far the fist fell short (studs; not a joint, so the clip builder skips it): the authoring checks keep it ~0.
 	local hp, hr = K.fk(pose, side .. "Hand")
@@ -115,7 +125,7 @@ end
 function K.leg(pose, side, at, foot, pole)
 	local S = K.fk(pose, side .. "UpperLeg")
 	local Rlt = select(2, K.fk(pose, "LowerTorso"))
-	local ul, ll, Rshin = twoBone(Rlt, S, R.offset[side .. "LowerLeg"], R.offset[side .. "Foot"], at, pole or { 0, 0, -1 })
+	local ul, ll, Rshin = twoBone(Rlt, S, R.offset[side .. "LowerLeg"], R.offset[side .. "Foot"], at, pole or { 0, 0, -1 }, -1)
 	pose[side .. "UpperLeg"], pose[side .. "LowerLeg"], pose[side .. "Foot"] = ul, ll, angles(mul(T(Rshin), foot))
 	pose["miss" .. side .. "Foot"] = len(sub(K.fk(pose, side .. "Foot"), at))
 	return pose
@@ -125,8 +135,11 @@ K.LEG = len(R.offset.RightLowerLeg) + len(R.offset.RightFoot)
 K.ANKLE = -2.4446 -- her rest ankle under the hip (0.51 studs over the floor)
 
 -- The hand turn putting a tool's working end along `dir`, turned about that axis to the most relaxed wrist for this arm
--- reaching `at` (tried every 15 degrees round the axis).
-local function toolHand(pose, side, axisHand, at, dir, pole)
+-- reaching `at` (tried every 15 degrees round the axis). With `memo` (a table kept across a clip's frames), the turn
+-- also stays near the last frame's, so the wrist never flips to another twist between frames. `from`: how far a hand
+-- turn is from the last frame's (radians), 0 without one.
+local function from(h, last) return last and turned(mul(T(last), h)) or 0 end
+local function toolHand(pose, side, axisHand, at, dir, pole, memo)
 	local Rch = select(2, K.fk(pose, "Chest"))
 	local base = mul(arc(unit(app(Rch, axisHand)), dir), Rch)
 	local best, bestTurn
@@ -135,9 +148,10 @@ local function toolHand(pose, side, axisHand, at, dir, pole)
 		local p = {}
 		for k, v in pairs(pose) do p[k] = v end
 		K.reach(p, side, at, h, pole)
-		local tw = turned(euler(p[side .. "Hand"])) + 0.5 * turned(euler(p[side .. "LowerArm"]))
+		local tw = turned(euler(p[side .. "Hand"])) + 0.5 * turned(euler(p[side .. "LowerArm"])) + (memo and 3 * from(h, memo[side]) or 0)
 		if not bestTurn or tw < bestTurn then best, bestTurn = h, tw end
 	end
+	if memo then memo[side] = best end
 	return best
 end
 
@@ -147,7 +161,7 @@ function K.hold(pose, grip, at, dir, opts)
 	opts = opts or {}
 	dir = unit(dir)
 	local poleR = opts.pole or { 0.6, -1, 0.4 }
-	local hand = toolHand(pose, "Right", R.toolAxis[grip], at, dir, poleR)
+	local hand = toolHand(pose, "Right", R.toolAxis[grip], at, dir, poleR, opts.memo)
 	K.reach(pose, "Right", at, hand, poleR)
 	if opts.left then
 		local atL = add(at, scale(dir, opts.left))
@@ -161,9 +175,10 @@ function K.hold(pose, grip, at, dir, opts)
 			local p = {}
 			for k, v in pairs(pose) do p[k] = v end
 			K.reach(p, "Left", atL, h, poleL)
-			local tw = turned(euler(p.LeftHand)) + 0.5 * turned(euler(p.LeftLowerArm))
+			local tw = turned(euler(p.LeftHand)) + 0.5 * turned(euler(p.LeftLowerArm)) + (opts.memo and 3 * from(h, opts.memo.Left) or 0)
 			if not bestTurn or tw < bestTurn then best, bestTurn = h, tw end
 		end
+		if opts.memo then opts.memo.Left = best end
 		K.reach(pose, "Left", atL, best, poleL)
 	end
 	return pose

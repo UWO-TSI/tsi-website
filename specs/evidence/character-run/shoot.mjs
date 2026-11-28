@@ -356,13 +356,15 @@ const TRACK = (off, dist = 6.5, h = 1.4, look = 1.0) => ({ track: true, off, dis
 const LANE = [-40, -58, PI / 2];
 const pg6 = (tag, held, clips, off = 0.7) => ({ ...pg5(tag, held, clips, off), q: `${P1}${held ? `&bodyheld=${held}` : ""}` });
 Object.assign(SESSIONS, {
+  "pg6-cast": pg4("cast6", "fish_dace", { rel: true, dist: 4.8, off: 2.0, h: 1.9, look: 1.3 }),
+  "pg6-epic": pg4("epic6", "fish_king_salmon", null),
   "pg6-shovel": pg6("shovel", "shovel-basic", [["Dig", 560, 1300], ["Strike", 530, 1133]], 1.1),
   "pg6-pickaxe": pg6("pickaxe", "pickaxe-basic", [["Strike", 530, 1133]], 1.1),
   "pg6-net": pg6("net", "net-basic", [["Net", 540, 1100]], 1.1),
-  "pg6-hands": pg6("hands", null, [["Pickup", 780, 1900], ["Forage", 960, 2100], ["Shake", 690, 1500], ["Cheer", 450, 1300], ["Sad", 1100, 2000]], 1.3),
-  "pg6-carry": { jpg: true, q: `body=girl&at=-40,-58&bodyheld=shovel-basic`, steps: [
-    { teleport: LANE }, { orbit: { yaw: PI / 2, zoom: 1 } }, { wait: 4000 }, { hud: false }, ...near("pg6-carry-shovel", 0.7, 3.6, 1.7, 1.1), ...near("pg6-carry-shovel-side", 1.7, 3.6, 1.7, 1.1),
-    { cam: TRACK(PI / 2, 6) }, { wait: 600 }, { clip: "pg6-carry" }, { wait: 600 }, { keys: [["w", 1800]] }, { wait: 700 }, { clip: null }] },
+  "pg6-hands": pg6("hands", null, [["Pickup", 780, 1900], ["Forage", 960, 2100], ["Shake", 690, 1500], ["Cheer", 450, 1300], ["Sad", 1100, 2000], ["Craft", 640, 2600], ["Eat", 380, 1600]], 1.3),
+  "pg6-carry": { jpg: true, q: `${P1}&bodyheld=shovel-basic`, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 3500 }, { hud: false }, ...near("pg6-carry-shovel", 0.7, 3.6, 1.7, 1.1), ...near("pg6-carry-shovel-side", 1.7, 3.6, 1.7, 1.1),
+    { teleport: [30, 40, 0] }, { cam: null }, { orbit: { yaw: 0, zoom: 0.6 } }, { wait: 1500 }, { clip: "pg6-carry" }, { wait: 600 }, { keys: [["w", 1500], ["w+a", 800]] }, { wait: 900 }, { clip: null }] },
 });
 
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });

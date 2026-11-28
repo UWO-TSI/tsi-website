@@ -31,5 +31,12 @@ for (const t of ts.split(",").map(Number)) {
     const v = new THREE.Vector3().setFromMatrixPosition(world(idx(n), t));
     out.push(`${n.replace("Socket_", "").replace("_Hand", "")} ${[-v.x / STUD, v.y / STUD, -v.z / STUD].map(x => x.toFixed(2)).join(",")}`);
   }
+  // The tool's working end (shovel and pickaxe: -Y of the model) under a grip (three.js Euler XYZ), per GRIP env.
+  if (process.env.GRIP) {
+    const [gx, gy, gz, sgn] = process.env.GRIP.split(",").map(Number);
+    const m = world(idx("Socket_R_Hand"), t), q = new THREE.Quaternion(); m.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+    const v = new THREE.Vector3(0, sgn, 0).applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(gx, gy, gz, "XYZ"))).applyQuaternion(q);
+    out.push(`tool ${[-v.x, v.y, -v.z].map(x => x.toFixed(2)).join(",")}`);
+  }
   console.log(clip, t, out.join("  "));
 }
