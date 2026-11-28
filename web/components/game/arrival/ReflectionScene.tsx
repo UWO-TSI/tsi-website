@@ -92,14 +92,14 @@ type You = { x: number; y: number; z: number; lean: number; pose: ClipName };
 interface Stage { you: You; poses?: Partial<Record<Framing, You>>; views: Record<Framing, View> }
 const DECK = BOAT.floor - BOAT.draft;
 const BASE: Record<Exclude<StageId, "rise">, Stage> = {
-  /** A: at the gunwale, leaning out over it (today's lean; a kneel-and-lean clip from Studio later): head to waist. */
+  /** A: at the gunwale, leaning out over it (today's lean; a kneel-and-lean clip from Studio later), always close: the camera runs down her reflection to the part being changed. */
   lean: {
     you: { x: -0.6, y: DECK, z: 0.15, lean: 0.95, pose: "Idle" },
     views: {
       face: { at: "face", dist: 3.2, azimuth: 4.0, elevation: 1.05, fov: 24, roll: 0 },
       head: { at: "head", dist: 4.2, azimuth: 4.0, elevation: 1.0, fov: 24, roll: 0 },
-      upper: { at: "chest", dist: 5.6, azimuth: 4.0, elevation: 0.95, fov: 24, roll: 0 },
-      body: { at: "chest", dist: 7.0, azimuth: 4.0, elevation: 0.9, fov: 24, roll: 0 },
+      upper: { at: "chest", dist: 4.8, azimuth: 4.0, elevation: 1.0, fov: 24, roll: 0 },
+      body: { at: "hips", dist: 5.2, azimuth: 4.0, elevation: 1.0, fov: 24, roll: 0 },
     },
   },
   /** B: standing at the rail, looking down: the water shows all of her, head to toe, at every category. */
