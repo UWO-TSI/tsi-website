@@ -238,6 +238,8 @@ function lookPieces(look: CharacterLook, parts: ResolvedPart[], base: THREE.Obje
       design: p.design === null ? null : { use: designUse(p.design), materials: DESIGNS.materials } }))];
 }
 
+/** A clip only some bodies have, and what the others play for it (her body's Trophy; today's holds the catch up). */
+const STAND_IN: Partial<Record<ClipName, ClipName>> = { Trophy: "HoldUp" };
 /**
  * A character's clips and what it holds, shared by today's body (Puppet) and the model body (ModelBody.tsx): the mixer
  * driven by the clip state machine (clips.ts), the arm hold and the upper-body one-shot laid over it, held items in the
@@ -291,7 +293,7 @@ export class ClipRig {
     if (this.clip && this.action && this.action.getClip() !== this.clipFor(this.clip)) this.play(this.clip);
   }
   /** A clip, or for a verb not loaded yet the fallback attack clip. */
-  private clipFor(name: ClipName) { return this.clips.get(name) ?? (verbInfo(name) && !name.startsWith("HoldIdle_") ? this.clips.get(this.fallback) : undefined); }
+  private clipFor(name: ClipName) { return this.clips.get(name) ?? (STAND_IN[name] && this.clips.get(STAND_IN[name])) ?? (verbInfo(name) && !name.startsWith("HoldIdle_") ? this.clips.get(this.fallback) : undefined); }
   /** The clip showing now (a held item picks its grip and whether it shows from it). */
   get current() { return this.clip; }
 
@@ -879,7 +881,7 @@ const USE_GRIPS: Partial<Record<ClipName, Partial<Record<HoldKind, [number, numb
 const HOLD_OVER = new Set<ClipName>(["Idle", "Walk", "Run", "CrouchIdle", "CrouchWalk", "Jump", "Air", "Fall", "Land", "LandHeavy", "Skid", "Dash", "LookAround"]);
 /** Clips the item is put away for: seats, the glide (the leaf takes the hand), slides, rolls and climbs, defeat. */
 const HELD_HIDDEN = new Set<ClipName>(["Sit", "Study", "Stretch", "Sleep", "Glide", "Slide", "SlideIn", "SlideInDash", "SlideUp", "SlideJump", "SlideStand", "SlideBonk",
-  "Mantle", "Roll", "DodgeRoll", "Defeat", "HoldUp"]);
+  "Mantle", "Roll", "DodgeRoll", "Defeat", "HoldUp", "Trophy"]);
 /** Seconds to pop out (with a little overshoot) and to shrink back into the hand. */
 const HELD_IN = 0.22, HELD_OUT = 0.12;
 const holdQ = new THREE.Quaternion(), heldQ = new THREE.Quaternion(), heldE = new THREE.Euler();

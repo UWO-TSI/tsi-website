@@ -314,6 +314,22 @@ Object.assign(SESSIONS, {
     { teleport: [23.5, 48.5, PI / 2] }, { wait: 1500 }, ...near("pg3-idle", 0.5, 3.6, 1.6, 1.0), ...near("pg3-idle-side", 1.57, 3.6, 1.6, 1.0)] },
 });
 
+// Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the
+// wait, the yank, the reel, the catch held up), then an epic catch (the trophy: both arms up, the fish floating over
+// her head, the tag above it) on the follow camera.
+const pg4 = (tag, fish, cam) => ({ jpg: true, q: `body=girl&at=94,46`, init: HELD_ROD, catch: fish, steps: [
+  { teleport: PIER }, { orbit: { yaw: PI / 2 + 0.5, zoom: 1 } }, { wait: 4000 }, { cam }, { wait: 800 },
+  { clip: `pg4-${tag}` },
+  { fish: { hold: 1100, shots: { waiting: [`pg4-${tag}-wait`, 900], bite: [`pg4-${tag}-bite`, 120], reeling: [`pg4-${tag}-reel`, 1500], revealing: [`pg4-${tag}-catch`, 2200] } } },
+  { wait: 2500 }, { clip: null },
+  { hud: false }, { cam: { rel: true, dist: 3.8, off: 0.4, h: 2.2, look: 1.9 } }, { wait: 500 }, { shot: `pg4-${tag}-close` },
+  { cam: { rel: true, dist: 4.4, off: 1.5, h: 2.0, look: 1.8 } }, { wait: 500 }, { shot: `pg4-${tag}-close-side` },
+] });
+Object.assign(SESSIONS, {
+  "pg4-cast": pg4("cast", "fish_dace", { rel: true, dist: 4.8, off: 2.0, h: 1.9, look: 1.3 }),
+  "pg4-epic": pg4("epic", "fish_king_salmon", null),
+});
+
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });
 for (const name of want) {
   const S = SESSIONS[name];

@@ -85,7 +85,7 @@ function castFor(r: RemoteRig): FishingState {
   if (!c) {
     c = { local: false, phase: "float", since: ms - 2000, power: 0.6, fromX: s.x, fromZ: s.z, spotX: s.x + dx * 4, spotZ: s.z + dz * 4, landX: s.x + dx * 4, landZ: s.z + dz * 4,
       waterY: r.groundY, dirX: dx, dirZ: dz, rate: 1, seed: r.sid, hook: "common", nibbleAt: -Infinity, pull: 0, tension: 0, reeling: false, reeled: 0, snapped: false,
-      catchModel: null, catchRaw: false, catchCm: null, showOff: false };
+      catchModel: null, catchRaw: false, catchCm: null, showOff: false, trophy: false };
     casts.set(r, c);
   }
   if (Math.abs(c.dirX - dx) + Math.abs(c.dirZ - dz) > 0.2 || Math.abs(c.fromX - s.x) + Math.abs(c.fromZ - s.z) > 0.5) {

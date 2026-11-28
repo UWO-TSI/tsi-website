@@ -14,7 +14,7 @@
  * world's wind as it floats, tight and humming while a fish pulls, twanging slack when one gets away; a thin ribbon
  * kept about a pixel wide at any distance. The landing is announced for the local player (tsi:fish-splash, after
  * the frame: the overlay starts the wait on it). A catch comes out of the water at the bobber in a crown and flies to
- * the angler: held up in both hands at the chin, side on to the camera (the cast's showOff, Hold up my catch), or
+ * the angler: held up in both hands at the chin, side on to the camera (the cast's showOff, Hold up my catch), floating over the head between raised hands for an epic or better one (trophy), or
  * turning over its head; when its card closes it is tucked away into the bag. The species' model loads while the
  * fish is on the line. When the cast ends the bobber comes home to the tip (the state's owner clears the cast after
  * HOME_S).
@@ -332,6 +332,7 @@ function floatTilt(f: FishingState, t: number, now: number) {
 }
 
 const handR = new THREE.Vector3(), handL = new THREE.Vector3(), facing = new THREE.Quaternion(), head = new THREE.Vector3();
+const rock = new THREE.Quaternion();
 /**
  * The catch (module scope, see step): its model loads while it's on the line; once landed it flies from the water to
  * the angler's hands (held up, side on) or over the head (turning), and when its card closes it is tucked away.
@@ -364,7 +365,13 @@ function showCatch(r: Rig, m: Readonly<CharacterMotion> | null, hands: { R: THRE
   headGroup.getWorldQuaternion(facing);
   headGroup.getWorldPosition(head);
   const len = heldCatchLength(f.catchCm, RARITY_BY_MODEL.get(r.fishUrl ?? ""), r.body), scale = len / r.fishLength;
-  if (f.showOff) {
+  if (f.trophy) {
+    // A trophy (epic and up): floating over the head between the raised hands, flank to the camera, rocking and
+    // bobbing slowly.
+    r.fishTo.copy(head);
+    r.fishTo.y += -0.1 + Math.sin(t * 2.2) * 0.05;
+    r.fishQ.copy(facing).multiply(HOLD).premultiply(rock.setFromAxisAngle(UP, Math.sin(t * 1.3) * 0.25));
+  } else if (f.showOff) {
     // Between the hands at the chin, a little out in front, laid across them with its flank to the camera.
     hands.R.getWorldPosition(handR); hands.L.getWorldPosition(handL);
     r.fishTo.addVectors(handR, handL).multiplyScalar(0.5);

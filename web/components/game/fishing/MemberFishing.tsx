@@ -19,7 +19,7 @@ import { DEV_BODY, MODEL_BODY_HEIGHT } from "@/components/game/character/ModelBo
 import { projectCurved, type ScreenPoint } from "@/components/game/net/projection";
 import { AudioManager } from "@/lib/game/audio";
 import { BOSS, BOSS_CALL } from "@/lib/game/fishingReel";
-import { CAST, RARITY_META, START_PROGRESS, fishOdds, iconFor, type FishDef } from "@/lib/game/fishing";
+import { CAST, RARITY_META, START_PROGRESS, fishOdds, iconFor, isTrophy, type FishDef } from "@/lib/game/fishing";
 import { FISHING_HINTS, type CastDevice, type FishingHeldInput } from "@/lib/game/fishingInput";
 import { hudLive } from "@/lib/game/hudStore";
 import type { RodEffects, RodTier } from "@/lib/game/rods";
@@ -37,17 +37,19 @@ const QUARTERS = [0.25, 0.5, 0.75] as const;
 const CHARGE: Record<CastDevice, string> = { key: "Hold E, let go at the tip", mouse: "Hold the click, let go at the tip", touch: "Keep holding, lift at the tip" };
 /** Where the catch tag points (m above the player's feet): over the head and the fish held up there. */
 const TAG_ABOVE = (DEV_BODY ? MODEL_BODY_HEIGHT : CHARACTER_HEIGHT) + 0.35;
+/** Over a trophy (epic and up) the fish floats above the head, so the tag goes over it. */
+const TROPHY_TAG_ABOVE = (DEV_BODY ? MODEL_BODY_HEIGHT : CHARACTER_HEIGHT) + 1.15;
 /** Places the catch tag over the player every frame, after the frame is drawn (as HudBars places the stamina arc). */
-function useOverPlayer(el: React.RefObject<HTMLDivElement | null>) {
+function useOverPlayer(el: React.RefObject<HTMLDivElement | null>, above: number) {
   useEffect(() => {
     const at: ScreenPoint = { x: 0, y: 0, depth: 0 };
     return addAfterEffect(() => {
       const tag = el.current, cam = hudLive.camera, p = hudLive.at;
-      if (!tag || !cam || !projectCurved(p.x, p.y + TAG_ABOVE, p.z, cam, 1, 1, at)) return;
+      if (!tag || !cam || !projectCurved(p.x, p.y + above, p.z, cam, 1, 1, at)) return;
       tag.style.setProperty("--x", at.x.toFixed(4));
       tag.style.setProperty("--y", at.y.toFixed(4));
     });
-  }, [el]);
+  }, [el, above]);
 }
 
 /**
@@ -63,7 +65,8 @@ export default function MemberFishing({ onActiveChange, rod }: { onActiveChange?
   const s = useFishingSession({ onActiveChange, rod });
   const { phase, fish, device } = s;
   const tagRef = useRef<HTMLDivElement>(null);
-  useOverPlayer(tagRef);
+  const above = fish && isTrophy(fish.rarity) ? TROPHY_TAG_ABOVE : TAG_ABOVE;
+  useOverPlayer(tagRef, above);
   if (phase === "idle") return null;
   if (phase === "revealing" && fish) {
     return <div ref={tagRef} className={m.tag}>

@@ -43,8 +43,20 @@ CF.__mul = function(a, b)
 	return cf(p, mul(a.r, b.r))
 end
 function CF:GetComponents() local r = self.r; return self.p[1], self.p[2], self.p[3], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9] end
+function CF:Inverse()
+	local r = self.r
+	local t = { r[1], r[4], r[7], r[2], r[5], r[8], r[3], r[6], r[9] }
+	local p = {}
+	for i = 0, 2 do p[i + 1] = -(t[i * 3 + 1] * self.p[1] + t[i * 3 + 2] * self.p[2] + t[i * 3 + 3] * self.p[3]) end
+	return cf(p, t)
+end
+-- The inverse of Angles: R = Rx(a) Ry(b) Rz(c).
+function CF:ToEulerAnglesXYZ()
+	local r = self.r
+	return math.atan2(-r[6], r[9]), math.asin(math.clamp(r[3], -1, 1)), math.atan2(-r[2], r[1])
+end
 CFrame = {
-	new = function(x, y, z) return cf({ x or 0, y or 0, z or 0 }, { 1, 0, 0, 0, 1, 0, 0, 0, 1 }) end,
+	new = function(x, y, z, ...) local r = { ... }; return cf({ x or 0, y or 0, z or 0 }, #r == 9 and r or { 1, 0, 0, 0, 1, 0, 0, 0, 1 }) end,
 	Angles = function(x, y, z)
 		local cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
 		local rx = { 1, 0, 0, 0, cx, -sx, 0, sx, cx }

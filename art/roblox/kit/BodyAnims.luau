@@ -158,6 +158,8 @@ M.clips.Wave = { loop = false, keys = {
 -- Her locomotion (page 3): HerLoco's curves and smooth keys.
 local Loco = require(script.Parent.HerLoco)
 for name, clip in pairs(Loco.clips) do M.clips[name] = clip end
+-- Her fishing (page 4): HerFish, the rod moments re-posed on her with the hand solved to the rod's aim.
+for name, clip in pairs(require(script.Parent.HerFish).clips) do M.clips[name] = clip end
 
 local function addPose(keyframe, path, r, style)
 	local parent = keyframe
