@@ -148,7 +148,7 @@ export default function ReflectionCreator({ phase, initial, askName, onYes }: {
         gl.toneMapping = THREE.NeutralToneMapping; gl.outputColorSpace = THREE.SRGBColorSpace;
         if (process.env.NODE_ENV !== "production") (window as unknown as { __reflectGl?: THREE.WebGLRenderer }).__reflectGl = gl;
       }}>
-      <ReflectionScene look={water.shown} before={water.before} waves={waves} clock={clock} view={view} />
+      <ReflectionScene look={water.shown} before={water.before} waves={waves} clock={clock} view={view} framing={cat.framing} />
     </Canvas>
     <div ref={sceneRef} className={s.scene}>
       {said && <p key={said} className={s.bubble} role="status"><b>{BRAM.name}</b><span>{said}</span></p>}

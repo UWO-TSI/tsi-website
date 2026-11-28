@@ -28,6 +28,10 @@ import { arrivalRun } from "@/lib/game/arrival/arrivalStore";
 import { ARRIVAL_TIMES, clarityAt } from "@/lib/game/arrival/sequence";
 import { mirrorCamera, renderReflection } from "@/lib/game/arrival/reflectionPasses";
 import { WATER_CHOP } from "@/lib/game/waterShader";
+import type { Framing } from "@/lib/game/character/creatorCategories";
+import type { ClipName } from "@/lib/game/character/clips";
+import { DEV_BODY } from "@/components/game/character/ModelBody";
+import CreatorBody from "./CreatorBody";
 
 useGLTF.preload(BOAT.url);
 
@@ -74,6 +78,52 @@ export const SET = {
    */
   wave: { heading: 0.4, speed: 1.5, lead: 1.1, exit: 1.5, height: 0.009, ahead: 0.35, behind: 0.65 },
 };
+/**
+ * Her 2 m body (lane creator-v2, mock directions for David): where she is in the boat and how the camera frames her
+ * reflection for each kind of category (creatorCategories `framing`). The camera orbits the reflection of a point on
+ * her (`at`: the face, the head, the chest, the hips), `dist` away, `azimuth` round from inboard (+x) toward the bow
+ * (+z), `elevation` above the sea, with its up the reflection's own up, so she always reads upright in the water.
+ * The boat's numbers come from BOAT, so a bigger boat (lane body-2m phase 5) moves her with it.
+ */
+export type StageId = "lean" | "stand" | "rise";
+type View = { at: "face" | "head" | "chest" | "hips"; dist: number; azimuth: number; elevation: number; fov: number; roll: number };
+type You = { x: number; y: number; z: number; lean: number; pose: ClipName };
+/** `poses`: where she is for a framing, when it is not `you` (she stands up for the clothes). */
+interface Stage { you: You; poses?: Partial<Record<Framing, You>>; views: Record<Framing, View> }
+const DECK = BOAT.floor - BOAT.draft;
+const BASE: Record<Exclude<StageId, "rise">, Stage> = {
+  /** A: at the gunwale, leaning out over it (today's lean; a kneel-and-lean clip from Studio later): head to waist. */
+  lean: {
+    you: { x: -0.6, y: DECK, z: 0.15, lean: 0.95, pose: "Idle" },
+    views: {
+      face: { at: "face", dist: 3.2, azimuth: 4.0, elevation: 1.05, fov: 24, roll: 0 },
+      head: { at: "head", dist: 4.2, azimuth: 4.0, elevation: 1.0, fov: 24, roll: 0 },
+      upper: { at: "chest", dist: 5.6, azimuth: 4.0, elevation: 0.95, fov: 24, roll: 0 },
+      body: { at: "chest", dist: 7.0, azimuth: 4.0, elevation: 0.9, fov: 24, roll: 0 },
+    },
+  },
+  /** B: standing at the rail, looking down: the water shows all of her, head to toe, at every category. */
+  stand: {
+    you: { x: -0.6, y: DECK, z: 0.1, lean: 0.32, pose: "Idle" },
+    views: {
+      face: { at: "face", dist: 3.6, azimuth: 3.7, elevation: 0.62, fov: 24, roll: 0 },
+      head: { at: "head", dist: 4.6, azimuth: 3.7, elevation: 0.6, fov: 24, roll: 0 },
+      upper: { at: "chest", dist: 7.0, azimuth: 3.7, elevation: 0.55, fov: 24, roll: 0 },
+      body: { at: "hips", dist: 9.5, azimuth: 3.7, elevation: 0.5, fov: 24, roll: 0 },
+    },
+  },
+};
+/** C: leans over for the face and hair, stands up at the rail for the clothes (the camera follows: a Studio move later). */
+export const STAGES: Record<StageId, Stage> = { ...BASE, rise: { you: BASE.lean.you, poses: { upper: BASE.stand.you, body: BASE.stand.you },
+  views: { face: BASE.lean.views.face, head: BASE.lean.views.head, upper: BASE.stand.views.upper, body: BASE.stand.views.body } } };
+/** Dev: which direction (?stage=lean|stand|rise); her body is the dev ?body= switch (ModelBody). */
+const STAGE: StageId = (() => {
+  const q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("stage") : null;
+  return q === "stand" || q === "rise" ? q : "lean";
+})();
+const HER = DEV_BODY;
+if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") (window as unknown as { __stages?: typeof STAGES }).__stages = STAGES;
+
 /**
  * How far the sea's tilt (its swell and chop) and a rolling wave's bend your reflection, against how far they tilt the
  * water's own light and shade (1). Playtest 2026-10-29 (David: "the reflection isnt moving as much"): was 1 and 1.
@@ -289,9 +339,11 @@ function resizeGpu(gpu: Gpu, w: number, h: number) {
 
 interface Frame {
   gl: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; size: { width: number; height: number }; gpu: Gpu;
-  tmp: { a: THREE.Vector3; b: THREE.Vector3; up: THREE.Vector3; head: THREE.Vector3; eye: THREE.Vector3; aim: THREE.Vector3; qa: THREE.Quaternion; qc: THREE.Quaternion };
+  tmp: { a: THREE.Vector3; b: THREE.Vector3; up: THREE.Vector3; head: THREE.Vector3; eye: THREE.Vector3; aim: THREE.Vector3; face: THREE.Vector3; qa: THREE.Quaternion; qc: THREE.Quaternion };
   clock: React.RefObject<number>; waves: React.RefObject<number[]>; view: React.RefObject<{ x: number; y: number; w: number; h: number } | null>;
   you: THREE.Group | null; youNow: THREE.Group | null; youOld: THREE.Group | null; sweep: boolean; bram: THREE.Group | null; boat: THREE.Group | null; water: THREE.Mesh | null; youMotion: CharacterMotion; bramMotion: CharacterMotion;
+  /** Her body: the category's framing, and the view the camera is easing toward it. */
+  framing: Framing; cv: View;
 }
 /** A character's live bones (its body's skeleton), under `o`. */
 function bonesOf(o: THREE.Object3D) {
@@ -323,6 +375,33 @@ export function creatorView(C: typeof SET.creator, out: { eye: THREE.Vector3; ai
   return out;
 }
 
+const _p = new THREE.Vector3(), _q = new THREE.Vector3();
+/**
+ * Her framing (STAGES): the camera eases toward the category's view, then orbits the reflection of that point on her,
+ * read off her bones as she is posed now (the face, the head, the chest, the hips); its up is her body's up mirrored.
+ * Writes tmp.eye, tmp.aim, tmp.up and tmp.face (her face's reflection, where the waves aim). False until she has loaded.
+ */
+function herView(f: Frame, target: View, dt: number, tmp: Frame["tmp"]) {
+  const root = f.youNow!, head = root.getObjectByName("Head"), chest = root.getObjectByName("Chest"), hips = root.getObjectByName("LowerTorso");
+  if (!head || !chest || !hips) return false;
+  const e = 1 - Math.exp(-dt * 3);
+  for (const k of ["dist", "azimuth", "elevation", "fov", "roll"] as const) f.cv[k] += (target[k] - f.cv[k]) * e;
+  f.cv.at = target.at;
+  const mirror = (v: THREE.Vector3) => v.set(v.x, -v.y, v.z);
+  // Her face: in front of the head bone's pivot (the neck) by her head's middle (her bones point up, roll 0).
+  mirror(head.localToWorld(tmp.face.set(0, 0.2, 0.14)));
+  const at = f.cv.at;
+  if (at === "face") tmp.aim.copy(tmp.face);
+  else mirror(at === "head" ? head.localToWorld(tmp.aim.set(0, 0.22, 0)) : (at === "chest" ? chest : hips).getWorldPosition(tmp.aim));
+  // The body's up (feet to head), mirrored in the sea.
+  head.getWorldPosition(_p); f.you!.getWorldPosition(_q);
+  tmp.up.subVectors(_p, _q).normalize();
+  mirror(tmp.up);
+  const C = f.cv, ce = Math.cos(C.elevation);
+  tmp.eye.set(tmp.aim.x + C.dist * ce * Math.cos(C.azimuth), tmp.aim.y + C.dist * Math.sin(C.elevation), tmp.aim.z + C.dist * ce * Math.sin(C.azimuth));
+  return true;
+}
+
 /**
  * One frame of the boat scene, module scope (the react compiler forbids writing through hook values): the swell, where
  * you and Bram are, the camera's move from aboard to over your shoulder, the mirror camera, the uniforms; then the
@@ -339,26 +418,29 @@ function drawReflection(f: Frame, dt: number) {
   const bob = Math.sin(t * 0.9) * 0.025, roll = Math.sin(t * 0.7 + 1) * 0.022, pitch = Math.sin(t * 0.55) * 0.015;
   f.boat?.position.set(0, -BOAT.draft + bob, 0);
   f.boat?.rotation.set(pitch, 0, roll);
+  const st = HER ? STAGES[STAGE] : null;
   if (f.you) {
-    f.you.position.set(SET.you.x, SET.you.y + bob, SET.you.z);
-    f.you.rotation.set(0, 0, SET.you.lean * lean);
+    const Y0 = st ? st.poses?.[f.framing] ?? st.you : SET.you;
+    f.you.position.set(Y0.x, Y0.y + bob, Y0.z);
+    f.you.rotation.set(0, 0, Y0.lean * lean);
     f.you.visible = lean > 0.25;
   }
-  f.youMotion.pose = SET.you.crouch ? "CrouchIdle" : "Idle";
+  f.youMotion.pose = st ? (st.poses?.[f.framing] ?? st.you).pose : SET.you.crouch ? "CrouchIdle" : "Idle";
   f.bram?.position.set(SET.bram.x, SET.bram.y + bob, SET.bram.z);
   // Bram watches you, and looks out at the water with you once you lean over.
   f.bramMotion.yaw = THREE.MathUtils.lerp(SET.bram.yaw, -Math.PI / 2 - 0.2, lean);
   // The camera: aboard, your eyes on him; then up behind you, down at your reflection, turned so it reads upright.
   const A = SET.aboard, C = SET.creator, k = smooth(0, 1, lean);
-  creatorView(C, tmp);
+  const her = st && f.youNow ? herView(f, st.views[f.framing], dt, tmp) : false;
+  if (!her) creatorView(C, tmp);
   tmp.a.set(...A.pos).lerp(tmp.eye, k);
   tmp.a.y += bob + Math.sin(t * 0.8) * 0.01;
   cam.position.copy(tmp.a);
   lookQuat(tmp.a, tmp.b.set(...A.look), Y, A.roll, tmp.qa);
-  lookQuat(tmp.a, tmp.aim, tmp.up, C.roll, tmp.qc);
+  lookQuat(tmp.a, tmp.aim, tmp.up, her ? f.cv.roll : C.roll, tmp.qc);
   cam.quaternion.slerpQuaternions(tmp.qa, tmp.qc, k);
   cam.rotateZ(roll * 0.5);
-  cam.fov = THREE.MathUtils.lerp(A.fov, C.fov, k);
+  cam.fov = THREE.MathUtils.lerp(A.fov, her ? f.cv.fov : C.fov, k);
   // Framed in the scene's part of the canvas as the panels come in (the whole canvas aboard): the lens's frame is that
   // part (its size and shape, a phone's square or a desktop's two-thirds), and the canvas a window round it.
   const v = f.view.current, W = size.width, H = size.height;
@@ -378,8 +460,13 @@ function drawReflection(f: Frame, dt: number) {
   const starts = w.uWaveT.value as number[], list = f.waves.current, W0 = SET.wave;
   for (let i = 0; i < WAVE_MAX; i++) starts[i] = list[list.length - 1 - i] ?? -1;
   // The waves run past where your face's reflection is on the water: where the camera's ray to it crosses the sea.
-  const lean1 = SET.you.lean, fy = SET.you.y + FACE_UP * Math.cos(lean1), cy = cam.position.y, k1 = cy / (cy + fy);
-  w.uWaveAt.value.set(cam.position.x + (SET.you.x - FACE_UP * Math.sin(lean1) - cam.position.x) * k1, cam.position.z + (SET.you.z - cam.position.z) * k1);
+  if (her) {
+    const cy = cam.position.y, k1 = cy / (cy - tmp.face.y);
+    w.uWaveAt.value.set(cam.position.x + (tmp.face.x - cam.position.x) * k1, cam.position.z + (tmp.face.z - cam.position.z) * k1);
+  } else {
+    const lean1 = SET.you.lean, fy = SET.you.y + FACE_UP * Math.cos(lean1), cy = cam.position.y, k1 = cy / (cy + fy);
+    w.uWaveAt.value.set(cam.position.x + (SET.you.x - FACE_UP * Math.sin(lean1) - cam.position.x) * k1, cam.position.z + (SET.you.z - cam.position.z) * k1);
+  }
   w.uWaveDir.value.set(Math.cos(W0.heading), Math.sin(W0.heading));
   w.uWaveRun.value.set(W0.speed, W0.lead, W0.height, W0.exit);
   // A change being swept in (the old look still there): the latest wave carries it.
@@ -419,7 +506,9 @@ function drawReflection(f: Frame, dt: number) {
   gl.render(gpu.post, gpu.postCam);
 }
 
-export default function ReflectionScene({ look, before, waves, clock, view }: {
+export default function ReflectionScene({ look, before, waves, clock, view, framing = "upper" }: {
+  /** How the category being changed frames you (her body: STAGES). */
+  framing?: Framing;
   /** The look the water shows behind the latest wave's crest. */
   look: CharacterLook;
   /** While a wave sweeps `look` in: the look it replaces, still shown ahead of the crest and over the side. */
@@ -448,10 +537,11 @@ export default function ReflectionScene({ look, before, waves, clock, view }: {
   useEffect(() => resizeGpu(gpu, size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio()), [gpu, size, gl]);
   const waterMesh = useRef<THREE.Mesh>(null);
   const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), up: new THREE.Vector3(), head: new THREE.Vector3(), eye: new THREE.Vector3(),
-    aim: new THREE.Vector3(), qa: new THREE.Quaternion(), qc: new THREE.Quaternion() }), []);
+    aim: new THREE.Vector3(), face: new THREE.Vector3(), qa: new THREE.Quaternion(), qc: new THREE.Quaternion() }), []);
+  const cv = useRef<View>({ ...STAGES[STAGE].views[framing] });
   // Takes over the canvas's rendering (priority 1): the mirror, the frame, the composite. The thumbnail baker (priority 0) reads back before it.
   useFrame((_, raw) => drawReflection({ gl, scene, camera: camera as THREE.PerspectiveCamera, size, gpu, tmp, clock, waves, view, you: you.current, youNow: youNow.current, youOld: youOld.current, sweep: !!before, bram: bram.current,
-    boat: boatGroup.current, water: waterMesh.current, youMotion: youMotion.current, bramMotion: bramMotion.current }, Math.min(raw, 0.1)), 1);
+    boat: boatGroup.current, water: waterMesh.current, youMotion: youMotion.current, bramMotion: bramMotion.current, framing, cv: cv.current }, Math.min(raw, 0.1)), 1);
 
   return <>
     <hemisphereLight args={["#fff2dc", "#7f9c9a", 1.05]} />
@@ -467,8 +557,13 @@ export default function ReflectionScene({ look, before, waves, clock, view }: {
       {/* The old look's you is always there (hidden but between waves), so it is dressed and its idle in step with the new
           one's the moment a wave sweeps a change in: both mount together, one boundary. */}
       <Suspense fallback={null}>
-        <group ref={youNow}><Character look={look} motion={youMotion} lod={false} faceSize={1024} /></group>
-        <group ref={youOld} visible={false}><Character look={before ?? look} motion={youMotion} lod={false} faceSize={1024} /></group>
+        {HER ? <>
+          <group ref={youNow}><CreatorBody look={look} motion={youMotion} build={HER} /></group>
+          <group ref={youOld} visible={false}><CreatorBody look={before ?? look} motion={youMotion} build={HER} /></group>
+        </> : <>
+          <group ref={youNow}><Character look={look} motion={youMotion} lod={false} faceSize={1024} /></group>
+          <group ref={youOld} visible={false}><Character look={before ?? look} motion={youMotion} lod={false} faceSize={1024} /></group>
+        </>}
       </Suspense>
     </group>
     <ThumbBaker />
