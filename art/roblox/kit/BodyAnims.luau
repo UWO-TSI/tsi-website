@@ -155,6 +155,10 @@ M.clips.Wave = { loop = false, keys = {
 	{ 0.97, wave(85) }, { 1.14, wave(35) }, { 1.31, wave(70) }, { 1.6, REST },
 } }
 
+-- Her locomotion (page 3): HerLoco's curves and smooth keys.
+local Loco = require(script.Parent.HerLoco)
+for name, clip in pairs(Loco.clips) do M.clips[name] = clip end
+
 local function addPose(keyframe, path, r, style)
 	local parent = keyframe
 	for _, name in ipairs(path) do
@@ -189,9 +193,30 @@ local function ease(u, style)
 	if style == "CubicV2Out" then return u ^ 3 end -- a pose's Out is the slow start (roblox-anim.mjs)
 	return u < 0.5 and 4 * u ^ 3 or 1 - (-2 * u + 2) ^ 3 / 2
 end
--- One joint at time t: between the keys round it, eased by the earlier key's style.
+-- One joint at time t: a curve clip's own pose; a smooth clip's keys joined by one smooth curve through them (no stop at
+-- each key, HerLoco.curve); otherwise between the keys round it, eased by the earlier key's style.
+local curve = Loco.curve
+local function lenOf(clip) return clip.len or clip.keys[#clip.keys][1] end
 local function at(clip, joint, t)
+	if clip.fn then return clip.fn(t)[joint] or ZERO end
 	local keys = clip.keys
+	if clip.smooth then
+		clip.tracks = clip.tracks or {}
+		local tr = clip.tracks[joint]
+		if not tr then
+			tr = {}
+			local per = clip.loop and lenOf(clip) or 1 -- a loop's curve runs over its phase
+			for k = 1, 6 do
+				tr[k] = {}
+				for _, key in ipairs(keys) do table.insert(tr[k], { key[1] / per, (key[2][joint] or ZERO)[k] or 0 }) end
+				if clip.loop then table.remove(tr[k]) end -- a loop's last key is its first
+			end
+			clip.tracks[joint] = tr
+		end
+		local out = {}
+		for k = 1, 6 do out[k] = curve(tr[k], clip.loop and t / lenOf(clip) or t, clip.loop) end
+		return out
+	end
 	if t <= keys[1][1] then return keys[1][2][joint] or ZERO end
 	for i = 1, #keys - 1 do
 		local a, b = keys[i], keys[i + 1]
@@ -204,15 +229,19 @@ local function at(clip, joint, t)
 	end
 	return keys[#keys][2][joint] or ZERO
 end
--- The clip resampled: {time, pose} every STEP, each joint at t - its lag (looping round, or held at the ends).
+local LEGS = { LeftUpperLeg = true, RightUpperLeg = true, LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true }
+-- The clip resampled: {time, pose} every STEP (a curve clip every 1/30 s), each joint at t - its lag (looping round, or
+-- held at the ends). A gait's legs take no lag (each foot is placed from its thigh and knee at the same moment) and a
+-- quick clip's lags shrink with it (`lagK`).
 function M.resample(clip, joints)
-	local len = clip.keys[#clip.keys][1]
-	local span = clip.loop and len or len + MAX_LAG
+	local len = lenOf(clip)
+	local step = (clip.fn or clip.smooth) and 1 / 30 or STEP
+	local span = (clip.loop or clip.scrub) and len or len + MAX_LAG * (clip.lagK or 1) -- a scrubbed clip has no tail
 	local out = {}
-	for i = 0, math.floor(span / STEP + 0.5) do
-		local t, pose = math.min(span, i * STEP), {}
+	for i = 0, math.floor(span / step + 0.5) do
+		local t, pose = math.min(span, i * step), {}
 		for joint in pairs(joints) do
-			local lt = t - (LAG[joint] or 0)
+			local lt = t - ((clip.fn and clip.loop and LEGS[joint]) and 0 or (LAG[joint] or 0) * (clip.lagK or 1))
 			lt = clip.loop and lt % len or math.clamp(lt, 0, len)
 			pose[joint] = at(clip, joint, lt)
 		end
@@ -234,7 +263,7 @@ function M.build(rig)
 	local out = {}
 	for name, clip in pairs(M.clips) do
 		local joints = {}
-		for _, key in ipairs(clip.keys) do
+		for _, key in ipairs(clip.keys or { { 0, clip.fn(0) } }) do
 			for joint in pairs(key[2]) do joints[joint] = true end
 		end
 		if clip.breath then joints.UpperTorso = true; joints.Head = true end

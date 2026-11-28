@@ -21,11 +21,13 @@ export const MODEL_BODY_HEIGHT = 2.07;
 export const MODEL_BODY_RADIUS = 0.26;
 /**
  * What she holds against today's size in the world (lane body-2m phase 3, audit item 4: 1.3 to 1.5x; David 2026-11-28:
- * "the fishing rod and tools need to be bigger in the avatars hand"): the rod (with its own ROD_SCALE), net, shovel,
+ * "the fishing rod and tools need to be bigger in the avatars hand"; page 2: "even bigger by 10%", so 1.54): the rod (with its own ROD_SCALE), net, shovel,
  * pickaxe, weapon and leaf through her sockets, and the bobber with them. Dev ?bodygrow=<k> tries another size.
  */
-const HELD_GROW = (process.env.NODE_ENV === "development" && typeof location !== "undefined" && Number(new URLSearchParams(location.search).get("bodygrow"))) || 1.4;
+const HELD_GROW = (process.env.NODE_ENV === "development" && typeof location !== "undefined" && Number(new URLSearchParams(location.search).get("bodygrow"))) || 1.54;
 const SOCKET_SCALE = CHARACTER_SCALE * HELD_GROW;
+/** The leaf stays at the size page 2 approved (1.4x); only the tools grew. */
+const LEAF_SCALE = CHARACTER_SCALE * 1.4;
 /** Her glider leaf (David 2026-11-28: "the leaf needs to be bigger and remodeled"; reference sheet B,
  * art/props-enemies/build_leaf_glider_b.py), held overhead in the Glide clip. */
 const LEAF_B_URL = "/assets/game/props/leaf-glider-b.glb";
@@ -83,10 +85,10 @@ const SPRING_K = 90, SPRING_C = 11;
 type Spring = { x: number; v: number };
 interface Ease {
   ready: boolean; seated: boolean; settle: number; lift: number; yaw: number; ox: number; oz: number; px: number; pz: number;
-  yawPrev: number; speedPrev: number; lean: Spring; bank: Spring; look: Spring; chest: THREE.Quaternion; head: THREE.Quaternion; bones: THREE.Object3D[] | null;
+  yawPrev: number; speedPrev: number; lean: Spring; bank: Spring; tilt: Spring; look: Spring; chest: THREE.Quaternion; head: THREE.Quaternion; bones: THREE.Object3D[] | null;
 }
 const newEase = (): Ease => ({ ready: false, seated: false, settle: 0, lift: 0, yaw: 0, ox: 0, oz: 0, px: 0, pz: 0, yawPrev: 0, speedPrev: 0,
-  lean: { x: 0, v: 0 }, bank: { x: 0, v: 0 }, look: { x: 0, v: 0 }, chest: new THREE.Quaternion(), head: new THREE.Quaternion(), bones: null });
+  lean: { x: 0, v: 0 }, bank: { x: 0, v: 0 }, tilt: { x: 0, v: 0 }, look: { x: 0, v: 0 }, chest: new THREE.Quaternion(), head: new THREE.Quaternion(), bones: null });
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const at = new THREE.Vector3();
 /**
@@ -116,7 +118,9 @@ function spring(s: Spring, to: number, dt: number) {
 }
 /**
  * Follow-through laid over the clip (after the mixer): the chest lags a start and carries on over a stop, banks into a
- * turn, and the head looks into it; all spring back as she settles. Off in a seat. The last frame's offsets come off
+ * turn, and the head looks into it; all spring back as she settles. Turning on the move (page 2 walk note, David
+ * 2026-11-28: "slight refinement for turning"), her whole body leans into the curve from the feet as well, the chest a
+ * little more, so she rounds it instead of pivoting upright. Off in a seat. The last frame's offsets come off
  * first, so a bone no clip keys never drifts.
  */
 const followBones = (e: Ease, root: THREE.Object3D) => e.bones ??= [root.getObjectByName("Chest")!, root.getObjectByName("Head")!];
@@ -134,7 +138,8 @@ function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: nu
   e.yawPrev = m.yaw; e.speedPrev = m.speed;
   const clamp = THREE.MathUtils.clamp;
   const lean = spring(e.lean, free ? clamp(-accel * 0.008, -0.1, 0.1) : 0, dt);
-  const bank = spring(e.bank, free ? clamp(-turn * m.speed * 0.012, -0.09, 0.09) : 0, dt);
+  const bank = spring(e.bank, free ? clamp(-turn * m.speed * 0.008, -0.07, 0.07) : 0, dt);
+  root.rotation.z = spring(e.tilt, free ? clamp(-turn * m.speed * 0.006, -0.07, 0.07) : 0, dt);
   const look = spring(e.look, free ? clamp(turn * 0.07, -0.28, 0.28) : 0, dt);
   chest.rotateX(lean).rotateZ(bank);
   head.rotateY(look);
@@ -170,6 +175,6 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
   }, -1);
   return <group ref={group}>
     <primitive object={rig.root} />
-    <HeldGear rig={rig} motion={motion} weapon={weapon} held={held ?? DEV_HELD.held} leaf={leaf || DEV_HELD.leaf} scale={SOCKET_SCALE} remote={false} body={MODEL_BODY_HEIGHT} gear={HELD_GROW} leafUrl={DEV_HELD.oldLeaf ? undefined : LEAF_B_URL} />
+    <HeldGear rig={rig} motion={motion} weapon={weapon} held={held ?? DEV_HELD.held} leaf={leaf || DEV_HELD.leaf} scale={SOCKET_SCALE} remote={false} body={MODEL_BODY_HEIGHT} gear={HELD_GROW} leafUrl={DEV_HELD.oldLeaf ? undefined : LEAF_B_URL} leafScale={LEAF_SCALE} />
   </group>;
 }

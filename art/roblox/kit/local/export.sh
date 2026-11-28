@@ -1,10 +1,10 @@
 #!/bin/zsh
 # Her Studio clips to art/characters/r15/studio/her/*.rbxmx without pasting base64 out of Studio: runs BodyAnims.luau
-# (the same source as ReplicatedStorage.BodyAnims) under luau (brew install luau) with mocks, and prints each clip's
+# (the same source as ReplicatedStorage.BodyAnims, with HerLoco) under luau (brew install luau) with mocks, and prints each clip's
 # keys, poses and summed CFrame components; check those against Studio's before trusting the files.
 set -eu
 K="${0:A:h}"; R="$K/../../../.."; T=$(mktemp -d)
-{ cat "$K/head.luau"; echo 'local M = (function()'; cat "$K/../BodyAnims.luau"; echo 'end)()'; cat "$K/tail.luau"; } > "$T/all.luau"
+{ cat "$K/head.luau"; echo 'script.Parent.HerLoco = (function()'; cat "$K/../HerLoco.luau"; echo 'end)()'; echo 'local M = (function()'; cat "$K/../BodyAnims.luau"; echo 'end)()'; cat "$K/tail.luau"; } > "$T/all.luau"
 luau "$T/all.luau" > "$T/out.txt"
 grep '^--SUM' "$T/out.txt"
 python3 - "$T/out.txt" "$R/art/characters/r15/studio/her" <<'PY'

@@ -74,6 +74,6 @@ Instance = { new = function(c)
 end }
 local FA = { paths = function() return PATHS end }
 local realRequire = require
-require = function(m) if m == FA then return FA end return realRequire(m) end
+require = function(m) if type(m) == "table" then return m end return realRequire(m) end
 script = { Parent = { FishingAnims = FA } }
 

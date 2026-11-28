@@ -53,6 +53,13 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 
 ## Status
 
+- **Page 3 on review** (2026-11-28): https://claude.ai/artifact/BSAjz5XdfPF3yErCWhR1mq (`specs/evidence/body-2m/page-3/`, `spec.json` builds it with mkpage.py; capabilities db and comments, marks in `approvals`; cards cycles, play, idle, studio, tools, tools-front, tag).
+  - Her own body is in Studio: `art/characters/r15/export_studio_dl.py` -> `out/r15_dl_girl_g15_h115.fbx` (studs, hip 2.9546, 6.13 studs tall), uploaded as private Model asset 84560028669724, `Workspace.BodyClips.Her2m`. Her rest is an A (upper arms 23.5 deg out): arms hang at roll about -15.
+  - Locomotion authored on her (`art/roblox/kit/HerLoco.luau`, merged into BodyAnims): Idle (4 s), Walk, Run (curve cycles, left foot at 0), Jump, Air (scrubbed), Fall, Land, LandHeavy (smooth keys), HoldTool. Root planted on the straighter leg (`planted`). `BodyAnims` gained curve clips (`fn`), smooth keys (Catmull-Rom, no stop per key), 1/30 s sampling for them, no leg lag in gaits, `lagK`, no tail on scrubbed clips. Saved as place version 22, `RBX_ANIMSAVES.Her2m` (16 clips), sums match the local export.
+  - Turns: `ModelBody` leans her whole body into a curve (`tilt` spring on the root), the chest bank a little less.
+  - Tools 1.54x (`HELD_GROW`), the leaf kept at 1.4x (`HeldGear` `leafScale`). HoldTool carries the forearm higher (elbow 42) so the shovel clears the ground.
+  - Catch tag: worker-built in 1 /delegate round (brain-reviewed): `CatchCard` deleted, `CatchBubble` (reel.tsx) placed over the player every frame (`MemberFishing` `useOverPlayer`, `hudLive`, `projectCurved`). The lab GUI page shows it.
+  - **Pending in Studio:** HoldTool's elbow 55 -> 42 is in the repo but not yet in Studio's `ReplicatedStorage.HerLoco` (Studio was handed to rovfx-anim). Apply `HerLoco.luau`'s HoldTool lines there, rebuild `RBX_ANIMSAVES.Her2m`, compare sums, save.
 - **Page 2 on review** (2026-11-28): https://claude.ai/artifact/Mh1msWGESGNHTX9KyRRMNG (`specs/evidence/body-2m/page-2/page/`, capabilities db and comments, marks in its `approvals` collection; cards tools, pier, catch, motion, walk, glide, leaf, leaf-pick, numbers). Built with `~/Developer/claudebrain-tools/review-page/mkpage.py` from a spec (images as data URIs, clips in `page/clips`).
 - Phase 3 done: everything in her hand is 1.4x (`HELD_GROW` in `ModelBody`, on her sockets: rods keep `ROD_SCALE` on top); `HeldGear` takes optional `body`, `gear`, `leafUrl` (today's body passes none). `FishingRig` sizes the bobber, its dangle, float, the "!" and the held catch from them. A full pier cast works on her (cast, bite, reel, reveal). Before and after in `page-2/before`, `page-2/after`.
 - Motion: `ClipRig.fadeK` (her: 1.6) gives eased, longer crossfades from wherever the last blend was (`clipRig.test.ts`); `ModelBody` eases her root onto and off seats (`placeBody`, 0.6 s) and lays a follow-through spring on Chest and Head (`followThrough`). Studio clips re-keyed with follow-through lag and breath (`BodyAnims.resample`), Glide redone as a 4 s micro-movement loop. Studio place version 17. Studio released to creator-v2.
@@ -77,14 +84,39 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 - **walk** (approved with a note): "looks good, slight refinement for turning and character doesnt have their hands up". Check the walk shot for what reads as the hands problem.
 - In chat: "use roblox studio to start making proper body movement and animations".
 
+## Clip plan (page 3 on, every clip authored in Studio on her own body)
+
+Her clip file has 73 clips; each group replaces its stand-ins and comes back on its own page with in-game clips.
+1. **Locomotion (page 3):** Idle, Walk, Run, Jump, Air, Fall, Land, LandHeavy (done), and the turn (code: her whole body
+   leans into a curve, `ModelBody` `tilt`). Also on page 3: HoldTool (the shovel fix) and the tools at 1.54x.
+2. **Fishing (page 4):** HoldRod, Fish, FishHold, CastWindup, CastSwing, HookYank, Reel, HoldUp (the catch), and a new
+   trophy for epic and up (both arms up, the fish floating above her; David's page 2 pier note). Start from
+   `ds/roblox-kit` `art/roblox/kit/FishingAnims.luau` (FishCast, FishHold, FishBite, FishReel, FishCatch, FishTrophy):
+   its poses are on the kit's stand-in, so re-pose them on Her2m (her arms rest in an A, roll about -15 to hang).
+3. **Holds and tools:** HoldFront, Dig, Net, Strike, Craft, Pickup, Shake, Forage, Eat.
+4. **Emotes:** Cheer, Laugh, Sad, Clap, Bow, Shrug, LookAround, StretchUp, Chat, Stretch (Wave done on page 1).
+5. **Dances:** Dance, DanceBounce, DanceSpin, DanceShuffle, DanceSway, DanceWiggle, DanceFlail, DanceRobot,
+   DanceSprinkler (DanceStomp done on page 1); whole bars of 120 BPM.
+6. **Seats:** SitGround (Sit, Study, Sleep, SitWarm done on page 1).
+7. **Movement extras:** Skid, Dash, Roll, Mantle, CrouchIdle, CrouchWalk, Slide, SlideIn, SlideInDash, SlideUp,
+   SlideJump, SlideStand, SlideBonk.
+8. **Legacy combat:** AttackMelee, AttackBow, AttackCast, DodgeRoll, Hit, Defeat, Trace.
+
+Keep every clip's length and its catalogue facts (`web/data/characters/character_catalog.json`: Walk and Run put the
+left foot down at phase 0 and the right at 0.5; Jump 0.133 s ends on Air; Air is scrubbed by vertical speed; Land and
+LandHeavy end neutral).
+
 ## Next
 
-1. **Every animation on her body is authored in Roblox Studio**, replacing the 66 retargeted stand-ins, in groups by priority: locomotion (idle, walk, run, turn, jump, fall, land), then fishing (start from `ds/roblox-kit` FishingAnims: cast, hold, bite, reel, catch, trophy), then holds and tools, emotes, dances, foraging, legacy combat. Smooth is the bar: follow-through, overlap, eased keys, no pops between clips. Each group comes back on a page with clips.
-2. The tools +10%, and the catch with two arms up and the smaller tag.
-3. Phase 4 (camera), then the later phases in order. The boat model and the player's dressing are creator-v2's.
+1. Page 3 (locomotion, tools 1.54x with HoldTool, the catch tag over her): shoot, build the page, report, stop for marks.
+2. Then the groups above in order, a page each. Phase 4 (camera) and the later phases after. The boat model and the
+   player's dressing are creator-v2's.
 
 ## Tools and gotchas
 
+- Studio sync without pasting whole files: `multi_edit` on `game.ReplicatedStorage.HerLoco` / `BodyAnims` with the same old/new strings as the repo edit, then compare a hash (`(a*31+byte) % 1000000007` over the source) in Studio and locally. Studio's HttpService can't reach localhost (not in the Assistant allowlist).
+- Studio previews: `require(game.ReplicatedStorage.HerPreview).setup()` from the Client datamodel in a playtest (hides FishingCam and the stand-in on that client, parks your avatar); `P.cam(offset, look)`, `P.play(name)`, `P.jump(heavy)`. Disable `FishingCamPreview` before Play, re-enable after. `video_capture` on Client; the capture starts a few seconds before your next execute.
+- Shoot session `pg3-loco` (shoot.mjs): the cycles in place via `force: { speed }`, side and three-quarter on a `rel` camera; then the follow camera. A `rel` side camera while she walks hits the buildings round (30, 40).
 - Studio (tethos-kit, placeId 126658128217801): `ReplicatedStorage.BodyAnims` (= `art/roblox/kit/BodyAnims.luau`), preview rig `Workspace.BodyClips.Her` (a copy of the kit's imported R15; FishingCam untouched), sequences in `ServerStorage.RBX_ANIMSAVES.Her`. Saved as place version 15.
 - AnimationConstraint rigs do not pose in Edit mode: preview in Play (start_stop_play), disable the FishingCamPreview client script and drive `workspace.CurrentCamera` from the Client datamodel.
 - Getting clips out of Studio: `BodyAnims.toXml(seq)` per sequence, joined, zstd-compressed and base64'd with `EncodingService` (7 clips: 353 KB of XML, 8.6 KB of base64), decoded locally with `base64 -d` and `zstd -d`, split into `art/characters/r15/studio/her/*.rbxmx`.

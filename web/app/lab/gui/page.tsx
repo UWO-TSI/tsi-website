@@ -24,7 +24,7 @@ import { RODS, TACKLE, rodByKey } from "@/lib/game/rods";
 import { RodRadar, TackleRadar } from "@/components/economy/RodGear";
 import { useSearch } from "@/lib/game/useMediaQuery";
 import { ChevronLeft, CircleDot, Sparkles, UserRound, Waves, Worm } from "lucide-react";
-import { CatchCard, CatchTag, LineGauge, PowerMeter, ReelPanel, ReelTags, ReelTrack, StatusChip } from "@/components/gui/flat/reel";
+import { CatchBubble, CatchTag, LineGauge, PowerMeter, ReelPanel, ReelTags, ReelTrack, StatusChip } from "@/components/gui/flat/reel";
 import { ActionBar, ActionIcon, Awakening, BarRows, CallTag, CardOverlay, CHART, ChartCard, Columns, DarkButton, Delta, FlatField, FlatSlider, FlatToggle, flyCoins, FlyHome, FlyIn, GearSlot, GhostButton, Heatmap, ItemCard, KeyBoard, KeyPeek, Keyword, KEYWORD_KINDS, KEYWORD_LIBRARY, KeywordLine, LevelUpMoment, PaperField, Phone, PrintedCard, ProgressCard, Purse, QuestCheck, RankBadge, RewardPop, RoundButton, Segmented, ServeMeter, SlotPop, SpinPicker, Spotlight, StaminaArc, StatTile, TimeChart, VitalBar, Vitals, WalletSlot, XpRing, type PeekKind, type PhoneApp } from "@/components/gui/flat";
 import type { Rarity } from "@/lib/rarity";
 import { BoardBody } from "@/components/game/volleyball/BoardSheet";
@@ -530,8 +530,8 @@ export default function GuiShowroom() {
 /** The flat fishing pieces at rest, in the clean theme (they're live in the game: the loops write them every frame). */
 function FishingPieces() {
   const card = (key: string, rarity: string, label: string, developed = true, build?: number) => (
-    <CatchCard picture={iconUrl(key)} name={developed ? label : "???"} developed={developed} build={build} rarity={rarity} rarityLabel={rarity[0].toUpperCase() + rarity.slice(1)}
-      rare={rarity !== "common" && rarity !== "uncommon"} label={label} tags={<CatchTag>New</CatchTag>} facts={<span>42 cm</span>} line="“A quiet catch from the river.”"
+    <CatchBubble name={developed ? label : "???"} developed={developed} build={build} rarity={rarity} rarityLabel={rarity[0].toUpperCase() + rarity.slice(1)}
+      rare={rarity !== "common" && rarity !== "uncommon"} label={label} tags={<CatchTag>New</CatchTag>} facts={<span>42 cm</span>}
       action={{ label: developed ? "Continue" : "Show me", onClick: () => {} }} />
   );
   return <div data-ui-theme="clean" style={{ display: "grid", gap: 18, padding: 22, borderRadius: 18, background: "var(--ui-panel)" }}>

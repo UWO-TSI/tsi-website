@@ -1040,17 +1040,17 @@ export default function Character({ look, motion, walkSpeed = MOVE_TUNING.walkSp
 }
 /** What a character holds, in its rig's sockets: the weapon, the wheel's tool or snack, the leaf while it glides. */
 /**
- * `body` and `gear` (the holder's height, what it holds against today's size) reach the fishing, and `leafUrl` is the
- * glider leaf's model; today's body leaves them out.
+ * `body` and `gear` (the holder's height, what it holds against today's size) reach the fishing, and `leafUrl` and
+ * `leafScale` are the glider leaf's model and size (over `scale`); today's body leaves them out.
  */
-export function HeldGear({ rig, motion, weapon, held, leaf, scale, remote, body, gear, leafUrl }: {
-  rig: ClipRig; motion: RefObject<CharacterMotion>; weapon: WeaponView | null; held: HeldView | null; leaf: boolean; scale: number; remote: boolean; body?: number; gear?: number; leafUrl?: string }) {
+export function HeldGear({ rig, motion, weapon, held, leaf, scale, remote, body, gear, leafUrl, leafScale }: {
+  rig: ClipRig; motion: RefObject<CharacterMotion>; weapon: WeaponView | null; held: HeldView | null; leaf: boolean; scale: number; remote: boolean; body?: number; gear?: number; leafUrl?: string; leafScale?: number }) {
   return <>
     {weapon && <HeldWeapon puppet={rig} motion={motion} weapon={weapon} remote={remote} />}
     {/* Its own boundary: taking out a tool never suspends the scene while its model loads. */}
     {held && <Suspense fallback={null}><HeldItem key={`${held.hold}:${held.url}`} puppet={rig} motion={motion} view={held} remote={remote} body={body} gear={gear} /></Suspense>}
     {/* Its own boundary: crafting the glider mid-session must not suspend the scene while the leaf loads. */}
-    {leaf && <Suspense fallback={null}><HeldLeaf puppet={rig} motion={motion} scale={scale} remote={remote} url={leafUrl} /></Suspense>}
+    {leaf && <Suspense fallback={null}><HeldLeaf puppet={rig} motion={motion} scale={leafScale ?? scale} remote={remote} url={leafUrl} /></Suspense>}
   </>;
 }
 /** The look's LOD 1 parts (art/characters/build_lod.py), merged once per look and shared like the full one. */

@@ -296,6 +296,24 @@ Object.assign(SESSIONS, {
     { cam: { abs: true, from: [17.6, 1.0, 43.6], to: [16.6, 1.0, 48.0] } }, { wait: 900 }, { shot: "p2-wall" }] },
 });
 
+// Lane body-2m page 3: her locomotion authored in Studio on her own body (idle, walk, run, jump, air, land, the turn's
+// lean). The follow camera stays put while she walks across it (d, a: camera-relative), so the walk and run read side on.
+Object.assign(SESSIONS, {
+  // The cycles side on and three-quarter on, in place (her motion's speed forced: the clips play at the game's tempo,
+  // she stays put), then the real thing on the follow camera: walk, run, stop, jumps, turns.
+  "pg3-loco": { jpg: true, q: P1, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: 4.4, off: PI / 2, h: 1.4, look: 1.0 } }, { wait: 800 }, { clip: "pg3-cycle-side" },
+    { wait: 1400 }, { force: { speed: 4 } }, { wait: 2600 }, { force: { speed: 7.4 } }, { wait: 2600 }, { force: { speed: 12 } }, { wait: 2400 },
+    { force: null }, { wait: 1800 }, { clip: null },
+    { cam: { rel: true, dist: 4.0, off: 0.6, h: 1.5, look: 1.0 } }, { wait: 800 }, { clip: "pg3-cycle-front" },
+    { wait: 1000 }, { force: { speed: 7.4 } }, { wait: 2600 }, { force: { speed: 12 } }, { wait: 2000 }, { force: null }, { wait: 1600 }, { clip: null },
+    { teleport: [30, 40, 0] }, { cam: null }, { orbit: { yaw: 0, zoom: 0.6 } }, { wait: 1500 }, { clip: "pg3-play" },
+    { wait: 1200 }, { keys: [["w", 1800]] }, { wait: 900 }, { keys: [["Space", 250]] }, { wait: 1400 }, { keys: [["w+Shift", 1400]] }, { wait: 1100 },
+    { keys: [["w", 500], ["w+Space", 250], ["w", 700]] }, { wait: 1000 }, { keys: [["w", 700], ["w+a", 900], ["a", 600], ["a+s", 700], ["s", 600]] }, { wait: 1400 }, { clip: null },
+    { teleport: [23.5, 48.5, PI / 2] }, { wait: 1500 }, ...near("pg3-idle", 0.5, 3.6, 1.6, 1.0), ...near("pg3-idle-side", 1.57, 3.6, 1.6, 1.0)] },
+});
+
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });
 for (const name of want) {
   const S = SESSIONS[name];
