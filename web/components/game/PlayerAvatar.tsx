@@ -897,6 +897,6 @@ function PlayerCharacter({ look, motion, inCombat, walkSpeed, leaf, held, clips 
   }, [key, heldWeapon, shown, inCombat, v2]);
   const item = useMemo(() => (inCombat ? null : heldView(held)), [inCombat, held]);
   // Dev ?body=: her model body (ModelBody.tsx), holding the same things; the verb library and scene clip files are today's body's.
-  if (DEV_BODY) return <Suspense fallback={null}><ModelBody build={DEV_BODY} motion={motion} walkSpeed={walkSpeed} weapon={weapon} held={item} leaf={leaf} /></Suspense>;
+  if (DEV_BODY) return <Suspense fallback={null}><ModelBody build={DEV_BODY} look={look} motion={motion} walkSpeed={walkSpeed} weapon={weapon} held={item} leaf={leaf} /></Suspense>;
   return <Character look={look} motion={motion} walkSpeed={walkSpeed} weapon={weapon} held={item} leaf={leaf} verbs={inCombat && v2} keepFace clips={clips} />;
 }

@@ -5,15 +5,19 @@
  * today's whole clip set through the same state machine (ClipRig: poses, one-shots, holds, the upper body) and holds
  * what today's body holds in its sockets (retarget-r15.mjs carries them over). Its clips are today's retargeted
  * (stand-ins) with the Studio-authored ones laid over them by name (roblox-anim.mjs). Dev only (the GLB comes through
- * the dev-only /api/lab/r15 route); no outfits, hair or painted face yet.
+ * the dev-only /api/lab/r15 route). Dressed from the look by HerDress (lib/game/character/herDress.ts: skin and the painted
+ * face so far; hair and outfits to come, lane face-hair).
  */
 import { useGLTF } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useLoader } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/character/clips";
 import { toolByKey } from "@/lib/game/tools";
+import { FACE_ATLAS_URLS, FACE_ATLAS2_URLS, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
+import { loadFacePage, prepareFaceAtlas } from "@/lib/game/character/faceMaterial";
+import { HerDress } from "@/lib/game/character/herDress";
 import { CHARACTER_SCALE, ClipRig, HeldGear, type HeldView, type WeaponView } from "./Character";
 
 export const MODEL_BODY_HEIGHT = 2.07;
@@ -145,18 +149,32 @@ function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: nu
   head.rotateY(look);
 }
 
-export default function ModelBody({ build, motion, walkSpeed, weapon = null, held = null, leaf = false }: {
-  build: "boy" | "girl"; motion: RefObject<CharacterMotion>; walkSpeed: number; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
+export default function ModelBody({ build, look, motion, walkSpeed, weapon = null, held = null, leaf = false }: {
+  build: "boy" | "girl"; look: CharacterLook; motion: RefObject<CharacterMotion>; walkSpeed: number; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
   const gltf = useGLTF(`/api/lab/r15/r15_dl_${build}_g15_h115_clips.glb`);
-  const rig = useMemo(() => {
+  const atlas = useLoader(THREE.TextureLoader, FACE_ATLAS_URLS.world);
+  if (atlas.flipY) prepareFaceAtlas(atlas); // once per (shared) atlas texture
+  // Her rig and its dressing together: HerDress re-materials the rig it is given, so each rig gets its own (a second
+  // memo would dress the same rig twice under Strict Mode, the kept dress's materials never shown). The player's face
+  // stays as they set it through every clip (Character keepFace).
+  const { rig, dress } = useMemo(() => {
     const s = clone(gltf.scene), bones: THREE.Bone[] = [];
     s.traverse(o => { o.castShadow = true; o.frustumCulled = false; if ((o as THREE.Bone).isBone) bones.push(o as THREE.Bone); });
     const socket = (name: string) => { const o = s.getObjectByName(name)!; o.scale.setScalar(SOCKET_SCALE); return o; };
     if (!SEAT.size) measureSeats(gltf.scene, gltf.animations);
     const r = new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
     r.fadeK = FADE_K;
-    return r;
-  }, [gltf]);
+    const d = new HerDress(s, atlas);
+    d.keepFace = true;
+    return { rig: r, dress: d };
+  }, [gltf, atlas]);
+  useEffect(() => () => dress.dispose(), [dress]);
+  useEffect(() => {
+    dress.setLook(look);
+    let live = true;
+    if (usesFacePage2(look)) loadFacePage(FACE_ATLAS2_URLS.world).then(t => { if (live) dress.setAtlas2(t); }, () => {});
+    return () => { live = false; };
+  }, [dress, look]);
   const ease = useRef<Ease>(newEase());
   useEffect(() => () => rig.stop(), [rig]);
   const group = useRef<THREE.Group>(null);
@@ -170,8 +188,9 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     const e = ease.current, step = Math.min(dt, 0.1);
     placeBody(e, g, m, step);
     unFollow(e, rig.root);
-    rig.animate(step * (m.rate ?? 1), m, walkSpeed);
+    const clip = rig.animate(step * (m.rate ?? 1), m, walkSpeed);
     followThrough(e, rig.root, m, step);
+    dress.update(step, clip, m);
   }, -1);
   return <group ref={group}>
     <primitive object={rig.root} />

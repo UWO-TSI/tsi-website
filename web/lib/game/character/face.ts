@@ -238,18 +238,26 @@ type Moved = { up: number; apart: number; size: number };
  */
 const moved = ([u, w]: [number, number], { up, apart }: Pick<Moved, "up" | "apart">): [number, number] => [u + Math.sign(u - 0.5) * apart, w - up];
 
-/** The slots (each extra, right eye, left eye, mouth) for a look showing `pose`. */
-export function faceSlots(look: CharacterLook, pose: FacePose): FaceSlot[] {
+/**
+ * A head's own fit, laid over every face it wears (lane face-hair: her 2 m head, herDress.ts herFaceFit): the eyes'
+ * and the mouth's size about their anchors, `extrasSize` every accent's, and `mouthUp` canvas units the mouth moves up
+ * (down when negative). Today's head has none.
+ */
+export interface HeadFaceFit { eyesSize: number; mouthSize: number; extrasSize: number; mouthUp: number }
+const NO_HEAD_FIT: HeadFaceFit = { eyesSize: 1, mouthSize: 1, extrasSize: 1, mouthUp: 0 };
+
+/** The slots (each extra, right eye, left eye, mouth) for a look showing `pose`, on a head with `head`'s fit. */
+export function faceSlots(look: CharacterLook, pose: FacePose, head: HeadFaceFit = NO_HEAD_FIT): FaceSlot[] {
   const { extras, mouth } = FACE.layers, A = FACE.anchors, P = look.place;
   const extra = (id: string) => {
     const it = extras.items[id];
-    return look.extras.includes(id) && it ? slot(it.cell, A[it.anchor], it.mirror ? 1 : 0) : OFF;
+    return look.extras.includes(id) && it ? slot(it.cell, A[it.anchor], it.mirror ? 1 : 0, null, undefined, undefined, head.extrasSize) : OFF;
   };
   const eye = eyeCells(pose.eyes), eyeCell = eye[pose.eyeFrame] ?? eye.open, lift = faceLift(look);
   return [
     ...EXTRA_ORDER.map(extra),
-    ...eyeSlots(eye, eyeCell, P?.eyes, { up: lift.eyes, apart: lift.eyesApart, size: lift.eyesSize }),
-    slot(mouth.items[pose.mouth] ?? FACE.layers.talk.items[pose.mouth] ?? mouth.items[mouth.default], moved(A.mouth, { up: lift.mouth, apart: 0 }), 0, null, P?.mouth, undefined, lift.mouthSize),
+    ...eyeSlots(eye, eyeCell, P?.eyes, { up: lift.eyes, apart: lift.eyesApart, size: lift.eyesSize * head.eyesSize }),
+    slot(mouth.items[pose.mouth] ?? FACE.layers.talk.items[pose.mouth] ?? mouth.items[mouth.default], moved(A.mouth, { up: lift.mouth + head.mouthUp, apart: 0 }), 0, null, P?.mouth, undefined, lift.mouthSize * head.mouthSize),
   ];
 }
 
