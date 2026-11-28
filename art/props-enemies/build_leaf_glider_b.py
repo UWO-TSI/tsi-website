@@ -1,6 +1,6 @@
 """The glider leaf for the 2 m body (lane body-2m, reference specs/evidence/body-2m/leaf-ref/leaf-sheet-b.png): a round cupped blade with a wavy raised rim, a raised midrib and lighter veins (texture, not geometry), on a thin curved stem that ends below the fist in a fern curl.
   /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P art/props-enemies/build_leaf_glider_b.py [-- render <dir>]
-Writes web/public/assets/game/props/leaf-glider-b.glb. Rig units (the engine draws it at 1.3 x 1.4 for her), Blender Z up, her front is -Y, the origin is the grip (her right fist, raised overhead in the Glide clip), +X toward her head."""
+Writes web/public/assets/game/props/leaf-glider-b.glb. Rig units (the engine draws it at 1.3 x 1.4 for her), Blender Z up, her front is -Y, the origin is the grip (her right fist, raised overhead in the Glide clip), +X her left."""
 import bpy, math, os, sys
 import numpy as np
 from mathutils import Vector, Matrix
@@ -13,7 +13,7 @@ import kit  # noqa: E402
 OUT = os.path.join(ROOT, "web", "public", "assets", "game", "props", "leaf-glider-b.glb")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
-C = Vector((0.2, -0.05, 0.27))     # blade centre from the grip: over her head
+C = Vector((0.0, -0.05, 0.27))     # blade centre from the grip: her fist is over her head in the Glide clip
 R = 0.385                          # blade radius (about 1.4 m across in game)
 TILT = math.radians(-12)           # about X: the tip (front, -Y) raised
 CUP = 0.12                         # how far the edge rises above the centre
@@ -117,8 +117,8 @@ for i in range(len(rings) - 1):
 # The stem: a fern curl under the fist, up through it, then a smooth rise and bend back to the notch.
 pc.mat = "M_Stem"
 pc.tube([(0.03, 0, -0.045), (0.04, 0, -0.058), (0.033, 0, -0.075), (0.012, 0, -0.072), (0.0, 0, -0.05),
-         (0.0, 0, 0.0), (0.0, 0, 0.06), (0.01, 0.03, 0.12), (0.035, 0.08, 0.165), (0.075, 0.14, 0.195),
-         (0.12, 0.2, 0.21), (0.165, 0.25, 0.215), tuple(blade_point(0.9, BACK) - Vector((0, 0, 0.01)))],
+         (0.0, 0, 0.0), (0.0, 0, 0.06), (0.0, 0.03, 0.12), (0.0, 0.08, 0.165), (0.0, 0.14, 0.195),
+         (0.0, 0.2, 0.21), (0.0, 0.25, 0.215), tuple(blade_point(0.9, BACK) - Vector((0, 0, 0.01)))],
         [0.006, 0.008, 0.009, 0.01, 0.011, 0.012, 0.012, 0.012, 0.0115, 0.011, 0.0105, 0.01, 0.009], sides=5, tip=False)
 
 leaf = pc.finish("leaf-glider-b", None, mats, sharp=50, grad=(0.82, 1.0))

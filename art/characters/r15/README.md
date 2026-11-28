@@ -44,10 +44,13 @@ The player's model body (`web/components/game/character/ModelBody.tsx`, dev `?bo
 cd web && for b in girl boy; do f=../art/characters/r15/out/r15_dl_${b}_g15_h115_clips.glb
   node scripts/retarget-r15.mjs --rig ../art/characters/r15/out/r15_dl_${b}_g15_h115.glb --out $f   # stand-ins + Socket_R_Hand, Socket_L_Hand, Socket_Back
   node scripts/roblox-anim.mjs ../art/characters/r15/studio/her --rig $f --out $f --hip 2.93         # the Studio clips
+  node scripts/roblox-anim.mjs ../art/characters/r15/studio/creator --rig $f --out $f --hip 2.93     # creator-v2's (CreatorCrouch)
 done
 ```
 
 - The Studio clips are `art/roblox/kit/BodyAnims.luau` (in Studio: `ReplicatedStorage.BodyAnims`, built onto `Workspace.BodyClips.Her`, saved in `ServerStorage.RBX_ANIMSAVES.Her`). `BodyAnims.toXml(seq)` writes the .rbxmx that sits in `studio/her/`.
+- Each roblox-anim pass reads the file and lays its folder's clips over it by name, so keep both passes: dropping `studio/creator` drops creator-v2's CreatorCrouch.
+- The body-2m clips are resampled in Studio with follow-through and breath (`M.resample`). Getting them out without pasting base64: `art/roblox/kit/local/export.sh` runs the same module locally under `luau` (`brew install luau`) with a few mocks and writes `studio/her/*.rbxmx`; check the key count, pose count and summed CFrame components it prints for each clip against the same sums taken in Studio.
 - `--hip 2.93`: the kit's preview rig (a copy of its imported R15) has its hip 2.93 studs up; root moves scale to her hip by that.
 
 

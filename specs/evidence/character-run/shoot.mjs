@@ -288,10 +288,10 @@ Object.assign(SESSIONS, {
   "p2-glide": { jpg: true, q: `${P1}&bodyleaf=1`, steps: [...glideShots(""), { cam: { rel: true, dist: 5.2, off: 0.9, h: 2.2, look: 1.6 } }, { clip: "p2-glide" }, { wait: 8200 }, { clip: null }] },
   "p2-glide-old": { jpg: true, q: `${P1}&bodyleaf=1&bodyleafold=1`, steps: glideShots("-oldleaf") },
   "p2-walk": { jpg: true, q: P1, steps: [
-    { teleport: [30, 40, 0] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false }, { cam: { rel: true, dist: 4.6, off: 1.2, h: 1.9, look: 1.0 } }, { clip: "p2-walk" },
+    { teleport: [30, 40, 0] }, { orbit: { yaw: 0, zoom: 0.8 } }, { wait: 2500 }, { hud: false }, { cam: null }, { clip: "p2-walk" },
     { wait: 600 }, { keys: [["w", 1600]] }, { wait: 900 }, { keys: [["w+Shift", 1400]] }, { wait: 900 }, { keys: [["w", 700], ["a", 900], ["d", 900]] }, { wait: 1200 }, { clip: null }] },
   "p2-numbers": { jpg: true, q: `body=girl&at=36,36`, steps: [
-    { hud: true }, { teleport: [36, 36, 0] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { sprintShot: 2200, name: "p2-stamina" },
+    { hud: true }, { teleport: [36, 36, 0] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { stamina: 0.26 }, { sprintShot: 1200, name: "p2-stamina" },
     { hud: false }, { teleport: [17.4, 48.0, -PI / 2] }, { orbit: { yaw: -PI / 2, zoom: 1 } }, { wait: 1500 }, { keys: [["w", 1200]] },
     { cam: { abs: true, from: [17.6, 1.0, 43.6], to: [16.6, 1.0, 48.0] } }, { wait: 900 }, { shot: "p2-wall" }] },
 });
@@ -375,6 +375,7 @@ for (const name of want) {
     }
     else if ("clip" in st) st.clip ? await startClip(st.clip) : await stopClip();
     else if ("tripGo" in st) await page.evaluate(([a, b]) => window.__trip.start(a, b), st.tripGo);
+    else if ("stamina" in st) await page.evaluate(v => { window.__move.sim.current.state.stamina = v; }, st.stamina);
     else if ("fish" in st) {
       // One real cast (site-island-clip/island-film.mjs): the reel bot holds while the fish is ahead of the window.
       await page.evaluate(() => {

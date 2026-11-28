@@ -47,18 +47,18 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 5. **The boat** (a2): the bigger boat model moved to creator-v2 (coordinator 2026-11-28, from David's wardrobe marks: he asked for it in the creator scene). This lane keeps her seat and ride and the wharf trip re-framed, once their boat lands.
 6. **Buildings** (a6 note): survey which buildings and interiors read wrong around her, and propose the remodel list with stills on a page *before* remodelling. Then remodel what David approves.
 7. **Residents** (a3): move them onto her body system, refitting hair and outfits.
-   - **Dressing the player moved to creator-v2** (coordinator 2026-11-28, from David's wardrobe marks): her face, hair and tops are theirs. This lane keeps the residents' refit and reuses their module when it gets here. creator-v2 may ask for a hook point in `ModelBody`; the coordinator passes on the exact change. (This replaces the 2026-11-28 morning note that gave this lane the "dress her" API.)
+   - **Dressing the player moved to creator-v2** (coordinator 2026-11-28, from David's wardrobe marks): her face, hair and tops are theirs. This lane keeps the residents' refit and reuses their module when it gets here: `web/lib/game/character/dressHer.ts` (the face painted on her own head, tops skinned to her bones). creator-v2 may ask for a hook point in `ModelBody`; the coordinator passes on the exact change. (This replaces the 2026-11-28 morning note that gave this lane the "dress her" API.)
 8. **The switch:** her body becomes the player's default body (off the dev switch). This needs David's go.
 9. **Glider and campfire** (a11, a12).
 
 ## Status
 
-- Phase 1 (body runtime) built, on review: page https://claude.ai/artifact/C51vU4XRnWqM5b7BqrouFx (`specs/evidence/body-2m/page-1/`, capabilities db and comments, marks in its `approvals` collection). Commit 4b1916070 plus the page commit.
-- `Character.tsx`: the clip state machine, holds, upper body and held items are `ClipRig`, shared by today's `Puppet` and her `ModelBody`; `HeldGear` draws the weapon, tool and leaf for either.
-- `ModelBody.tsx` loads `r15_dl_<build>_g15_h115_clips.glb`: today's 73 clips retargeted (stand-ins) with 7 Studio clips laid over by name (Sit, Study, Sleep, SitWarm, DanceStomp, Wave, Glide). Sockets carried over by `retarget-r15.mjs`; tools and leaf at today's world size (`SOCKET_SCALE`). Seat lift: `modelSeatHeight(clip)`, measured on her body at load, used by `PlayerAvatar` and `interiorShared` seats.
-- Every interior draws her behind `?body=` (HQ, shop, museum, temple, home via `InteriorPlayer`; cafe via `PlayerAvatar`; the wharf shack is only reachable on `/lab/interior?room=wharf`).
-- Converter (`roblox-anim.mjs`): the Spine/Chest/clavicle pose tree works on her rig; fixed two gaps with tests: a rig without those bones lost the torso's turn (walks up the pose tree now), and AnimationConstraint and Bone joints were not read (they are now).
-- Not on her yet: the classes v2 verb library, the volleyball and sushi-staff clip files, afterimages (dash ghosts), fade, face animation, LOD. Remote players, residents and the boat ride frame are later phases.
+- **Page 2 on review** (2026-11-28): https://claude.ai/artifact/Mh1msWGESGNHTX9KyRRMNG (`specs/evidence/body-2m/page-2/page/`, capabilities db and comments, marks in its `approvals` collection; cards tools, pier, catch, motion, walk, glide, leaf, leaf-pick, numbers). Built with `~/Developer/claudebrain-tools/review-page/mkpage.py` from a spec (images as data URIs, clips in `page/clips`).
+- Phase 3 done: everything in her hand is 1.4x (`HELD_GROW` in `ModelBody`, on her sockets: rods keep `ROD_SCALE` on top); `HeldGear` takes optional `body`, `gear`, `leafUrl` (today's body passes none). `FishingRig` sizes the bobber, its dangle, float, the "!" and the held catch from them. A full pier cast works on her (cast, bite, reel, reveal). Before and after in `page-2/before`, `page-2/after`.
+- Motion: `ClipRig.fadeK` (her: 1.6) gives eased, longer crossfades from wherever the last blend was (`clipRig.test.ts`); `ModelBody` eases her root onto and off seats (`placeBody`, 0.6 s) and lays a follow-through spring on Chest and Head (`followThrough`). Studio clips re-keyed with follow-through lag and breath (`BodyAnims.resample`), Glide redone as a 4 s micro-movement loop. Studio place version 17. Studio released to creator-v2.
+- Leaf B: `art/props-enemies/build_leaf_glider_b.py` -> `leaf-glider-b.glb` (418 tris, veins as a 256 px texture), sheet B (`specs/evidence/body-2m/leaf-ref/`). Worker-built in 3 /delegate rounds; I centred the blade over her fist (`C.x` 0). Her body only; `?bodyleafold=1` shows today's leaf scaled up.
+- Phase 2: her collision column 0.26 (`MoveTuning.radius`, `MODEL_BODY_RADIUS`, sim test), the stamina arc on her height (`HudBars` `ARC_BODY`; not verified on screen: the onboarding tour hides the bars signed out). Seat lifts were phase 1. a7 rail and a8 counters wait for David's references; a13 throw and a14 radii (both optional, 1.2x) are asked on page 2.
+- Main is red on its own: 3 `RodAura.test.ts` failures arrive with the rod-touchup merge (5221df56a), the same on a clean origin/main.
 
 ## Page 1 marks (David, 2026-11-28)
 
@@ -69,12 +69,9 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 
 ## Next
 
-1. Merge `origin/main` in first: the rods' per-rod in-game scale (rod-touchup) and fishing landed there (5221df56a).
-2. **Phase 3 first:** rod, net, shovel, pickaxe, line and bobber bigger in her hand (`SOCKET_SCALE` in `ModelBody.tsx`, the per-rod scale), fishing working on the pier. Show before and after.
-3. The motion and glide notes above, with the leaf remodel.
-4. Phase 2 (numbers).
-5. One page for 2 to 4 (page 2).
-6. Redo the 66 stand-ins in Studio as their phases reach them (the list is on page 1: locomotion and air, slide, holds, fishing, foraging, emotes, dances, legacy combat).
+1. Read page 2's marks (`marksblock.py` on an `ArtifactData` list of `approvals` saved with `out_dir`) and act on them. A leaf-pick "A" means rebuilding from sheet A.
+2. Redo the 66 stand-ins in Studio as their phases reach them (list on page 1). Ask the coordinator for Studio first (creator-v2 has it now).
+3. Phase 4 (camera), then the later phases in order. The boat model and the player's dressing are creator-v2's now.
 
 ## Tools and gotchas
 
@@ -84,3 +81,6 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 - Rebuild her clip file: `art/characters/r15/README.md` "Her clip file" (retarget first, then roblox-anim with `--hip 2.93`; the retarget overwrites the Studio clips).
 - Shots: `specs/evidence/character-run/shoot.mjs` sessions `p1-*` (steps `force`, `play`, `event`, `drag`; session `path`). Dev hooks in `ModelBody`: `?bodyheld=<tool key>`, `?bodyleaf=1`, `window.__body`, `window.__bodyForce`.
 - The `?girth=`/`&head=` comparison switch was removed from `ModelBody` (row 346 settled it); `R15Preview` still has its own.
+- Her clip file rebuild needs a second roblox-anim pass over `studio/creator` (creator-v2's CreatorCrouch; README "Her clip file"). That folder only exists once creator-v2 merges.
+- Studio exports: `art/roblox/kit/local/export.sh` (luau, `brew install luau`) writes `studio/her/*.rbxmx` from the module; compare its printed sums with Studio's (`p.CFrame:GetComponents()` summed over weighted Poses) instead of pasting base64.
+- Shoot sessions `p3-*` and `p2-*` in `specs/evidence/character-run/shoot.mjs` (`jpg: true` writes JPEG; `init` seeds localStorage; `catch` routes the server's catch; steps `fish`, `stamina`). Env `G=<k>` adds `&bodygrow=<k>` to compare tool sizes. A `rel` free camera spins with her turns: film walking with the follow camera (`cam: null`).
