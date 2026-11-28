@@ -15,7 +15,7 @@ David: "rebuild the initial wardrob scene". That is the first-login reflection c
 
 ## Status
 
-- **Page 3 on review, stopped for David's marks:** https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA (`specs/evidence/creator-v2/page-3/`; capabilities db and comments, marks in `approvals`, empty at publish). Cards: boat, pose, pose-face, pose-angles, phone, wharf, crossing.
+- **Page 3 (version 2, pose fixed after the coordinator's review) on review, stopped for David's marks:** https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA (`specs/evidence/creator-v2/page-3/`; capabilities db and comments, marks in `approvals`, empty at publish). Cards: boat, pose, pose-face, pose-angles, phone, wharf, crossing.
 - **Posing only** (page 2): the creator shows her plain model body. CreatorBody and dressHer were deleted (commit da1ee9eb4). Face, hair and clothes belong to lane face-hair (`HerDress` on `game/face-hair`); don't pull it in until David approves it.
 - **The bigger boat** (sheet A):
   - `art/props/boat/build_boat.py` writes `web/public/assets/game/props/boat.glb`: 5.2k tris, 207 KB packed, P_ presets, no textures. The worker built it through /delegate in 3 rounds.
@@ -26,7 +26,9 @@ David: "rebuild the initial wardrob scene". That is the first-login reflection c
   - Authored in `art/roblox/kit/CreatorAnims.luau`: kneeling close to the side, hands gripping the rail, head and shoulders over the water.
   - Built without Studio by `art/roblox/kit/local/creator.sh` (luau plus `head.luau`, lane body-2m's mocks; its output matched Studio's export to 6e-8), then converted onto her clip files with `roblox-anim.mjs --hip 2.93`.
   - The staging tilt is 0. Her kneel spot is the boat's Kneel socket (-0.75, 0.55).
-  - Studio's copy of CreatorAnims is behind: it lacks the new pose and the `face` camera key. The coordinator schedules a sync slot.
+  - Solved against her real rig: `scratchpad` scripts built the pose with luau, converted it, read her posed bones and meshes (three GLTFLoader in node), and searched the angles (Nelder-Mead with joint limits). Her hands rest on the rail's top at shoulder width (x 0.21, 0.67 up, 0.56 forward) through the whole loop, and her knees and feet are on the floor within 1.5 cm. The kneel point moved to (-0.58, 0.55) because at the floor the hull's inside is only 0.82 out and her knees poked through it (the white "shards" in the water).
+  - Synced into Studio: tethos-kit place version 36. `ReplicatedStorage.CreatorAnims` matches the repo byte for byte (5648 bytes, djb2 823773624). `RBX_ANIMSAVES.Creator.CreatorCrouch` was rebuilt there: 5 keys, 75 poses, CFrame sum 136.169209, against the local build's 136.169208.
+  - The reflection framing is `over` (aim 0.2, dist 4.0, azimuth 3.7, elevation 1.14), so her real hands stay out of the frame. The upward shift is phone-only.
 - Phone redo: a shorter scene (40dvh), a compact name footer, her reflection framed 10% above the middle of the scene, and the lens 20% wider when the scene is under 420 px tall.
 - Gates: full tsc is clean. eslint is clean on the changed files. vitest passes boatTrip, lib/game/arrival and wharf (109).
 
