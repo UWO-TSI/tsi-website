@@ -47,6 +47,9 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 5. **The boat** (a2): a bigger boat model (about 1.3x or what reads right), her seat and ride, and the wharf trip re-framed.
 6. **Buildings** (a6 note): survey which buildings and interiors read wrong around her, and propose the remodel list with stills on a page *before* remodelling. Then remodel what David approves.
 7. **Residents** (a3): move them onto her body system, refitting hair and outfits.
+   - **The "dress her" API (this lane owns it; coordinator 2026-11-28).** Her body can't wear any creator option today: hair, the face atlas and outfits are skinned to the v7 Puppet rig (`rig.ts` `mergeLook`) and nothing refits them to R15. Build it in `ModelBody`: hair, painted face and outfits from a `CharacterLook`, one refit pipeline shared by the player and the residents.
+   - creator-v2 mocks with a creator-only stand-in (hair rigid on Head, a face decal, tinted parts) and will consume this API as "look in, dressed body out".
+   - It is pulled forward after David picks a creator-v2 direction. Until then keep the order in Next.
 8. **The switch:** her body becomes the player's default body (off the dev switch). This needs David's go.
 9. **Glider and campfire** (a11, a12).
 
