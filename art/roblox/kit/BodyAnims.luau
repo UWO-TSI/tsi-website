@@ -160,6 +160,8 @@ local Loco = require(script.Parent.HerLoco)
 for name, clip in pairs(Loco.clips) do M.clips[name] = clip end
 -- Her fishing (page 4): HerFish, the rod moments re-posed on her with the hand solved to the rod's aim.
 for name, clip in pairs(require(script.Parent.HerFish).clips) do M.clips[name] = clip end
+-- Her holds and tools (page 5): HerTools, each tool's beat with the hand solved to its grip.
+for name, clip in pairs(require(script.Parent.HerTools).clips) do M.clips[name] = clip end
 
 local function addPose(keyframe, path, r, style)
 	local parent = keyframe
@@ -232,6 +234,9 @@ local function at(clip, joint, t)
 	return keys[#keys][2][joint] or ZERO
 end
 local LEGS = { LeftUpperLeg = true, RightUpperLeg = true, LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true }
+-- A held tool's clip (`steady`): the chain to the right hand takes no lag, so the hand solved for the tool's aim at each
+-- beat (HerFish.aim) is where it is at that beat.
+local STEADY = { UpperTorso = true, RightUpperArm = true, RightLowerArm = true, RightHand = true }
 -- The clip resampled: {time, pose} every STEP (a curve clip every 1/30 s), each joint at t - its lag (looping round, or
 -- held at the ends). A gait's legs take no lag (each foot is placed from its thigh and knee at the same moment) and a
 -- quick clip's lags shrink with it (`lagK`).
@@ -243,7 +248,7 @@ function M.resample(clip, joints)
 	for i = 0, math.floor(span / step + 0.5) do
 		local t, pose = math.min(span, i * step), {}
 		for joint in pairs(joints) do
-			local lt = t - ((clip.fn and clip.loop and LEGS[joint]) and 0 or (LAG[joint] or 0) * (clip.lagK or 1))
+			local lt = t - (((clip.fn and clip.loop and LEGS[joint]) or (clip.steady and STEADY[joint])) and 0 or (LAG[joint] or 0) * (clip.lagK or 1))
 			lt = clip.loop and lt % len or math.clamp(lt, 0, len)
 			pose[joint] = at(clip, joint, lt)
 		end

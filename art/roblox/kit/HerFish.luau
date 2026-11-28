@@ -59,6 +59,7 @@ local function stance(lh, lk, rh, rk, yaw, x, spread)
 		LeftFoot = { -(lh + lk), 0, 0 }, RightFoot = { -(rh + rk), 0, 0 },
 	}
 end
+F.stance = stance
 
 -- Fishing: side on to the water a little, the right hand out in front at the waist with the rod, the left hand under
 -- it on the butt, a soft lean in, watching the bobber.
@@ -177,11 +178,11 @@ F.clips = {
 		return aim({ RightUpperArm = { 16 + 2 * w, 0, -10 }, RightLowerArm = { 70 + 3 * wave(1, t / 2, -0.06), 0, 0 } }, T.carry, 1.5 * w)
 	end },
 	-- Posed by the cast's power: 0 the hold, 1 wound right back.
-	CastWindup = { loop = false, smooth = true, scrub = true, keys = { { 0, HOLD }, { 0.5, HALF }, { 1, WOUND } } },
-	CastSwing = { loop = false, smooth = true, lagK = 0.4, keys = { { 0, WOUND }, { 0.14, OVER }, { 0.26, RELEASE }, { 0.42, FOLLOW }, { 0.8, HOLD } } },
-	HookYank = { loop = false, smooth = true, lagK = 0.4, keys = { { 0, HOLD }, { 0.14, YANK }, { 0.5, REEL } } },
+	CastWindup = { loop = false, smooth = true, steady = true, scrub = true, keys = { { 0, HOLD }, { 0.5, HALF }, { 1, WOUND } } },
+	CastSwing = { loop = false, smooth = true, steady = true, lagK = 0.4, keys = { { 0, WOUND }, { 0.14, OVER }, { 0.26, RELEASE }, { 0.42, FOLLOW }, { 0.8, HOLD } } },
+	HookYank = { loop = false, smooth = true, steady = true, lagK = 0.4, keys = { { 0, HOLD }, { 0.14, YANK }, { 0.5, REEL } } },
 	-- The older one-shot cast (wind up and throw in one), ending in the hold.
-	Fish = { loop = false, smooth = true, keys = { { 0, HOLD }, { 0.5, WOUND }, { 0.66, OVER }, { 0.78, RELEASE }, { 0.95, FOLLOW }, { 1.4, HOLD } } },
+	Fish = { loop = false, smooth = true, steady = true, keys = { { 0, HOLD }, { 0.5, WOUND }, { 0.66, OVER }, { 0.78, RELEASE }, { 0.95, FOLLOW }, { 1.4, HOLD } } },
 	HoldUp = { loop = true, len = 2, fn = holdUp },
 	Trophy = { loop = true, len = 2, fn = trophy },
 }

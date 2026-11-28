@@ -330,6 +330,25 @@ Object.assign(SESSIONS, {
   "pg4-epic": pg4("epic", "fish_king_salmon", null),
 });
 
+// Lane body-2m page 5: holds and tools authored in Studio. Each tool's clips on a three-quarter camera (a still on its
+// hit), the bare-handed ones (pickup, forage, shake, the bench's hammering, eating) side on, and walking with the rod.
+const pg5 = (tag, held, clips, off = 0.7) => ({ jpg: true, q: `${P1}${held ? `&bodyheld=${held}` : ""}`, steps: [
+  { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 3000 }, { hud: false },
+  { cam: { rel: true, dist: 3.8, off, h: 1.7, look: 1.0 } }, { wait: 800 }, { clip: `pg5-${tag}` }, { wait: 900 },
+  ...clips.flatMap(([clip, hit, len]) => [{ play: clip }, { wait: hit }, { shot: `pg5-${tag}-${clip}` }, { wait: len - hit + 900 }]),
+  { clip: null },
+] });
+Object.assign(SESSIONS, {
+  "pg5-shovel": pg5("shovel", "shovel-basic", [["Dig", 560, 1300], ["Strike", 530, 1133]]),
+  "pg5-net": pg5("net", "net-basic", [["Net", 540, 1100]]),
+  "pg5-pickaxe": pg5("pickaxe", "pickaxe-basic", [["Strike", 530, 1133]]),
+  "pg5-hands": pg5("hands", null, [["Pickup", 470, 1100], ["Forage", 600, 1300], ["Shake", 690, 1500], ["Craft", 640, 2600], ["Eat", 380, 1600]], 1.2),
+  "pg5-rod": { jpg: true, q: `${P1}&bodyheld=rod_flimsy`, steps: [
+    { teleport: [30, 40, 0] }, { cam: null }, { orbit: { yaw: 0, zoom: 0.6 } }, { wait: 2500 }, { hud: false }, { clip: "pg5-rod" },
+    { wait: 1000 }, { keys: [["w", 1800], ["w+a", 900], ["a", 700]] }, { wait: 1000 }, { keys: [["w+Shift", 1200]] }, { wait: 1200 }, { clip: null },
+    ...near("pg5-rod-idle", 0.6, 3.6, 1.7, 1.1)] },
+});
+
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });
 for (const name of want) {
   const S = SESSIONS[name];

@@ -53,6 +53,7 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 
 ## Status
 
+- **Page 5 on review** (2026-11-28): https://claude.ai/artifact/YDptQ8A3znAN2HEY2rBv8i (`specs/evidence/body-2m/page-5/`; cards shovel, pickaxe, net, hands, rod). Holds and tools authored on her (`art/roblox/kit/HerTools.luau`): Dig, Net, Strike, Craft, Pickup, Forage, Shake, HoldFront, Eat; HoldRod filmed. Tool clips solve her right hand per beat to the stand-ins' hand at the same moment (USE_GRIPS stay valid); `steady` clips take no lag on the chain to the right hand (BodyAnims `STEADY`), the fishing one-shots too. Open: the net keeps the old sideways sweep (asked on the card); Craft and Eat filmed without the hammer and snack (the dev hook only holds tools). Studio place version 32, `RBX_ANIMSAVES.Her2m` 34 clips, hashes and sums match.
 - **Page 4 on review** (2026-11-28): https://claude.ai/artifact/Svk9DiVX78ULbGKQkhx7hx (`specs/evidence/body-2m/page-4/`, `spec.json`; cards cast, catch, trophy, tag-trophy, after). Built without waiting for page 3's marks (coordinator); fold page 3 marks in when relayed.
   - Fishing authored on her (`art/roblox/kit/HerFish.luau`, merged into BodyAnims): FishHold, Reel (the left hand cranking), HoldRod, CastWindup (scrubbed), CastSwing, HookYank, Fish, HoldUp, and the new Trophy. Started from ds/roblox-kit FishingAnims, re-posed for her. The right hand is solved per key (`aim`) to the stand-in clips' hand orientation at the rod moments (targets read with `web/scripts/hand-aim.mjs`), so the rod points where the line, bobber and catch expect: checked on her rebuilt clip file (FishHold matches the target within the rod's bob). The local CFrame mock gained `Inverse`, `ToEulerAnglesXYZ` and the 12-number `new`.
   - Trophy wiring (worker-built in 1 /delegate round, reviewed; I fixed the catalogue's art copy and the `STAND_IN` doc placement): `isTrophy` (epic, legendary, divine) in `lib/game/fishing.ts`; `FishingState.trophy`; `useWorldClips` poses Trophy for a shown-off epic+ catch; `FishingRig` floats the fish over the head (`head` group minus 0.1, rocking, bobbing); `ClipRig` `STAND_IN` plays HoldUp for a body without Trophy; the catalogue (both copies) has Trophy; `MemberFishing` raises the tag (`TROPHY_TAG_ABOVE`, body + 1.15).
@@ -111,8 +112,8 @@ LandHeavy end neutral).
 
 ## Next
 
-1. Pages 3 and 4 are on review: fold in David's marks as the coordinator relays them.
-   Then group 3 (holds and tools), then emotes (Cheer and Sad are part of the fishing flow and still stand-ins).
+1. Pages 3, 4 and 5 are on review: fold in David's marks as the coordinator relays them.
+   Then group 4, emotes (with Cheer and Sad, part of the fishing flow and still stand-ins), then dances.
 2. Then the groups above in order, a page each. Phase 4 (camera) and the later phases after. The boat model and the
    player's dressing are creator-v2's.
 
