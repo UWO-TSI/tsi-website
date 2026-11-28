@@ -42,7 +42,9 @@ function garmentHex(p: ResolvedPart, scene: THREE.Object3D) {
 }
 
 /** Dev tuning (window.__creatorFit): today's head to hers, laid over the measured fit (m, her bind space; a scale factor). */
-const FIT = { dx: 0, dy: 0, dz: 0, scale: 1 };
+// dy: today's hair sits 5 cm higher on her head than the heads' centres put it, so the fringe clears her eyes (David's
+// face markers set them a little lower on her head than today's head has its eyes).
+const FIT = { dx: 0, dy: 0.05, dz: 0, scale: 1 };
 if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") (window as unknown as { __creatorFit?: typeof FIT }).__creatorFit = FIT;
 
 const bare = (name: string) => name.replace(/^mixamorig:?/, "");
@@ -58,7 +60,7 @@ const rayMesh = (g: THREE.BufferGeometry) => new THREE.Mesh(g, new THREE.MeshBas
  * The parts a garment is carried across (today's body to hers): the torso from the hips to the neck, the upper arms,
  * the forearms, the thighs and the shins. Measured once per pair of bodies.
  */
-const PARTS = new WeakMap<THREE.Object3D, PartMap[]>();
+const PARTS = new WeakMap<THREE.BufferGeometry, PartMap[]>();
 function partMaps(base: THREE.Object3D, herMeshes: THREE.SkinnedMesh[], head: THREE.SkinnedMesh) {
   const done = PARTS.get(head.geometry);
   if (done) return done;

@@ -154,8 +154,8 @@ export function subdivide(src: THREE.BufferGeometry): THREE.BufferGeometry {
   }
   const g = new THREE.BufferGeometry();
   for (const d of data) {
-    const proto = src.getAttribute(d.k).array as ArrayLike<number> & { constructor: new (n: number) => Float32Array };
-    const arr = new proto.constructor(d.out.length) as unknown as Float32Array;
+    const Ctor = (src.getAttribute(d.k).array as unknown as { constructor: new (n: number) => Float32Array }).constructor;
+    const arr = new Ctor(d.out.length);
     arr.set(d.out);
     g.setAttribute(d.k, new THREE.BufferAttribute(arr, d.size, src.getAttribute(d.k).normalized));
   }

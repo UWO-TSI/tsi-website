@@ -94,7 +94,10 @@ export const HER_SET = {
   you: { x: -0.5, y: DECK, z: 0.1, tilt: 0.4 },
   aboard: { pos: [0.0, 0.62, 0.4] as const, look: [0.9, 1.25, -0.6] as const, roll: -4.5, fov: 46 },
   over: { aim: 0.35, dist: 4.1, azimuth: 4.0, elevation: 1.02, roll: 0, fov: 24 },
+  /** `face`: the face categories (eyes, mouth, accents, head) push in on her face's reflection, a little more from the front. */
+  face: { aim: 0, dist: 2.6, azimuth: 3.75, elevation: 1.02, roll: 0, fov: 24 },
 };
+type HerView = typeof HER_SET.over;
 const HER = DEV_BODY;
 if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") (window as unknown as { __her?: typeof HER_SET }).__her = HER_SET;
 
@@ -316,6 +319,8 @@ interface Frame {
   tmp: { a: THREE.Vector3; b: THREE.Vector3; up: THREE.Vector3; head: THREE.Vector3; eye: THREE.Vector3; aim: THREE.Vector3; face: THREE.Vector3; qa: THREE.Quaternion; qc: THREE.Quaternion };
   clock: React.RefObject<number>; waves: React.RefObject<number[]>; view: React.RefObject<{ x: number; y: number; w: number; h: number } | null>;
   you: THREE.Group | null; youNow: THREE.Group | null; youOld: THREE.Group | null; sweep: boolean; bram: THREE.Group | null; boat: THREE.Group | null; water: THREE.Mesh | null; youMotion: CharacterMotion; bramMotion: CharacterMotion;
+  /** Her body: whether a face category is open, and the view the camera is easing toward. */
+  faceView: boolean; cv: HerView;
 }
 /** A character's live bones (its body's skeleton), under `o`. */
 function bonesOf(o: THREE.Object3D) {
@@ -353,16 +358,19 @@ const _p = new THREE.Vector3(), _q = new THREE.Vector3();
  * face and shirt as she is posed now (read off her bones), its up her body's up mirrored in the sea. Writes tmp.eye,
  * tmp.aim, tmp.up and tmp.face (her face's reflection, where the waves aim). False until she has loaded.
  */
-function herView(f: Frame, tmp: Frame["tmp"]) {
+function herView(f: Frame, tmp: Frame["tmp"], dt: number) {
   const root = f.youNow!, head = root.getObjectByName("Head"), chest = root.getObjectByName("Chest");
   if (!head || !chest || !f.you) return false;
   const mirror = (v: THREE.Vector3) => v.set(v.x, -v.y, v.z);
   // Her face: in front of the head bone's pivot (the neck) by her head's middle (her bones point up, roll 0).
   mirror(head.localToWorld(tmp.face.set(0, 0.2, 0.14)));
-  mirror(chest.getWorldPosition(tmp.aim)).lerp(tmp.face, 1 - HER_SET.over.aim);
+  // The view eases toward the category's (the move between them is a Studio camera key later).
+  const T = f.faceView ? HER_SET.face : HER_SET.over, O = f.cv, e = 1 - Math.exp(-dt * 4);
+  for (const k of ["aim", "dist", "azimuth", "elevation", "roll", "fov"] as const) O[k] += (T[k] - O[k]) * e;
+  mirror(chest.getWorldPosition(tmp.aim)).lerp(tmp.face, 1 - O.aim);
   head.getWorldPosition(_p); f.you.getWorldPosition(_q);
   mirror(tmp.up.subVectors(_p, _q).normalize());
-  const O = HER_SET.over, ce = Math.cos(O.elevation);
+  const ce = Math.cos(O.elevation);
   tmp.eye.set(tmp.aim.x + O.dist * ce * Math.cos(O.azimuth), tmp.aim.y + O.dist * Math.sin(O.elevation), tmp.aim.z + O.dist * ce * Math.sin(O.azimuth));
   return true;
 }
@@ -395,21 +403,21 @@ function drawReflection(f: Frame, dt: number) {
   f.bramMotion.yaw = THREE.MathUtils.lerp(SET.bram.yaw, -Math.PI / 2 - 0.2, lean);
   // The camera: aboard, your eyes on him; then up behind you, down at your reflection, turned so it reads upright.
   const C = SET.creator, k = smooth(0, 1, lean);
-  const her = HER && f.youNow ? herView(f, tmp) : false;
+  const her = HER && f.youNow ? herView(f, tmp, dt) : false;
   if (!her) creatorView(C, tmp);
   // Aboard: today's eyes in the boat's frame, or hers (HER_SET.aboard) in her frame.
   const A = her ? HER_SET.aboard : SET.aboard;
-  tmp.a.set(...A.pos);
-  tmp.b.set(...A.look);
+  tmp.a.fromArray(A.pos);
+  tmp.b.fromArray(A.look);
   if (her) { tmp.a.add(_q); tmp.b.add(_q); }
   tmp.a.lerp(tmp.eye, k);
   tmp.a.y += bob + Math.sin(t * 0.8) * 0.01;
   cam.position.copy(tmp.a);
   lookQuat(tmp.a, tmp.b, Y, THREE.MathUtils.degToRad(her ? HER_SET.aboard.roll : 0) + (her ? 0 : SET.aboard.roll), tmp.qa);
-  lookQuat(tmp.a, tmp.aim, tmp.up, her ? THREE.MathUtils.degToRad(HER_SET.over.roll) : C.roll, tmp.qc);
+  lookQuat(tmp.a, tmp.aim, tmp.up, her ? THREE.MathUtils.degToRad(f.cv.roll) : C.roll, tmp.qc);
   cam.quaternion.slerpQuaternions(tmp.qa, tmp.qc, k);
   cam.rotateZ(roll * 0.5);
-  cam.fov = THREE.MathUtils.lerp(A.fov, her ? HER_SET.over.fov : C.fov, k);
+  cam.fov = THREE.MathUtils.lerp(A.fov, her ? f.cv.fov : C.fov, k);
   // Dev: a free camera for looking at the set from outside (window.__creatorCam = { pos, look, fov }, world m).
   const dev = process.env.NODE_ENV !== "production" ? (window as unknown as { __creatorCam?: { pos: [number, number, number]; look: [number, number, number]; fov: number } }).__creatorCam : undefined;
   if (dev) { cam.position.set(...dev.pos); cam.up.set(0, 1, 0); cam.lookAt(...dev.look); cam.fov = dev.fov; }
@@ -478,7 +486,9 @@ function drawReflection(f: Frame, dt: number) {
   gl.render(gpu.post, gpu.postCam);
 }
 
-export default function ReflectionScene({ look, before, waves, clock, view }: {
+export default function ReflectionScene({ look, before, waves, clock, view, faceView = false }: {
+  /** A face category is open: her camera pushes in on her face's reflection. */
+  faceView?: boolean;
   /** The look the water shows behind the latest wave's crest. */
   look: CharacterLook;
   /** While a wave sweeps `look` in: the look it replaces, still shown ahead of the crest and over the side. */
@@ -508,9 +518,10 @@ export default function ReflectionScene({ look, before, waves, clock, view }: {
   const waterMesh = useRef<THREE.Mesh>(null);
   const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), up: new THREE.Vector3(), head: new THREE.Vector3(), eye: new THREE.Vector3(),
     aim: new THREE.Vector3(), face: new THREE.Vector3(), qa: new THREE.Quaternion(), qc: new THREE.Quaternion() }), []);
+  const cv = useRef<HerView>({ ...HER_SET.over });
   // Takes over the canvas's rendering (priority 1): the mirror, the frame, the composite. The thumbnail baker (priority 0) reads back before it.
   useFrame((_, raw) => drawReflection({ gl, scene, camera: camera as THREE.PerspectiveCamera, size, gpu, tmp, clock, waves, view, you: you.current, youNow: youNow.current, youOld: youOld.current, sweep: !!before, bram: bram.current,
-    boat: boatGroup.current, water: waterMesh.current, youMotion: youMotion.current, bramMotion: bramMotion.current }, Math.min(raw, 0.1)), 1);
+    boat: boatGroup.current, water: waterMesh.current, youMotion: youMotion.current, bramMotion: bramMotion.current, faceView, cv: cv.current }, Math.min(raw, 0.1)), 1);
 
   return <>
     <hemisphereLight args={["#fff2dc", "#7f9c9a", 1.05]} />

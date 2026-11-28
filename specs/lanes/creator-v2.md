@@ -15,6 +15,28 @@ David: "rebuild the initial wardrob scene". That is the first-login reflection c
 
 ## Status
 
+- **Page 2 on review, stopped for David's marks:** https://claude.ai/artifact/CSJnDfAgaQppyWRpMotm18 (`specs/evidence/creator-v2/page-2/`, `spec.json` builds it; capabilities db and comments, marks in `approvals`, empty at publish). Cards: scene, crouch, face, shirts, phone, the boat today, bigger boat sheets A and B, blueprint (sheet A).
+- **Round 2 built** (behind the dev `?body=` switch; production keeps today's creator):
+  - Today's scene rebuilt for her (`ReflectionScene.tsx` `HER_SET`). She kneels at the gunwale playing `CreatorCrouch`, tipped out 0.4 rad as staging until the bigger boat. Today's reflection framing at her size (`over`). The face categories push in (`face`). Camera keys are mirrored in `art/roblox/kit/CreatorAnims.luau` `M.camera`.
+  - `CreatorCrouch`: Studio clip in `ReplicatedStorage.CreatorAnims` (tethos-kit place version 19), exported to `art/characters/r15/studio/creator/CreatorCrouch.rbxmx`, and converted onto both `r15_dl_*_g15_h115_clips.glb` (untracked) with `roblox-anim.mjs --hip 2.93`. The `face` camera key is in the repo module only: Studio's copy lacks it until the next Studio session.
+  - The dressing (`CreatorBody.tsx` plus `web/lib/game/character/dressHer.ts`, 5 tests):
+    - Face: painted on her own head (`faceUvs`, from David's eye and mouth markers).
+    - Hair, hats and glasses: rigid on her Head bone, fitted from today's head, raised 5 cm (`FIT.dy`) so the fringe clears her eyes.
+    - Tops and one-pieces: today's garments subdivided twice and carried onto her body part by part (`refitGarment`): torso from the leg sockets to the neck, upper arms, forearms, thighs, shins. They're laid on her outer skin, at least 12 mm off it, and skinned to her bones. The pelvis carries everything up to its top.
+    - Bottoms and shoes still only tint her parts (they wait: the view stops at the shirt).
+  - Bigger boat:
+    - The reference is today's boat rendered on white (`art/props/boat/render_ref.py`).
+    - Style sheet: `art/pipeline/props-style.md`.
+    - Two ElevenLabs model sheets and one exploded view. Flow `YXw5rFQBvDbEhgnzIzeM`, gpt-image-2.5-sunburst, 3 generations, 1,298 credits.
+    - Callouts and the record: `art/pipeline/concepts/a/bigger-boat/` (`bigger-boat.blueprint.json`).
+- **Known issues:**
+  - Seen from behind, her back shows the shorts' colour below the tee in the crouch: the jointed pelvis and the tee's length.
+  - The tilt is staging.
+  - Bram and the boat are still today's.
+  - The option tiles still show today's heads.
+- Round 1 (page 1, https://claude.ai/artifact/BBy8XzhoSdeSW2b7RSRrAM): three stagings, all redone. Only "today" was approved.
+
+
 - **Page 1 on review, stopped for David's pick:** https://claude.ai/artifact/BBy8XzhoSdeSW2b7RSRrAM (`specs/evidence/creator-v2/page-1/`, `spec.json` builds it with `~/Developer/claudebrain-tools/review-page/mkpage.py`; capabilities db and comments, marks in its `approvals` collection, empty at publish). Cards: today (before), A, B, C, phone, stand-ins.
   - **A. Over the side, close:** today's idea at her size. Always close, and the camera runs down her reflection to the part being changed. You never see all of her at once.
   - **B. Full length in the water:** she stands at the rail, and her whole reflection is always in frame. Shows the body best and the face least (seen from a little below).
@@ -51,7 +73,15 @@ Round 1 offered three new stagings (A close, B full length, C lean then stand), 
 
 - 2026-11-28: the stand-in plan for the mocks is approved. Hair goes rigid on the Head bone, the face is a projected decal, and tinted parts stand in for the outfit, all creator-only with ModelBody untouched. The page says which parts are stand-ins. The real "dress her" API (hair, face and outfit refit to R15) belongs to **body-2m**, as part of its phase 7 (one pipeline for the player and the residents), pulled forward once David picks. Keep the scene on a narrow interface (look in, dressed body out) so the real API slots in.
 
-## Next (round 2)
+## Next (after page 2 marks)
+
+1. Read the marks: `ArtifactData list approvals` on https://claude.ai/artifact/CSJnDfAgaQppyWRpMotm18.
+2. Boat (once a sheet is approved): model it in Blender headless from the sheet and `bigger-boat.blueprint.json`, the worker through /delegate. Then `pack-glbs.mjs`, `lib/game/wharf.ts` BOAT's numbers, and checks of the wharf trip (seat, dock framing) and the creator. That's page 3.
+3. Studio, through the coordinator: tune CreatorCrouch against the new gunwale so the staging tilt can go to 0. Sync the `face` camera key into Studio's module.
+4. The back-of-tee issue: let the tee's hem ride the pelvis further, or hide the pelvis skin under a top.
+5. Rebake the option tiles on her head. Then the open questions from page 1 (builds, sliders, wet look).
+
+## Next (round 2, done)
 
 1. Studio (handed over 2026-11-28; body-2m saved tethos-kit as version 17. Leave `ReplicatedStorage.BodyAnims` and `RBX_ANIMSAVES.Her` alone): `ReplicatedStorage.CreatorAnims` with the crouch-over-water loop clip and the camera path, saved in `ServerStorage.RBX_ANIMSAVES.Creator`. Export the clip's .rbxmx to `art/characters/r15/studio/creator/`, then save the place and tell the coordinator.
 2. Face: paint the face atlas straight onto her own Head_Geo. Its UVs are made from David's face markers in her model (`Face_Eye_*`, `Face_Mouth`), and her placed face meshes are hidden. No shell, no seam.
@@ -71,6 +101,10 @@ Round 1 offered three new stagings (A close, B full length, C lean then stand), 
 5. Open for David (on page 1): offer the girl and boy builds in the creator? Body sliders (row 343)? A wet, dripping look for the wash-up?
 
 ## Tools and gotchas
+
+- Shoot fields are positional: `name:stage:cat:size:choices:body:tile`. An empty `body` used to fall back to the boy build (fixed: empty means girl). Count the colons for a tile: `tops::::1` is tile 1. Env: `SETTLE`, `CAM` (free camera JSON), `HER` (lays over `window.__her`), `FIT`, `LOOK` (start look JSON), `NOSKIN`, `PLAIN` (magenta garment), `POSE`, `DEBUG`.
+- `?look=<JSON>` on `/lab/creator` starts from a look.
+- Getting a Studio clip out: keep the build keyed as authored (no resampling), then `BodyAnims.toXml` into a zstd base64 buffer (about 2 KB). Paste it into a heredoc, `base64 -d`, `zstd -d`.
 
 - Shots: `LANE=game/creator-v2 /Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh devserver specs/evidence/creator-v2/run.sh <abs out dir> <name>:<stage>:<category>[:<w>x<h>][:<choices>][:<body>] ...`. It starts dev on port 3187 and stops only that server. `FIT=` and `STAGES=` JSON tune live (`window.__creatorFit`, `window.__stages`). Any Bash call past 180 s goes to the background on its own: run it with `run_in_background` and wait for the notification.
 - On 2026-11-28 the dev server's first start found `node_modules` incomplete. Next ran `npm install` itself, which rewrote `web/package.json` and `package-lock.json` (reverted with `git checkout`). Check `git status` after a first dev start.

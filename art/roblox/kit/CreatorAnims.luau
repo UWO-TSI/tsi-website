@@ -48,6 +48,8 @@ M.clips = {
 M.camera = {
 	aboard = { t = 0.0, pos = { 0.0, 0.62, 0.40 }, look = { 0.9, 1.25, -0.6 }, roll = -4.5, fov = 46 },
 	over = { t = 1.9, aim = 0.35, dist = 4.1, azimuth = 4.0, elevation = 1.02, roll = 0, fov = 24 },
+	-- The face categories (eyes, mouth, accents, head) ease in on her face's reflection, a little more from the front.
+	face = { aim = 0, dist = 2.6, azimuth = 3.75, elevation = 1.02, roll = 0, fov = 24 },
 }
 
 local function addPose(keyframe, path, r)
