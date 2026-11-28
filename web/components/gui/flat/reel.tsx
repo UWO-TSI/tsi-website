@@ -12,8 +12,8 @@
  *   PowerMeter  the cast's meter with its gold tip zone, standing up or `horizontal` (`fillRef` scaleY / scaleX, `readoutRef`, `data-tip`);
  *   StatusChip  a white pill with an icon: plain, `wait` (a gentle bob), `gold` (a max cast), `alert` (the hook, the
  *               big moment: black, springs in and tugs until you strike);
- *   CatchBubble the catch tag: a small bubble over the player and the catch, edged in its rarity,
- *               developing from "???"; a rare one's edge flares as it develops.
+ *   CatchCard   the catch on its white stage, edged in its rarity (divine holographic), developing from a silhouette;
+ *               a rare one's edge flares as it develops.
  * And the bursts thrown from a point: `sparkBurst` (the catch's sparks), `splash` (the fight's droplets) and
  * `confettiBurst` (a new species).
  */
@@ -99,36 +99,35 @@ export function StatusChip({ icon, tone = "plain", children }: { icon?: ReactNod
 /** The rarity's edge colour (the GUI sheet's one palette). */
 const edge = (rarity: string) => `var(--ui-rarity-${rarity})`;
 
-/**
- * The catch tag: a small bubble that floats over the player and the fish they hold up (David 2026-11-28: "make it
- * smaller and place it above the person and fish"). The name and its tags, the rarity and facts, an optional note,
- * and the action; a tail points down at the catch. Its host places it (the bubble's bottom middle is the tail's tip).
- * Edged in its rarity once developed; a new species' suspense swells it, and a rare one's edge charges up and flares.
- */
-export function CatchBubble({ bubbleRef, name, developed, build, rarity, rarityLabel, rare, facts, tags, note, action, label }: {
-  bubbleRef?: Ref<HTMLDivElement>;
-  name: ReactNode; developed: boolean;
-  /** A new species' suspense before it develops (ms): the bubble swells and trembles (a rare one's edge charges up). */
+export function CatchCard({ cardRef, picture, name, developed, build, rarity, rarityLabel, rare, facts, tags, line, note, action, label }: {
+  cardRef?: Ref<HTMLDivElement>;
+  picture: string; name: ReactNode; developed: boolean;
+  /** A new species' suspense before it develops (ms): the stage swells and trembles (a rare one's edge charges up). */
   build?: number;
   rarity: string; rarityLabel: ReactNode;
   /** Rare and up: its edge flares as it develops. */
   rare?: boolean;
   /** Small facts after the rarity (the size, the odds). */
-  facts?: ReactNode; tags?: ReactNode; note?: ReactNode;
+  facts?: ReactNode; tags?: ReactNode; line?: ReactNode; note?: ReactNode;
   action: { label: ReactNode; onClick: () => void };
   label: string;
 }) {
-  return <div ref={bubbleRef} className={r.bubble} data-developed={developed} data-rare={rare ? "true" : undefined}
-    data-build={!developed && build ? "true" : undefined} role="dialog" aria-modal="false" aria-live="polite" aria-label={label}
-    style={{ ["--edge" as string]: developed ? edge(rarity) : undefined, ...(!developed && build ? { ["--build" as string]: `${build}ms`, ["--build-edge" as string]: edge(rarity) } : {}) }}>
-    <div className={r.bubbleHead}><p className={r.bubbleName}>{name}</p>{tags}</div>
-    <div className={r.facts}><span className={r.rarity} data-rarity={rarity}>{rarityLabel}</span>{facts}</div>
-    {note}
-    <DarkButton size="sm" className={r.bubbleAction} onClick={action.onClick}>{action.label}</DarkButton>
+  return <div ref={cardRef} className={r.card} data-developed={developed} role="dialog" aria-modal="false" aria-live="polite" aria-label={label} style={{ ["--edge" as string]: developed ? edge(rarity) : undefined }}>
+    <div className={r.stage} data-developed={developed} data-rarity={developed ? rarity : undefined} data-rare={rare ? "true" : undefined}
+      data-build={!developed && build ? "true" : undefined} style={!developed && build ? { ["--build" as string]: `${build}ms`, ["--build-edge" as string]: edge(rarity) } : undefined}>
+      <PixelImage src={picture} px={64} className={r.stagePicture} />
+    </div>
+    <div className={r.cardText}>
+      <div className={r.cardHead}><p className={r.cardName}>{name}</p>{tags}</div>
+      <div className={r.facts}><span className={r.rarity} data-rarity={rarity}>{rarityLabel}</span>{facts}</div>
+      {line && <p className={r.line}>{line}</p>}
+      {note}
+      <div className={r.cardFoot}><DarkButton size="sm" onClick={action.onClick}>{action.label}</DarkButton></div>
+    </div>
   </div>;
 }
 
-/** A small tag on the catch tag (New, a record). */
+/** A small tag on the catch card (New, a record). */
 export function CatchTag({ children }: { children: ReactNode }) {
   return <span className={r.tag}>{children}</span>;
 }

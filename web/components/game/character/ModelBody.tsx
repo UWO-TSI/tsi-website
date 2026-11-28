@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/character/clips";
+import { bodyLengths } from "@/lib/game/actTiming";
 import { toolByKey } from "@/lib/game/tools";
 import { CHARACTER_SCALE, ClipRig, HeldGear, type HeldView, type WeaponView } from "./Character";
 
@@ -21,10 +22,10 @@ export const MODEL_BODY_HEIGHT = 2.07;
 export const MODEL_BODY_RADIUS = 0.26;
 /**
  * What she holds against today's size in the world (lane body-2m phase 3, audit item 4: 1.3 to 1.5x; David 2026-11-28:
- * "the fishing rod and tools need to be bigger in the avatars hand"; page 2: "even bigger by 10%", so 1.54): the rod (with its own ROD_SCALE), net, shovel,
+ * "the fishing rod and tools need to be bigger in the avatars hand"; pages 2 and 3: "even bigger by 10%" twice, so 1.7): the rod (with its own ROD_SCALE), net, shovel,
  * pickaxe, weapon and leaf through her sockets, and the bobber with them. Dev ?bodygrow=<k> tries another size.
  */
-const HELD_GROW = (process.env.NODE_ENV === "development" && typeof location !== "undefined" && Number(new URLSearchParams(location.search).get("bodygrow"))) || 1.54;
+const HELD_GROW = (process.env.NODE_ENV === "development" && typeof location !== "undefined" && Number(new URLSearchParams(location.search).get("bodygrow"))) || 1.7;
 const SOCKET_SCALE = CHARACTER_SCALE * HELD_GROW;
 /** The leaf stays at the size page 2 approved (1.4x); only the tools grew. */
 const LEAF_SCALE = CHARACTER_SCALE * 1.4;
@@ -39,6 +40,8 @@ function devBody(): "boy" | "girl" | null {
   return q === "old" ? null : q === "girl" ? "girl" : "boy";
 }
 export const DEV_BODY = devBody();
+// Her kneeling pickups run longer than today's (page 5: "go on your knees ... give it a little pause"): their contacts follow.
+if (DEV_BODY) Object.assign(bodyLengths, { Pickup: 1.9, Forage: 2.1 });
 /**
  * Dev evidence hooks (lane body-2m): ?bodyheld=<tool key> puts that tool in her hand and ?bodyleaf=1 gives her the leaf
  * (?bodyleafold=1: today's leaf, scaled up, to compare);
@@ -75,6 +78,14 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
   m.stopAllAction();
 }
 
+/**
+ * Her jump (page 3 mark, David 2026-11-28: "longer airtime and hover in air longer before landing"): a little higher,
+ * slower to the top, a longer float at the apex while the button is held, a gentler fall. Laid over the movement tuning
+ * for her body only (PlayerAvatar), as her collision column is.
+ */
+export const MODEL_BODY_JUMP = { jumpHeight: 1.45, jumpApexTime: 0.36, fallGravity: 1.15, apexHangSpeed: 2.6, apexHangGravity: 0.3 } as const;
+/** Her gaits' ground speed at rate 1 (m/s): art/roblox/kit/HerLoco.luau `L.stride` (feet planted, no sliding). */
+const STRIDES = { Walk: 3.3693, Run: 5.7952 } as const;
 /** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
 const FADE_K = 1.6;
 /** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */
@@ -155,6 +166,7 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     if (!SEAT.size) measureSeats(gltf.scene, gltf.animations);
     const r = new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
     r.fadeK = FADE_K;
+    r.strides = STRIDES;
     return r;
   }, [gltf]);
   const ease = useRef<Ease>(newEase());

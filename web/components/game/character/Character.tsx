@@ -238,8 +238,8 @@ function lookPieces(look: CharacterLook, parts: ResolvedPart[], base: THREE.Obje
       design: p.design === null ? null : { use: designUse(p.design), materials: DESIGNS.materials } }))];
 }
 
-/** A clip only some bodies have, and what the others play for it (her body's Trophy; today's holds the catch up). */
-const STAND_IN: Partial<Record<ClipName, ClipName>> = { Trophy: "HoldUp" };
+/** A clip only some bodies have, and what the others play for it (her body's Trophy, sprint jump and shouldered tool; today's holds the catch up, its Air, its tool hold). */
+const STAND_IN: Partial<Record<ClipName, ClipName>> = { Trophy: "HoldUp", AirFast: "Air", HoldShoulder: "HoldTool" };
 /**
  * A character's clips and what it holds, shared by today's body (Puppet) and the model body (ModelBody.tsx): the mixer
  * driven by the clip state machine (clips.ts), the arm hold and the upper-body one-shot laid over it, held items in the
@@ -256,6 +256,12 @@ export class ClipRig {
    * weights summing to one. Null: three's linear crossFadeTo (today's body).
    */
   fadeK: number | null = null;
+  /**
+   * Her gaits' ground speed at rate 1 (m/s; ModelBody, from HerLoco's stride): a clip here plays at speed / stride, so a
+   * planted foot moves back exactly as fast as she moves on (page 3 mark: "walking speed should match the actual
+   * speed"). Null: clips.ts tempo (today's body).
+   */
+  strides: Partial<Record<ClipName, number>> | null = null;
   /** Eased crossfades: the clips fading out (each from its weight at the change), and the fade's clock and length. */
   private fading: { a: THREE.AnimationAction; w0: number }[] = [];
   private fadeT = 0;
@@ -426,7 +432,7 @@ export class ClipRig {
     } else if (motion.freeze !== undefined && want === motion.pose) {
       action.setEffectiveTimeScale(0);                 // the avatar bench: a pose held still at one phase
       action.time = Math.min(1, Math.max(0, motion.freeze)) * length * 0.999;
-    } else action.setEffectiveTimeScale(want === this.oneShot ? this.oneShotRate : want === motion.pose && motion.poseRate ? motion.poseRate : tempo(want, motion.speed, walkSpeed));
+    } else action.setEffectiveTimeScale(want === this.oneShot ? this.oneShotRate : want === motion.pose && motion.poseRate ? motion.poseRate : this.strides?.[want] ? Math.max(0.2, motion.speed / this.strides[want]!) : tempo(want, motion.speed, walkSpeed));
     // Dancing in a group: the loop eases onto the shared beat (each keeping their own move).
     if (motion.beat != null && want === motion.pose && !changed && isLoop(want)) action.setEffectiveTimeScale(beatRate(action.time, motion.beat, length, delta));
     // Walk and Run count each foot's contact as the playhead passes it (footsteps come from the feet, not a timer).
@@ -853,9 +859,11 @@ type Grip = { clip: ClipName; rotation: [number, number, number]; offset?: [numb
 const HELD_GRIPS: Record<HoldKind, Grip> = {
   rod: { clip: "HoldRod", rotation: [3.046, 1.018, -1.469] },
   net: { clip: "HoldTool", rotation: [0.134, -1.029, -0.635] },
-  shovel: { clip: "HoldTool", rotation: [-0.461, 0.175, -1.611] },
+  // Carried over the shoulder on her body (HoldShoulder; page 5 mark: "idel animation shovel over shoulder"), in the hand
+  // on today's (its stand-in, HoldTool).
+  shovel: { clip: "HoldShoulder", rotation: [-0.461, 0.175, -1.611] },
   // The pickaxe is built on the shovel's handle axis (art/props-enemies/build_tools.py): held the same way.
-  pickaxe: { clip: "HoldTool", rotation: [-0.461, 0.175, -1.611] },
+  pickaxe: { clip: "HoldShoulder", rotation: [-0.461, 0.175, -1.611] },
   glider: { clip: "HoldTool", rotation: [-0.572, -0.643, -0.883], scale: 0.45 },
   front: { clip: "HoldFront", rotation: [-2.049, -1.105, -2.508], offset: [-0.0306, 0.0195, 0.0249] },
   // The workbench's hammer (art/props-enemies/build_forage.py), held like the net; its grips solved by render_forage_clips.py.

@@ -14,12 +14,12 @@ import { isVbClip, VB_CLIPS, type VbClip } from "@/lib/game/volleyball/clips";
 
 type VillageClip = "Idle" | "Walk" | "Run" | "Sit" | "Study" | "Sleep" | "Fish" | "FishHold" | "Forage" | "Dig" | "Net"
   | "Wave" | "Cheer" | "Laugh" | "Sad" | "Dance" | "AttackMelee" | "AttackBow" | "AttackCast" | "DodgeRoll" | "Hit" | "Defeat" | "Trace" | "Stretch"
-  | "Jump" | "Air" | "Fall" | "Land" | "LandHeavy" | "Roll" | "Mantle" | "Dash" | "Skid" | "Glide"
+  | "Jump" | "Air" | "AirFast" | "Fall" | "Land" | "LandHeavy" | "Roll" | "Mantle" | "Dash" | "Skid" | "Glide"
   | "CrouchIdle" | "CrouchWalk" | "Slide" | "SlideIn" | "SlideInDash" | "SlideUp" | "SlideJump" | "SlideStand" | "SlideBonk"
   // Residents' idles (specs/polish/living-village.md): a look round, a standing stretch, talking with someone.
   | "LookAround" | "StretchUp" | "Chat"
   // Holding things (specs/game-ui.md §2): arm poses laid over locomotion (Character.tsx), and eating a held snack.
-  | "HoldRod" | "HoldTool" | "HoldFront" | "Eat"
+  | "HoldRod" | "HoldTool" | "HoldShoulder" | "HoldFront" | "Eat"
   // The rod moment (specs/polish/fishing.md): the wind-up posed by the cast's power, the swing, the yank on the bite, the reel, the catch held up, and an epic one held overhead (Trophy).
   | "CastWindup" | "CastSwing" | "HookYank" | "Reel" | "HoldUp" | "Trophy"
   // Foraging and crafting (specs/polish/forage-craft-museum.md): picking something off the ground, shaking a tree,
@@ -107,7 +107,7 @@ export function layerWeight(t: number, length: number, fadeIn = 0.05, fadeOut = 
 type Family = "loco" | "air" | "land" | "move" | "seat" | "act" | "combat" | "ability";
 const FAMILY: Record<VillageClip, Family> = {
   Idle: "loco", Walk: "loco", Run: "loco", CrouchIdle: "loco", CrouchWalk: "loco",
-  Jump: "air", Air: "air", Fall: "air", Glide: "air", SlideJump: "air",
+  Jump: "air", Air: "air", AirFast: "air", Fall: "air", Glide: "air", SlideJump: "air",
   Land: "land", LandHeavy: "land", Roll: "land", Mantle: "land",
   Dash: "move", Skid: "move", DodgeRoll: "move", Slide: "move", SlideIn: "move", SlideInDash: "move", SlideUp: "move", SlideStand: "move", SlideBonk: "move",
   Sit: "seat", Study: "seat", Stretch: "seat", Sleep: "seat", SitGround: "seat", SitWarm: "seat",
@@ -116,7 +116,7 @@ const FAMILY: Record<VillageClip, Family> = {
   CastWindup: "act", CastSwing: "act", HookYank: "act", Reel: "act", HoldUp: "act", Trophy: "act",
   Clap: "act", Bow: "act", Shrug: "act", DanceBounce: "act", DanceSpin: "act", DanceShuffle: "act", DanceSway: "act", DanceWiggle: "act",
   DanceFlail: "act", DanceRobot: "act", DanceSprinkler: "act", DanceStomp: "act", SushiSlice: "act", SushiShape: "act", SushiServe: "act",
-  HoldRod: "loco", HoldTool: "loco", HoldFront: "loco",
+  HoldRod: "loco", HoldTool: "loco", HoldShoulder: "loco", HoldFront: "loco",
   AttackMelee: "combat", AttackBow: "combat", AttackCast: "combat", Hit: "combat", Defeat: "combat",
 };
 /**

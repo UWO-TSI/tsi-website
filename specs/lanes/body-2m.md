@@ -88,6 +88,62 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 - **walk** (approved with a note): "looks good, slight refinement for turning and character doesnt have their hands up". Check the walk shot for what reads as the hands problem.
 - In chat: "use roblox studio to start making proper body movement and animations".
 
+## Page 3 to 5 marks (David, 2026-11-28, relayed by the coordinator)
+
+Page 3 (movement):
+- idle, studio: approved.
+- cycles (redo): "running animation needs a redo, it should be more exxagerated, like body center of gravity lower, bedning forward, the legs have longer stride when making contact and its like when extending the leg its slow but when making contact with the grodi the leg goes fast, big arm strides. walking speed should match the actual speed, rn the animation seems slow while the character walks fast, so match the walkign animation". Coordinator: the walk's playback rate (or stride) must match her ground speed in game, so the feet don't slide.
+- play (redo): "more exaggerated jump with deeper windup, longer airtime and hover in air longer before landing (this is more movement logic), when running really fast and jumping high theres a jump animation where the character has their hands up and waves a bit to show that theyre juping high and going fast". Coordinator: airtime and hover are movement physics, in this lane's scope; add a high-speed jump clip (hands up, a little wave) when she jumps at a sprint.
+- tag (redo): "bottom card cooler keep bottom card". Keep the bottom card.
+- tools, tools-front (redo): "even bigger by 10%" (10% on top of 1.54).
+
+Page 4 (fishing):
+- trophy: approved.
+- cast (redo): "were keeping the bottom tag instead".
+- catch, after, tag-trophy (redo, no note): judge what's weak against his earlier notes (smooth, Studio-authored, the bottom card) and redo.
+
+Page 5 (holds and tools):
+- rod: approved.
+- hands (redo): "actually go on your knees to pick it up and give it a little pause dont need to be so fast, some of these the hands are glitching you need to do these properly".
+- net (redo): "two hands and redo properly".
+- pickaxe (redo): "redo animation, idle picaxe over shoulder, digging, two hand on pickaxe and swing, swing animation should be elastic, meaning the swing itself is fast but the charge before is slow, not a linear speed".
+- shovel (redo): "redo the digging animation properly, iterate until you are satisfied, idel animation shovel over shoulder, digging animation two hand on shovel, shove in ground and pick up the dirt and throw it".
+
+Coordinator, how to work: self-QA every clip frame by frame before a page (hands on the grips, no glitching or popping, feet planted); two-hand grips get a left-hand solve too; real timing contrast (slow anticipation, fast contact, settle), never linear. The disk filled up: keep renders and GLBs small, delete scratch once it is on a page. Hair, face and clothes on her body now belong to the face-hair lane (game/face-hair, cut from a803f64be); phase 7's residents refit uses its module. Stop at the next page (6) and send its link.
+
+## Handover to movement (2026-11-28)
+
+Locomotion and combat moved to the movement lane (game/movement, `specs/lanes/movement.md`). What this lane had measured
+and built before the hand-off, for it to take or leave. The draft code is on branch `body2m-movement-draft` (one commit
+on top of this lane's work; never merged here); this branch keeps none of it.
+
+Reference measurements (the vault's `TSI Game/References/Movement/hovark-run-and-fight.mp4`, 30 fps, frame 0 = 0 s; the
+video and its frames stay out of the repo):
+- Sprint (0 to 2.5 s): the smear (contact) frames are 3, 11, 19, 26 and 35, so a step is 8 frames and a cycle 16 frames,
+  0.53 s. The foot strikes in 1 frame, the legs scissor through the contact in about 2, then hold a wide split for 5 to 6
+  (front thigh level, back leg stretched about 45 degrees behind), with the arms swapping front and back on the same
+  beats, nearly level, a little bent. The whole body leans about 35 to 40 degrees; the hips sit low.
+- At the game's 12 u/s, matching that cadence (about 1.9 cycles a second) needs about 6.4 u a cycle: the planted part of
+  a stride is short (about an eighth of the cycle) and the rest is flight. The draft's contact sweeps the foot from 0.55
+  studs ahead of the hip to 1.6 behind over 0.125 of the cycle, a stride of 5.8 m/s at rate 1 (rate 2.07 at 12 u/s,
+  cycle 0.48 s).
+- Fight (2.6 to 5.5 s): punches snap out at frames 84, 99, 105, 116 and 131. Each is 1 frame out (no wind-up), 3 held at
+  full extension, 2 back to guard; 5 to 11 frames of guard between (99 and 105 are a quick double).
+
+The draft (branch `body2m-movement-draft`, `art/roblox/kit/HerLoco.luau`, `HerIK.luau`, `HerTools.luau`):
+- `HerIK.luau`: her FK (verified against the game's three.js FK to 0.01 studs), two-bone IK for arms and legs, a tool or
+  fist placed at a point with the wrist relaxed. Generated rig numbers in `HerRig.luau` (`web/scripts/her-rig.mjs`). This
+  lane keeps these (its tool clips use them); movement may reuse them.
+- A foot-placed walk (a light jog with a flight; at 7.4 u/s about 4.4 steps a second) and the reference run (per-leg
+  beats in the world frame, the contact planted by IK), each with a stride number; `ClipRig.strides` plays a gait at
+  ground speed / stride so the planted foot holds the ground.
+- A deeper jump wind-up, an `AirFast` clip (arms up waving, legs split) for `state.long`, her jump tuning
+  (`MODEL_BODY_JUMP`: height 1.45, apex 0.36 s, fall gravity 1.15, apex hang under 2.6 u/s at 0.3), all for her body only.
+- `AttackMelee` as the reference's one-two (jab and cross on its beats, 1 frame out, 3 held, 2 back) and a guard idle
+  named `HoldIdle_Fists`.
+- `shoot.mjs` `track` camera (a fixed world angle following her, side on) and `LANE` (an open run of grass at z -58,
+  x -40 to 0, from `world.json`'s objects).
+
 ## Clip plan (page 3 on, every clip authored in Studio on her own body)
 
 Her clip file has 73 clips; each group replaces its stand-ins and comes back on its own page with in-game clips.

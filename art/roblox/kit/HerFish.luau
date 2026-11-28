@@ -130,19 +130,55 @@ local function alive(base, target, len, o)
 	end
 end
 
--- Holding the catch up at her chin in both hands, side on to the camera (the game turns her to it), chin up, a happy
--- little bounce.
+-- Holding the catch up in both hands (below epic), side on to the camera (the game turns her to it): presented out in
+-- front of her chest so her face shows over it, chin up, a happy bounce and a little sway.
 local function holdUp(t)
 	local p = t / 2
 	local bob = 0.5 - 0.5 * math.cos(4 * math.pi * p)
-	local s = stance(2, -4 - 5 * bob, 2, -4 - 5 * bob, 0, 0)
+	local s = stance(4, -6 - 6 * bob, 4, -6 - 6 * bob, 0, 0)
 	return with(s, {
-		UpperTorso = { 3 + 1.5 * wave(1, p), 3 * wave(1, p, 0.2), 0 }, Head = { 7 - 2 * bob, 4 * wave(1, p, 0.3), 3 * wave(1, p, 0.1) },
-		RightUpperArm = { 56 + 3 * bob, 0, -30 }, LeftUpperArm = { 56 + 3 * bob, 0, 30 },
-		RightLowerArm = { 80 - 4 * bob, 0, 0 }, LeftLowerArm = { 80 - 4 * bob, 0, 0 },
-		RightHand = { -14, 24, 0 }, LeftHand = { -14, -24, 0 },
+		UpperTorso = { 4 + 1.5 * wave(1, p), 4 * wave(1, p, 0.2), 2 * wave(1, p, 0.05) }, Head = { 9 - 2 * bob, 5 * wave(1, p, 0.3), 5 * wave(1, p, 0.1) },
+		RightUpperArm = { 48 + 4 * bob, 0, -22 }, LeftUpperArm = { 48 + 4 * bob, 0, 22 },
+		RightLowerArm = { 58 - 5 * bob, 0, 0 }, LeftLowerArm = { 58 - 5 * bob, 0, 0 },
+		RightHand = { -8, 22, 0 }, LeftHand = { -8, -22, 0 },
 	})
 end
+
+-- The catch's cheer (as its card closes; the emote wheel's too, 1.3 s, ending in her idle): a quick crouch, a hop with
+-- both arms thrown up, landing soft, one more pump of the fists, settling.
+local N = Loco.NEUTRAL
+local function airLegs(y, lh, lk, rh, rk)
+	return { LowerTorso = { 0, 0, 0, 0, y, 0 }, LeftUpperLeg = { lh, 0, -4 }, RightUpperLeg = { rh, 0, 4 },
+		LeftLowerLeg = { lk, 0, 0 }, RightLowerLeg = { rk, 0, 0 }, LeftFoot = { -20, 0, 0 }, RightFoot = { -20, 0, 0 } }
+end
+local CHEER = {
+	{ 0, N },
+	{ 0.2, with(stance(34, -54, 30, -50, 0, 0), { UpperTorso = { -14, 0, 0 }, Head = { -6, 0, 0 },
+		RightUpperArm = { -24, 0, -10 }, LeftUpperArm = { -24, 0, 10 }, RightLowerArm = { 30, 0, 0 }, LeftLowerArm = { 30, 0, 0 }, RightHand = { 0, 0, 0 }, LeftHand = { 0, 0, 0 } }) },
+	{ 0.44, with(airLegs(0.55, 18, -36, 26, -48), { UpperTorso = { 8, 0, 0 }, Head = { 16, 0, 0 },
+		RightUpperArm = { 160, 0, -36 }, LeftUpperArm = { 160, 0, 36 }, RightLowerArm = { 12, 0, 0 }, LeftLowerArm = { 12, 0, 0 }, RightHand = { -10, 0, 0 }, LeftHand = { -10, 0, 0 } }) },
+	{ 0.64, with(stance(26, -42, 24, -40, 0, 0), { UpperTorso = { -6, 0, 0 }, Head = { 8, 0, 0 },
+		RightUpperArm = { 150, 0, -30 }, LeftUpperArm = { 150, 0, 30 }, RightLowerArm = { 40, 0, 0 }, LeftLowerArm = { 40, 0, 0 }, RightHand = { -10, 0, 0 }, LeftHand = { -10, 0, 0 } }) },
+	{ 0.86, with(stance(6, -10, 6, -10, 0, 0), { UpperTorso = { 4, 0, 0 }, Head = { 10, 0, 4 },
+		RightUpperArm = { 128, 0, -18 }, LeftUpperArm = { 128, 0, 18 }, RightLowerArm = { 95, 0, 0 }, LeftLowerArm = { 95, 0, 0 }, RightHand = { 0, 0, 0 }, LeftHand = { 0, 0, 0 } }) },
+	{ 1.3, N },
+}
+-- A fish lost (2 s, ending in her idle): a slump, the head dropping, a long sigh through the chest, a small shake of
+-- the head, and gathering herself up again.
+local SAD = {
+	{ 0, N },
+	{ 0.45, with(stance(6, -10, 6, -10, 0, 0), { UpperTorso = { -14, 0, 0 }, Head = { -26, 0, 0 },
+		RightUpperArm = { 8, 0, -18 }, LeftUpperArm = { 8, 0, 18 }, RightLowerArm = { 6, 0, 0 }, LeftLowerArm = { 6, 0, 0 }, RightHand = { 0, 0, 0 }, LeftHand = { 0, 0, 0 } }) },
+	{ 0.8, with(stance(4, -8, 4, -8, 0, 0), { UpperTorso = { -8, 0, 0 }, Head = { -20, 0, 0 },
+		RightUpperArm = { 6, 0, -16 }, LeftUpperArm = { 6, 0, 16 }, RightLowerArm = { 8, 0, 0 }, LeftLowerArm = { 8, 0, 0 }, RightHand = { 0, 0, 0 }, LeftHand = { 0, 0, 0 } }) },
+	{ 1.1, with(stance(7, -12, 7, -12, 0, 0), { UpperTorso = { -18, 0, 0 }, Head = { -30, -12, 0 },
+		RightUpperArm = { 10, 0, -19 }, LeftUpperArm = { 10, 0, 19 }, RightLowerArm = { 4, 0, 0 }, LeftLowerArm = { 4, 0, 0 }, RightHand = { 0, 0, 0 }, LeftHand = { 0, 0, 0 } }) },
+	{ 1.32, with(stance(7, -12, 7, -12, 0, 0), { UpperTorso = { -18, 0, 0 }, Head = { -30, 12, 0 },
+		RightUpperArm = { 10, 0, -19 }, LeftUpperArm = { 10, 0, 19 }, RightLowerArm = { 4, 0, 0 }, LeftLowerArm = { 4, 0, 0 }, RightHand = { 0, 0, 0 }, LeftHand = { 0, 0, 0 } }) },
+	{ 1.5, with(stance(6, -10, 6, -10, 0, 0), { UpperTorso = { -16, 0, 0 }, Head = { -28, 0, 0 },
+		RightUpperArm = { 8, 0, -18 }, LeftUpperArm = { 8, 0, 18 }, RightLowerArm = { 6, 0, 0 }, LeftLowerArm = { 6, 0, 0 }, RightHand = { 0, 0, 0 }, LeftHand = { 0, 0, 0 } }) },
+	{ 2.0, N },
+}
 
 -- The trophy (epic and up): both arms straight up under the fish floating over her head, chest out, looking up at it,
 -- bouncing up onto her toes twice a loop, the arms pumping with each bounce (the forearms and hands trailing).
@@ -185,6 +221,8 @@ F.clips = {
 	Fish = { loop = false, smooth = true, steady = true, keys = { { 0, HOLD }, { 0.5, WOUND }, { 0.66, OVER }, { 0.78, RELEASE }, { 0.95, FOLLOW }, { 1.4, HOLD } } },
 	HoldUp = { loop = true, len = 2, fn = holdUp },
 	Trophy = { loop = true, len = 2, fn = trophy },
+	Cheer = { loop = false, smooth = true, keys = CHEER },
+	Sad = { loop = false, smooth = true, keys = SAD },
 }
 
 return F

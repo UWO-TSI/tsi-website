@@ -2,11 +2,8 @@
 .lane { position: fixed; left: 50%; bottom: var(--hud-lane-bottom, 120px); transform: translateX(-50%); zoom: var(--gui-overlay-zoom, 1); z-index: 60;
   display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; color: var(--ui-ink); font-family: var(--gui-font); }
 .lane > * { pointer-events: auto; }
-/* The catch tag floats over the player and the catch (MemberFishing places it every frame: --x, --y, shares of the
-   screen; the tag's bottom middle sits there), kept clear of the screen's edges. */
-.tag { position: fixed; z-index: 60; left: clamp(170px, calc(var(--x, 0.5) * 100vw), calc(100vw - 170px));
-  top: max(calc(var(--y, 0.4) * 100vh), 150px); transform: translate(-50%, calc(-100% - 10px)); pointer-events: none; }
-.tag > * { zoom: var(--gui-overlay-zoom, 1); pointer-events: auto; }
+.card { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); zoom: var(--gui-overlay-zoom, 1); z-index: 60; }
+@media (pointer: coarse) { .card { bottom: var(--hud-lane-bottom, 120px); } }
 .reel { display: grid; gap: 8px; width: min(480px, 86vw); padding: 10px 12px; outline: none; user-select: none; touch-action: none; }
 /* The reel takes the keys while it's up (focused by the loop): the panel itself is the focus, not a ring round it. */
 .lane .reel:focus-visible { outline: none; }
