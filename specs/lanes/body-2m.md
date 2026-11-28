@@ -59,11 +59,21 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 - Converter (`roblox-anim.mjs`): the Spine/Chest/clavicle pose tree works on her rig; fixed two gaps with tests: a rig without those bones lost the torso's turn (walks up the pose tree now), and AnimationConstraint and Bone joints were not read (they are now).
 - Not on her yet: the classes v2 verb library, the volleyball and sushi-staff clip files, afterimages (dash ghosts), fade, face animation, LOD. Remote players, residents and the boat ride frame are later phases.
 
+## Page 1 marks (David, 2026-11-28)
+
+- Approved: poses, one-shots, hand sockets, interiors, stand-ins, the converter.
+- **motion** (approved with a note): "pose choices are good but needs to be more fluid and natural, transition between movements should feed sooth". Smooth the blends between clips (crossfade times, easing, no snaps between poses) and loosen the poses with follow-through.
+- **glide** (redo): "the posing and micro movements should make it feel more natural, the leaf needs to be bigger and remodeled". Redo the Glide clip in Studio with micro movements (sway, breathing, legs trailing, small corrections), and remodel the leaf bigger for her.
+- In chat: "the fishing rod and tools need to be bigger in the avatars hand". Phase 3 comes first.
+
 ## Next
 
-1. Wait for David's marks on page 1 (the coordinator relays).
-2. Phase 2 (numbers), then 3 (tools in hand at 1.3 to 1.5x: `SOCKET_SCALE` in `ModelBody.tsx`, the leaf's scale passed to `HeldGear`).
-3. Redo the 66 stand-ins in Studio as their phases reach them (the list is on page 1: locomotion and air, slide, holds, fishing, foraging, emotes, dances, legacy combat).
+1. Merge `origin/main` in first: the rods' per-rod in-game scale (rod-touchup) and fishing landed there (5221df56a).
+2. **Phase 3 first:** rod, net, shovel, pickaxe, line and bobber bigger in her hand (`SOCKET_SCALE` in `ModelBody.tsx`, the per-rod scale), fishing working on the pier. Show before and after.
+3. The motion and glide notes above, with the leaf remodel.
+4. Phase 2 (numbers).
+5. One page for 2 to 4 (page 2).
+6. Redo the 66 stand-ins in Studio as their phases reach them (the list is on page 1: locomotion and air, slide, holds, fishing, foraging, emotes, dances, legacy combat).
 
 ## Tools and gotchas
 
