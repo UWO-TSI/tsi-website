@@ -29,8 +29,7 @@ import { ARRIVAL_TIMES, clarityAt } from "@/lib/game/arrival/sequence";
 import { mirrorCamera, renderReflection } from "@/lib/game/arrival/reflectionPasses";
 import { WATER_CHOP } from "@/lib/game/waterShader";
 import type { ClipName } from "@/lib/game/character/clips";
-import { DEV_BODY } from "@/components/game/character/ModelBody";
-import CreatorBody from "./CreatorBody";
+import ModelBody, { DEV_BODY } from "@/components/game/character/ModelBody";
 
 useGLTF.preload(BOAT.url);
 
@@ -538,8 +537,10 @@ export default function ReflectionScene({ look, before, waves, clock, view, face
           one's the moment a wave sweeps a change in: both mount together, one boundary. */}
       <Suspense fallback={null}>
         {HER ? <>
-          <group ref={youNow}><CreatorBody look={look} motion={youMotion} build={HER} /></group>
-          <group ref={youOld} visible={false}><CreatorBody look={before ?? look} motion={youMotion} build={HER} /></group>
+          {/* Her plain body: face, hair and clothes on her are lane face-hair's (David, page 2: "have reflection creator
+              just be the posing of the character"). */}
+          <group ref={youNow}><ModelBody build={HER} motion={youMotion} walkSpeed={1} /></group>
+          <group ref={youOld} visible={false}><ModelBody build={HER} motion={youMotion} walkSpeed={1} /></group>
         </> : <>
           <group ref={youNow}><Character look={look} motion={youMotion} lod={false} faceSize={1024} /></group>
           <group ref={youOld} visible={false}><Character look={before ?? look} motion={youMotion} lod={false} faceSize={1024} /></group>
