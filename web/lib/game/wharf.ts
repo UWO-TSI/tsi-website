@@ -76,7 +76,7 @@ const BIG_BOAT: BoatSpec = {
   draft: 0,
   floor: 0, seat: 0.45, gunwale: 0.6,
   seatAt: [0, 0.1],
-  kneel: [-0.62, 0.55],
+  kneel: [-0.75, 0.55],
   bow: 2.14, stern: -2.14, beam: 1.1, prop: -2.52, motor: [0, 1.18, -2.35],
   bowLine: [-0.95, 0.721, 1.4], sternLine: [-1.0, 0.639, -1.5],
   lantern: [0.3, 0.89, 1.75],

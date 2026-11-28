@@ -14,27 +14,31 @@ local function with(base, over)
 	return p
 end
 
--- Down on her right knee at the gunwale, the left foot planted with that knee up, leaning out over the side with both
--- hands on the gunwale's edge, head bowed over the water to see her reflection. The pelvis tips forward 12; the
--- legs are given against it (a thigh's world angle + 12).
-local CROUCH = {
-	LowerTorso = { -12, 0, 0, 0, -1.05, 0 },
-	RightUpperLeg = { 25, 0, 4 }, RightLowerLeg = { -105, 0, 0 }, RightFoot = { 35, 0, 0 },
-	LeftUpperLeg = { 95, -6, -8 }, LeftLowerLeg = { -95, 0, 0 }, LeftFoot = { 12, 0, 0 },
-	UpperTorso = { -28, 0, 0 }, Head = { -32, 0, 0 },
-	RightUpperArm = { 58, 0, 12 }, LeftUpperArm = { 58, 0, -12 },
-	RightLowerArm = { 30, 0, 0 }, LeftLowerArm = { 30, 0, 0 },
-	RightHand = { -35, 0, 0 }, LeftHand = { -35, 0, 0 },
+-- Kneeling close against the gunwale (David, page 2: "the pose needs to be natural, character holding the edge of the
+-- boat, less of the body showing and leaning out"): both knees on the floor 0.3 m from the side, sitting up on them,
+-- leaning in over the rail from the hips so her head and shoulders are over the water and the rest stays in the boat,
+-- both hands gripping the rail's top with her elbows bent out, head bowed to the water to see her reflection.
+-- The pelvis tips forward 15 and the chest 30 more; the thighs are given against the pelvis (a thigh's world angle + 15),
+-- the arms against the chest (an arm's world angle + 45). Root drop: her hip sockets 0.48 m up (1.33 studs of 2.93).
+local KNEEL = {
+	LowerTorso = { -15, 0, 0, 0, -1.33, 0 },
+	RightUpperLeg = { 27, 0, 5 }, RightLowerLeg = { -102, 0, 0 }, RightFoot = { 55, 0, 0 },
+	LeftUpperLeg = { 30, 0, -5 }, LeftLowerLeg = { -104, 0, 0 }, LeftFoot = { 55, 0, 0 },
+	UpperTorso = { -30, 0, 0 }, Head = { -28, 0, 0 },
+	RightUpperArm = { 30, 0, 30 }, LeftUpperArm = { 30, 0, -30 },
+	RightLowerArm = { 55, 0, 0 }, LeftLowerArm = { 55, 0, 0 },
+	RightHand = { -20, 0, 0 }, LeftHand = { -20, 0, 0 },
 }
 
--- The loop (6 s): she breathes, sways a little with the swell, and tips her head as she studies the face in the water.
+-- The loop (6 s): she breathes (the chest rising a little against the lean), rocks with the swell, and turns her head a
+-- touch either way as she studies the face in the water. Her hands stay on the rail.
 M.clips = {
 	CreatorCrouch = { loop = true, keys = {
-		{ 0, CROUCH },
-		{ 1.5, with(CROUCH, { UpperTorso = { -29, 0, 1.5 }, Head = { -33, 5, 3 }, LowerTorso = { -12, 0, 0.8, 0, -1.05, 0 } }) },
-		{ 3.0, with(CROUCH, { UpperTorso = { -27, 0, 0 }, Head = { -30, 0, 0 } }) },
-		{ 4.5, with(CROUCH, { UpperTorso = { -29, 0, -1.5 }, Head = { -34, -4, -3 }, LowerTorso = { -12, 0, -0.8, 0, -1.05, 0 } }) },
-		{ 6.0, CROUCH },
+		{ 0, KNEEL },
+		{ 1.5, with(KNEEL, { UpperTorso = { -28.5, 0, 1 }, Head = { -29, 4, 2.5 }, LowerTorso = { -15, 0, 0.7, 0, -1.33, 0 } }) },
+		{ 3.0, with(KNEEL, { UpperTorso = { -29, 0, 0 }, Head = { -26, 0, 0 } }) },
+		{ 4.5, with(KNEEL, { UpperTorso = { -28.5, 0, -1 }, Head = { -29, -4, -2.5 }, LowerTorso = { -15, 0, -0.7, 0, -1.33, 0 } }) },
+		{ 6.0, KNEEL },
 	} },
 }
 

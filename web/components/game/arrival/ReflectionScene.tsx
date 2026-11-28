@@ -422,8 +422,11 @@ function drawReflection(f: Frame, dt: number) {
   // Framed in the scene's part of the canvas as the panels come in (the whole canvas aboard): the lens's frame is that
   // part (its size and shape, a phone's square or a desktop's two-thirds), and the canvas a window round it.
   const v = f.view.current, W = size.width, H = size.height;
-  const fw = v ? W + (v.w - W) * k : W, fh = v ? H + (v.h - H) * k : H, ox = v ? -v.x * k : 0, oy = v ? -v.y * k : 0;
+  // Her reflection sits a little above the middle of the scene, so "That's me" floats on the water under it, not over her.
+  const fw = v ? W + (v.w - W) * k : W, fh = v ? H + (v.h - H) * k : H, ox = v ? -v.x * k : 0, oy = (v ? -v.y * k : 0) + (her ? 0.1 * fh * k : 0);
   cam.aspect = fw / fh;
+  // A phone's scene is short and wide: open the lens a little there so her head and "That's me" under it both fit.
+  if (her && fh < 420) cam.fov *= 1 + 0.2 * k;
   cam.setViewOffset(fw, fh, ox, oy, W, H);
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();

@@ -22,6 +22,7 @@ import type { AvatarRide } from "@/lib/game/movement/ride";
 import type { IslandLight } from "@/lib/game/islandLighting";
 import type { ParticlePool } from "@/lib/game/fx/particles";
 import { CHARACTER_SCALE } from "../character/Character";
+import { DEV_BODY, modelSeatHeight } from "../character/ModelBody";
 import { useMoveParticles } from "../movement/moveFx";
 import type { OnPlaced, PoseAt } from "./Boat";
 
@@ -53,7 +54,8 @@ function tripFrame(trip: BoatTrip, own: boolean, dock: Dock, pose: BoatPose, flo
   ride.x = _w.x; ride.z = _w.z; ride.y = _seat.y * a + r.arc;
   const boatYaw = pose.yaw + dock.yaw;
   ride.yaw = lerpAngle(r.yaw + dock.yaw, boatYaw, a);
-  ride.speed = r.speed; ride.seated = r.seated; ride.lift = SIT_LIFT;
+  // Her body (dev ?body=) measures its own seat on her clip once it loads (ModelBody modelSeatHeight), as the interiors do.
+  ride.speed = r.speed; ride.seated = r.seated; ride.lift = DEV_BODY ? BOAT.seat - BOAT.floor - modelSeatHeight("Sit") : SIT_LIFT;
   ride.roll = float.roll * a; ride.pitch = float.pitch * a;
   ride.ground = a < 0.5 ? "wood" : null;
   if (r.hop && !st.hop) ride.hop = true;

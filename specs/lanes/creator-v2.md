@@ -15,6 +15,22 @@ David: "rebuild the initial wardrob scene". That is the first-login reflection c
 
 ## Status
 
+- **Page 3 on review, stopped for David's marks:** https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA (`specs/evidence/creator-v2/page-3/`; capabilities db and comments, marks in `approvals`, empty at publish). Cards: boat, pose, pose-face, pose-angles, phone, wharf, crossing.
+- **Posing only** (page 2): the creator shows her plain model body. CreatorBody and dressHer were deleted (commit da1ee9eb4). Face, hair and clothes belong to lane face-hair (`HerDress` on `game/face-hair`); don't pull it in until David approves it.
+- **The bigger boat** (sheet A):
+  - `art/props/boat/build_boat.py` writes `web/public/assets/game/props/boat.glb`: 5.2k tris, 207 KB packed, P_ presets, no textures. The worker built it through /delegate in 3 rounds.
+  - `lib/game/wharf.ts` `BoatSpec` with `SMALL_BOAT` and `BIG_BOAT`; `BOAT` is the big one in dev unless `?body=old`. `MOORED.x` is 2.42 for the big boat.
+  - `Boat.tsx` takes the flag, lantern and propeller from the spec and the nodes, and scales the hull foam rings.
+  - `useTripBoat.ts` seats her with her own seat height (`modelSeatHeight("Sit")`).
+- **CreatorCrouch** (the posing):
+  - Authored in `art/roblox/kit/CreatorAnims.luau`: kneeling close to the side, hands gripping the rail, head and shoulders over the water.
+  - Built without Studio by `art/roblox/kit/local/creator.sh` (luau plus `head.luau`, lane body-2m's mocks; its output matched Studio's export to 6e-8), then converted onto her clip files with `roblox-anim.mjs --hip 2.93`.
+  - The staging tilt is 0. Her kneel spot is the boat's Kneel socket (-0.75, 0.55).
+  - Studio's copy of CreatorAnims is behind: it lacks the new pose and the `face` camera key. The coordinator schedules a sync slot.
+- Phone redo: a shorter scene (40dvh), a compact name footer, her reflection framed 10% above the middle of the scene, and the lens 20% wider when the scene is under 420 px tall.
+- Gates: full tsc is clean. eslint is clean on the changed files. vitest passes boatTrip, lib/game/arrival and wharf (109).
+
+
 - **Page 2 on review, stopped for David's marks:** https://claude.ai/artifact/CSJnDfAgaQppyWRpMotm18 (`specs/evidence/creator-v2/page-2/`, `spec.json` builds it; capabilities db and comments, marks in `approvals`, empty at publish). Cards: scene, crouch, face, shirts, phone, the boat today, bigger boat sheets A and B, blueprint (sheet A).
 - **Round 2 built** (behind the dev `?body=` switch; production keeps today's creator):
   - Today's scene rebuilt for her (`ReflectionScene.tsx` `HER_SET`). She kneels at the gunwale playing `CreatorCrouch`, tipped out 0.4 rad as staging until the bigger boat. Today's reflection framing at her size (`over`). The face categories push in (`face`). Camera keys are mirrored in `art/roblox/kit/CreatorAnims.luau` `M.camera`.
@@ -84,7 +100,14 @@ Round 1 offered three new stagings (A close, B full length, C lean then stand), 
 
 - 2026-11-28: the stand-in plan for the mocks is approved. Hair goes rigid on the Head bone, the face is a projected decal, and tinted parts stand in for the outfit, all creator-only with ModelBody untouched. The page says which parts are stand-ins. The real "dress her" API (hair, face and outfit refit to R15) belongs to **body-2m**, as part of its phase 7 (one pipeline for the player and the residents), pulled forward once David picks. Keep the scene on a narrow interface (look in, dressed body out) so the real API slots in.
 
-## Next (after page 2 marks)
+## Next (after page 3 marks)
+
+1. Read the marks: `ArtifactData list approvals` on https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA.
+2. A Studio slot through the coordinator: sync CreatorAnims (the pose and the `face` key) into Studio, and save the place.
+3. The crossing's camera shots for the bigger boat (Studio camera keys), if David marks them.
+4. When face-hair's HerDress is approved: put it behind CreatorBody's old seam (look in, dressed body out) in ReflectionScene.
+
+## Next (after page 2 marks, done)
 
 1. Read the marks: `ArtifactData list approvals` on https://claude.ai/artifact/CSJnDfAgaQppyWRpMotm18.
 2. Boat (once a sheet is approved): model it in Blender headless from the sheet and `bigger-boat.blueprint.json`, the worker through /delegate. Then `pack-glbs.mjs`, `lib/game/wharf.ts` BOAT's numbers, and checks of the wharf trip (seat, dock framing) and the creator. That's page 3.
@@ -113,7 +136,8 @@ Round 1 offered three new stagings (A close, B full length, C lean then stand), 
 
 ## Tools and gotchas
 
-- Shoot fields are positional: `name:stage:cat:size:choices:body:tile`. An empty `body` used to fall back to the boy build (fixed: empty means girl). Count the colons for a tile: `tops::::1` is tile 1. Env: `SETTLE`, `CAM` (free camera JSON), `HER` (lays over `window.__her`), `FIT`, `LOOK` (start look JSON), `NOSKIN`, `PLAIN` (magenta garment), `POSE`, `DEBUG`.
+- Shoot fields (current shoot.mjs): `name:body:cat:size:choices:tile`; `CAMS` gives one free camera per shot. The wharf: `run-wharf.sh` (the jetty, moored; it skips the first-run character card). The crossing: `run-crossing.sh` (`/lab/island?arrival=1`, "That's me" clicked by script because the pill floats).
+- Older notes: shoot fields used to be `name:stage:cat:size:choices:body:tile`. An empty `body` used to fall back to the boy build (fixed: empty means girl). Count the colons for a tile: `tops::::1` is tile 1. Env: `SETTLE`, `CAM` (free camera JSON), `HER` (lays over `window.__her`), `FIT`, `LOOK` (start look JSON), `NOSKIN`, `PLAIN` (magenta garment), `POSE`, `DEBUG`.
 - `?look=<JSON>` on `/lab/creator` starts from a look.
 - Getting a Studio clip out: keep the build keyed as authored (no resampling), then `BodyAnims.toXml` into a zstd base64 buffer (about 2 KB). Paste it into a heredoc, `base64 -d`, `zstd -d`.
 

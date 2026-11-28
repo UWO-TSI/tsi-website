@@ -377,7 +377,7 @@ def build():
     obs = [hull, rim, floor, bench, motor, prop, mast, pennant, ring, lantern, glass]
     sockets = []
     for name, at in (("FX_Lantern", (0.3, lant_y + 0.1, 1.75)), ("FX_Wake", (0.0, 0.0, -2.2)),
-                     ("Seat", (0.0, BENCH_TOP, BENCH_Z)), ("Kneel", (-0.62, FLOOR, 0.55)),
+                     ("Seat", (0.0, BENCH_TOP, BENCH_Z)), ("Kneel", (-0.75, FLOOR, 0.55)),
                      ("BowLine", (-0.95, sheer(1.4), 1.4)), ("SternLine", (-1.0, sheer(-1.5), -1.5)),
                      ("MotorTop", (0.0, 1.18, -2.35))):
         e = bpy.data.objects.new(name, None)

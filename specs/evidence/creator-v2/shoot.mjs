@@ -3,7 +3,7 @@
 //   node specs/evidence/creator-v2/shoot.mjs <out_dir> <name>:<body>:<category>[:<w>x<h>][:<choices>][:<tile>] ...
 // body: girl | boy | old (today's body and framing). Empty fields take their default (girl, 1440x900, clear).
 // tile: click that option tile in the category first. Env: SETTLE (ms after the category opens), CAM (a free camera,
-// {pos, look, fov} in world m), HER (laid over window.__her), POSE (her clip), DEBUG (prints her motion).
+// {pos, look, fov} in world m; CAMS: one per shot name, {name: cam}), HER (laid over window.__her), POSE (her clip), DEBUG (prints her motion).
 // Each shot writes <name>.png (the whole screen) and <name>-scene.png (the scene column).
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -29,7 +29,8 @@ for (const shot of SHOTS) {
   if (body !== "old") await page.waitForFunction(() => !!window.__body, null, { timeout: 300000 }).catch(() => console.log(name, "no body"));
   if (process.env.HER) await page.evaluate(c => { const v = JSON.parse(c); for (const k in v) Object.assign(window.__her[k], v[k]); }, process.env.HER);
   if (process.env.POSE) await page.evaluate(c => { window.__creatorPose = c; }, process.env.POSE);
-  if (process.env.CAM) await page.evaluate(c => { window.__creatorCam = JSON.parse(c); }, process.env.CAM);
+  const cam = process.env.CAMS ? JSON.parse(process.env.CAMS)[name] : process.env.CAM && JSON.parse(process.env.CAM);
+  if (cam) await page.evaluate(c => { window.__creatorCam = c; }, cam);
   await page.click(`[data-cat="${cat}"]`).catch(() => console.log(name, "no category", cat));
   if (tile) { await sleep(600); const tiles = await page.$$('[role="tabpanel"] ul button'); await tiles[+tile]?.click(); }
   await sleep(+(process.env.SETTLE ?? 4500));
