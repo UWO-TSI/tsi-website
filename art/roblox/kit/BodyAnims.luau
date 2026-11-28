@@ -242,7 +242,7 @@ local STEADY = { UpperTorso = true, RightUpperArm = true, RightLowerArm = true, 
 -- quick clip's lags shrink with it (`lagK`).
 function M.resample(clip, joints)
 	local len = lenOf(clip)
-	local step = (clip.fn or clip.smooth) and 1 / 30 or STEP
+	local step = clip.step or ((clip.fn or clip.smooth) and 1 / 30 or STEP)
 	local span = (clip.loop or clip.scrub) and len or len + MAX_LAG * (clip.lagK or 1) -- a scrubbed clip has no tail
 	local out = {}
 	for i = 0, math.floor(span / step + 0.5) do

@@ -64,8 +64,86 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 - Self-QA every clip frame by frame before it goes on a page.
 - **Disk is tight (about 7 GB free).** Extract frames to scratch, delete them when done, and keep comparison videos small: H.264, under about 5 MB each.
 
+## Status
+
+- **Page 1 on review** (2026-11-28): https://claude.ai/artifact/5W2vz8k66dwMf1GfUvf13i (capabilities db and comments, marks
+  in `approvals`; cards run, game, walk, idle, numbers). Built with `~/Developer/claudebrain-tools/review-page/mkpage.py`
+  from `specs/evidence/movement/page-1/spec.json` (untracked: `*.json` is gitignored and its clips hold target frames).
+  The page and its clips live in scratch only, because the side-by-side clips contain the third-party target.
+- **Spec:** `specs/movement/target-breakdown.md`, the target measured frame by frame (run and fight).
+- **Run** (`art/roblox/kit/HerLoco.luau` `run`): keyed per frame to the target. The cycle is 16 frames (0.533 s): each
+  step is a 2-frame swap (contact) and a 6-frame held split (flight). The lean is 45 degrees (hips 20, chest 25). The
+  front leg goes 46 to 33 degrees; the back leg is at -72, the shin just under level. The arms are at +80 in front and
+  -112 behind. The planted foot is solved by HerIK through frames 0 to 1.5.
+  - The clip is `RUN_N / 30` s long and plays at speed / 12 (ModelBody `STRIDES`), so at the sprint it is 1:1 and the
+    foot holds the ground.
+  - Frame 0 of her cycle lines up with target frame 9.
+- **Walk:** the draft's planted-foot light jog with these changes:
+  - the hips carried higher;
+  - beta 0.25, F 1.1, B 1.6, stride 3.6388, so about 4 steps a second at 7.4 u/s;
+  - the arms raised: elbow 70, swing 32;
+  - the touchdown dip fixed (the landing foot now bounds the root over the last fifth of its swing).
+- **Idle:** unchanged (approved on body-2m page 3).
+- **Game:** `ClipRig.strides` (Character.tsx) plays a gait at speed / stride; ModelBody sets `STRIDES = { Walk: 3.6388,
+  Run: 12 }` for her body only. Tested in `clipRig.test.ts`.
+- **Studio** (tethos-kit, place version 35, handed back to the coordinator):
+  - `ReplicatedStorage.HerLoco` is synced: its hash 374272309 matches the repo.
+  - HerIK and HerRig are body-2m's 375919738 versions, which this branch now carries.
+  - BodyAnims is untouched; body-2m's already has `clip.step`.
+  - `ServerStorage.RBX_ANIMSAVES.Movement` holds Run, Walk and Idle. Their pose sums match the local export to 1e-5.
+  - `RBX_ANIMSAVES.Her2m` is untouched; body-2m's next rebuild picks up the new Run and Walk.
+- **Gates:** tsc clean, eslint clean on the changed files, `clipRig.test.ts` 5/5.
+
+## Source inventory (handoff `source/`)
+
+| File | What it has | Use |
+|---|---|---|
+| RaidenShowcase.rbxl | R6 rig `katlel7meer` with a sword. run 0.475 s (continuous swings of about 100 degrees, one arm back for the sword), walk 0.983 s (a 20 degree stroll), Idle 1.66 s, baked at 60 fps | Reference only: none matches the target's held-pose run, and the walk would slide at 7.4 u/s. |
+| FlameMagicMoveset-2.rbxl | `StarterPack.[Fire Magic Moveset].Dash.DashHandler` with presets forward, back, left and right; DoubleJump, Flip; X.Punching, Hurt1 to 3, Knockback, FollowupPunch; client VFX scripts | The dash and combat steps: reuse the scripts and timing, re-author the animations (their ids don't load). |
+| day3.rbxm | dragonwound skill: a ModuleScript (5.4 KB) and a KeyframeSequence | The jump particle; to read at the jump step. |
+| day4.rbxm | gravthrust skill: a ModuleScript (7.4 KB) and a KeyframeSequence | The landing sound and shake; to read at the jump step. |
+
+They're read without Studio by `rbx.py` in scratch, a small parser for the Roblox binary format (zstd chunks through
+the `zstd` CLI). Recreate it if scratch is cleared: INST, PROP and PRNT chunks, with interleaved and zigzag-encoded
+ints and floats.
+
 ## Next
 
-1. Spec: frame-by-frame numbers for the target, written to `specs/movement/target-breakdown.md`.
-2. Inventory `source/`: what fits her rig as is, what needs retargeting, and what is reference only.
-3. Run, walk and idle, then a side-by-side video, then page 1 for David.
+1. Wait for David's page 1 marks (the coordinator relays them). Questions on the page: should the walk speed drop so
+   she can do a real walk, and should the run's smear streaks come now or with the VFX?
+2. Then, in order: sprint start and stop, the dash set (FlameMagic's DashHandler; references #6, #21, #22 and #24),
+   then the M1 combo against the fight numbers in the spec (a 33-frame loop; punches 1 frame out, 2 to 3 held, 2 to 3
+   back; no camera shake or FOV change in the target), hit reactions and hit-stop. Then the jump: the draft's wind-up,
+   AirFast and `MODEL_BODY_JUMP` are on branch `body2m-movement-draft` (eefe04aaa), not taken yet.
+3. Each step gets a side-by-side at 30 fps, a page, and a Studio sync (ask the coordinator for tethos-kit first).
+
+## Tools and gotchas
+
+- **Measuring the target:** copy it to scratch. Contact sheets via `tools/sheet.py` (OpenCV and PIL). The ffmpeg build
+  has no `drawtext`. Motion energy (the mean absolute difference per frame) finds the beats and loops. Phase
+  correlation on background strips shows camera motion. The run is in place: the ground doesn't scroll.
+- **Rendering her clips like the target:** `specs/evidence/movement/render_cycle.py` (headless Blender, under the
+  blender lock).
+  - Usage: `-- <clips.glb> <action> <out> <frames> side|back`, with env `RATE` for the game's rate (walk at 7.4 u/s is
+    `7.4/3.6388`).
+  - The 80 mm side camera from her left matches the target's framing.
+  - Set 30 fps before the glTF import, or the actions key at 24.
+- **Side by side:** in scratch, `tools/sbs.py target.mp4 <renders> <out.mp4> 0 80 9 16 250 "<label>" [slow]` (offset 9:
+  her frame 0 is target frame 9) and `tools/pair.py` for still sheets.
+- **Numeric checks:** `art/roblox/kit/local/run.sh <file.luau>` runs scratch Luau against the kit modules. Use it to
+  check the planted foot's ground position (`fk(Foot).z - speed/0.33693 * t` constant) and a loop's continuity (the
+  pose at p=1 equals p=0: the draft walk broke this).
+- **Clip file:** `zsh art/roblox/kit/local/export.sh`, then `cd web && node scripts/roblox-anim.mjs
+  ../art/characters/r15/studio/her/Run.rbxmx --rig <girl clips glb> --out <same> --hip 2.95`.
+- **In game:** `LANE=game/movement withlock.sh devserver specs/evidence/movement/run.sh <out> mv1-loco` (port 3497;
+  the session is in `specs/evidence/character-run/shoot.mjs`). The follow-camera play from (30, 40) runs her into the
+  fountain basin: pick another spot for moving shots.
+- **Studio sync without pasting text:**
+  - Send the module zstd-compressed and base64-encoded (`zstd -19 | base64`, about 10 KB for HerLoco).
+  - In Studio, decode with `EncodingService:Base64Decode` then `DecompressBuffer(..., Zstd)`, and set the source with
+    `ScriptEditorService:UpdateSourceAsync`.
+  - Check the hash `(a*31+byte) % 1000000007`.
+- **Building sequences in Edit mode:** clone the kit modules into a temp folder and `require` the clones (require
+  caches the old source). Then `BodyAnims.build(workspace.BodyClips.Her2m)` and keep the clips you need.
+- `open -a RobloxStudio <file>` started a Studio that never opened the place (a hidden dialog). Parse files locally
+  instead, and quit the PID you started.

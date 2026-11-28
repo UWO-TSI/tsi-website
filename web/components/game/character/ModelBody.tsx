@@ -75,6 +75,11 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
   m.stopAllAction();
 }
 
+/**
+ * Her gaits' ground speed at rate 1 (m/s): art/roblox/kit/HerLoco.luau `L.stride` (feet planted, no sliding). The run
+ * is 1:1 to David's reference at the sprint: 16 frames (0.533 s) a cycle at 12 m/s (specs/movement/target-breakdown.md).
+ */
+const STRIDES = { Walk: 3.6388, Run: 12 } as const;
 /** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
 const FADE_K = 1.6;
 /** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */
@@ -155,6 +160,7 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     if (!SEAT.size) measureSeats(gltf.scene, gltf.animations);
     const r = new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
     r.fadeK = FADE_K;
+    r.strides = STRIDES;
     return r;
   }, [gltf]);
   const ease = useRef<Ease>(newEase());

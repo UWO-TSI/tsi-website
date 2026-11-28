@@ -314,6 +314,18 @@ Object.assign(SESSIONS, {
     { teleport: [23.5, 48.5, PI / 2] }, { wait: 1500 }, ...near("pg3-idle", 0.5, 3.6, 1.6, 1.0), ...near("pg3-idle-side", 1.57, 3.6, 1.6, 1.0)] },
 });
 
+// Lane movement page 1: the run 1:1 to David's reference and the jog, played by the game at speed / stride (ModelBody
+// STRIDES): in place at 7.4 and 12 u/s on a side camera, then walked and sprinted on the follow camera.
+Object.assign(SESSIONS, {
+  "mv1-loco": { jpg: true, q: P1, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: 4.6, off: PI / 2, h: 1.2, look: 0.9 } }, { wait: 800 }, { clip: "mv1-cycles-side" },
+    { wait: 1000 }, { force: { speed: 7.4 } }, { wait: 2600 }, { force: { speed: 12 } }, { wait: 2600 }, { force: null }, { wait: 1500 }, { clip: null },
+    { teleport: [30, 40, 0] }, { cam: null }, { orbit: { yaw: 0, zoom: 0.6 } }, { wait: 1500 }, { clip: "mv1-play" },
+    { wait: 1000 }, { keys: [["w", 2200]] }, { wait: 500 }, { keys: [["w+Shift", 2600]] }, { wait: 1200 }, { clip: null },
+  ] },
+});
+
 // Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the
 // wait, the yank, the reel, the catch held up), then an epic catch (the trophy: both arms up, the fish floating over
 // her head, the tag above it) on the follow camera.

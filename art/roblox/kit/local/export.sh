@@ -4,7 +4,7 @@
 # keys, poses and summed CFrame components; check those against Studio's before trusting the files.
 set -eu
 K="${0:A:h}"; R="$K/../../../.."; T=$(mktemp -d)
-{ cat "$K/head.luau"; echo 'script.Parent.HerLoco = (function()'; cat "$K/../HerLoco.luau"; echo 'end)()'; echo 'script.Parent.HerFish = (function()'; cat "$K/../HerFish.luau"; echo 'end)()'; echo 'script.Parent.HerTools = (function()'; cat "$K/../HerTools.luau"; echo 'end)()'; echo 'local M = (function()'; cat "$K/../BodyAnims.luau"; echo 'end)()'; cat "$K/tail.luau"; } > "$T/all.luau"
+{ zsh "$K/mods.sh"; echo 'local M = (function()'; cat "$K/../BodyAnims.luau"; echo 'end)()'; cat "$K/tail.luau"; } > "$T/all.luau"
 luau "$T/all.luau" > "$T/out.txt"
 grep '^--SUM' "$T/out.txt"
 python3 - "$T/out.txt" "$R/art/characters/r15/studio/her" <<'PY'

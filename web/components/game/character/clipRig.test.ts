@@ -50,3 +50,27 @@ describe("ClipRig eased fades (her body, lane body-2m: transitions that feed smo
     expect(bone.position.x).toBeCloseTo(0.25, 1);
   });
 });
+
+describe("ClipRig strides (her body, lane movement: the planted foot holds the ground)", () => {
+  /** A Run clip whose bone x is its own playhead (0 to 1 over its 1 s). */
+  function runRig() {
+    const root = new THREE.Object3D(), bone = new THREE.Bone(), sock = new THREE.Object3D();
+    bone.name = "Chest";
+    root.add(bone);
+    const run = new THREE.AnimationClip("Run", 1, [new THREE.NumberKeyframeTrack("Chest.position[x]", [0, 1], [0, 1])]);
+    return { r: new ClipRig(root, [run], [bone], { R: sock, L: sock, Back: sock }), bone };
+  }
+  it("plays a gait at ground speed / its stride", () => {
+    const { r, bone } = runRig();
+    r.strides = { Run: 12 };
+    r.animate(0.1, { speed: 6, yaw: 0, lift: 0, pose: null }, 2);
+    expect(bone.position.x).toBeCloseTo(0.05, 3);
+    r.animate(0.1, { speed: 12, yaw: 0, lift: 0, pose: null }, 2);
+    expect(bone.position.x).toBeCloseTo(0.15, 3);
+  });
+  it("leaves today's body on clips.ts tempo", () => {
+    const { r, bone } = runRig();
+    r.animate(0.1, { speed: 6, yaw: 0, lift: 0, pose: null }, 2);
+    expect(bone.position.x).toBeCloseTo(0.14, 3);
+  });
+});
