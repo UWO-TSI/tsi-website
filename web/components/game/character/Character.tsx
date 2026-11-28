@@ -819,10 +819,10 @@ const gripAt = new THREE.Vector3();
  * the head whatever the wrist does), sized by `motion.leaf` from the grip, so it grows out of the hand as it opens and
  * lifts a little as it pops past full size.
  */
-function HeldLeaf({ puppet, motion, scale, remote }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; scale: number; remote: boolean }) {
-  const { scene } = useGLTF(LEAF_URL);
+function HeldLeaf({ puppet, motion, scale, remote, url = LEAF_URL }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; scale: number; remote: boolean; url?: string }) {
+  const { scene } = useGLTF(url);
   // One mesh (heldMesh.ts). Yours casts its sun shadow; another player's casts none (specs/perf/effects-cost.md).
-  const model = useMemo(() => tagLookClasses(heldTemplate(scene, LEAF_URL).clone(true), LEAF_URL), [scene]);
+  const model = useMemo(() => tagLookClasses(heldTemplate(scene, url).clone(true), url), [scene, url]);
   useEffect(() => leafCasts(model, !remote), [model, remote]);
   useFrame(() => placeLeaf(model, puppet.sockets.R, motion.current?.leaf ?? 0, scale));
   return <primitive object={model} />;
@@ -1039,15 +1039,18 @@ export default function Character({ look, motion, walkSpeed = MOVE_TUNING.walkSp
   </group>;
 }
 /** What a character holds, in its rig's sockets: the weapon, the wheel's tool or snack, the leaf while it glides. */
-/** `body` and `gear` (the holder's height, what it holds against today's size) reach the fishing; today's body leaves them out. */
-export function HeldGear({ rig, motion, weapon, held, leaf, scale, remote, body, gear }: {
-  rig: ClipRig; motion: RefObject<CharacterMotion>; weapon: WeaponView | null; held: HeldView | null; leaf: boolean; scale: number; remote: boolean; body?: number; gear?: number }) {
+/**
+ * `body` and `gear` (the holder's height, what it holds against today's size) reach the fishing, and `leafUrl` is the
+ * glider leaf's model; today's body leaves them out.
+ */
+export function HeldGear({ rig, motion, weapon, held, leaf, scale, remote, body, gear, leafUrl }: {
+  rig: ClipRig; motion: RefObject<CharacterMotion>; weapon: WeaponView | null; held: HeldView | null; leaf: boolean; scale: number; remote: boolean; body?: number; gear?: number; leafUrl?: string }) {
   return <>
     {weapon && <HeldWeapon puppet={rig} motion={motion} weapon={weapon} remote={remote} />}
     {/* Its own boundary: taking out a tool never suspends the scene while its model loads. */}
     {held && <Suspense fallback={null}><HeldItem key={`${held.hold}:${held.url}`} puppet={rig} motion={motion} view={held} remote={remote} body={body} gear={gear} /></Suspense>}
     {/* Its own boundary: crafting the glider mid-session must not suspend the scene while the leaf loads. */}
-    {leaf && <Suspense fallback={null}><HeldLeaf puppet={rig} motion={motion} scale={scale} remote={remote} /></Suspense>}
+    {leaf && <Suspense fallback={null}><HeldLeaf puppet={rig} motion={motion} scale={scale} remote={remote} url={leafUrl} /></Suspense>}
   </>;
 }
 /** The look's LOD 1 parts (art/characters/build_lod.py), merged once per look and shared like the full one. */

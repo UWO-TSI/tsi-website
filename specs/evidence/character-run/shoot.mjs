@@ -276,6 +276,26 @@ Object.assign(SESSIONS, {
   ] },
 });
 
+// Lane body-2m page 2: motion (the page 1 clip's steps again, on the eased fades, the seat easing and follow-through),
+// the redone Glide with leaf B (and today's leaf scaled up: `bodyleafold`), walking stops and turns, and the numbers.
+const glideShots = tag => [
+  { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 3000 }, { hud: false },
+  { force: { move: "Glide", leaf: 1 } }, { wait: 1800 },
+  ...near(`p2-glide${tag}`, 0.6, 5.2, 2.4, 1.6), ...near(`p2-glide${tag}-back`, 2.6, 5.2, 2.4, 1.6), ...near(`p2-glide${tag}-side`, 1.57, 5.2, 2.0, 1.6),
+];
+Object.assign(SESSIONS, {
+  "p2-motion": { jpg: true, q: `${P1}&bodyleaf=1`, steps: p1Motion.map(st => st.clip ? { clip: "p2-motion" } : st) },
+  "p2-glide": { jpg: true, q: `${P1}&bodyleaf=1`, steps: [...glideShots(""), { cam: { rel: true, dist: 5.2, off: 0.9, h: 2.2, look: 1.6 } }, { clip: "p2-glide" }, { wait: 8200 }, { clip: null }] },
+  "p2-glide-old": { jpg: true, q: `${P1}&bodyleaf=1&bodyleafold=1`, steps: glideShots("-oldleaf") },
+  "p2-walk": { jpg: true, q: P1, steps: [
+    { teleport: [30, 40, 0] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false }, { cam: { rel: true, dist: 4.6, off: 1.2, h: 1.9, look: 1.0 } }, { clip: "p2-walk" },
+    { wait: 600 }, { keys: [["w", 1600]] }, { wait: 900 }, { keys: [["w+Shift", 1400]] }, { wait: 900 }, { keys: [["w", 700], ["a", 900], ["d", 900]] }, { wait: 1200 }, { clip: null }] },
+  "p2-numbers": { jpg: true, q: `body=girl&at=36,36`, steps: [
+    { hud: true }, { teleport: [36, 36, 0] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { sprintShot: 2200, name: "p2-stamina" },
+    { hud: false }, { teleport: [17.4, 48.0, -PI / 2] }, { orbit: { yaw: -PI / 2, zoom: 1 } }, { wait: 1500 }, { keys: [["w", 1200]] },
+    { cam: { abs: true, from: [17.6, 1.0, 43.6], to: [16.6, 1.0, 48.0] } }, { wait: 900 }, { shot: "p2-wall" }] },
+});
+
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });
 for (const name of want) {
   const S = SESSIONS[name];
@@ -477,7 +497,7 @@ for (const name of want) {
     else if ("sprintShot" in st) {
       // A shot while she sprints (the stamina arc shows only then).
       await page.keyboard.down("Shift"); await page.keyboard.down("w"); await page.waitForTimeout(st.sprintShot);
-      await page.screenshot({ path: `${OUT}/${st.name}.png` }); await page.keyboard.up("w"); await page.keyboard.up("Shift");
+      await page.screenshot({ path: `${OUT}/${st.name}.${S.jpg ? "jpg" : "png"}`, ...(S.jpg ? { quality: 82 } : {}) }); await page.keyboard.up("w"); await page.keyboard.up("Shift");
     }
     else if ("npcCam" in st) await page.evaluate(() => { const r = window.__npc; window.__cam = { abs: true, from: [r.x + 0.7, 1.0, r.z + 5.2], to: [r.x + 0.7, 1.1, r.z] }; });
     else if ("npcLow" in st) await page.evaluate(() => { const r = window.__npc; window.__cam = { abs: true, from: [r.x + 0.5, 0.9, r.z - 5.5], to: [r.x + 0.5, 1.3, r.z] }; });

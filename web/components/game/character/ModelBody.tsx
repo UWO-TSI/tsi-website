@@ -17,6 +17,8 @@ import { toolByKey } from "@/lib/game/tools";
 import { CHARACTER_SCALE, ClipRig, HeldGear, type HeldView, type WeaponView } from "./Character";
 
 export const MODEL_BODY_HEIGHT = 2.07;
+/** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
+export const MODEL_BODY_RADIUS = 0.26;
 /**
  * What she holds against today's size in the world (lane body-2m phase 3, audit item 4: 1.3 to 1.5x; David 2026-11-28:
  * "the fishing rod and tools need to be bigger in the avatars hand"): the rod (with its own ROD_SCALE), net, shovel,
@@ -24,6 +26,9 @@ export const MODEL_BODY_HEIGHT = 2.07;
  */
 const HELD_GROW = (process.env.NODE_ENV === "development" && typeof location !== "undefined" && Number(new URLSearchParams(location.search).get("bodygrow"))) || 1.4;
 const SOCKET_SCALE = CHARACTER_SCALE * HELD_GROW;
+/** Her glider leaf (David 2026-11-28: "the leaf needs to be bigger and remodeled"; reference sheet B,
+ * art/props-enemies/build_leaf_glider_b.py), held overhead in the Glide clip. */
+const LEAF_B_URL = "/assets/game/props/leaf-glider-b.glb";
 
 /** Dev (David, 2026-11-15): the player wears his own body model; ?body=girl for the girl, ?body=old for today's character. */
 function devBody(): "boy" | "girl" | null {
@@ -33,13 +38,14 @@ function devBody(): "boy" | "girl" | null {
 }
 export const DEV_BODY = devBody();
 /**
- * Dev evidence hooks (lane body-2m): ?bodyheld=<tool key> puts that tool in her hand and ?bodyleaf=1 gives her the leaf;
+ * Dev evidence hooks (lane body-2m): ?bodyheld=<tool key> puts that tool in her hand and ?bodyleaf=1 gives her the leaf
+ * (?bodyleafold=1: today's leaf, scaled up, to compare);
  * window.__body is her motion (set `play` for a one-shot) and window.__bodyForce is laid over it every frame (a pose,
  * a move, the leaf's size).
  */
 const DEV_HELD = (() => {
   const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null, t = toolByKey(q?.get("bodyheld"));
-  return { held: t ? { url: t.model, hold: t.kind } as HeldView : null, leaf: q?.get("bodyleaf") === "1" };
+  return { held: t ? { url: t.model, hold: t.kind } as HeldView : null, leaf: q?.get("bodyleaf") === "1", oldLeaf: q?.get("bodyleafold") === "1" };
 })();
 type DevWindow = { __body?: CharacterMotion; __bodyForce?: Partial<CharacterMotion> };
 
@@ -164,6 +170,6 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
   }, -1);
   return <group ref={group}>
     <primitive object={rig.root} />
-    <HeldGear rig={rig} motion={motion} weapon={weapon} held={held ?? DEV_HELD.held} leaf={leaf || DEV_HELD.leaf} scale={SOCKET_SCALE} remote={false} body={MODEL_BODY_HEIGHT} gear={HELD_GROW} />
+    <HeldGear rig={rig} motion={motion} weapon={weapon} held={held ?? DEV_HELD.held} leaf={leaf || DEV_HELD.leaf} scale={SOCKET_SCALE} remote={false} body={MODEL_BODY_HEIGHT} gear={HELD_GROW} leafUrl={DEV_HELD.oldLeaf ? undefined : LEAF_B_URL} />
   </group>;
 }

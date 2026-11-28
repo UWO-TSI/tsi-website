@@ -44,12 +44,10 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
    - A wide pitch band.
    - A higher default view.
    - The fishing camera v4 (`web/lib/game/reelCam.ts`, branch `ds/reel-cam`) re-framed for her, if that branch merges first.
-5. **The boat** (a2): a bigger boat model (about 1.3x or what reads right), her seat and ride, and the wharf trip re-framed.
+5. **The boat** (a2): the bigger boat model moved to creator-v2 (coordinator 2026-11-28, from David's wardrobe marks: he asked for it in the creator scene). This lane keeps her seat and ride and the wharf trip re-framed, once their boat lands.
 6. **Buildings** (a6 note): survey which buildings and interiors read wrong around her, and propose the remodel list with stills on a page *before* remodelling. Then remodel what David approves.
 7. **Residents** (a3): move them onto her body system, refitting hair and outfits.
-   - **The "dress her" API (this lane owns it; coordinator 2026-11-28).** Her body can't wear any creator option today: hair, the face atlas and outfits are skinned to the v7 Puppet rig (`rig.ts` `mergeLook`) and nothing refits them to R15. Build it in `ModelBody`: hair, painted face and outfits from a `CharacterLook`, one refit pipeline shared by the player and the residents.
-   - creator-v2 mocks with a creator-only stand-in (hair rigid on Head, a face decal, tinted parts) and will consume this API as "look in, dressed body out".
-   - It is pulled forward after David picks a creator-v2 direction. Until then keep the order in Next.
+   - **Dressing the player moved to creator-v2** (coordinator 2026-11-28, from David's wardrobe marks): her face, hair and tops are theirs. This lane keeps the residents' refit and reuses their module when it gets here. creator-v2 may ask for a hook point in `ModelBody`; the coordinator passes on the exact change. (This replaces the 2026-11-28 morning note that gave this lane the "dress her" API.)
 8. **The switch:** her body becomes the player's default body (off the dev switch). This needs David's go.
 9. **Glider and campfire** (a11, a12).
 

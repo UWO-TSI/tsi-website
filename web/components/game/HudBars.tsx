@@ -21,6 +21,7 @@ import { addAfterEffect } from "@react-three/fiber";
 import { Vector3, type Camera } from "three";
 import { StaminaArc, VitalBar, Vitals, XpRing } from "@/components/gui/flat";
 import { CHARACTER_HEIGHT } from "@/components/game/character/Character";
+import { DEV_BODY, MODEL_BODY_HEIGHT } from "@/components/game/character/ModelBody";
 import { levelProgress } from "@/lib/combat/progression";
 import { combat, useCombatValue } from "@/lib/game/combat/runtime";
 import { hudLive, useHud } from "@/lib/game/hudStore";
@@ -37,13 +38,16 @@ const STAMINA_SHOW = 0.25;
 /** The arc's middle is level with the body's (MID, character heights up) and its left end half the body's width
  * (HALF, character heights, past the hair) to its right; its size and the gap after that are the kit's, in pixels. */
 const MID = 0.45, HALF = 0.32;
+/** The body the arc is placed by (m): its height, and how far right of its middle the arc starts. Her 2 m body (dev
+ * ?body=, audit a9) is slimmer for its height: just past her arm, not a third of her height. */
+const ARC_BODY = DEV_BODY ? { h: MODEL_BODY_HEIGHT, half: 0.42 } : { h: CHARACTER_HEIGHT, half: CHARACTER_HEIGHT * HALF };
 const right = new Vector3(), mid: ScreenPoint = { x: 0, y: 0, depth: 0 };
 
 /** Where the arc's left middle goes, as shares of the canvas: level with the body's middle and past its right side on
  * screen (along the camera's right, so at any turn and tilt), both through the world's bend as the body is drawn
  * (round 8 projected flat, which put the arc over the head once zoomed out). False when the body is behind the camera. */
 export function arcPlace(at: { x: number; y: number; z: number }, cam: Camera, out: ScreenPoint): boolean {
-  const y = at.y + CHARACTER_HEIGHT * MID, r = CHARACTER_HEIGHT * HALF;
+  const y = at.y + ARC_BODY.h * MID, r = ARC_BODY.half;
   right.setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(r);
   if (!projectCurved(at.x, y, at.z, cam, 1, 1, mid) || !projectCurved(at.x + right.x, y + right.y, at.z + right.z, cam, 1, 1, out)) return false;
   out.y = mid.y;

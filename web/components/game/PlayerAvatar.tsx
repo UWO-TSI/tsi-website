@@ -14,7 +14,7 @@ import { calculateCurvedHtmlPosition, pickCurvedSurface } from "@/lib/game/world
 import MoveTargetIndicator from "./MoveTargetIndicator";
 import { newMoveMark, placeMark, settleMark } from "@/lib/game/moveMark";
 import Character, { CHARACTER_HEIGHT, CHARACTER_SCALE, LEAF_URL, type CharacterMotion, type ClipName, type HeldView } from "./character/Character";
-import ModelBody, { DEV_BODY, MODEL_BODY_HEIGHT, modelSeatHeight } from "./character/ModelBody";
+import ModelBody, { DEV_BODY, MODEL_BODY_HEIGHT, MODEL_BODY_RADIUS, modelSeatHeight } from "./character/ModelBody";
 import { DEV_BODY_SCALE } from "@/lib/game/devWorldScale";
 import { toolByKey } from "@/lib/game/tools";
 import { itemModel } from "@/lib/game/itemModels";
@@ -218,7 +218,11 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
     /** An air press waiting to be a tap (Air Step) or a hold (the glider): seconds held, or null. */
     airHeld: null as number | null });
   // The glider is a flag on the sim (never in an encounter); the lab's tuning can carry it too.
-  const kit = useMemo(() => (glider ? { ...(tuning ?? MOVE_TUNING), glider: 1 } : tuning ?? MOVE_TUNING), [tuning, glider]);
+  // Her body (dev ?body=) is a wider column (audit a10).
+  const kit = useMemo(() => {
+    const t = tuning ?? MOVE_TUNING, body = DEV_BODY ? { ...t, radius: MODEL_BODY_RADIUS } : t;
+    return glider ? { ...body, glider: 1 } : body;
+  }, [tuning, glider]);
   const leafOwned = !inCombat && kit.glider > 0;
   const particles = useMoveParticles();
   const combatPrev = useRef<CombatView | null>(null);
