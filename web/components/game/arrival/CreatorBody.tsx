@@ -1,34 +1,38 @@
 "use client";
 /**
- * The creator's body (lane creator-v2): her 2 m model body (ModelBody.tsx) wearing a look. Look in, dressed body out,
- * so the real refit (lane body-2m phase 7: hair, face and outfits fitted to her R15 body) slots in here later.
+ * The creator's body (lane creator-v2): her 2 m model body (ModelBody.tsx) wearing a look. Look in, dressed body out.
+ * The coordinator gave this lane the player's dressing for the creator (2026-11-28): face, hair and tops on her body.
  *
- * STAND-IN until then (coordinator, 2026-11-28; the review page says so): today's hair and head accessories ride her
- * Head bone rigidly, fitted from today's head to hers; today's painted face shell is pressed onto the front of her head
- * (each vertex pushed along the view axis onto her skin), wearing the face material a hidden today's-body Character keeps
- * animated (blinks) and the shared body material its hair atlas lives in; her own plain face is hidden; her skin takes
- * the look's skin colour, and the clothes are her body parts tinted in the garment's colour (no cloth shapes).
+ * - Face: drawn on her own head with the face material (lib/game/character/dressHer.ts faceUvs), her plain face hidden.
+ * - Hair, hats and glasses: today's meshes on her Head bone, fitted from today's head to hers (hair is rigid on a head).
+ * - Tops and one-pieces: today's garments carried onto her body part by part (dressHer.ts refitGarment), skinned to her
+ *   bones, with their colours and prints.
+ * - Skin in the look's skin colour. Bottoms and shoes are still her parts tinted in the garment's colour (they wait:
+ *   the creator frames her head to shirt).
+ *
+ * The materials come from a hidden today's-body Character wearing the same look: its face material (kept blinking, the
+ * look's eyes, mouth and accents) and the shared body material (vertex colours, the hair atlas, the design atlas).
  */
-import { Suspense, useMemo, useRef } from "react";
+import { Suspense, useDeferredValue, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import Character, { type CharacterMotion } from "@/components/game/character/Character";
 import ModelBody from "@/components/game/character/ModelBody";
-import { BASE_URL, PALETTE, PART_BY_ID, resolveParts, type CharacterLook, type ResolvedPart } from "@/lib/game/character/look";
+import { BASE_URL, DESIGNS, designUse, FACE, PALETTE, PART_BY_ID, resolveParts, type CharacterLook, type ResolvedPart } from "@/lib/game/character/look";
 import { MATTE } from "@/lib/game/character/faceMaterial";
 import { materialName, mergeLook, skinnedPrimitives } from "@/lib/game/character/rig";
+import { faceUvs, radiusGrid, refitGarment, type PartMap } from "@/lib/game/character/dressHer";
 
 export type BodyBuild = "girl" | "boy";
-/** Her body part meshes each garment slot paints (rigid R15 parts), short and long. */
+/** What still only tints her parts (the creator frames head to shirt): bottoms and shoes, short and long. */
 const PAINT: Record<string, { short: string[]; long: string[] }> = {
-  top: { short: ["UpperTorso", "LeftUpperArm", "RightUpperArm"], long: ["LeftLowerArm", "RightLowerArm"] },
   bottom: { short: ["LowerTorso", "LeftUpperLeg", "RightUpperLeg"], long: ["LeftLowerLeg", "RightLowerLeg"] },
-  onepiece: { short: ["UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftUpperLeg", "RightUpperLeg"], long: [] },
   shoes: { short: ["LeftFoot", "RightFoot"], long: [] },
 };
-const LONG = /hoodie|_ls|sweat|jacket|coat|trouser|jogger|jeans|pants|long|robe|dress/;
+const LONG = /trouser|jogger|jeans|pants|long/;
 const onHead = (p: ResolvedPart) => { const c = PART_BY_ID.get(p.id); return c?.slot === "back" || c?.slot === "bangs" || (c?.slot === "accessory" && (c.group === "face" || c.group === "head")); };
+const worn = (p: ResolvedPart) => { const c = PART_BY_ID.get(p.id); return c?.slot === "top" || c?.slot === "onepiece" || (c?.slot === "accessory" && !onHead(p)); };
 /** A garment's colour: its first tint, else its first material's own colour. */
 function garmentHex(p: ResolvedPart, scene: THREE.Object3D) {
   const t = Object.values(p.tints)[0];
@@ -38,22 +42,80 @@ function garmentHex(p: ResolvedPart, scene: THREE.Object3D) {
 }
 
 /** Dev tuning (window.__creatorFit): today's head to hers, laid over the measured fit (m, her bind space; a scale factor). */
-const FIT = { dx: 0, dy: 0, dz: 0, scale: 1, faceOut: 0.003 };
+const FIT = { dx: 0, dy: 0, dz: 0, scale: 1 };
 if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") (window as unknown as { __creatorFit?: typeof FIT }).__creatorFit = FIT;
 
-interface Dressed { key: string; parts: THREE.Object3D[]; mats: THREE.Material[] }
+const bare = (name: string) => name.replace(/^mixamorig:?/, "");
+/** A skeleton's joints where they sit in its bind space (by bare name). */
+function joints(mesh: THREE.SkinnedMesh) {
+  const out = new Map<string, THREE.Vector3>(), m = new THREE.Matrix4();
+  mesh.skeleton.bones.forEach((b, i) => out.set(bare(b.name), new THREE.Vector3().setFromMatrixPosition(m.copy(mesh.bindMatrixInverse).multiply(m.clone().copy(mesh.skeleton.boneInverses[i]).invert()))));
+  return out;
+}
+const rayMesh = (g: THREE.BufferGeometry) => new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+
 /**
- * Dress one instance of her body, module scope (the react compiler forbids writing through hook values): tint her parts,
- * hide her plain face, and hang the fitted hair and face under her Head bone. Returns what it made, to undo.
+ * The parts a garment is carried across (today's body to hers): the torso from the hips to the neck, the upper arms,
+ * the forearms, the thighs and the shins. Measured once per pair of bodies.
+ */
+const PARTS = new WeakMap<THREE.Object3D, PartMap[]>();
+function partMaps(base: THREE.Object3D, herMeshes: THREE.SkinnedMesh[], head: THREE.SkinnedMesh) {
+  const done = PARTS.get(head.geometry);
+  if (done) return done;
+  const v7Body = skinnedPrimitives(base).find(m => materialName(m) === "M_Skin" && !/V8_Head/.test(m.name + (m.parent?.name ?? "")))!;
+  const J = joints(v7Body), H = joints(head), skin7 = [rayMesh(v7Body.geometry)];
+  const her = (...names: string[]) => names.map(n => herMeshes.find(m => m.name === `${n}_Geo`)).filter((m): m is THREE.SkinnedMesh => !!m).map(m => rayMesh(m.geometry));
+  // Her pelvis is rigid and reaches up the back of her chest: everything up to its top rides it, so bending at the
+  // waist never pushes it out through the garment.
+  const pelvis = herMeshes.find(m => m.name === "LowerTorso_Geo")!.geometry;
+  if (!pelvis.boundingBox) pelvis.computeBoundingBox();
+  const upperY = pelvis.boundingBox!.max.y;
+  // The torso runs from between the leg sockets (not the hip pivot: her pelvis is long where today's is stubby, and a
+  // hem belongs just above the legs on both) up to the neck.
+  const mid = (M: Map<string, THREE.Vector3>, a: string, b: string) => M.get(a)!.clone().add(M.get(b)!).multiplyScalar(0.5);
+  J.set("Pelvis", mid(J, "LeftUpLeg", "RightUpLeg"));
+  H.set("Pelvis", mid(H, "LeftUpperLeg", "RightUpperLeg"));
+  const part = (s: [string, string], d: [string, string], dSkin: THREE.Mesh[], bones: string[], bone: string | ((y: number) => string)): PartMap => ({
+    src: { from: J.get(s[0])!, to: J.get(s[1])!, radius: radiusGrid(J.get(s[0])!, J.get(s[1])!, skin7) },
+    dst: { from: H.get(d[0])!, to: H.get(d[1])!, radius: radiusGrid(H.get(d[0])!, H.get(d[1])!, dSkin, true) },
+    bones, her: typeof bone === "string" ? () => bone : bone,
+  });
+  const maps: PartMap[] = [part(["Pelvis", "Head"], ["Pelvis", "Head"], her("LowerTorso", "UpperTorso"), ["Hips", "Spine", "Spine1", "Spine2", "Neck", "LeftShoulder", "RightShoulder"], y => (y < upperY ? "LowerTorso" : "UpperTorso"))];
+  for (const side of ["Left", "Right"]) maps.push(
+    part([`${side}Arm`, `${side}ForeArm`], [`${side}UpperArm`, `${side}LowerArm`], her(`${side}UpperArm`), [`${side}Arm`], `${side}UpperArm`),
+    part([`${side}ForeArm`, `${side}Hand`], [`${side}LowerArm`, `${side}Hand`], her(`${side}LowerArm`), [`${side}ForeArm`, `${side}Hand`], `${side}LowerArm`),
+    part([`${side}UpLeg`, `${side}Leg`], [`${side}UpperLeg`, `${side}LowerLeg`], her(`${side}UpperLeg`), [`${side}UpLeg`], `${side}UpperLeg`),
+    part([`${side}Leg`, `${side}Foot`], [`${side}LowerLeg`, `${side}Foot`], her(`${side}LowerLeg`), [`${side}Leg`, `${side}Foot`, `${side}ToeBase`], `${side}LowerLeg`),
+  );
+  PARTS.set(head.geometry, maps);
+  return maps;
+}
+/** Her head with face-canvas UVs from David's face markers (dressHer.ts faceUvs), one per head geometry. */
+const FACED = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+function facedHead(src: THREE.BufferGeometry, meshes: THREE.SkinnedMesh[]) {
+  const done = FACED.get(src);
+  if (done) return done;
+  const centre = (name: string) => { const g = meshes.find(m => m.name === name)!.geometry; g.computeBoundingBox(); return g.boundingBox!.getCenter(new THREE.Vector3()); };
+  const g = src.clone();
+  g.setAttribute("uv", new THREE.BufferAttribute(faceUvs(g.getAttribute("position"), { eyeR: centre("Face_Eye_R"), eyeL: centre("Face_Eye_L"), mouth: centre("Face_Mouth") }, FACE.anchors), 2));
+  FACED.set(src, g);
+  return g;
+}
+
+interface Dressed { parts: THREE.Object3D[]; mats: THREE.Material[]; head: { mesh: THREE.SkinnedMesh; geometry: THREE.BufferGeometry; material: THREE.Material | THREE.Material[] } }
+/**
+ * Dress one instance of her body, module scope (the react compiler forbids writing through hook values). Returns what it
+ * made, to undo.
  */
 function dress(root: THREE.Object3D, look: CharacterLook, parts: ResolvedPart[], scenes: THREE.Object3D[], base: THREE.Object3D,
   lent: { body: THREE.Material; face: THREE.Material }): Dressed | null {
-  let headMesh: THREE.SkinnedMesh | null = null;
   const meshes: THREE.SkinnedMesh[] = [];
-  root.traverse(o => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) { meshes.push(o as THREE.SkinnedMesh); if (o.name === "Head_Geo") headMesh = o as THREE.SkinnedMesh; } });
-  if (!headMesh) return null;
-  const head = headMesh as THREE.SkinnedMesh;
-  const mats: THREE.Material[] = [];
+  root.traverse(o => { if ((o as THREE.SkinnedMesh).isSkinnedMesh && !o.userData.dressed) meshes.push(o as THREE.SkinnedMesh); });
+  const head = meshes.find(m => m.name === "Head_Geo");
+  const v7Head = skinnedPrimitives(base).find(m => materialName(m) === "M_Skin" && /V8_Head/.test(m.name + (m.parent?.name ?? "")));
+  if (!head || !v7Head) return null;
+  const done: Dressed = { parts: [], mats: [], head: { mesh: head, geometry: head.geometry, material: head.material } };
+  // Skin, and the bottoms and shoes still painted on.
   const paint = new Map<string, string>();
   parts.forEach((p, i) => {
     const slot = PART_BY_ID.get(p.id)?.slot, rule = slot && PAINT[slot];
@@ -64,62 +126,55 @@ function dress(root: THREE.Object3D, look: CharacterLook, parts: ResolvedPart[],
   const skin = PALETTE.skin[look.skin] ?? "#f2c9a8";
   for (const m of meshes) {
     if (m.name.startsWith("Face_")) { m.visible = false; continue; }
+    if (m === head) continue;
+    if (process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).has("noskin")) m.visible = false;
     const mat = new THREE.MeshPhysicalMaterial({ ...MATTE, color: paint.get(m.name) ?? skin });
-    mats.push(mat);
+    done.mats.push(mat);
     m.material = mat;
   }
-  // Today's head (its skin primitive) to hers, both in their own bind space: centred, scaled by width.
-  const v7 = skinnedPrimitives(base).find(m => materialName(m) === "M_Skin" && /V8_Head/.test(m.name + (m.parent?.name ?? "")));
-  const shell = skinnedPrimitives(base).find(m => materialName(m) === "M_Face");
-  if (!v7 || !shell) return null;
-  const a = (v7.geometry.boundingBox ?? (v7.geometry.computeBoundingBox(), v7.geometry.boundingBox!)).clone();
-  const b = (head.geometry.boundingBox ?? (head.geometry.computeBoundingBox(), head.geometry.boundingBox!)).clone();
+  // The face on her own head.
+  head.geometry = facedHead(head.geometry, meshes);
+  head.material = lent.face;
+  // Today's head to hers, both in their own bind space: centred, scaled by width.
+  const a = (v7Head.geometry.boundingBox ?? (v7Head.geometry.computeBoundingBox(), v7Head.geometry.boundingBox!)).clone();
+  const b = (done.head.geometry.boundingBox ?? (done.head.geometry.computeBoundingBox(), done.head.geometry.boundingBox!)).clone();
   const ca = a.getCenter(new THREE.Vector3()), cb = b.getCenter(new THREE.Vector3());
   const s = ((b.max.x - b.min.x) / (a.max.x - a.min.x)) * FIT.scale;
   const fit = new THREE.Matrix4().makeTranslation(cb.x + FIT.dx, cb.y + FIT.dy, cb.z + FIT.dz).multiply(new THREE.Matrix4().makeScale(s, s, s)).multiply(new THREE.Matrix4().makeTranslation(-ca.x, -ca.y, -ca.z));
-  // Under her Head bone: its inverse bind and the mesh's bind, so the fitted pieces move with her head.
-  const bi = head.skeleton.bones.findIndex(x => x.name === "Head");
-  const bone = head.skeleton.bones[bi];
-  const local = head.skeleton.boneInverses[bi].clone().multiply(head.bindMatrix).multiply(fit);
-  const made: THREE.Object3D[] = [];
-  const hang = (geo: THREE.BufferGeometry, mat: THREE.Material) => {
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.matrixAutoUpdate = false;
-    mesh.matrix.copy(local);
-    mesh.frustumCulled = false;
-    bone.add(mesh);
-    made.push(mesh);
-  };
+  const bones7: THREE.Bone[] = [];
+  base.traverse(o => { if ((o as THREE.Bone).isBone) bones7.push(o as THREE.Bone); });
+  // As Character's lookPieces: each part's tints, its mapped hair, David's fit, and a garment's printed design.
+  const piece = (p: ResolvedPart, i: number) => ({ root: scenes[i], tints: p.tints, map: p.map, fit: p.fit,
+    design: p.design === null ? null : { use: designUse(p.design), materials: DESIGNS.materials } });
+  // Hair, hats and glasses: rigid under her Head bone (its inverse bind and the mesh's bind, then the fit).
   const hair = parts.map((p, i) => ({ p, i })).filter(({ p }) => onHead(p));
   if (hair.length) {
-    const bones: THREE.Bone[] = [];
-    base.traverse(o => { if ((o as THREE.Bone).isBone) bones.push(o as THREE.Bone); });
-    hang(mergeLook(hair.map(({ p, i }) => ({ root: scenes[i], tints: p.tints, map: p.map, fit: p.fit })), bones), lent.body);
+    const bi = head.skeleton.bones.findIndex(x => x.name === "Head");
+    const mesh = new THREE.Mesh(mergeLook(hair.map(({ p, i }) => piece(p, i)), bones7), lent.body);
+    mesh.matrixAutoUpdate = false;
+    mesh.matrix.copy(head.skeleton.boneInverses[bi]).multiply(head.bindMatrix).multiply(fit);
+    mesh.frustumCulled = false;
+    head.skeleton.bones[bi].add(mesh);
+    done.parts.push(mesh);
   }
-  // The painted face: today's shell, fitted, each vertex pressed onto her head along +z (her face looks down +z).
-  const g = shell.geometry.clone(), pos = g.getAttribute("position") as THREE.BufferAttribute;
-  // Her head's own normals under the face, so it is lit exactly like the skin round it (no seam).
-  const nor = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3), n = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(inv0(fit));
-  const hit = new THREE.Mesh(head.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-  const ray = new THREE.Raycaster(), p = new THREE.Vector3(), inv = new THREE.Matrix4().copy(fit).invert();
-  for (let i = 0; i < pos.count; i++) {
-    p.fromBufferAttribute(pos, i).applyMatrix4(fit);
-    ray.set(new THREE.Vector3(p.x, p.y, b.max.z + 0.2), new THREE.Vector3(0, 0, -1));
-    const h = ray.intersectObject(hit, false)[0];
-    if (h) p.set(p.x, p.y, h.point.z + FIT.faceOut);
-    n.copy(h?.normal ?? n.set(0, 0, 1)).applyMatrix3(nm).normalize();
-    p.applyMatrix4(inv);
-    pos.setXYZ(i, p.x, p.y, p.z);
-    nor.setXYZ(i, n.x, n.y, n.z);
+  // Tops, one-pieces and body accessories: carried onto her body and skinned to her bones.
+  const clothes = parts.map((p, i) => ({ p, i })).filter(({ p }) => worn(p));
+  if (clothes.length) {
+    const geo = refitGarment(mergeLook(clothes.map(({ p, i }) => piece(p, i)), bones7), bones7.map(x => bare(x.name)), partMaps(base, meshes, head),
+      head.skeleton.bones.map(x => x.name), { matrix: fit, bone: "Head" });
+    const mesh = new THREE.SkinnedMesh(geo, process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).has("plainmat") ? new THREE.MeshStandardMaterial({ color: "#ff00ff", side: THREE.DoubleSide }) : lent.body);
+    mesh.userData.dressed = true;
+    mesh.frustumCulled = false;
+    head.parent!.add(mesh);
+    mesh.bind(head.skeleton, head.bindMatrix);
+    done.parts.push(mesh);
   }
-  g.deleteAttribute("skinIndex"); g.deleteAttribute("skinWeight");
-  g.setAttribute("normal", nor);
-  hang(g, lent.face);
-  return { key: "", parts: made, mats };
+  return done;
 }
-const inv0 = (m: THREE.Matrix4) => m.clone().invert();
 function undress(d: Dressed | null) {
   if (!d) return;
+  d.head.mesh.geometry = d.head.geometry;
+  d.head.mesh.material = d.head.material;
   for (const o of d.parts) { o.removeFromParent(); (o as THREE.Mesh).geometry.dispose(); }
   for (const m of d.mats) m.dispose();
 }
@@ -151,7 +206,9 @@ function step(state: { dressed: Dressed | null; key: string }, wrap: THREE.Objec
   if (process.env.NODE_ENV !== "production") { const w = window as unknown as { __creatorDressed?: number }; w.__creatorDressed = (w.__creatorDressed ?? 0) + 1; }
 }
 
-export default function CreatorBody({ look, motion, build = "girl" }: { look: CharacterLook; motion: React.RefObject<CharacterMotion>; build?: BodyBuild }) {
+export default function CreatorBody({ look: asked, motion, build = "girl" }: { look: CharacterLook; motion: React.RefObject<CharacterMotion>; build?: BodyBuild }) {
+  // While a newly chosen part loads, keep showing the previous look instead of suspending (as Character does).
+  const look = useDeferredValue(asked);
   const parts = useMemo(() => resolveParts(look), [look]);
   const loaded = useGLTF([BASE_URL, ...parts.map(p => p.url)]);
   const scenes = useMemo(() => loaded.slice(1).map(g => g.scene), [loaded]);
