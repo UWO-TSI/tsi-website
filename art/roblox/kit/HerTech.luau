@@ -302,13 +302,16 @@ local RIGHT_KEYS = {}
 for i, key in ipairs(LEFT_KEYS) do RIGHT_KEYS[i] = { frame = key.frame, k = mirror(key.k) } end
 
 -- The clips: the two gaits turned into the four strafes, the two back-pedals, and the four dashes.
-local W, R = L.clips.Walk.len, L.clips.Run.len
+local W, J, R = L.clips.Walk.len, L.clips.Jog.len, L.clips.Run.len
 T.clips = {
 	StrafeL = { loop = true, len = W, step = 1 / 60, steady = true, fn = turned(L.clips.Walk.fn, 1) },
 	StrafeR = { loop = true, len = W, step = 1 / 60, steady = true, fn = turned(L.clips.Walk.fn, -1) },
+	StrafeJogL = { loop = true, len = J, step = 1 / 60, steady = true, fn = turned(L.clips.Jog.fn, 1) },
+	StrafeJogR = { loop = true, len = J, step = 1 / 60, steady = true, fn = turned(L.clips.Jog.fn, -1) },
 	StrafeRunL = { loop = true, len = R, step = 1 / 60, steady = true, fn = turned(L.clips.Run.fn, 1) },
 	StrafeRunR = { loop = true, len = R, step = 1 / 60, steady = true, fn = turned(L.clips.Run.fn, -1) },
 	WalkBack = { loop = true, len = W, step = 1 / 60, steady = true, fn = reversed(L.clips.Walk.fn, W, 8) },
+	JogBack = { loop = true, len = J, step = 1 / 60, steady = true, fn = reversed(L.clips.Jog.fn, J, 13) },
 	RunBack = { loop = true, len = R, step = 1 / 60, steady = true, fn = reversed(L.clips.Run.fn, R, 30) },
 	Dash = dashClip(DASH_KEYS, L.clips.Run.fn(0)),
 	DashB = dashClip(BACK_KEYS, L.NEUTRAL),

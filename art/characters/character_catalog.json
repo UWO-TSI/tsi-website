@@ -1151,6 +1151,24 @@
    "frames": 60
   },
   {
+   "name": "StrafeJogL",
+   "length": 0.6,
+   "loop": true,
+   "frames": 36
+  },
+  {
+   "name": "StrafeJogR",
+   "length": 0.6,
+   "loop": true,
+   "frames": 36
+  },
+  {
+   "name": "JogBack",
+   "length": 0.6,
+   "loop": true,
+   "frames": 36
+  },
+  {
    "name": "StrafeRunL",
    "length": 0.533,
    "loop": true,

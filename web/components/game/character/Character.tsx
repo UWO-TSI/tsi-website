@@ -25,7 +25,7 @@ import { quality } from "@/lib/game/perf/governor";
 import { FaceAnimator, faceSlots, poseKey } from "@/lib/game/character/face";
 import { createFaceMaterial, loadFacePage, MATTE, prepareFaceAtlas, type FaceMaterial } from "@/lib/game/character/faceMaterial";
 import { isVbClip } from "@/lib/game/volleyball/clips";
-import { ATTACK_CLIP, WEAPON_HAND, brakeFoot, contactCrossed, crossfade, holdLayer, isLoop, layerTrack, layerWeight, matchPhase, resolveClip, startFromWalk, startRate, stopFrom, tempo, verbInfo, type CharacterMotion, type ClipName, type Layer } from "@/lib/game/character/clips";
+import { ATTACK_CLIP, WEAPON_HAND, brakeFoot, contactCrossed, contactsOf, crossfade, holdLayer, isLoop, layerTrack, layerWeight, matchPhase, resolveClip, startFromWalk, startRate, stopFrom, tempo, verbInfo, type CharacterMotion, type ClipName, type Layer } from "@/lib/game/character/clips";
 import { DESIGN_U, materialName, mergeLook, refCache, skinnedPrimitives, type PieceCut } from "@/lib/game/character/rig";
 import type { WeaponGrip, WeaponKind } from "@/lib/game/combat/contract";
 import { tagLookClasses } from "@/lib/game/modelMaterials";
@@ -307,6 +307,13 @@ export class ClipRig {
   private clipFor(name: ClipName) { return this.clips.get(name) ?? (STAND_IN[name] && this.clips.get(STAND_IN[name])) ?? (verbInfo(name) && !name.startsWith("HoldIdle_") ? this.clips.get(this.fallback) : undefined); }
   /** The clip showing now (a held item picks its grip and whether it shows from it). */
   get current() { return this.clip; }
+  /** How much of this clip is blending in right now (0 when it has no action or is not running). */
+  weightOf(name: ClipName): number {
+    const c = this.clipFor(name);
+    if (!c) return 0;
+    const a = this.mixer.existingAction(c);
+    return a && a.isRunning() ? a.getEffectiveWeight() : 0;
+  }
 
   /** A clip's tracks on a layer's bones (clips.ts LAYER_BONES), sampled live: a tool's hold the right arm, two-handed holds both, the upper body the spine up. */
   private tracks(clip: THREE.AnimationClip, layer: Layer) {
@@ -422,7 +429,7 @@ export class ClipRig {
   private transition(want: ClipName, m: CharacterMotion, delta: number): { clip: ClipName; at: number | null } {
     const accel = delta > 0 ? (m.speed - this.lastSpeed) / delta : 0;
     this.lastSpeed = m.speed;
-    const loco = want === "Idle" || want === "Walk" || want === "Run", a = this.action;
+    const loco = want === "Idle" || want === "Walk" || want === "Run" || want === "Jog", a = this.action;
     if (this.transit === "RunStart" && (!loco || !m.sprint || want === "Idle" || (this.clip === "RunStart" && a && a.time >= a.getClip().duration - 1e-3))) this.transit = null;
     if (this.transit && this.transit !== "RunStart" && (!loco || want === "Idle" || accel > 0)) this.transit = null;
     if (loco && !this.transit && a && !m.strafe) {
@@ -457,7 +464,7 @@ export class ClipRig {
     motion.playRate = undefined;
     if (motion.speed >= 0.08) motion.pose = null;
     if (this.oneShot && this.clip === this.oneShot && !restart && this.action && this.action.time >= this.action.getClip().duration - 1e-3) this.oneShot = null;
-    const next = this.transition(resolveClip({ speed: motion.speed, walkSpeed, pose: motion.pose ?? null, oneShot: this.oneShot, move: motion.move, current: this.clip }), motion, delta), want = this.directional(next.clip);
+    const next = this.transition(resolveClip({ speed: motion.speed, walkSpeed, pose: motion.pose ?? null, oneShot: this.oneShot, move: motion.move, current: this.clip, jog: this.clips.has("Jog") }), motion, delta), want = this.directional(next.clip);
     const changed = want !== this.clip || restart;
     if (changed) this.play(want, next.at);
     const action = this.action!, length = action.getClip().duration;
@@ -474,7 +481,7 @@ export class ClipRig {
     // Dancing in a group: the loop eases onto the shared beat (each keeping their own move).
     if (motion.beat != null && want === motion.pose && !changed && isLoop(want)) action.setEffectiveTimeScale(beatRate(action.time, motion.beat, length, delta));
     // Walk and Run count each foot's contact as the playhead passes it (footsteps come from the feet, not a timer).
-    const contacts = changed ? undefined : CLIP_BY_NAME.get(want)?.contacts, before = action.time / length;
+    const contacts = changed ? undefined : contactsOf(want), before = action.time / length;
     this.easeStep(delta);
     this.mixer.update(delta);
     frameStats.mixers++;
@@ -922,7 +929,7 @@ const USE_GRIPS: Partial<Record<ClipName, Partial<Record<HoldKind, [number, numb
   SushiSlice: { hammer: [1.471, 0.529, 1.086] },
 };
 /** Clips a hold lays over (the arms carry the item); in any other the item's own clip poses them. */
-const HOLD_OVER = new Set<ClipName>(["Idle", "Walk", "Run", "RunStart", "RunStopL", "RunStopR", "CrouchIdle", "CrouchWalk", "Jump", "Air", "Fall", "Land", "LandHeavy", "Skid", "Dash", "LookAround"]);
+const HOLD_OVER = new Set<ClipName>(["Idle", "Walk", "Run", "Jog", "RunStart", "RunStopL", "RunStopR", "CrouchIdle", "CrouchWalk", "Jump", "Air", "Fall", "Land", "LandHeavy", "Skid", "Dash", "LookAround"]);
 /** Clips the item is put away for: seats, the glide (the leaf takes the hand), slides, rolls and climbs, defeat. */
 const HELD_HIDDEN = new Set<ClipName>(["Sit", "Study", "Stretch", "Sleep", "Glide", "Slide", "SlideIn", "SlideInDash", "SlideUp", "SlideJump", "SlideStand", "SlideBonk",
   "Mantle", "Roll", "DodgeRoll", "Defeat", "HoldUp", "Trophy"]);

@@ -363,6 +363,26 @@ Object.assign(SESSIONS, {
     ...mtRun("back", [23.5, 47, 0], [["s", 1300], ["s+Shift", 900]])] },
 });
 
+// Lane movement page 1 round 2: her three gaits by speed (clips.ts locomotion): in place on a side camera at the walk
+// (7.4), Shift's jog (12) and a dash's sprint (16, with the smear), then played on 20 m of open ground: a walk, a Shift
+// jog let go, a jog into two chained dashes (the sprint) let go into the stop. Each run is traced.
+const MV3_RUN = [{ teleport: [23.5, 48.5, PI] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false }];
+const mv3Run = (clip, keys, dist = 4.2) => ({ jpg: true, vp: [960, 600], q: P1, steps: [...MV3_RUN,
+  { cam: { rel: true, world: true, dist, off: -PI / 2, h: 1.0, look: 0.9 } }, { wait: 1500 }, { clip },
+  { wait: 600 }, { traceOn: true }, { keys }, { wait: 1500 }, { traceOff: true }, { clip: null }] });
+Object.assign(SESSIONS, {
+  "mv3-cycles": { jpg: true, vp: [960, 600], q: P1, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: 4.6, off: PI / 2, h: 1.2, look: 0.9 } }, { wait: 1500 }, { clip: "mv3-cycles-side" },
+    { wait: 800 }, { force: { speed: 7.4 } }, { wait: 2200 }, { force: { speed: 12 } }, { wait: 2200 }, { force: { speed: 16 } }, { wait: 2200 },
+    { force: null }, { wait: 1200 }, { clip: null },
+  ] },
+  // One clip a page load: the context's video drops frames under load, so a clip is cut close to the video's end.
+  "mv3-walk": mv3Run("mv3-walk", [["a", 2200]]),
+  "mv3-jog": mv3Run("mv3-jog", [["a+Shift", 1600]]),
+  "mv3-dash": mv3Run("mv3-dash-sprint-stop", [["a+Shift", 200], ["a+Shift+q", 80], ["a+Shift", 420], ["a+Shift+q", 80]], 3.4),
+});
+
 // Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the
 // wait, the yank, the reel, the catch held up), then an epic catch (the trophy: both arms up, the fish floating over
 // her head, the tag above it) on the follow camera.
@@ -628,12 +648,15 @@ for (const name of want) {
       await stopClip();
     }
   }
-  const vid = video ? await page.video().path() : null;
+  const vid = video ? await page.video().path() : null, tEnd = (Date.now() - t0) / 1000;
   await ctx.close();
+  // The video starts with the context, before the page's clock (t0), by a few seconds that grow with the machine's load:
+  // it ends at the close, so its length less the page's time is that lead.
+  const lead = vid ? Math.max(0, Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", vid]).stdout) - tEnd) : 0;
   for (const c of clips) {
-    const r = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-ss", String(c.from), "-to", String(c.to), "-i", vid, "-vf", "scale=960:-2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26", "-an", "-movflags", "+faststart", `${OUT}/${c.name}.mp4`]);
+    const r = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-ss", String(c.from + lead), "-to", String(c.to + lead), "-i", vid, "-vf", "scale=960:-2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26", "-an", "-movflags", "+faststart", `${OUT}/${c.name}.mp4`]);
     console.log(`${OUT}/${c.name}.mp4 ${r.status}`);
   }
-  if (vid) rmSync(vid, { force: true });
+  if (vid && !process.env.KEEPVID) rmSync(vid, { force: true });
 }
 await browser.close();

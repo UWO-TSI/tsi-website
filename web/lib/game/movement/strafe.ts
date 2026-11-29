@@ -34,6 +34,7 @@ export function strafeSector(heading: number, yaw: number, prev: Sector = "F"): 
 /** The clip a gait or the dash plays in a sector; forward keeps its own. */
 const VARIANTS: Partial<Record<ClipName, Record<Exclude<Sector, "F">, ClipName>>> = {
   Walk: { L: "StrafeL", R: "StrafeR", B: "WalkBack" },
+  Jog: { L: "StrafeJogL", R: "StrafeJogR", B: "JogBack" },
   Run: { L: "StrafeRunL", R: "StrafeRunR", B: "RunBack" },
   Dash: { L: "DashL", R: "DashR", B: "DashB" },
 };

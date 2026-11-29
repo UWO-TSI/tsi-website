@@ -68,37 +68,74 @@ measured.
 **Height.** The head is highest just after each swap (frames 4 to 5 and 12 to 13) and lowest just before it (frames 0
 to 1, 9 and 16 to 17), about 4% of its height.
 
-**For her (R15, 2.07 m), the run clip** (`art/roblox/kit/HerLoco.luau` `run`):
-- Run is 16 frames long (0.5333 s). The left foot is down at phase 0, as the catalogue says.
-- Each foot and fist is placed per frame at the target's position, from her own torso centre in her own D (2.15
-  studs); IK solves her knees and elbows. So her hips drop to about 1.1 studs off the ground, her front knee bends with
-  the foot out low, and her back foot is kicked up level with the hip. Her chest is keyed at 54 degrees (hips 24,
-  chest 30), easing 4 degrees at the end of each hold; on screen her hip-to-head line reads 38 to 41.
-- Contact: the planted foot sweeps back along the ground at 12 m/s for 1.5 frames. The clip plays at speed / 12, so
-  at the game's sprint it is exactly the target's cadence.
-- The swaps follow the target's uneven steps: its smear frames are 10 and 19 (9 frames, then 7). Her cycle is authored
-  even and played through a 9/7 warp (`RUN_STEP_A`), so both swaps land on its frames. Her frame i lines up with
-  target frame i (rendered 7 frames into her cycle).
-- No follow-through lag on any joint (`steady`): it smeared the 2-frame swap and pulled the IK-solved fists off.
-- The smear cards are a VFX, not part of the clip. They come with the dash and hit effects unless David wants them on
-  the run first.
+**Page 1 (superseded by round 2 below).** Her run was first placed 1:1 on the target: each foot and fist at the
+target's position from her torso centre in her own D, 16 frames at 12 m/s, swaps on the target's uneven 9/7 steps. Its
+per-frame table matched within 8 degrees, but David's marks (2026-11-28): "body too low for this model, make the waist
+higher, and i need the stride to look like strides its too fast, so maybe when legs extend it slows down a bit", and
+the white smear was missing. Measured in D, her hips sat 1.19 studs up, 40% of standing: her legs are half as long
+again as the block rig's relative to its torso, so its proportions crouched her. That run (`HerLoco` `run`) is kept only
+as the basis of RunStart and RunStopL/R until they are re-fitted.
 
-**Self-QA: her ends against the target's, per annotated frame.** Her side render uses the same camera framing, the
-same T and D measure, and real joints (ankle to ball for the foot, the wrist plus 0.1 m for the fist). Each cell is
-target / hers (difference), angle in degrees from T, then distance in D. Re-measure with
-`specs/evidence/movement/measure/` (README there).
+## Round 2: the target mimicked on her body (page 1 round 2)
 
-| Target frame | Lean target / hers | Front foot | Back foot | Front fist | Back fist |
-|---|---|---|---|---|---|
-| 4 | 43.6 / 40.4 (-3.2) | 38 / 46 (+8), 0.9 / 0.92 D | -72 / -77 (-6), 1.2 / 1.01 D | 89 / 92 (+3), 0.95 / 0.92 D | -121 / -122 (-1), 0.91 / 0.78 D |
-| 6 | 43.6 / 39.9 (-3.7) | 45 / 47 (+3), 0.95 / 0.99 D | -82 / -80 (+1), 1.09 / 1.05 D | 99 / 93 (-7), 0.98 / 0.96 D | -122 / -123 (-1), 0.95 / 0.79 D |
-| 9 | 41.6 / 39.8 (-1.8) | 49 / 48 (-1), 0.98 / 1.04 D | -75 / -79 (-3), 0.79 / 1.02 D | 87 / 93 (+6), 0.95 / 0.94 D | -115 / -112 (+4), 0.95 / 0.73 D |
-| 12 | 42.0 / 40.6 (-1.4) | 46 / 45 (-1), 0.9 / 0.89 D | -79 / -79 (+0), 1.18 / 1.04 D | 91 / 92 (+1), 1.09 / 0.99 D | -128 / -122 (+6), 0.71 / 0.75 D |
-| 13 | 40.8 / 40.6 (-0.2) | 46 / 46 (+0), 0.88 / 0.92 D | -81 / -80 (+1), 1.2 / 1.05 D | 97 / 92 (-4), 1.0 / 1.0 D | -126 / -122 (+4), 0.75 / 0.76 D |
-| 15 | 37.4 / 39.1 (+1.7) | 43 / 47 (+4), 1.03 / 0.95 D | -82 / -80 (+2), 1.13 / 1.06 D | 97 / 93 (-4), 1.12 / 1.0 D | -117 / -122 (-5), 0.82 / 0.76 D |
-| 17 | 30.6 / 37.9 (+7.3) | 40 / 47 (+7), 1.06 / 0.98 D | -78 / -79 (-1), 1.11 / 1.05 D | 89 / 93 (+4), 1.14 / 0.98 D | -107 / -115 (-7), 0.87 / 0.73 D |
+David's page 1 marks turn the target from a copy into a reference: "use the runnign animation as a refrence and mimic
+the low center of gravity and long strides for our models case. i want a slow jog and a sprint, based on character
+speed, like if i just hold shift, it goest to jog effect, but if i dash and combine movements i want the long strides";
+the walk "too fast animation for walk, bigger stride less frequency". The bar is the target's feel on her body: a low
+centre of gravity, long strides that read as strides, a quick swap with the white streak, the waist higher than page 1.
 
-The worst difference is 8 degrees. The lean differs most at frame 17, where the target eases up to 31.
+### Gaits
+
+Her body picks the gait by ground speed (`web/lib/game/character/clips.ts` `locomotion` with her Jog clip; the sim's
+speeds are unchanged, `web/lib/game/movement/sim.ts`). Each plays at speed / its stride (ModelBody `STRIDES`, from
+`HerLoco` `L.stride`), so a planted foot holds the ground at any speed.
+
+| Gait | Speeds (u/s, 1 u = 1 m) | Enters | Leaves (no flicker) | Cycle at rate 1 | Stride (m/s at rate 1) | At its usual speed |
+|---|---|---|---|---|---|---|
+| Idle | under 0.08 | | | | | |
+| Walk | the walk, 7.4 | | | 1.0 s | 4.94 | 7.4: rate 1.5, 3.0 steps a second, 2.5 m a step |
+| Jog | Shift held (`sprintSpeed` 12) | over 1.25 x walk (9.25) | under 1.15 x walk (8.5) | 0.56 s | 11.89 | 12: rate 1.0, 3.6 steps a second, 3.3 m a step |
+| Run (the sprint) | a dash (18, easing to 16.2), chained dashes, hops and slides (up to `momentumCeiling` 18) | over sprint + 0.8 (12.8) | under sprint + 0.4 (12.4) | 0.667 s (20 frames) | 16 | 16: rate 1, 3 steps a second, 5.3 m a step |
+
+- A dash from a Shift jog: 0.2 s of burst, the 0.12 s grace, then the bleed back to 12 at 18 u/s^2, so one dash shows
+  the sprint for about 0.55 s (a cycle); chaining a dash every 0.5 s (its cooldown) holds it.
+- Loops cross in step (`matchPhase`: the left foot down at 0 and the right at 0.5 in all three) over 0.15 s (x1.6, her
+  eased fades): Walk to Jog, Jog to Run, back 0.18.
+- At 12 m/s on her 1 m legs every gait above the walk has a flight, and the walk is a long lope (2.5 m steps). The jog
+  reads slow by what it does not do: no split, no deep lean, no held pose.
+
+### The sprint (clip Run, `HerLoco` `sprint`)
+
+- 20 frames: each step a 2-frame swap (the contact: the planted foot whips back, the other through) and an 8-frame
+  flight. The legs ease out into the split over 3 frames and hold it, the front foot sinking to the next contact.
+- Placed from her hip in studs (not her torso in D): her hips ride 1.95 studs up at the contact (66% of standing,
+  page 1's 1.19), rising to 2.14 just after the push-off.
+- One foot by its own frame, its ankle {forward, down} from the hip (studs): 0 contact (1.75, 1.44); 2 swept back
+  (-1.25, 0.78); 4.5 to 10 held out behind at hip height (-2.12 to -2.2, about 0.1); 11 whipped through under her
+  (0.6, 0.62); 12 out in front (1.5, 0.86); 15 reaching (2.12, 1.06); 19.2 sinking (1.86, 1.3).
+- Contact: down for 1.5 frames, carried back with the ground at 16 m/s. Measured on the clip (Luau, 600 samples a
+  cycle): no drift through the plant; the foot touches down from 3 cm over the last third of a frame before it (6 cm
+  of travel at 16 m/s).
+- The chest, lean (her hip-to-neck line 45 to 48 degrees from vertical), arms (fists out front at chest height, up
+  behind by the head) and which leg leads are page 1's tables read on 20 frames: the swaps at the same pace, the holds
+  stretched from 6 frames to 8.
+
+### The jog and the walk
+
+- Jog (`JOG_G`): 0.56 s, the foot down 17% of the cycle (F 1.5, B 1.9 studs), the body 10 to 13 degrees in, the hips
+  2.5 to 3.0 studs up (a springy flight), knees up to 1.25 studs, the forearms up (elbow 82) swinging 36 degrees.
+- Walk (`WALK_G`): page 1's planted-foot lope with a longer stance (F 1.4, B 1.9, beta 0.225) and the swinging knee
+  lower (0.68 studs, page 1 0.95): 3.0 steps a second at 7.4 (page 1: 4.1).
+- Both: no drift through the stance. In the flight the reaching leg straightens up to 0.27 studs short of its mark.
+
+### The smear (`web/components/game/character/limbSmear.ts`)
+
+The target's "2D VFX" smear frame in 3D, on her sprint only (weighted by the Run clip's blend weight): for each leg
+(hip, knee, ankle, toe tip) and arm (shoulder, elbow, wrist, fist tip), the sheet its joints swept over the last 0.09 s
+(7 samples), trailing 1.6 times the path, white, opaque where its tip moved faster than 5 to 10 m/s relative to her
+root, its trailing edge ragged like brush strokes (a 64 x 32 alpha map, each row starting at its own point). On the
+swap the limbs whip at 15 to 55 m/s; in the hold they drift under 3, so it shows on the swaps alone (about 2 to 3 frames
+at 30 fps, the target's 1 to 2). The side renders draw the same sheet in Blender (`render_cycle.py`, env SMEAR=1).
 
 ## The fight (frames 81 to 179)
 

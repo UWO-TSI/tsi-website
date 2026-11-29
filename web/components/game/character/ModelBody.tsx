@@ -16,6 +16,7 @@ import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/char
 import { toolByKey } from "@/lib/game/tools";
 import { CHARACTER_SCALE, ClipRig, HeldGear, type HeldView, type WeaponView } from "./Character";
 import { LimbSmear } from "./limbSmear";
+import { strafeSector } from "@/lib/game/movement/strafe";
 
 export const MODEL_BODY_HEIGHT = 2.07;
 /** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
@@ -77,11 +78,13 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
 }
 
 /**
- * Her gaits' ground speed at rate 1 (m/s): art/roblox/kit/HerLoco.luau `L.stride` (feet planted, no sliding). The run
- * is 1:1 to David's reference at the sprint: 16 frames (0.533 s) a cycle at 12 m/s (specs/movement/target-breakdown.md).
+ * Her gaits' ground speed at rate 1 (m/s): art/roblox/kit/HerLoco.luau `L.stride` (feet planted, no sliding). Walk about
+ * 3 steps a second at 7.4, Jog 3.6 at Shift's 12, Run (the sprint) 3 at the 16 a dash carries (specs/movement/target-breakdown.md, Gaits).
  * The strafe gaits are their gait turned or reversed (art/roblox/kit/HerTech.luau): the same stride.
  */
-const STRIDES = { Walk: 3.6388, Run: 12, StrafeL: 3.6388, StrafeR: 3.6388, WalkBack: 3.6388, StrafeRunL: 12, StrafeRunR: 12, RunBack: 12 } as const;
+const GAITS = { Walk: 4.9416, Jog: 11.8933, Run: 16 } as const;
+const STRIDES = { ...GAITS, StrafeL: GAITS.Walk, StrafeR: GAITS.Walk, WalkBack: GAITS.Walk, StrafeJogL: GAITS.Jog, StrafeJogR: GAITS.Jog, JogBack: GAITS.Jog,
+  StrafeRunL: GAITS.Run, StrafeRunR: GAITS.Run, RunBack: GAITS.Run } as const;
 /** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
 const FADE_K = 1.6;
 /** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */
@@ -118,6 +121,13 @@ function placeBody(e: Ease, g: THREE.Group, m: CharacterMotion, dt: number) {
   else { e.lift = m.lift; e.yaw = m.yaw; }
   g.position.set(e.ox, e.lift, e.oz);
   g.rotation.y = e.yaw;
+}
+/**
+ * A forward dash on the ground plays her sprint through it (David's page 1 mark: dashing into the long strides); a back
+ * or side dash under the strafe lock plays her dash set (lane movement-tech), and so does an air dash.
+ */
+function groundDash(m: CharacterMotion) {
+  if (m.play === "Dash" && !m.move && (!m.strafe || strafeSector(m.heading ?? m.yaw, m.yaw) === "F")) m.play = null;
 }
 function spring(s: Spring, to: number, dt: number) {
   s.v += (SPRING_K * (to - s.x) - SPRING_C * s.v) * dt;
@@ -158,7 +168,7 @@ function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: nu
 export default function ModelBody({ build, motion, walkSpeed, weapon = null, held = null, leaf = false }: {
   build: "boy" | "girl"; motion: RefObject<CharacterMotion>; walkSpeed: number; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
   const gltf = useGLTF(`/api/lab/r15/r15_dl_${build}_g15_h115_clips.glb`);
-  const rig = useMemo(() => {
+  const body = useMemo(() => {
     const s = clone(gltf.scene), bones: THREE.Bone[] = [];
     s.traverse(o => { o.castShadow = true; o.frustumCulled = false; if ((o as THREE.Bone).isBone) bones.push(o as THREE.Bone); });
     const socket = (name: string) => { const o = s.getObjectByName(name)!; o.scale.setScalar(SOCKET_SCALE); return o; };
@@ -166,11 +176,11 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     const r = new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
     r.fadeK = FADE_K;
     r.strides = STRIDES;
-    return r;
+    const smear = new LimbSmear(s);
+    return { r, smear };
   }, [gltf]);
   const ease = useRef<Ease>(newEase());
-  const smear = useMemo(() => new LimbSmear(rig.root), [rig]);
-  useEffect(() => () => { rig.stop(); smear.dispose(); }, [rig, smear]);
+  useEffect(() => () => { body.r.stop(); body.smear.dispose(); }, [body]);
   const group = useRef<THREE.Group>(null);
   // Before the default frame work (-1), as today's body: what reads this frame's pose (the rod's tip) sees it.
   useFrame((_, dt) => {
@@ -181,15 +191,17 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     if (w.__bodyForce) Object.assign(m, w.__bodyForce);
     const e = ease.current, step = Math.min(dt, 0.1);
     placeBody(e, g, m, step);
-    unFollow(e, rig.root);
-    const dashed = m.play === "Dash";
-    rig.animate(step * (m.rate ?? 1), m, walkSpeed);
-    if (dashed) smear.trigger(0.2, dashDir.set(Math.sin(m.heading ?? m.yaw), 0, Math.cos(m.heading ?? m.yaw)), 18);
-    smear.update(step, 0);
-    followThrough(e, rig.root, m, step, rig.current);
+    unFollow(e, body.r.root);
+    groundDash(m);
+    const dashed = m.play === "Dash"; // a dash her dash set plays (the back and side dashes under the strafe lock, an air dash)
+    body.r.animate(step * (m.rate ?? 1), m, walkSpeed);
+    if (dashed) body.smear.trigger(0.2, dashDir.set(Math.sin(m.heading ?? m.yaw), 0, Math.cos(m.heading ?? m.yaw)), 18);
+    // The streak on the sprint's swaps only once the sprint carries the pose (not while a jog blends into it).
+    body.smear.update(step * (m.rate ?? 1), THREE.MathUtils.smoothstep(body.r.weightOf("Run"), 0.5, 1));
+    followThrough(e, body.r.root, m, step, body.r.current);
   }, -1);
   return <group ref={group}>
-    <primitive object={rig.root} />
-    <HeldGear rig={rig} motion={motion} weapon={weapon} held={held ?? DEV_HELD.held} leaf={leaf || DEV_HELD.leaf} scale={SOCKET_SCALE} remote={false} body={MODEL_BODY_HEIGHT} gear={HELD_GROW} leafUrl={DEV_HELD.oldLeaf ? undefined : LEAF_B_URL} leafScale={LEAF_SCALE} />
+    <primitive object={body.r.root} />
+    <HeldGear rig={body.r} motion={motion} weapon={weapon} held={held ?? DEV_HELD.held} leaf={leaf || DEV_HELD.leaf} scale={SOCKET_SCALE} remote={false} body={MODEL_BODY_HEIGHT} gear={HELD_GROW} leafUrl={DEV_HELD.oldLeaf ? undefined : LEAF_B_URL} leafScale={LEAF_SCALE} />
   </group>;
 }

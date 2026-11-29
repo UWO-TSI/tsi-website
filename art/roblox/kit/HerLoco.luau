@@ -138,9 +138,9 @@ local function strideOf(G, len) return (G.F + G.B) / (G.beta * len) * 0.33693 en
 -- the draft's (it read as a squat), the cadence slower and the flight longer, the forearms up and swinging (page 2
 -- walk note: "character doesnt have their hands up").
 local WALK_G = {
-	beta = 0.25, F = 1.1, B = 1.6, width = 0.36, strike = 10, toeOff = -28,
+	beta = 0.225, F = 1.4, B = 1.9, width = 0.36, strike = 10, toeOff = -28,
 	swingFwd = { { 0, 0 }, { 0.3, 0.28 }, { 0.75, 1.02 }, { 1, 1 } },
-	swingUp = { { 0, 0.3756 }, { 0.3, 0.95 }, { 0.7, 0.5 }, { 1, 0.0521 } },
+	swingUp = { { 0, 0.3756 }, { 0.3, 0.68 }, { 0.7, 0.4 }, { 1, 0.0521 } },
 	swingPitch = { { 0, -28 }, { 0.4, -6 }, { 0.8, 8 }, { 1, 10 } },
 	crouch = 0.04, sink = 0.08,
 	bob = { { 0, -0.14 }, { 0.12, -0.22 }, { 0.25, -0.08 }, { 0.38, 0.04 }, { 0.5, -0.14 }, { 0.62, -0.22 }, { 0.75, -0.08 }, { 0.88, 0.04 } },
@@ -240,11 +240,105 @@ local function run(p)
 	end
 	return pose
 end
-L.runPose = run
-L.RUN_LEN = RUN_N / 30
+-- `run` above is page 1's run (16 frames at 12 m/s): RunStart and RunStopL/R are still authored on it (paused; lane
+-- next step re-fits them to the sprint and the jog). The clip Run is now `sprint` below.
+
+-- The sprint (page 1 round 2; David 2026-11-28: "body too low for this model, make the waist higher, and i need the
+-- stride to look like strides its too fast, so maybe when legs extend it slows down a bit"; "if i dash and combine
+-- movements i want the long strides"). The reference's run mimicked on her body, not copied: the same lean, arms and
+-- quick 2-frame swap, but her legs are half as long again as the block rig's, so they are placed from her hip in studs
+-- (not from her torso in D): her hips ride at about two thirds of standing, and a stride is a long, held split. 20 frames
+-- a cycle (0.667 s, 3 steps a second at 16 m/s, the speed a dash carries), each step a 2-frame swap and an 8-frame
+-- flight: the legs ease out into the split over 3 frames and hold it, the front foot sinking to the next contact.
+local SPRINT_N = 20
+local SPRINT_SPEED = 16 -- m/s at rate 1 (the game plays it at speed / this)
+local SPRINT_PLANT = 1.5 -- frames the foot is down from its contact, swept back with the ground
+-- One foot (its ankle) by its own frame: {frame, forward of the hip, down from the hip} in studs. 0 the contact (the
+-- ankle on the ground: the hips 1.44 + 0.51 = 1.95 studs up), 0 to 2 swept back and kicked up, 4 to 10 held up behind
+-- by the hip, 10 to 12 whipped through under her, 12 to 15 reaching out in front, 15 to 20 sinking to the contact.
+local SPRINT_FOOT = { { 0, 1.75, 1.44 }, { 2, -1.25, 0.78 }, { 3.2, -1.9, 0.3 }, { 4.5, -2.12, 0.1 }, { 7, -2.2, 0.06 },
+	{ 10, -2.15, 0.14 }, { 11, 0.6, 0.62 }, { 12, 1.5, 0.86 }, { 13.4, 2.0, 0.98 }, { 15, 2.12, 1.06 }, { 17.5, 2.05, 1.22 }, { 19.2, 1.86, 1.3 } }
+-- The root over each step (studs, by the frame of the step): lowest at the contact, highest just after the push-off.
+local SPRINT_BOB = { { 0, 0 }, { 1.5, 0.06 }, { 3.5, 0.17 }, { 5, 0.17 }, { 8, 0.07 } }
+-- Page 1's 16-frame tables (the arms, the chest's ease, which leg leads) read on the sprint's 20 frames: the swaps (0 to
+-- 2, 10 to 12) at the same pace, the holds stretched from 6 frames to 8.
+local function to16(f)
+	f %= SPRINT_N
+	if f < 2 then return f end
+	if f < 10 then return 2 + (f - 2) * 6 / 8 end
+	if f < 12 then return 8 + (f - 10) end
+	return 10 + (f - 12) * 6 / 8
+end
+local function keyed(keys, f, col) -- a {frame, ...} table's column at frame f, a smooth loop over SPRINT_N
+	local pts = {}
+	for i, k in keys do pts[i] = { k[1] / SPRINT_N, k[col] } end
+	return curve(pts, (f % SPRINT_N) / SPRINT_N, true)
+end
+local function sprint(p)
+	local f = p * SPRINT_N
+	local c = to16(f)
+	local pose = {}
+	local side = frames(RUN_SIDE, c)
+	local yaw = -8 * side
+	local step = c % 8
+	local ease = RUN_EASE[math.floor(step) + 1] + (RUN_EASE[(math.floor(step) + 1) % 8 + 1] - RUN_EASE[math.floor(step) + 1]) * (step - math.floor(step))
+	pose.LowerTorso = { RUN_TILT, yaw, -2 * side, 0, 0, 0 }
+	pose.UpperTorso = { RUN_LEAN + ease, 1.4 * -yaw, 0 }
+	pose.Head = { -(RUN_TILT + RUN_LEAN) - 14, 0.6 * yaw, 0 }
+	local bobPts = {}
+	for i, k in SPRINT_BOB do bobPts[i] = { k[1] / 10, k[2] } end
+	local hipY = K.ANKLE + SPRINT_FOOT[1][3] + curve(bobPts, (f % 10) / 10, true)
+	pose.LowerTorso[5] = hipY
+	for _, leg in { { "Left", f, -1 }, { "Right", (f + 10) % SPRINT_N, 1 } } do
+		local sd, g = leg[1], leg[2]
+		local foot
+		if g < SPRINT_PLANT then -- planted: where it came down, carried back with the ground
+			foot = { 0.36 * leg[3], K.ANKLE, -SPRINT_FOOT[1][2] + SPRINT_SPEED * (g / 30) / 0.33693 }
+		else
+			foot = { 0.36 * leg[3], hipY - keyed(SPRINT_FOOT, g, 3), -keyed(SPRINT_FOOT, g, 2) }
+			-- leaving the ground: the plant's end eased into the swing over the next half frame
+			if g < SPRINT_PLANT + 0.5 then
+				local u = smoothstep(SPRINT_PLANT, SPRINT_PLANT + 0.5, g)
+				local z0 = -SPRINT_FOOT[1][2] + SPRINT_SPEED * (SPRINT_PLANT / 30) / 0.33693
+				foot = { foot[1], K.ANKLE + (foot[2] - K.ANKLE) * u, z0 + (foot[3] - z0) * u }
+			end
+		end
+		local back = g >= SPRINT_PLANT and g <= 10.5
+		local pitch = back and g >= 2.5 and -50 or (g > 10.5 and g < 12 and -30 or 0) -- the toes pointed while it trails
+		K.leg(pose, sd, foot, K.euler({ pitch, 0, 0 }), back and { 0, -1, 0.4 } or { 0, 0.3, -1 })
+	end
+	-- The fists where page 1's were (from her torso's centre in D: they ride with her chest, which did not change).
+	local T, D = torso(pose)
+	local at = function(lat, x, yy) return { lat, T[2] - yy * D, T[3] + x * D } end
+	local Rch = select(2, K.fk(pose, "Chest"))
+	for _, arm in { { "Right", c, 0.62 }, { "Left", (c + 8) % RUN_N, -0.62 } } do
+		local h = arm[2]
+		K.reach(pose, arm[1], at(arm[3], frames(RUN_HAND_X, h), frames(RUN_HAND_Y, h)), Rch, (h >= 1.5 and h <= 8.5) and { 0, -1, 0.4 } or { 0, -1, 0.6 })
+	end
+	return pose
+end
+L.SPRINT_LEN = SPRINT_N / 30
+
+-- The jog (page 1 round 2; David: "i want a slow jog and a sprint, based on character speed, like if i just hold shift,
+-- it goest to jog effect"): Shift's 12 m/s, a light, springy run and nothing held: upright (her body 14 degrees in),
+-- the hips high, the knees low, the forearms up and swinging short. At 12 m/s on her legs every gait has a flight, so
+-- the jog reads slow by what it does not do: no split, no lean, no held pose.
+local JOG_LEN = 0.56 -- 3.6 steps a second at 12 m/s
+local JOG_G = {
+	beta = 0.172, F = 1.5, B = 1.9, width = 0.34, strike = 8, toeOff = -30,
+	swingFwd = { { 0, 0 }, { 0.3, 0.22 }, { 0.72, 1.04 }, { 1, 1 } },
+	swingUp = { { 0, 0.42 }, { 0.32, 1.25 }, { 0.7, 0.62 }, { 1, 0.06 } },
+	swingPitch = { { 0, -30 }, { 0.4, -14 }, { 0.8, 6 }, { 1, 8 } },
+	crouch = 0.05, sink = 0.08,
+	bob = { { 0, -0.3 }, { 0.1, -0.36 }, { 0.25, -0.12 }, { 0.4, 0.02 }, { 0.5, -0.3 }, { 0.6, -0.36 }, { 0.75, -0.12 }, { 0.9, 0.02 } },
+	twist = 9, drop = 3, shift = 0.05, counter = 1.5, tilt = -8,
+	lean = -11, leanBob = 1.5, nod = 2,
+	armSwing = 36, armFwd = 10, armOut = -11, armBreathe = 1.5, elbow = 82, elbowSwing = 12, wrist = 2,
+}
+local JOG = gait(JOG_G)
 
 -- Each gait's ground speed at rate 1 (m/s): the game plays it at speed / this, so a planted foot holds the ground.
-L.stride = { Walk = strideOf(WALK_G, 1), Run = RUN_SPEED }
+L.stride = { Walk = strideOf(WALK_G, 1), Jog = strideOf(JOG_G, JOG_LEN), Run = SPRINT_SPEED }
 
 -- Standing: one slow breath over the loop, her weight drifting from foot to foot, the head easing round a little, the
 -- arms hanging loose and swaying with the breath.
@@ -523,7 +617,8 @@ L.clips = {
 	Idle = { loop = true, len = IDLE_T, fn = idle },
 	Walk = { loop = true, len = 1.0, step = 1 / 60, fn = function(t) return WALK(t / 1.0) end },
 	-- Pose to pose with every limb solved to its mark: no follow-through lag on any joint (`steady`).
-	Run = { loop = true, len = L.RUN_LEN, step = 1 / 60, steady = true, fn = function(t) return run(t / L.RUN_LEN) end },
+	Run = { loop = true, len = L.SPRINT_LEN, step = 1 / 60, steady = true, fn = function(t) return sprint(t / L.SPRINT_LEN) end },
+	Jog = { loop = true, len = JOG_LEN, step = 1 / 60, fn = function(t) return JOG(t / JOG_LEN) end },
 	RunStopL = { loop = false, len = L.STOP_LEN, step = 1 / 60, steady = true, lagK = 0, fn = function(t) return stopPose(t, false) end },
 	RunStopR = { loop = false, len = L.STOP_LEN, step = 1 / 60, steady = true, lagK = 0, fn = function(t) return stopPose(t, true) end },
 	Skid = { loop = true, len = 0.4, step = 1 / 60, steady = true, fn = skid },
