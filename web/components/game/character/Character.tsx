@@ -262,6 +262,9 @@ export class ClipRig {
   private fadeD = 0;
   private action: THREE.AnimationAction | null = null;
   private clip: ClipName | null = null;
+  /** Her body: the clip each action plays (the hold is laid per clip in the mix), and each clip's twin (`play`). */
+  private readonly names = new Map<THREE.AnimationAction, ClipName>();
+  private readonly twins = new Map<THREE.AnimationClip, THREE.AnimationClip>();
   private oneShot: ClipName | null = null;
   private oneShotRate = 1;
   /** The upper-body one-shot (`motion.upper`): its clip, clock and timing scale; laid over the spine up after the mixer. */
@@ -290,7 +293,7 @@ export class ClipRig {
   addClips(list: THREE.AnimationClip[]) {
     for (const c of list) this.clips.set(c.name, c);
     // A clip asked for before its file arrived has been showing Idle (or the fallback attack) under its name: play it now.
-    if (this.clip && this.action && this.action.getClip() !== this.clipFor(this.clip)) this.play(this.clip);
+    if (this.clip && this.action && this.action.getClip().name !== this.clipFor(this.clip)?.name) this.play(this.clip);
   }
   /** A clip, or for a verb not loaded yet the fallback attack clip. */
   private clipFor(name: ClipName) { return this.clips.get(name) ?? (STAND_IN[name] && this.clips.get(STAND_IN[name])) ?? (verbInfo(name) && !name.startsWith("HoldIdle_") ? this.clips.get(this.fallback) : undefined); }
@@ -317,6 +320,7 @@ export class ClipRig {
   private hold(delta: number, want: ClipName, asked: ClipName | null) {
     const name = this.holdClip ?? asked;
     if (name && this.clips.has(name)) this.holdShown = name;
+    if (this.fadeK !== null) { this.holdMixed(delta, name); return; }
     const on = !!name && HOLD_OVER.has(want) && !this.oneShot && !this.upperClip;
     this.holdW += ((on ? 1 : 0) - this.holdW) * (1 - Math.exp(-14 * delta));
     if (this.holdW < 0.002 || !this.holdShown) return;
@@ -324,6 +328,37 @@ export class ClipRig {
     if (!clip) return;
     this.holdT = (this.holdT + delta) % clip.duration;
     for (const { bone, at } of this.tracks(clip, holdLayer(this.holdShown))) bone.quaternion.slerp(holdQ.fromArray(at.evaluate(this.holdT)), this.holdW);
+  }
+
+  /**
+   * Her body (lane body-2m page 6, "make sure stringing the animation looks good"): the hold laid per clip in the mix.
+   * Each clip showing lays the hold over its own arm if the hold goes over it (Idle, Walk), keeps its own arm if not (a
+   * dig, a seat), each at its crossfade weight. A tool's one-shot starts and ends in the hold (the shovel off the
+   * shoulder and back), so walking or idling into it, out of it and into the next one hands over with no dip toward
+   * the idle's hanging arm. Taking a tool out or putting it away still eases over.
+   */
+  private holdMixed(delta: number, name: ClipName | null) {
+    this.holdW += ((name && !this.upperClip ? 1 : 0) - this.holdW) * (1 - Math.exp(-14 * delta));
+    const hold = this.holdShown && this.clips.get(this.holdShown);
+    if (this.holdW < 0.002 || !hold || !this.action) return;
+    this.holdT = (this.holdT + delta) % hold.duration;
+    const layer = holdLayer(this.holdShown!);
+    for (const { bone, at } of this.tracks(hold, layer)) {
+      holdQ.fromArray(at.evaluate(this.holdT));
+      let sum = this.mixIn(this.action, bone, layer, 0);
+      for (const f of this.fading) sum = this.mixIn(f.a, bone, layer, sum);
+      if (sum > 0) bone.quaternion.copy(mixQ);
+    }
+  }
+  /** One clip's share of a held bone into `mixQ` (holdMixed; `sum`: the weight so far, returned with this one's added). */
+  private mixIn(a: THREE.AnimationAction, bone: THREE.Bone, layer: Layer, sum: number) {
+    const w = a.getEffectiveWeight();
+    if (w <= 0) return sum;
+    const own = this.tracks(a.getClip(), layer).find(t => t.bone === bone);
+    ownQ.copy(own ? ownQ.fromArray(own.at.evaluate(a.time)) : bone.quaternion);
+    if (HOLD_OVER.has(this.names.get(a)!)) ownQ.slerp(holdQ, this.holdW);
+    if (sum === 0) mixQ.copy(ownQ); else mixQ.slerp(ownQ, w / (sum + w));
+    return sum + w;
   }
 
   /** The upper-body one-shot (after the mixer and the hold): the spine up eases into it over 0.05 s and back out over its last 0.1 s. */
@@ -364,7 +399,16 @@ export class ClipRig {
 
   private play(name: ClipName) {
     const clip = this.clipFor(name) ?? this.clips.get("Idle")!;
-    const next = this.mixer.clipAction(clip);
+    let next = this.mixer.clipAction(clip);
+    // Her body: a clip asked for again while it still shows (a second dig tapped mid-dig) eases into its twin (the same
+    // tracks, its own action) from wherever she is, never a jump back to its first frame.
+    if (this.fadeK !== null && (next === this.action || this.fading.some(f => f.a === next))) {
+      let twin = this.twins.get(clip);
+      if (!twin) this.twins.set(clip, twin = clip.clone());
+      const other = this.mixer.clipAction(twin);
+      next = other === this.action ? next : other;
+    }
+    this.names.set(next, name);
     const loop = isLoop(name);
     // Walk, run and crouch-walk hand over in step: the next loop starts with the same foot where this one had it.
     const prev = this.action, phase = prev ? matchPhase(this.clip, prev.time / prev.getClip().duration, name) : null;
@@ -888,7 +932,7 @@ const HELD_HIDDEN = new Set<ClipName>(["Sit", "Study", "Stretch", "Sleep", "Glid
   "Mantle", "Roll", "DodgeRoll", "Defeat", "HoldUp", "Trophy"]);
 /** Seconds to pop out (with a little overshoot) and to shrink back into the hand. */
 const HELD_IN = 0.22, HELD_OUT = 0.12;
-const holdQ = new THREE.Quaternion(), heldQ = new THREE.Quaternion(), heldE = new THREE.Euler();
+const holdQ = new THREE.Quaternion(), ownQ = new THREE.Quaternion(), mixQ = new THREE.Quaternion(), heldQ = new THREE.Quaternion(), heldE = new THREE.Euler();
 
 /** Fit a model to `size` about its centre (something held in front: a fruit, a shell). */
 function fitted(scene: THREE.Object3D, url: string, size: number) {

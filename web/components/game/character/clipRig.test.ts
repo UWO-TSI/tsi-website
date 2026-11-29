@@ -50,3 +50,44 @@ describe("ClipRig eased fades (her body, lane body-2m: transitions that feed smo
     expect(bone.position.x).toBeCloseTo(0.25, 1);
   });
 });
+
+describe("ClipRig chains (her body, page 6: \"make sure stringing the animation looks good\")", () => {
+  const q = (deg: number) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (deg * Math.PI) / 180);
+  const arm = (name: string, len: number, degs: number[]) => new THREE.AnimationClip(name, len, [new THREE.QuaternionKeyframeTrack("RightUpperArm.quaternion",
+    degs.map((_, i) => (i * len) / (degs.length - 1)), degs.flatMap(d => q(d).toArray()))]);
+  /** The arm hangs at 0 in Idle; the shoulder carry holds it at 90; the dig leaves the carry, swings to 30 and comes back. */
+  function rig() {
+    const root = new THREE.Object3D(), bone = new THREE.Bone(), sock = new THREE.Object3D();
+    bone.name = "RightUpperArm";
+    root.add(bone);
+    const r = new ClipRig(root, [arm("Idle", 1, [0, 0]), arm("HoldShoulder", 2, [90, 90]), arm("Dig", 2.6, [90, 90, 30, 90, 90])], [bone], { R: sock, L: sock, Back: sock });
+    r.fadeK = 1.6;
+    return { r, bone, m: { speed: 0, yaw: 0, lift: 0, pose: null, hold: "HoldShoulder" } as CharacterMotion };
+  }
+  const deg = (b: THREE.Bone) => (b.quaternion.angleTo(q(0)) * 180) / Math.PI;
+  it("hands the carry into a one-shot and out of it with no dip toward the idle's arm", () => {
+    const { r, bone, m } = rig();
+    for (let i = 0; i < 30; i++) r.animate(1 / 60, m, 2);
+    expect(deg(bone)).toBeCloseTo(90, 0);
+    m.play = "Dig";
+    let low = 90;
+    for (let i = 0; i < 30; i++) { r.animate(1 / 60, m, 2); low = Math.min(low, deg(bone)); }
+    expect(low).toBeGreaterThan(85); // the dig's first half second is the carry
+    for (let i = 0; i < 160; i++) r.animate(1 / 60, m, 2); // to its end, and out into the idle with the carry
+    low = 90;
+    for (let i = 0; i < 40; i++) { r.animate(1 / 60, m, 2); low = Math.min(low, deg(bone)); }
+    expect(low).toBeGreaterThan(85);
+  });
+  it("eases a one-shot asked for again mid-play into a fresh copy instead of jumping to its first frame", () => {
+    const { r, bone, m } = rig();
+    m.play = "Dig";
+    for (let i = 0; i < 78; i++) r.animate(1 / 60, m, 2); // 1.3 s: the arm at 30
+    const was = deg(bone);
+    expect(was).toBeLessThan(40);
+    m.play = "Dig";
+    r.animate(1 / 60, m, 2);
+    expect(Math.abs(deg(bone) - was)).toBeLessThan(3);
+    for (let i = 0; i < 30; i++) r.animate(1 / 60, m, 2);
+    expect(deg(bone)).toBeCloseTo(90, 0); // the new dig's opening carry
+  });
+});
