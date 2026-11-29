@@ -166,3 +166,78 @@ The game's Screen shake setting scales it (off with reduced motion).
   has the pattern), or not at all.
 - **Sprint:** keep Shift, or FlameMagic's double tap of W.
 - **Per gait:** Raiden's base, round 2, or a blend.
+
+## Page 3: the gaits settled, the smear redone, the jump rules (2026-11-29)
+
+David's page 2 marks settle the gaits: "raiden run slowed down should be jog and round 2 sprint should be the sprint
+speed, except round 2 sprint needs rework with the blur"; "raiden walk is good but make the cahracter chest and head a
+little less down"; the idle stays the approved one (round 1). Page 1 round 2: "the blur is not matched properly",
+"walk slowed and normal strides", the stop "continuous when sprinting". Jump: "no double jump yet, the roll in ground
+animation needs to be redone, roll only if falling from higher level, no ground shake when jumping".
+
+### Speeds (her body only: ModelBody `MODEL_BODY_GAIT`, laid over the movement tuning as her jump is)
+
+| | Before (today, every body) | Her body, page 3 | Clip, rate at that speed |
+|---|---|---|---|
+| Walk | 7.4 m/s | **1.8 m/s** | Raiden's walk, 1.46 m/s at rate 1: rate 1.23, 2.5 steps a second, 0.72 m a step |
+| Sneak (C) | 2.2 (0.3 of a walk) | 0.54 (0.3 of her walk) | |
+| Shift (the jog) | 12 m/s | **6.5 m/s** | Raiden's run, 7.5 m/s at rate 1: rate 0.87, 3.65 steps a second, 1.78 m a step |
+| Sprint (a dash, chained moves) | 16 to 18 | unchanged | round 2's sprint, 16 m/s at rate 1 |
+
+At 7.4 Raiden's walk played 5.07 times its speed (10 steps a second). At rate 1.23 it is an ordinary walk for a body
+2.07 m tall. The walk is the default pace of the whole game, so 1.8 is on the page for David: crossing the village
+takes about four times as long at a walk; Shift's jog covers ground at about the old walk's pace.
+
+The gaits by speed (`clips.ts` `locomotion` with `HerGaits`): Jog above the walk and jog's geometric mean (3.42 m/s),
+back to Walk below 3.08; Run (the sprint) above the jog and sprint's (10.2), back to the Jog below 9.4. Each clip plays
+within about 1.4 times its own rate either side of its gait. Today's body keeps Walk and Run as before.
+
+Raiden's walk lifted: her chest 7 degrees and her head 5 back (`HerRaiden` `G.walk.chest`, `head`). Both Raiden loops
+start where her left foot comes down (walk 0.52 s in, run 0.345 s), so the game's contacts are the left at 0 and the
+right at 0.48 (`HER_CONTACTS`).
+
+### The start and the stop
+
+- **RunStart** (1.2 s, Shift from standing only): her body eases from Idle into the jog joint by joint while the jog's
+  cadence rises from 0.55 of its own and the steps grow with the travel (`startX`, the sim's build on her speeds). Each
+  foot is pinned from touchdown to lift-off: the right steps out first, the left pushes off from where it stood. Its
+  last frame is Jog's frame 0 (checked: 0.000002 degrees apart), so the game hands over with no pop. A walk into Shift
+  crosses Walk to Jog in step instead.
+- **RunStopL/R** (0.667 s, approved on page 1 round 2): re-based on the jog, at 6.5 m/s (0.87 m of glide). Its first
+  5 frames are the jog carrying on from the braking foot's contact, easing into the brake, so a jog let go flows into
+  it. From the sprint the game blends into it over 0.19 s (eased), and only once Shift is let go, not at a dash's end.
+- Checks (Luau, 60 samples a second): RunStart's planted feet move at most 6.5 cm, the stops' under 2 cm after the
+  grip; the fastest world turn of any bone is 43 degrees a 60 fps frame in RunStart, 52 in the stops, 36 in the roll.
+- The sprint's swap flipped a forearm (167 degrees in a frame): the elbow's pole is now back, down and out. The swap
+  frame itself still whips the arms through about 90 degrees (the reference's one-frame swap), under the smear frame.
+
+### The smear (`web/components/game/character/limbSmear.ts`; the Blender renders draw the same)
+
+The target read frame by frame at its swaps (10 and 19): the limbs are not drawn. Their place is filled by thin white
+crescents, several per limb, one for each point along it, each the arc that point swept, bowed round the hip or
+shoulder, ragged where it trails; the torso shows through faintly and the head stays solid. One frame per step. On the
+frame before and after (9 and 11, 18 and 20) the fast limb carries only a short ragged fringe on its trailing edge.
+
+Ours: when her limbs' fastest tip crosses 10 m/s (the swap), for 0.04 s (one target frame) the moving limbs' meshes
+are hidden, the torso drawn at 0.45 opacity, and each limb drawn as 4 crescents (mid-thigh or mid-upper-arm, knee or
+elbow, mid-shin or forearm, toe or fist) over its last 0.07 s, stretched 1.1, bowed out from the joint by 0.3 of the
+chord, at most 0.8 m long, 0.17 m wide on a leg and 0.12 on an arm, tapering at both ends. It fires again only once
+every limb has slowed under 5 m/s. Any other frame a limb faster than 5 m/s trails a 0.04 s fringe. The crescents face
+the camera (vertex shader), so they read from the side and from behind. `update(dt, weight)` and `trigger(duration,
+dir, speed)` are unchanged (lane movement-tech's dash calls `trigger`: it streaks without hiding limbs).
+
+### The jump
+
+- **The double jump is off** (`MODEL_BODY_JUMP.airJumps` 0). The sim, the input and the flip stay behind the flag.
+- **The roll only after a fall from a higher level**: new sim tuning `rollBelow` (0 in the base kit: today's rule, the
+  drop from the apex). Her body has 1 m: a landing rolls (at 5 m/s or more) only when it is at least 1 m below where she
+  left the ground (`leftY`: a jump, a hop, walking off an edge; a double jump or an air dash does not reset it). 1 m is
+  half the smallest step between the world's levels (the deck at 1, the village at 3; the forest's tiers about 2.8),
+  and above the ground's roll. A running jump on level ground (her apex 1.45) lands on her feet; today it rolled.
+- **Her Roll** (0.5 s, her `rollTime` 0.5): from the landing reach she folds into a tight tuck as she pitches forward,
+  rolls one turn over her shoulders and back, kept on the ground each frame (her lowest point on the floor), and comes up
+  into a low crouch and onto her feet. It replaces the stand-in roll on her body.
+- **No shake on an ordinary landing.** Kept for a big fall only: the shake plays with the roll or the stagger
+  (`recover`), never on a landing that ends on her feet.
+- Tests: `sim.test.ts` "with rollBelow, a running jump on flat ground lands on its feet and a running drop off a level
+  still rolls".

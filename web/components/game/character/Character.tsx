@@ -423,7 +423,7 @@ export class ClipRig {
   /**
    * Her sprint start and stop, over locomotion (lane movement): RunStart when the sprint is held from standing (not a
    * walk), until it ends (its last frame is Jog's first), the sprint is let go or she stops; RunStopL or RunStopR (the
-   * foot at its contact brakes) when the run or the jog is let go, the speed falling faster than any bleed (30 u/s²),
+   * foot at its contact brakes) when the run or the jog is let go (not a dash's end with Shift still held), the speed falling faster than any bleed (30 u/s²),
    * until she has stopped or speeds up again. `at`: where a clip starting now starts, or null.
    */
   private transition(want: ClipName, m: CharacterMotion, delta: number): { clip: ClipName; at: number | null } {
@@ -438,7 +438,7 @@ export class ClipRig {
         this.transit = "RunStart";
         return { clip: "RunStart", at: 0 };
       }
-      if ((this.clip === "Run" || this.clip === "Jog") && accel < -30 && this.clips.has("RunStopL")) {
+      if ((this.clip === "Run" || this.clip === "Jog") && !m.sprint && accel < -30 && this.clips.has("RunStopL")) {
         this.transit = brakeFoot(phase);
         return { clip: this.transit, at: stopFrom(m.speed, this.gaits?.jog) };
       }
