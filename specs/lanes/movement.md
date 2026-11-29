@@ -86,69 +86,39 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 
 ## Status
 
-- **Page 1 marked** (2026-11-28): run, game and walk to redo, overlay and numbers follow, idle approved (David's
-  decisions above). Version 2 was: https://claude.ai/artifact/5W2vz8k66dwMf1GfUvf13i (capabilities db and
-  comments, marks in `approvals`; cards run, overlay, numbers, game, walk, idle). Built with `~/Developer/claudebrain-tools/review-page/mkpage.py`
-  from `specs/evidence/movement/page-1/spec.json` (untracked: `*.json` is gitignored and its clips hold target frames).
-  The page and its clips live in scratch only, because the side-by-side clips contain the third-party target.
-- **Sprint start and stop: built and self-checked, paused before a page** (commit 19725b629; David's page 1 marks came first). Not on a
-  page, not synced to Studio, not seen by the coordinator. What exists (worker-built, brain-reviewed, 1 worker round):
-  - The blend check: from Idle she faded to Walk (0.32 s), jogged it 0.72 s, then faded to Run at 9.25 u/s (0.24 s
-    between two very different poses); on release the speed falls under Run in 1 frame, so she trotted a slowing Walk
-    0.63 s, then Idle; her Skid was the old stand-in. None of these could carry a push-off or a brake.
-  - `HerLoco` `RunStart` (36 frames): from standing into Run's frame 0 over the sim's speed curve from rest with the
-    sprint held (`startX`, the same numbers as `clips.ts startSpeed`), so a planted foot is pinned: touchdowns at 6,
-    13, 20.1 and 28.9, steps lengthening from 1.3 m to the run's 3.2 m, a push-off lean peaking at 46 degrees (the
-    run's 40) as the hips drop, arms pumping; from frame 20 it is the run (same lift-offs). The scale-ups are curves
-    `S_LEG`, `S_HIP`, `S_LEAN`, `S_ARM`.
-  - `RunStopL` / `RunStopR` (20 frames, mirrors): authored for a release at 12 m/s (the sim's e^-7.5t glide-out,
-    `stopX`); the foot in front strikes out ahead at 1.5, scrapes 0.31 m to frame 7 (the game moves her 0.64 m in 4
-    frames, more than a planted leg can take: a planted brake read as a squat), then grips; the body pitches back to
-    -7 degrees at 5 and rocks forward to +10 as the back foot lands beside it at 8; Idle's first frame at 20.
-  - Her own `Skid` (12-frame loop): braced back, left foot out ahead, arms out, a small shudder.
-  - Game: `ClipRig.transition` (Character.tsx) lays them over locomotion on bodies that have the clips (today's body
-    has none: unchanged). RunStart when `motion.sprint` (PlayerAvatar: Shift held while steering, not winded) leaves
-    Idle or Walk, entered from a walk on the step with the same foot (`startFromWalk`), played at speed /
-    `startSpeed(t)` (`startRate`); it ends on its last frame into Run. RunStopL/R when Run's speed falls faster than
-    30 u/s^2 (`brakeFoot` by Run's phase, entered at `stopFrom(speed)`), until Idle or she speeds up. Fades in
-    `clips.ts FADES`. While one plays, `motion.authored` holds off the whole-body start/stop tip (PlayerAvatar
-    `leanStep`) and ModelBody's chest lean, which doubled the authored lean (she crawled on the push).
-  - QA done: pins constant through every plant (Luau check), all leg IK misses 0; RunStart's run section against the
-    target (`cmp_start.py` in scratch, her frames 20 to 35): worst 7.5 degrees, swaps on the target's smear frames 26
-    and 35; in-game traces show RunStart from standing and from a walk, Run, RunStop to Idle, the skid then RunStart.
-    The last in-game shoot (session `mv2-startstop`) is clean on all three runs (start, run, brake 4 m short of the
-    barrier; walk into start, run, brake; start, skid, start back); its clips were in scratch only, reshoot for page 2.
-  - Gates: tsc clean, eslint clean, vitest clips, clipRig and sim 105/105.
-  - When the run is redone, RunStart's frames 20 to 36 follow the new run tables automatically, but its curves, plant
-    frames (`START_KF`, `START_PLANT`) and RunStop's frame 0 (`run0` at frame 12 / 4) assume the current 9/7 warp and
-    the 12 m/s stride: re-check pins and the hand-off after any change to the run's timing or speed.
-- **Spec:** `specs/movement/target-breakdown.md`, the target measured frame by frame (run and fight).
-- **Run** (`art/roblox/kit/HerLoco.luau` `run`), reworked after the coordinator's silhouette review (2026-11-28; it
-  passed his QA on the second round). Each foot and fist is placed per frame where the target's is, measured from its
-  torso centre in units of its hip-to-head length D, on her own torso and D; IK bends her knees and elbows.
-  - The tables are `RUN_FOOT_*` and `RUN_HAND_*`. The hips are about 1.1 studs off the ground, the chest keyed at 54
-    degrees (her hip-to-head line reads 38 to 41 on screen) and eased 4 degrees at the end of each hold.
-  - The steps follow the target's uneven 9 and 7 frames through `warp` (`RUN_STEP_A = 9`; 8 plays them even).
-  - The clip has no follow-through lag on any joint (`steady`).
-  - The planted foot sweeps with the ground at 12 m/s for 1.5 frames. The clip plays at speed / 12.
-  - Self-QA: the per-frame table in the spec is within 8 degrees on every annotated frame; the overlay is on the page.
-  - The mapping: her frame i lines up with target frame i when rendered 7 frames into her cycle (`START=7`).
-- **Walk:** the draft's planted-foot light jog with these changes:
-  - the hips carried higher;
-  - beta 0.25, F 1.1, B 1.6, stride 3.6388, so about 4 steps a second at 7.4 u/s;
-  - the arms raised: elbow 70, swing 32;
-  - the touchdown dip fixed (the landing foot now bounds the root over the last fifth of its swing).
-- **Idle:** unchanged (approved on body-2m page 3).
-- **Game:** `ClipRig.strides` (Character.tsx) plays a gait at speed / stride; ModelBody sets `STRIDES = { Walk: 3.6388,
-  Run: 12 }` for her body only. Tested in `clipRig.test.ts`.
-- **Studio** (tethos-kit, place version 37, handed back to the coordinator):
-  - `ReplicatedStorage.HerLoco` is synced: its hash 6202183 matches the repo.
-  - BodyAnims (436870153) and HerIK (4150580) are body-2m's 375919738 versions, which this branch now carries.
-  - `ServerStorage.RBX_ANIMSAVES.Movement` holds Run, Walk and Idle. Their pose sums match the local export.
-  - `RBX_ANIMSAVES.Her2m` is untouched.
-  - The local export rewrites every clip file, but only Run is this lane's. This branch has body-2m's older HerTools
-    and HerFish, so check out every other `studio/her/*.rbxmx` after exporting. Walk only changes its pose order.
-- **Gates:** tsc clean, eslint clean on the changed files, `clipRig.test.ts` 5/5.
+- **Page 1 round 2 published** (2026-11-28, same URL https://claude.ai/artifact/5W2vz8k66dwMf1GfUvf13i; cards run-2,
+  game-2, stop-2, jog-2, walk-2, overlay-2, numbers-2, idle carried). Built with
+  `~/Developer/claudebrain-tools/review-page/mkpage.py specs/evidence/movement/page-1/spec-r2.json` (untracked; its clips
+  hold target frames and live in scratch `mv/r2/v/`). Passed the coordinator's QA (stills and overlay). Awaiting David.
+- **Head:** see `git log` (round 2 is 19ee7697b plus the fix commit after it; the smear alone is c32576539, for
+  movement-tech to merge).
+- **What round 2 is** (spec: `specs/movement/target-breakdown.md`, Round 2):
+  - Sprint = clip Run (`HerLoco` `sprint`): 20 frames at 16 m/s (3 steps a second, 5.3 m a step), each step a 2-frame
+    swap and an 8-frame flight that eases into the split (3 frames) and holds it. Legs placed from her hip in studs
+    (`SPRINT_FOOT` keys {frame, forward, down}), hips 1.95 studs up at contact (page 1: 1.19). Arms, chest and lean are
+    page 1's 16-frame tables read through `to16`.
+  - Jog = new clip Jog (`JOG_G` through `gait`), 0.56 s, stride 11.8933 m/s at rate 1: Shift's 12 m/s.
+  - Walk (`WALK_G`): F 1.4, B 1.9, beta 0.225, swing knee 0.68; stride 4.9416: 3.0 steps a second at 7.4.
+  - Page 1's `run` (16 frames, 12 m/s, 9/7 warp) stays in HerLoco only as the basis of RunStart and RunStopL/R.
+  - Game: `clips.ts locomotion(speed, walk, current, jog)`: with her Jog clip, Jog above 1.25 x walk (9.25, kept to 8.5),
+    Run above sprint + 0.8 (12.8, kept to 12.4) (`SPRINT_OVER`); `contactsOf` gives Jog contacts [0, 0.5]; ModelBody
+    `STRIDES = { Walk: 4.9416, Jog: 11.8933, Run: 16 }`. Today's body (no Jog) unchanged (gaits.test.ts).
+  - Smear: `web/components/game/character/limbSmear.ts` (`LimbSmear`: `update(dt, weight)`, `trigger(duration, dir,
+    speed)`, `SMEAR` constants). ModelBody gates it with smoothstep(Run weight, 0.5, 1). The Blender renders draw the same
+    sheet (`render_cycle.py`, env SMEAR=1).
+  - ModelBody drops today's stand-in Dash one-shot on the ground (`groundDash`), so the sprint plays through a dash
+    (coordinator 2026-11-28; movement-tech's dash set replaces it). Air dashes unchanged.
+  - Her dev clip file drops RunStart, RunStopL and RunStopR (hers and the stand-ins) until they are re-fitted: build it
+    with scratch `mv/buildglb.sh` (the README recipe, minus those clips, plus `tools/dropclips.mjs`).
+- **Studio** (tethos-kit, handed back at place version 40): HerLoco synced, hash 484666174 (40607 bytes); BodyAnims
+  436870153 and HerIK 4150580 matched before the sync. `ServerStorage.RBX_ANIMSAVES.Movement` holds Idle, Run, Walk,
+  Jog (pose sums Run 792.632937, Walk 2364.55059, Jog 1257.78779, matching the local export). CreatorAnims,
+  RBX_ANIMSAVES.Creator and RBX_ANIMSAVES.Her2m untouched. RunStart/RunStop not synced.
+- **Checks:** planted feet hold through every stance (Luau, 600 samples a cycle); sprint touchdown from 3 cm over the
+  last third of a frame; leg IK misses 0 on the sprint, up to 0.27 studs in the flight of the walk and jog (the reaching
+  leg straight). Gates: tsc clean, eslint clean on the changed files, vitest gaits, limbSmear, clipRig, clips 41/41.
+- Delegation: the game wiring (gaits, strides, smear first draft) was worker-built (DeepSeek Flash, 1 round,
+  brain-reviewed); the clips, the smear trigger, the dev double-mount fix and the evidence tools by the lane.
 
 ## Source inventory (handoff `source/`)
 
@@ -165,22 +135,15 @@ ints and floats.
 
 ## Next
 
-1. **Redo the run and walk, and the jog and sprint gaits, from David's page 1 marks** (David's decisions above; the
-   coordinator's reading there is the brief). Start a fresh agent for it. Before adding anything, check how input and
-   the sim handle Shift and the dash today (`web/lib/game/movement/sim.ts`: `sprintSpeed` 12, `sprintBuild`, dash
-   `dashEnd`, `momentumCeiling`, `overspeedDecay`; ModelBody `STRIDES`; `ClipRig.strides`; `clips.ts locomotion`).
-   Write the speeds and thresholds picked into the spec. The smear streak at the swaps is a VFX (references in the
-   handoff `clips/vfx/`). Page 1 round 2 with new card ids (run-2, game-2, walk-2 ...), carrying idle; stills to the
-   coordinator first; Studio only after asking (body-2m and creator-v2 need tethos-kit this round too).
-2. **Resume sprint start and stop** (Status above): re-check them on the new run and jog, then page 2 (side-by-side
-   of the start against the target at 30 fps, the stop and skid renders with `render_seq.py`, the in-game clips and
-   traces), stills to the coordinator first, then the Studio sync (export RunStart, RunStopL, RunStopR, Skid into
-   `RBX_ANIMSAVES.Movement`, HerLoco hash check).
-3. Then the dash set (FlameMagic's DashHandler; references #6, #21, #22 and #24), then the M1 combo against the fight
-   numbers in the spec (a 33-frame loop; punches 1 frame out, 2 to 3 held, 2 to 3 back; no camera shake or FOV change
-   in the target), hit reactions and hit-stop. Then the jump: the draft's wind-up, AirFast and `MODEL_BODY_JUMP` are on
-   branch `body2m-movement-draft` (eefe04aaa), not taken yet.
-4. Each step gets a side-by-side at 30 fps, a page, and a Studio sync (ask the coordinator for tethos-kit first).
+1. **David's marks on page 1 round 2** (the coordinator relays them). Redo cards as marked.
+2. **Re-fit sprint start and stop to the new gaits** (paused since 19725b629): RunStart now hands into the Jog
+   (Shift from standing reaches 12) and RunStopL/R brake from the jog (12) or the sprint (16). Their code reads page 1's
+   `run` tables, `START_KF`, `START_PLANT`, `run0` at frame 12 / 4 and the 9/7 warp: rework them on `JOG`/`sprint`,
+   re-pin the plants (Luau), put them back in her clip file (`buildglb.sh` drops them now), then page 2 (side-by-side of
+   the start, stop and skid renders with `render_seq.py`, in-game clips), stills to the coordinator first, Studio sync
+   (ask for tethos-kit).
+3. Then the M1 combo against the fight numbers in the spec, hit reactions and hit-stop; then the jump (the draft is on
+   `body2m-movement-draft`, eefe04aaa). The dash set moved to lane movement-tech.
 
 ## Tools and gotchas
 
@@ -232,4 +195,17 @@ ints and floats.
   stop from a wall.
 - **The game's generic start/stop juice** (PlayerAvatar `leanStep`, up to 9 degrees on the whole body, and ModelBody's
   chest spring, up to 5.7) adds to any authored lean: an authored clip carrying its own weight sets `motion.authored`.
+- **Round 2 evidence (scratch `mv/`):** `cycle.sh <tag> [Run Jog Walk]` exports, keeps this lane's rbxmx, rebuilds the
+  glb and renders (Run with SMEAR=1; env AIM/LENS frame the taller gaits: 0.95/85). `tools/sbs2.py` (side-by-side with
+  different cycle lengths), `tools/loopvid.py` (panes of looping renders), `tools/overlay2.py` (her silhouette on the
+  target's holds, aligned on the hip; keypoints from `measure/keypts.py`), `csheet.py` (contact sheets).
+- **In-game clips:** `shoot.mjs` sessions `mv3-cycles`, `mv3-walk`, `mv3-jog`, `mv3-dash`, one clip a page load at
+  960 x 600. The context's video starts seconds before the page clock and drops frames under load: clips are cut by the
+  video's lead (length less page time, added 2026-11-28); several clips in one session drifted by seconds.
+- **The smear was invisible in dev at first:** React's dev double mount ran the effect cleanup (`dispose` removed the
+  mesh) on the same instance; `update` re-attaches it. Its alpha is vertex colour w (itemSize 4) times the brush map.
+- **Stand-in clips:** her clip file starts from today's 73 clips retargeted, so a clip missing from `studio/her`
+  (RunStart, Dash) plays today's version on her. Drop it (`dropclips.mjs`) or skip its trigger.
+- PlayerAvatar plays the `Dash` one-shot on every dash event (`EVENT_CLIP`); ModelBody `groundDash` clears it on the
+  ground for her body.
 

@@ -117,6 +117,10 @@ function placeBody(e: Ease, g: THREE.Group, m: CharacterMotion, dt: number) {
   g.position.set(e.ox, e.lift, e.oz);
   g.rotation.y = e.yaw;
 }
+/** A dash on the ground plays her sprint through it, not today's stand-in Dash (the dash set, lane movement-tech, brings hers). */
+function groundDash(m: CharacterMotion) {
+  if (m.play === "Dash" && !m.move) m.play = null;
+}
 function spring(s: Spring, to: number, dt: number) {
   s.v += (SPRING_K * (to - s.x) - SPRING_C * s.v) * dt;
   s.x += s.v * dt;
@@ -180,8 +184,10 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     const e = ease.current, step = Math.min(dt, 0.1);
     placeBody(e, g, m, step);
     unFollow(e, body.r.root);
+    groundDash(m);
     body.r.animate(step * (m.rate ?? 1), m, walkSpeed);
-    body.smear.update(step * (m.rate ?? 1), body.r.weightOf("Run"));
+    // The streak on the sprint's swaps only once the sprint carries the pose (not while a jog blends into it).
+    body.smear.update(step * (m.rate ?? 1), THREE.MathUtils.smoothstep(body.r.weightOf("Run"), 0.5, 1));
     followThrough(e, body.r.root, m, step, body.r.current);
   }, -1);
   return <group ref={group}>
