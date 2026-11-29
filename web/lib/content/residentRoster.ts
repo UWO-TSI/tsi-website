@@ -41,15 +41,15 @@ export const RESIDENT_LOOKS: Record<string, Look> = {
   // Museum curator: precise and owlish. Braided crown, round glasses, a cream collar shirt over a navy pleated skirt.
   curator: look({ skin: 0, hair: 3, eyes: "bean", back: "hair_hime_short", top: "top_collar_shirt", bottom: "bottom_pleated_skirt", shoes: "shoes_loafers",
     acc: { face: "acc_glasses_round" }, colors: { top_collar_shirt: 0, bottom_pleated_skirt: 12, shoes_loafers: 5 } }),
-  // Wharf keeper: weathered and chatty about tides. Navy cap, a blue striped top, yellow rain boots.
+  // Wharf keeper: weathered and chatty about tides. A blue striped top, yellow rain boots.
   "wharf-keeper": look({ skin: 6, hair: 9, extras: ["freckles"], back: "hair_swept_fringe", top: "top_stripe_ls", bottom: "bottom_trousers", shoes: "shoes_rainboots",
-    acc: { head: "acc_cap" }, colors: { top_stripe_ls: 11, bottom_trousers: 12, shoes_rainboots: 6, acc_cap: 12 } }),
+    colors: { top_stripe_ls: 11, bottom_trousers: 12, shoes_rainboots: 6 } }),
   // Oracle keeper: quiet, speaks in riddles. A lavender kimono, long dark hair, sandals.
   "oracle-keeper": look({ skin: 9, hair: 0, eyes: "half_lid", back: "hair_long_scruffy", onepiece: "outfit_koi_kimono", shoes: "shoes_sandals",
     acc: { neck: "acc_shell_necklace" }, colors: { outfit_koi_kimono: 13 } }),
-  // Workshop crafter: a tinkerer with a cap on backwards. Wood-brown overalls over a cream tee, backpack of tools.
+  // Workshop crafter: a tinkerer. Wood-brown overalls over a cream tee, backpack of tools.
   crafter: look({ skin: 4, hair: 7, extras: ["blush"], back: "hair_anime_spikes", top: "top_tee", bottom: "bottom_overall_shorts", shoes: "shoes_boots",
-    acc: { head: "acc_cap", bag: "acc_backpack" }, colors: { bottom_overall_shorts: 4, shoes_boots: 5, acc_cap: 7 } }),
+    acc: { bag: "acc_backpack" }, colors: { bottom_overall_shorts: 4, shoes_boots: 5 } }),
   // The museum's guide (m1): takes your first catch and shows you round. Warm and quick; a sea-green collar shirt, a long
   // navy skirt, a shell necklace from the beach.
   docent: look({ skin: 7, hair: 4, eyes: "mochi", mouth: "open_smile", back: "hair_swept_fringe", top: "top_collar_shirt", bottom: "bottom_long_skirt", shoes: "shoes_loafers",
@@ -57,7 +57,7 @@ export const RESIDENT_LOOKS: Record<string, Look> = {
   // Flavour: an early riser who runs the beach at dawn. High ponytail, teal tee, joggers.
   juniper: look({ skin: 3, hair: 8, back: "hair_long_pigtails", top: "top_tee", bottom: "bottom_joggers", shoes: "shoes_sneakers",
     colors: { top_tee: 15, bottom_joggers: 14, shoes_sneakers: 1 } }),
-  // Flavour: sketches the island from the benches. Straw hat, pink hoodie, a shoulder bag of pencils.
+  // Flavour: sketches the island from the benches. Monkey ears, pink hoodie, a shoulder bag of pencils.
   marlo: look({ acc: { bag: "acc_shoulder_bag", head: "acc_monkey_ears" }, back: "hair_bowl_cut", bottom: "bottom_shorts", colors: { bottom_shorts: 2, top_hoodie: 9 }, eyes: "chill", hair: 1, shoes: "shoes_slipon", skin: 5, top: "top_hoodie" }),
   // Flavour: the night owl who watches the stars from the lamp bench. Navy cardigan, a long lavender skirt.
   nell: look({ skin: 1, hair: 4, extras: ["freckles"], back: "hair_windy_bob", top: "top_cardigan", bottom: "bottom_long_skirt", shoes: "shoes_boots",

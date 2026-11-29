@@ -123,9 +123,9 @@ describe("look save (PATCH /api/profile)", () => {
   it("lets anyone wear a running tradition's costumes, and still refuses every other part they don't own", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
-      // Halloween (Oct 25 to Nov 1, Toronto; the seeded tradition, the table being unreadable here): the witch hat is free.
+      // Halloween (Oct 25 to Nov 1, Toronto; the seeded tradition, the table being unreadable here): the cat ears are free.
       vi.setSystemTime(new Date("2026-10-31T16:00:00Z"));
-      const hat = wear(DEFAULT_LOOK, "accessory", "acc_witch_hat");
+      const hat = wear(DEFAULT_LOOK, "accessory", "acc_cat_ears");
       expect((await saveLook(hat)).status).toBe(200);
       // A non-event part they don't own still 403s, and only it is missing (the costume is not).
       const both = await saveLook(wear(hat, "top", "top_cardigan"));
@@ -135,7 +135,7 @@ describe("look save (PATCH /api/profile)", () => {
       vi.setSystemTime(new Date("2026-11-05T16:00:00Z"));
       const after = await saveLook(hat);
       expect(after.status).toBe(403);
-      expect(await after.json()).toMatchObject({ code: "not_owned", missing: ["acc_witch_hat"] });
+      expect(await after.json()).toMatchObject({ code: "not_owned", missing: ["acc_cat_ears"] });
     } finally {
       vi.useRealTimers();
     }

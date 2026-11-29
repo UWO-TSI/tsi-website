@@ -45,7 +45,7 @@ describe("creator categories (read from the catalogue)", () => {
   });
   it("colour the worn part of the category (the accessory chosen last)", () => {
     expect(colourTarget(cat("tops"), DEFAULT_LOOK, null)).toBe(DEFAULT_LOOK.top);
-    const two = wear(wear(DEFAULT_LOOK, "accessory", "acc_shoulder_bag"), "accessory", "acc_cap");
+    const two = wear(wear(DEFAULT_LOOK, "accessory", "acc_shoulder_bag"), "accessory", "acc_cowboy_hat");
     expect(colourTarget(cat("accessories"), two, "acc_shoulder_bag")).toBe("acc_shoulder_bag");
     expect(colourTarget(cat("eyes"), two, null)).toBeNull();
   });
@@ -79,14 +79,14 @@ describe("the starting creator after the wardrobe cut (playtest round 1)", () =>
     const l = choose(DEFAULT_LOOK, tops, "outfit_silk_sweater");
     expect(isOn(l, tops, "outfit_silk_sweater")).toBe(true);
   });
-  it("keeps the Halloween closet to the witch hat and cat ears, shown only while it runs", () => {
+  it("keeps the Halloween closet to the cat ears, shown only while it runs", () => {
     try {
       setEventsOpen(new Set(["halloween"]));
-      expect(openEventParts().sort()).toEqual(["acc_cat_ears", "acc_witch_hat"]);
+      expect(openEventParts().sort()).toEqual(["acc_cat_ears"]);
       const during = shown("wardrobe", new Set(openEventParts()));
-      expect(["acc_witch_hat", "acc_cat_ears"].every(id => during.has(id))).toBe(true);
+      expect(during.has("acc_cat_ears")).toBe(true);
       setEventsOpen(new Set());
-      expect(shown("wardrobe", new Set()).has("acc_witch_hat")).toBe(false);
+      expect(shown("wardrobe", new Set()).has("acc_cat_ears")).toBe(false);
     } finally {
       setEventsOpen(new Set());
     }

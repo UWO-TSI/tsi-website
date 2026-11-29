@@ -15,7 +15,7 @@
  * ?sheet=talk      the talk frames: the look's mouth, then each talk cell
  * ?sheet=live      one character at a time, the face on its own clock (blinks, &talk=1 talks); &style=, &yaw=
  * ?sheet=backs     every hairstyle (head-roblox: David's whole styles), turned
- * ?sheet=hats      the hats (they hide the back hair and carry a lock tuck), front and back 3/4
+ * ?sheet=hats      three Roblox hats (cowboy, woven, red-band straw), front and back 3/4
  * ?sheet=faces     row 301's face set (sleepy and dot eyes, the blush band; its mouths were cut) on three skins (&skins=)
  * ?sheet=facekit   head fit (specs/characters/head-fit.md): every face option once, on one skin and view (&view=front|34|side):
  *                  one cell per mouth, with the eyes and extras cycling through all of theirs alongside
@@ -197,7 +197,7 @@ function AvatarBench() {
     if (sheet === "live") return [{ label: q.get("style") ?? "bob", look: bob, yaw, talk: q.get("talk") === "1" }];
     // head-roblox: the hair is David's whole hairstyles (no bangs or backs); every one, turned
     if (sheet === "backs") return partsIn("back").map(p => ({ label: p.id, look: { ...bob, back: p.id }, yaw: yaw - 0.9 }));
-    if (sheet === "hats") return ["acc_sunhat", "acc_cap", "acc_straw_hat"].flatMap(h => [
+    if (sheet === "hats") return ["acc_cowboy_hat", "acc_woven_hat", "acc_red_band_straw_hat"].flatMap(h => [
       { label: `${h} front`, look: { ...bob, acc: { head: h } }, yaw }, { label: `${h} back`, look: { ...bob, acc: { head: h } }, yaw: yaw + 2.6 }]);
     if (sheet === "faces") return (q.get("skins") ?? "1,5,10").split(",").map(Number).flatMap(skin => ([
       ["sleepy_lash", "kitty", ["blush_band"], 0], ["dot", "G3.3", [], 0], ["sleepy_lash", "M1.1", [], 0],

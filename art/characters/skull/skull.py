@@ -36,7 +36,7 @@ def hat_in(lat):
 # ---------------------------------------------------------------- lines on the skull (lat as a function of lon)
 def hatline(lon):
     """The standard hat line: where a hat's rim sits. Over the bangs' roll in front (lat 30, above the brows and the
-    hairline's fringe), down to lat 8 at the back, so it always clears the ears. Hats may sit higher (a sun hat's crown)
+    hairline's fringe), down to lat 8 at the back, so it always clears the ears. Hats may sit higher (a Roblox hat's crown)
     but never lower than EAR_TOP at the sides."""
     return 19 + 11 * math.cos(math.radians(lon))
 

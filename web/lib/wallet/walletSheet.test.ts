@@ -12,7 +12,7 @@ const VIEW: WalletView = {
   recent: [
     entry({ amount: 20, source: "daily_gift", ref: "2026-10-03", balance_after: 2400, created_at: at("2026-10-03T13:10:00Z") }),
     entry({ amount: 60, source: "sell", ref: "fish_dace", balance_after: 2380, created_at: at("2026-10-03T12:30:00Z") }),
-    entry({ amount: -150, source: "shop", ref: "acc-straw-hat", balance_after: 2320, created_at: at("2026-10-02T20:00:00Z") }),
+    entry({ amount: -150, source: "shop", ref: "rod-cedar", balance_after: 2320, created_at: at("2026-10-02T20:00:00Z") }),
     entry({ amount: -100, source: "shop", ref: "rod-basic", balance_after: 2470, created_at: at("2026-10-02T19:00:00Z") }),
     entry({ amount: 650, currency: "gems", source: "earn_admin", ref: "Bounty: accessibility audit", balance_after: 650, created_at: at("2026-10-01T15:00:00Z") }),
     entry({ amount: 900, source: "study", ref: "s-1", balance_after: 2570, created_at: at("2026-10-01T03:30:00Z") }), // 11:30 pm Sep 30 in Toronto
@@ -33,7 +33,7 @@ describe("the wallet sheet's data (reachability deliverable 2)", () => {
     expect(m.earned.map(d => d.label)).toEqual(["Today", "Thu, Oct 1", "Wed, Sep 30", "Tue, Sep 29"]);
     expect(m.earned[0].lines.map(l => l.title)).toEqual(["Today's gift", "Sold Dace"]);
     expect(m.spent.map(d => d.label)).toEqual(["Yesterday", "Tue, Sep 29"]);
-    expect(m.spent[0].lines.map(l => l.title)).toEqual(["Bought Straw hat", "Bought Basic rod"]);
+    expect(m.spent[0].lines.map(l => l.title)).toEqual(["Bought Cedar rod", "Bought Basic rod"]);
     expect(m.spent[1].lines[0].title).toBe("Asked the Oracle again");
     // Gems keep their own currency and the note that came with them.
     const gem = m.earned[1].lines[0];
