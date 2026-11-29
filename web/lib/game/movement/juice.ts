@@ -280,8 +280,8 @@ const SLIDE_SPRAY: Partial<Record<GroundKind, Recipe>> = { grass: SLIDE_FLECKS, 
 export function slideTrail(pool: ParticlePool, g: GroundKind, x: number, y: number, z: number, hx: number, hz: number, vx: number, vz: number, scuffIt: boolean, amount = 1) {
   if (amount <= 0 || g === "water") return;
   const fx = GROUND[g], hard = HARD.has(g), speed = Math.hypot(vx, vz), k = amount * (0.75 + Math.min(speed, 18) * 0.02);
-  pool.burst(SLIDE_DUST, x, y, z, y, -vx, -vz, k, fx.dust, seedAt(x, z, SALT.slide), hard ? 0.8 : 1);
-  if (hard) { pool.burst(SLIDE_DUST, hx, y, hz, y, -vx, -vz, k * 0.8, fx.dust, seedAt(hx, hz, SALT.slideSpray), 0.6); return; }
+  pool.burst(SLIDE_DUST, x, y, z, y, -vx, -vz, k, fx.dust, seedAt(x, z, SALT.slide));
+  if (hard) { pool.burst(SLIDE_DUST, hx, y, hz, y, -vx, -vz, k * 0.8, fx.dust, seedAt(hx, hz, SALT.slideSpray), 0.8); return; }
   const spray = SLIDE_SPRAY[g];
   if (spray) pool.burst(spray, hx, y, hz, y, vx, vz, k * 0.9, fx.extraTint, seedAt(hx, hz, SALT.slideSpray));
   if (scuffIt && fx.scuff) pool.burst(SLIDE_SCUFF, x, y + 0.01, z, y, vx, vz, amount, fx.scuff, seedAt(x, z, SALT.slideScuff));

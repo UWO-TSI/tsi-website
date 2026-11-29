@@ -62,6 +62,45 @@ local function turned(base, sign)
 	end
 end
 
+-- The strafe fix, a layer over `turned` (round 2, David: "strafe feels a lil off and weird maybe beause of the head
+-- placement is a bit unnatuiral and the arm swings"), so it survives a re-derive from new gaits. Turning the hips
+-- carries the gait's forward chest lean round into a sideways tilt and the head with it, and the arms keep the walk's
+-- forward and back swing. So: the chest takes the gait's own chest turn, yawed only CHEST_YAW into the travel; the
+-- head takes the gait's own head turn (level, facing the lock's forward); the arms keep 30 percent of their forward
+-- swing and turn the rest across the body, the elbows a little more bent.
+local CHEST_YAW, ARM_FWD, ARM_CROSS, ELBOW = 12, 0.3, 0.45, 12
+local function armMeans(base, len)
+	local m = { Left = 0, Right = 0 }
+	for i = 0, 59 do
+		local b = base(len * i / 60)
+		for _, sd in { "Left", "Right" } do m[sd] += (b[sd .. "UpperArm"] and b[sd .. "UpperArm"][1] or 0) / 60 end
+	end
+	return m
+end
+local function strafeFix(strafe, base, len, sign)
+	local mean = armMeans(base, len)
+	return function(t)
+		local p, b = strafe(t), base(t)
+		local Rlt = select(2, K.fk(p, "LowerTorso"))
+		local Rsc = mul(K.euler(p.Spine or {}), K.euler(p.Chest or {}))
+		local ut = K.angles(mul(mul(T3(Rlt), mul(yawM(CHEST_YAW * sign), select(2, K.fk(b, "Chest")))), T3(Rsc)))
+		p.UpperTorso = { ut[1], ut[2], ut[3] }
+		local Rch = select(2, K.fk(p, "Chest"))
+		p.Head = K.angles(mul(T3(Rch), select(2, K.fk(b, "Head"))))
+		for _, sd in { "Left", "Right" } do
+			local ua = p[sd .. "UpperArm"]
+			if ua then
+				local d = (ua[1] or 0) - mean[sd]
+				local inward = sd == "Right" and -1 or 1
+				p[sd .. "UpperArm"] = { mean[sd] + ARM_FWD * d, ua[2] or 0, (ua[3] or 0) + inward * ARM_CROSS * d }
+			end
+			local la = p[sd .. "LowerArm"]
+			if la then p[sd .. "LowerArm"] = { (la[1] or 0) + ELBOW, la[2] or 0, la[3] or 0 } end
+		end
+		return p
+	end
+end
+
 -- A gait played backwards in time (she travels backwards), the chest brought up by `lean` degrees and the legs
 -- re-solved to where the watched pose's feet were.
 local function reversed(base, len, lean)
@@ -94,7 +133,7 @@ local function dashPose(k)
 	local pose = {
 		LowerTorso = { k.tilt, k.yaw or 0, k.roll or 0, 0, 0, 0 },
 		UpperTorso = { k.lean, 0, k.chestRoll or 0 },
-		Head = { k.headPitch or -(k.tilt + k.lean) - 10, 0, k.headRoll or 0 },
+		Head = { k.headPitch or -(k.tilt + k.lean) - 10, k.headYaw or 0, k.headRoll or 0 },
 	}
 	local T0, D = torso(pose)
 	local yl = T0[2] - k.feet.Left.down * D
@@ -180,7 +219,7 @@ end
 -- A key mirrored left to right (the side angles and the yaw the other way, the two sides swapped).
 local function mirror(k)
 	local o = copy(k)
-	o.roll, o.chestRoll, o.yaw, o.headRoll = -o.roll, -o.chestRoll, -o.yaw, -o.headRoll
+	o.roll, o.chestRoll, o.yaw, o.headRoll, o.headYaw = -o.roll, -o.chestRoll, -o.yaw, -o.headRoll, -o.headYaw
 	o.feet = { Left = o.feet.Right, Right = o.feet.Left }
 	o.hands = { Left = o.hands.Right, Right = o.hands.Left }
 	for _, side in pairs(o.feet) do side.lat = -side.lat; side.pole = { -side.pole[1], side.pole[2], side.pole[3] } end
@@ -198,12 +237,12 @@ local function over(k, o)
 	end
 	return r
 end
--- A key in short: torso {tilt, lean, roll, chestRoll, yaw, headRoll}, lift, feet {lat, back, down, pitch, pole} and
+-- A key in short: torso {tilt, lean, roll, chestRoll, yaw, headRoll, headYaw}, lift, feet {lat, back, down, pitch, pole} and
 -- hands {lat, back, down, pole}, each Left then Right.
 local function key(t, lift, fl, fr, hl, hr)
 	local f = function(a) return { lat = a[1], back = a[2], down = a[3], pitch = a[4], pole = a[5] } end
 	local h = function(a) return { lat = a[1], back = a[2], down = a[3], pole = a[4] } end
-	return { tilt = t[1], lean = t[2], roll = t[3] or 0, chestRoll = t[4] or 0, yaw = t[5] or 0, headRoll = t[6] or 0, lift = lift,
+	return { tilt = t[1], lean = t[2], roll = t[3] or 0, chestRoll = t[4] or 0, yaw = t[5] or 0, headRoll = t[6] or 0, headYaw = t[7] or 0, lift = lift,
 		feet = { Left = f(fl), Right = f(fr) }, hands = { Left = h(hl), Right = h(hr) } }
 end
 
@@ -231,32 +270,42 @@ local BACK_F12 = key({ 0, -10 }, 0, { -0.16, -0.25, 1.38, 0, { 0, 0.3, -1 } }, {
 	{ -0.42, -0.3, 0.4, { -0.5, -1, 0 } }, { 0.42, -0.3, 0.4, { 0.5, -1, 0 } })
 local BACK_KEYS = { { frame = 0, k = BACK_F0 }, { frame = 2, k = BACK_F2 }, { frame = 8, k = BACK_F8 }, { frame = 12, k = BACK_F12 } }
 
--- Left (#24's side dash): off the ground, tilted about 50 degrees into the travel, both legs tucked (the lead one
--- out to the side, the trailing one under her), the lead arm up and out, the other across the chest. Right is its mirror.
-local LEFT_F0 = key({ -4, -4, -10, -4, 4, 10 }, 0, { -0.45, 0, 1.4, 0, { -1, 0.3, -0.6 } }, { 0.25, 0, 1.4, 0, { 0.3, 0.2, -1 } },
-	{ -0.6, 0, 0.2, { -0.3, -1, 0.3 } }, { 0.15, -0.3, 0.3, { 0.6, -1, 0 } })
-local LEFT_F2 = key({ -10, -6, -48, -14, 15, 45 }, 0.55, { -0.75, -0.15, 1.0, 0, { -1, 0.3, -0.6 } }, { 0.05, 0.25, 0.7, -40, { 0.3, 0.2, -1 } },
-	{ -0.6, 0.05, -0.45, { -0.3, -1, 0.3 } }, { -0.05, -0.45, 0.05, { 0.6, -1, 0 } })
-local LEFT_F8 = over(LEFT_F2, { roll = -52, lift = 0.45 })
-local LEFT_F12 = key({ -6, -4, -10, -4, 4, 10 }, 0, { -0.5, 0, 1.38, 0, { -1, 0.3, -0.6 } }, { 0.25, 0, 1.4, 0, { 0.3, 0.2, -1 } },
-	{ -0.65, 0, 0.3, { -0.3, -1, 0.3 } }, { 0.25, -0.2, 0.35, { 0.6, -1, 0 } })
+-- Left, a sharp lateral bound (#24's side dash, kept compact; round 2 after David's "these side dashes look a lil goofy"):
+-- leaning about 20 degrees into the travel, the trailing leg pushing long off the ground then tucking under her, the
+-- lead leg reaching out bent and landing first, the arms bent close as guards, the head counter-rolled level and
+-- glancing into the dash. Right is its mirror.
+local LEFT_F0 = key({ -8, -6, 8, 2, 0, -10, 4 }, 0, { -0.3, 0, 1.36, 0, { -0.4, 0.3, -1 } }, { 0.36, 0, 1.36, 0, { 0.4, 0.3, -1 } },
+	{ -0.36, -0.3, 0.2, { -0.7, -0.7, 0.1 } }, { 0.25, -0.35, 0.2, { 0.7, -0.7, 0.1 } })
+local LEFT_F2 = key({ -10, -4, 34, 4, 0, -34, 10 }, 0.02, { -0.3, -0.1, 0.78, 0, { -1, 0.5, -0.4 } }, { 0.8, 0.08, 1.18, -30, { 0.4, 0.2, -1 } },
+	{ -0.35, -0.35, -0.12, { -0.8, -0.5, 0 } }, { 0.0, -0.42, 0.15, { 1, -0.5, 0 } })
+local LEFT_F8 = key({ -12, -6, 28, 4, 0, -28, 10 }, 0.32, { -0.26, -0.1, 0.92, 0, { -0.5, 0.4, -1 } }, { 0.24, 0.14, 0.86, -35, { 0.1, 0.4, -1 } },
+	{ -0.35, -0.35, -0.08, { -0.8, -0.5, 0 } }, { 0.02, -0.42, 0.15, { 1, -0.5, 0 } })
+local LEFT_F12 = key({ -12, -8, 10, 2, 0, -12, 4 }, 0, { -0.42, -0.02, 1.25, 0, { -0.6, 0.3, -1 } }, { 0.28, 0.08, 1.2, -15, { 0.3, 0.3, -1 } },
+	{ -0.4, -0.28, 0.25, { -0.7, -0.8, 0.1 } }, { 0.22, -0.32, 0.28, { 0.7, -0.8, 0.1 } })
 local LEFT_KEYS = { { frame = 0, k = LEFT_F0 }, { frame = 2, k = LEFT_F2 }, { frame = 8, k = LEFT_F8 }, { frame = 12, k = LEFT_F12 } }
 local RIGHT_KEYS = {}
 for i, key in ipairs(LEFT_KEYS) do RIGHT_KEYS[i] = { frame = key.frame, k = mirror(key.k) } end
 
 -- The slide's ground pose: hips rolled back, chest lying back, the lead leg out in front with its heel skimming, the
--- other foot by the lead knee, the trailing hand on the ground behind her, the other arm forward and up.
-local function slidePose(sh)
+-- other foot by the lead knee, the trailing hand on the ground behind her, the other arm forward and up. `sh` (0 to 1
+-- over the loop) adds the ride: a slow sway and a fast chatter off the ground (round 2, David: "make it feel more
+-- impactfcul"). `drop` (0 to 1) is the impact: the hips slammed lower and the chest thrown forward over the legs.
+local function slidePose(sh, drop)
+	drop = drop or 0
 	local pose = {
 		LowerTorso = { 30, -6, 0, 0, 0, 0 },
-		UpperTorso = { 16, 0, 0 },
-		Head = { -36, 0, 0 },
+		UpperTorso = { 16 - 24 * drop, 0, 0 },
+		Head = { -36 + 18 * drop, 0, 0 },
 	}
-	if sh then pose.LowerTorso[3] = 1.5 * math.sin(2 * math.pi * sh * 3 + 1) end
+	if sh then
+		local w = 2 * math.pi * sh
+		pose.LowerTorso[3] = 1.2 * math.sin(w * 3 + 1) + 1.1 * math.sin(w * 12)
+		pose.UpperTorso[3] = 0.8 * math.sin(w * 15 + 2)
+	end
 	local T0, D = torso(pose)
 	local h1, h2 = K.fk(pose, "LeftUpperLeg")[2], K.fk(pose, "RightUpperLeg")[2]
-	pose.LowerTorso[5] = K.ground + 0.62 - math.min(h1, h2)
-	if sh then pose.LowerTorso[5] = pose.LowerTorso[5] + 0.02 * math.sin(2 * math.pi * sh * 3) end
+	pose.LowerTorso[5] = K.ground + 0.62 - 0.12 * drop - math.min(h1, h2)
+	if sh then pose.LowerTorso[5] = pose.LowerTorso[5] + 0.015 * math.sin(2 * math.pi * sh * 15) end
 	local C = { T0[1], T0[2] + pose.LowerTorso[5], T0[3] }
 	K.leg(pose, "Left", { -0.12 * D, K.ground + 0.42, C[3] - 1.05 * D }, K.euler({ 25, 0, 0 }), { 0, 1, -0.3 })
 	K.leg(pose, "Right", { 0.05 * D, K.ground + 0.55, C[3] - 0.45 * D }, K.euler({ 5, 0, -40 }), { 0.5, 1, -0.4 })
@@ -301,7 +350,21 @@ local function blend(a, b, s)
 	return o
 end
 
--- A clip between joint-table keys: smoothstep from each key to the next.
+-- An ankle never below FLOOR over the ground: a blend that drops the root faster than a leg folds re-solves that leg
+-- to the same spot raised, its knee kept where it pointed.
+local FLOOR = 0.14
+local function aboveGround(pose)
+	for _, sd in { "Left", "Right" } do
+		local A, Rf = K.fk(pose, sd .. "Foot")
+		if A[2] < K.ground + FLOOR then
+			local N, S = K.fk(pose, sd .. "LowerLeg"), K.fk(pose, sd .. "UpperLeg")
+			K.leg(pose, sd, { A[1], K.ground + FLOOR, A[3] }, Rf, { N[1] - (S[1] + A[1]) / 2, N[2] - (S[2] + A[2]) / 2, N[3] - (S[3] + A[3]) / 2 })
+		end
+	end
+	return pose
+end
+
+-- A clip between joint-table keys: smoothstep from each key to the next, kept above the ground.
 local function keysClip(len, keys)
 	return { loop = false, len = len, step = 1 / 60, steady = true, lagK = 0, fn = function(t)
 		local i = 1
@@ -309,12 +372,21 @@ local function keysClip(len, keys)
 		local a, b = keys[math.min(i, #keys - 1)], keys[math.min(i + 1, #keys)]
 		local u = math.clamp((t - a[1]) / (b[1] - a[1]), 0, 1)
 		u = u * u * (3 - 2 * u)
-		return blend(a[2], b[2], u)
+		return aboveGround(blend(a[2], b[2], u))
 	end }
 end
 
 -- The slide and crouch poses: S0 at rest on the ground, P the push off it, C the crouch, J the bonk's jolt.
 local S0 = slidePose(0)
+local SLAM = slidePose(nil, 1)
+-- The slam out of a pose: the arms only halfway from it to the slide's, so they travel evenly through the entry
+-- instead of whipping to the ground by the slam.
+local ARMS = { "LeftClavicle", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightClavicle", "RightUpperArm", "RightLowerArm", "RightHand" }
+local function slamFrom(a)
+	local o, m = copy(SLAM), blend(a, S0, 0.5)
+	for _, j in ARMS do o[j] = m[j] end
+	return o
+end
 local P = dashPose(key({ 0, -14 }, 0, { -0.16, -0.5, 1.15, 10, { 0, 0.3, -1 } }, { 0.16, 0.1, 1.1, 0, { 0, 0.3, -1 } },
 	{ -0.45, -0.4, 0.2, { -0.5, -1, 0 } }, { 0.6, 0.35, 0.55, { 0.6, 0.2, 1 } }))
 local C = dashPose(key({ -16, -14 }, 0, { -0.22, -0.15, 1.05, 0, { -0.3, 0.3, -1 } }, { 0.22, 0.2, 1.05, 0, { 0.3, 0.3, -1 } },
@@ -371,10 +443,10 @@ end
 -- The clips: the two gaits turned into the four strafes, the two back-pedals, and the four dashes.
 local W, J = L.clips.Walk.len, L.clips.Jog.len
 T.clips = {
-	StrafeL = { loop = true, len = W, step = 1 / 60, steady = true, fn = turned(L.clips.Walk.fn, 1) },
-	StrafeR = { loop = true, len = W, step = 1 / 60, steady = true, fn = turned(L.clips.Walk.fn, -1) },
-	StrafeJogL = { loop = true, len = J, step = 1 / 60, steady = true, fn = turned(L.clips.Jog.fn, 1) },
-	StrafeJogR = { loop = true, len = J, step = 1 / 60, steady = true, fn = turned(L.clips.Jog.fn, -1) },
+	StrafeL = { loop = true, len = W, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Walk.fn, 1), L.clips.Walk.fn, W, 1) },
+	StrafeR = { loop = true, len = W, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Walk.fn, -1), L.clips.Walk.fn, W, -1) },
+	StrafeJogL = { loop = true, len = J, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Jog.fn, 1), L.clips.Jog.fn, J, 1) },
+	StrafeJogR = { loop = true, len = J, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Jog.fn, -1), L.clips.Jog.fn, J, -1) },
 	WalkBack = { loop = true, len = W, step = 1 / 60, steady = true, fn = reversed(L.clips.Walk.fn, W, 8) },
 	JogBack = { loop = true, len = J, step = 1 / 60, steady = true, fn = reversed(L.clips.Jog.fn, J, 13) },
 	Dash = dashClip(DASH_KEYS, L.clips.Run.fn(0)),
@@ -382,7 +454,7 @@ T.clips = {
 	DashL = dashClip(LEFT_KEYS, L.NEUTRAL),
 	DashR = dashClip(RIGHT_KEYS, L.NEUTRAL),
 	Slide = { loop = true, len = 1.2, step = 1 / 60, steady = true, fn = function(t) return slidePose(t / 1.2) end },
-	SlideIn = keysClip(0.2, { { 0, L.clips.Run.fn(0) }, { 0.2, S0 } }),
+	SlideIn = keysClip(0.27, { { 0, L.clips.Run.fn(0) }, { 0.13, slamFrom(L.clips.Run.fn(0)) }, { 0.27, S0 } }),
 	SlideUp = keysClip(0.267, { { 0, S0 }, { 0.08, P }, { 0.267, L.clips.Run.fn(0) } }),
 	SlideStand = keysClip(0.333, { { 0, S0 }, { 0.333, C } }),
 	SlideJump = keysClip(0.167, { { 0, S0 }, { 0.167, L.clips.Air.keys[1][2] } }),
@@ -390,7 +462,7 @@ T.clips = {
 	CrouchIdle = { loop = true, len = 2, step = 1 / 60, steady = true, fn = crouchIdle },
 	CrouchWalk = { loop = true, len = L.clips.Walk.len, step = 1 / 60, steady = true, fn = crouchWalk },
 }
-T.clips.SlideInDash = keysClip(0.167, { { 0, T.clips.Dash.fn(8 / 30) }, { 0.167, S0 } })
+T.clips.SlideInDash = keysClip(0.24, { { 0, T.clips.Dash.fn(8 / 30) }, { 0.11, slamFrom(T.clips.Dash.fn(8 / 30)) }, { 0.24, S0 } })
 T.stride = { CrouchWalk = L.stride.Walk * 0.6 }
 
 return T
