@@ -85,4 +85,44 @@ The coordinator checks before anything goes on a page.
 
 ## Status
 
-- (new)
+- **Spec:** `specs/movement/tech.md` (survey, references measured, the plan, the strafe lock, the camera numbers).
+- **Strafe lock** (coordinator's call, 2026-11-28: general movement, shift-lock style), committed 9c1a4d877:
+  - Y toggles it (move action "Strafe lock" in `keys.ts`), a touch "Lock" button, and it is on automatically during
+    combat's aim hold;
+  - `MoveInput.face` in `sim.ts`: the facing eases to the camera's yaw, and a dash keeps it. A slide and the glider
+    still face their travel;
+  - `lib/game/movement/strafe.ts`: the sector (45 and 135 degrees, 10 degrees of hysteresis), the clip per sector
+    (`strafeClip`), and the camera lag (`strafeFocus`: 0.12 s of the sideways speed, at most 1 u, damped at 5);
+  - ClipRig `directional` maps Walk/Jog/Run and the dash to her variants where her body has them, so today's body is
+    unchanged. While locked, `autoFollow` is off.
+- **Merged game/movement round 2** (bf3b97641, d3bf22441): new Walk, Jog and Run, the smear gate, `groundDash`.
+  - `groundDash` keeps a forward ground dash on the sprint (David's page 1 mark); the back and side dashes under the
+    lock, and air dashes, play her dash set.
+  - One LimbSmear per body: the sprint weight from the movement lane, plus `trigger(0.2, travel, 18)` on her dash.
+- **Clips** (`art/roblox/kit/HerTech.luau`, local export only, not in Studio yet):
+  - nine strafes (StrafeL/R, StrafeJogL/R, StrafeRunL/R, WalkBack, JogBack, RunBack), scripted from HerLoco's
+    Walk, Jog and Run (`turned`: the feet's path turned 90 degrees, the hips 60, the chest and head back to forward;
+    `reversed`: the gait backwards in time, the chest brought up), so they re-run when the gaits change. Planted
+    feet exact; the swinging foot falls up to 0.17 studs short at full extension (her Walk itself 0.08);
+  - the dash set (Dash, DashB, DashL, DashR), 16 frames: snap in over 2, hold through the 0.2 s burst, settle by 16.
+    Re-keyed by hand (3d3d107ee) after the first keys put her hips on the floor. Standing, her torso centre sits
+    1.52 D over the ankle; a hold wants about 1.0 to 1.3.
+- **In progress:** the slide set and crouch (worker brief C), then shoots, side-by-sides, the page.
+
+
+## Tools and gotchas
+
+- **Iterate on a clip:** edit HerTech, then `zsh <scratch>/mt/iter.sh <out> "<Clip> <view> <frames> [rate]"...`. It
+  exports, restores every non-lane `studio/her/*.rbxmx`, rebuilds her clip file and renders under the Blender lock
+  (`specs/evidence/movement-tech/renders.sh`, `render_clip.py`; views left, right, front, back, q; env START, LOOP).
+  Tile with `tile.py`, or `<scratch>/mt/strip.py` (one row per clip).
+- **Numeric checks:** `<scratch>/mt/luau/check.luau` through `art/roblox/kit/local/run.sh`: misses, ground clearance,
+  planted slip and direction for the strafes, and the largest joint turn per 1/60 s.
+- **Small renders mislead:** a 150 px tile of her big head and hunched back read as upright when the FK said 64
+  degrees. Check the GLB (`web/scripts/her-fk.mjs` pattern) or a full-size frame before re-keying.
+- **In game:** `LANE=game/movement-tech withlock.sh devserver specs/evidence/movement-tech/run.sh <out> mt-dash
+  mt-slide mt-dashslide mt-strafe mt-back` (port 3511; one clip per page load; the follow camera at zoom 0.5). Under
+  the lock her facing follows the camera, so a fixed shoot camera (`cam: { world: true }`) steers her into barriers:
+  shoot on the follow camera.
+- `look.test.ts` checks `art/characters/character_catalog.json` equals web's: copy web's over after adding clips.
+- `RodAura.test.ts` fails 3 tests at this base (the rod assets), not this lane's.

@@ -342,25 +342,17 @@ Object.assign(SESSIONS, {
 });
 
 // Lane movement-tech: her dash set, slide and strafes, played by the game on the clear 20 m stretch from (23.5, 48.5)
-// toward -z. The strafe lock is toggled with Y (her facing follows the camera). Each run on the follow camera (as you
-// play) and on a fixed three-quarter that follows her (`world`), traced.
-const MT_CAM = { rel: true, world: true, dist: 5.2, off: -PI * 0.7, h: 1.6, look: 0.8 };
-const mtRun = (tag, at, keys, settle = 1500) => [
-  { teleport: at }, { orbit: { yaw: at[2], zoom: 1 } }, { wait: settle },
-  ...[["follow", null], ["fixed", MT_CAM]].flatMap(([v, cam]) => [
-    { teleport: at }, { cam }, { orbit: { yaw: at[2], zoom: 1 } }, { wait: 1200 }, { clip: `mt-${tag}-${v}` }, { wait: 400 },
-    { traceOn: true }, { keys }, { wait: 1300 }, { traceOff: true }, { clip: null },
-  ]),
-];
+// toward -z, on the follow camera zoomed in (as you play). One clip a page load (the video drops frames under load, so
+// a clip is cut close to the video's end). `lock`: the strafe lock toggled with Y first (her facing follows the camera).
+const mtRun = (tag, at, keys, lock = false) => ({ jpg: true, vp: [960, 600], q: P1, steps: [
+  { teleport: at }, { orbit: { yaw: at[2], zoom: 0.5 } }, { wait: 2500 }, { hud: false }, ...(lock ? [{ keys: [["y", 60]] }] : []),
+  { wait: 1200 }, { clip: `mt-${tag}` }, { wait: 500 }, { traceOn: true }, { keys }, { wait: 1300 }, { traceOff: true }, { clip: null }] });
 Object.assign(SESSIONS, {
-  "mt-dash": { jpg: true, q: P1, steps: [{ wait: 2500 }, { hud: false }, { keys: [["y", 60]] },
-    ...mtRun("dash", [23.5, 47, PI], [["q", 60], ["w", 700], ["s+q", 120], ["w", 700], ["a+q", 120], ["w", 700], ["d+q", 120]])] },
-  "mt-slide": { jpg: true, q: P1, steps: [{ wait: 2500 }, { hud: false },
-    ...mtRun("slide", [23.5, 48.5, PI], [["w+Shift", 1300], ["w+Shift+Control", 1200], ["w+Shift", 500]]),
-    ...mtRun("dashslide", [23.5, 48.5, PI], [["w+Shift", 700], ["w+q", 80], ["w+Control", 1800]])] },
-  "mt-strafe": { jpg: true, q: P1, steps: [{ wait: 2500 }, { hud: false }, { keys: [["y", 60]] },
-    ...mtRun("strafe", [23.5, 47, -PI / 2], [["d", 1400], ["a", 1400], ["d+Shift", 1100]]),
-    ...mtRun("back", [23.5, 47, 0], [["s", 1300], ["s+Shift", 900]])] },
+  "mt-dash": mtRun("dash", [23.5, 47, PI], [["q", 60], ["w", 500], ["s+q", 120], ["w", 600], ["a+q", 120], ["w", 600], ["d+q", 120]], true),
+  "mt-slide": mtRun("slide", [23.5, 48.5, PI], [["w+Shift", 1300], ["w+Shift+Control", 1200], ["w+Shift", 500]]),
+  "mt-dashslide": mtRun("dashslide", [23.5, 48.5, PI], [["w+Shift", 700], ["w+q", 80], ["w+Control", 1800]]),
+  "mt-strafe": mtRun("strafe", [23.5, 47, -PI / 2], [["d", 1400], ["a", 1400], ["d+Shift", 1000]], true),
+  "mt-back": mtRun("back", [23.5, 47, 0], [["s", 1300], ["s+Shift", 900]], true),
 });
 
 // Lane movement page 1 round 2: her three gaits by speed (clips.ts locomotion): in place on a side camera at the walk
