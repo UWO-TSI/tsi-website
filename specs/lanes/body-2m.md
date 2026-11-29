@@ -53,6 +53,31 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 
 ## Status
 
+- **Page 6 round 2 on review** (2026-11-28): same URL, https://claude.ai/artifact/WzzzMBZhZzmXTB9XhNr4sP (version 2;
+  `specs/evidence/body-2m/page-6/spec-r2.json` (untracked, like spec.json), stills in `page-6/r2/`, clips
+  `page/clips/pg62-*`; cards shovel-2, pickaxe-2, net-2, hands-2, cast-2, tag-trophy-2, with the approved catch, after,
+  tools carried). Coordinator QA'd the stills before publishing. Studio saved as place version 42 (HerIK 488297982,
+  HerRig 190495405, HerFish 491405750, HerTools 635121555; BodyAnims 436870153 and the movement lane's HerLoco
+  484666174 untouched; Her2m 38 clips, my nine clips' sums match the local export).
+  - Tools face the right way: `HerRig.toolFace` (her-rig.mjs: model +Z per grip) and `HerIK.hold` `opts.face` (the
+    roll about the handle set toward it, at most 9 deg a frame with a memo, so no spins). On her body the shovel,
+    pickaxe and net keep one grip through their clips (`Character.tsx` `OWN_GRIP`); the pickaxe used to keep the carry
+    grip in Strike, which pointed it backwards.
+  - `HerTools` beats are now { t, B(..., tilt, z), grip, place, way (a direction), left, opts { pole, poleL, face, rf } };
+    `shovelAt`/`pickAt` place the grip from the blade tip or point; `lead(dir)` makes the pick's point lead a swing.
+    Carry, Dig (2.6 s, foot on the blade), Strike (1.9 s), Net (1.8 s, a sweep), Pickup and Forage (2.8 s, held out
+    and looked at, into a bag at the right hip). `ModelBody` bodyLengths has those lengths.
+  - Reel (lean back, pumping) and the new ReelLose (lean in, rod low, fast winding), braced legs by IK; the game picks
+    ReelLose when the fish is outside the reel bar for 250 ms (`useWorldClips`, `live.inside`). ReelLose needs
+    `USE_GRIPS` ROD_FISHING like Reel (it pointed the rod away without it).
+  - Trophy: held at the chest first, raised when the card develops (`useCatchCard` dispatches `tsi:catch-reveal`;
+    `FishingRig` eases the fish up over `RAISE_S` 0.5 s). Her cast reach is `(body / 1.36) * sqrt(gear)` (about 2x);
+    `flightTime` capped at 1 s.
+  - Checks: `web/scripts/her-tool.mjs <clip> <tool glb> <grip euler> [--fps --near --dump]` (a tool's clearance from
+    her body parts per frame, ellipsoid fits; about 0.05 stud error), her-pops (all under 25 deg/frame except the
+    pickaxe's deliberate swing at 57), her-fk (feet planted). Remaining contacts: forearms beside the fists on the handle;
+    the net's end within 0.03 stud of her at the flip.
+  - Worker rounds: 1 /delegate round (game wiring), brain-reviewed; DeepSeek cost not reported by ds-worker this round.
 - **Page 6 on review** (2026-11-28): https://claude.ai/artifact/WzzzMBZhZzmXTB9XhNr4sP (`specs/evidence/body-2m/page-6/`,
   `spec.json`; cards shovel, pickaxe, net, hands, cast, catch, tag-trophy, after, tools). The page 3 to 5 redos in this
   lane's scope; movement handed over. Studio place version 34 (`RBX_ANIMSAVES.Her2m`, 37 clips; HerRig, HerIK, HerTools,
@@ -231,15 +256,24 @@ LandHeavy end neutral).
 
 ## Next
 
-1. Page 6 is on review: fold in its marks when relayed. Pages 3 to 5's marks are folded in (above).
+1. Page 6 round 2 is on review: fold in its marks when relayed (cards shovel-2, pickaxe-2, net-2, hands-2, cast-2,
+   tag-trophy-2).
 2. Then group 4, emotes (Cheer and Sad included), in a new `art/roblox/kit/HerEmotes.luau` merged into BodyAnims the
-   way HerTools is (and wrapped in `local/export.sh`), smooth keys or curves, ending neutral where the catalogue says
-   so; sync to Studio with `multi_edit`, compare hashes and sums, save; page 6 filmed in-game (`play` steps, a `pg6-*`
-   session like `pg5`).
+   way HerTools is (and wrapped in `local/export.sh`/`mods.sh`), smooth keys or curves, ending neutral where the
+   catalogue says so; sync to Studio (ask the coordinator first), compare hashes and sums, save.
 3. Then the groups above in order, a page each. Phase 4 (camera) and the later phases after. The boat model and the
    player's dressing are creator-v2's.
 
 ## Tools and gotchas
+
+- Local loop without Studio (page 6 round 2): `zsh art/roblox/kit/local/export.sh` then `node scripts/roblox-anim.mjs
+  ../art/characters/r15/studio/her --rig $f --out $f --hip 2.95` (about 2 s), then `her-tool.mjs --dump` and a scratch
+  painter's-algorithm render of her mesh plus the tool (view yaws) to judge every frame. Her kneel lowers the root
+  1.65 studs: hand targets are in the standing root frame, so kneeling chest height is about y -0.6.
+- Studio sync of a big module: splice by markers in `execute_luau` (the unchanged head and tail stay), then hash every
+  module; rebuild Her2m from fresh clones of the modules (require caches) and replace only the changed clips.
+- shoot.mjs clip windows drift against the recorded video by about a second either way: add a tail wait (tools62 does)
+  and trim. `fish.lose: [ms, ms]` makes the reel bot let the fish run (ReelLose on film).
 
 - Studio sync without pasting whole files: `multi_edit` on `game.ReplicatedStorage.HerLoco` / `BodyAnims` with the same old/new strings as the repo edit, then compare a hash (`(a*31+byte) % 1000000007` over the source) in Studio and locally. Studio's HttpService can't reach localhost (not in the Assistant allowlist).
 - Studio previews: `require(game.ReplicatedStorage.HerPreview).setup()` from the Client datamodel in a playtest (hides FishingCam and the stand-in on that client, parks your avatar); `P.cam(offset, look)`, `P.play(name)`, `P.jump(heavy)`. Disable `FishingCamPreview` before Play, re-enable after. `video_capture` on Client; the capture starts a few seconds before your next execute.

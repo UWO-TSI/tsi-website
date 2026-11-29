@@ -384,7 +384,7 @@ Object.assign(SESSIONS, {
   "pg62-shovel": tools62("shovel", "shovel-basic", [["Dig", 1092, 2600], ["Strike", 874, 1900]], [PI / 2, 0.8]),
   "pg62-pickaxe": tools62("pickaxe", "pickaxe-basic", [["Strike", 874, 1900]], [PI / 2, 0.8]),
   "pg62-net": tools62("net", "net-basic", [["Net", 864, 1800]], [0.5, -0.6]),
-  "pg62-hands": tools62("hands", null, [["Pickup", 1700, 2800], ["Forage", 1850, 2800]], [1.2]),
+  "pg62-hands": tools62("hands", null, [["Pickup", 1700, 2800], ["Forage", 1850, 2800]], [PI / 2, 1.1]),
   "pg62-cast": fish62("cast", "fish_dace", { rel: true, dist: 5.6, off: 1.35, h: 2.0, look: 1.4 }, [500, 1300]),
   "pg62-epic": fish62("epic", "fish_king_salmon", null, null),
 });

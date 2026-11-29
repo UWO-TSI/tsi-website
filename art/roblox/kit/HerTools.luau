@@ -226,7 +226,7 @@ local function hoop(phi, rise) -- the net's way: `phi` degrees round her (0 ahea
 	return K.unit({ math.sin(a), rise, -math.cos(a) })
 end
 local function sweepFace(phi) local a = math.rad(phi); return { -math.cos(a), 0, -math.sin(a) } end
-local function gripAround(phi, y) local a = math.rad(phi * 0.55); return { 0.25 + 1.15 * math.sin(a), y, -1.15 * math.cos(a) - 0.45 } end
+local function gripAround(phi, y) local a = math.rad(phi * 0.55); return { 0.25 + 1.15 * math.sin(a), y, -1.15 * math.cos(a) - 0.6 } end
 -- Her idle with the net in hand as she carries it (HerLoco HoldTool): where the one-shot starts and ends.
 local NET_CARRY = with(N, Loco.clips.HoldTool.fn(0))
 local NP = { pole = { 1, -0.6, 0.2 }, poleL = { -1, -0.4, 0.4 } }
@@ -238,9 +238,9 @@ local NET = track({
 	nb(0.864, B(0.22, 2, 0, { -6, 0, 0 }, { -14, 0, 0 }, -0.3, 0.3, -2), 0, -0.4, -0.05),
 	nb(1.08, B(0.18, 16, -0.03, { -2, 12, 0 }, { -12, -12, 0 }, -0.3, 0.3), -52, -0.25, 0.05),
 	-- The flip: the hoop turned over, coming back to the front.
-	nb(1.3, B(0.12, 8, -0.02, { 0, 6, 0 }, { -10, -6, 0 }, -0.3, 0.3), -22, -0.05, 0.3, { 0, 1, 0.2 }, { -0.05, 0.05, -1.55 }),
+	nb(1.3, B(0.12, 8, -0.02, { 0, 6, 0 }, { -10, -6, 0 }, -0.3, 0.3), -22, -0.05, 0.3, { 0, 1, 0.2 }, { -0.05, 0.05, -1.8 }),
 	-- Held up to look in.
-	nb(1.52, B(0.06, 2, 0, { 2, 2, 0 }, { -4, 0, 0 }, -0.3, 0.3), -6, 0.3, 1.1, { 0, 0.2, 1 }, { 0.15, 0.45, -1.5 }),
+	nb(1.52, B(0.06, 2, 0, { 2, 2, 0 }, { -4, 0, 0 }, -0.3, 0.3), -6, 0.3, 1.1, { 0, 0.2, 1 }, { 0.15, 0.45, -1.75 }),
 	{ 1.8, NET_CARRY },
 })
 
