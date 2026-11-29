@@ -18,7 +18,9 @@ end
 -- leg is glitched through the boat, the hand should be placed downwards on the edge of the boat, slightly more body
 -- showing maybe 25% of upper body"): both shins on the floor at the boat's Kneel point, leaning out from the hips with her
 -- belly against the rail, both hands flat on the rail's top (palms down, fingers toward the water, about shoulder width
--- either side of her), elbows bent back at her sides, head and upper chest out over the water, her face to the water.
+-- either side of her), elbows bent back at her sides, head and upper chest out over the water, her head bowed to look at
+-- her reflection (page 3 v3: "make the head tilt down more slightly so its looking at teh reflection": 15 degrees more,
+-- her face 55 to 58 degrees below level, within 10 to 20 degrees of the reflection camera).
 -- Solved against both her builds' rigs and the boat's hull mesh (art/roblox/kit/local/crouch): legs at least 12 cm
 -- inside the hull's inside wall, shins and toes on the floor within 2 mm, palms at least 0.89 down and on the rail within
 -- 3 mm, about 22% of her torso's front past the rail as the reflection camera sees it. K15, K30, K45: the loop's breath
@@ -27,7 +29,7 @@ local KNEEL = {
 	LowerTorso = { -17.9, 0, 0, 0, -0.99, -0.12 },
 	RightUpperLeg = { 17.6, 0, -19.5 }, RightLowerLeg = { -83.6, 0, 0 }, RightFoot = { 78.4, 0, 0 },
 	LeftUpperLeg = { 26.9, 0, 19.5 }, LeftLowerLeg = { -87.2, 0, 0 }, LeftFoot = { 89.7, 0, 0 },
-	UpperTorso = { -33.3, 0, 0 }, Head = { 8.5, 0, 0 },
+	UpperTorso = { -33.3, 0, 0 }, Head = { -6.5, 0, 0 },
 	RightUpperArm = { -24.3, 37.6, 8.6 }, LeftUpperArm = { -24.3, -37.6, -8.6 },
 	RightLowerArm = { 108.1, 22.3, 0 }, LeftLowerArm = { 108.1, -22.3, 0 },
 	RightHand = { -40.9, 39.9, 46.9 }, LeftHand = { -40.9, -39.9, -46.9 },
@@ -36,7 +38,7 @@ local K15 = {
 	LowerTorso = { -17.9, 0, 0, 0, -0.99, -0.12 },
 	RightUpperLeg = { 17.6, 0, -19.5 }, RightLowerLeg = { -83.6, 0, 0 }, RightFoot = { 78.4, 0, 0 },
 	LeftUpperLeg = { 26.9, 0, 19.5 }, LeftLowerLeg = { -87.2, 0, 0 }, LeftFoot = { 89.7, 0, 0 },
-	UpperTorso = { -32.5, 0, 0.8 }, Head = { 7.5, 4, 2.5 },
+	UpperTorso = { -32.5, 0, 0.8 }, Head = { -7.5, 4, 2.5 },
 	RightUpperArm = { -24.3, 37.4, 9.2 }, LeftUpperArm = { -23.8, -37.9, -8.8 },
 	RightLowerArm = { 106.7, 20.6, 0 }, LeftLowerArm = { 107.3, -21.9, 0 },
 	RightHand = { -40, 39.6, 47.9 }, LeftHand = { -40.9, -40.4, -47.2 },
@@ -45,7 +47,7 @@ local K30 = {
 	LowerTorso = { -17.9, 0, 0, 0, -0.99, -0.12 },
 	RightUpperLeg = { 17.6, 0, -19.5 }, RightLowerLeg = { -83.6, 0, 0 }, RightFoot = { 78.4, 0, 0 },
 	LeftUpperLeg = { 26.9, 0, 19.5 }, LeftLowerLeg = { -87.2, 0, 0 }, LeftFoot = { 89.7, 0, 0 },
-	UpperTorso = { -32.9, 0, 0 }, Head = { 10.5, 0, 0 },
+	UpperTorso = { -32.9, 0, 0 }, Head = { -4.5, 0, 0 },
 	RightUpperArm = { -24.3, 37.6, 8.9 }, LeftUpperArm = { -24.6, -37.9, -9.2 },
 	RightLowerArm = { 107.6, 22.2, 0 }, LeftLowerArm = { 107.9, -21.4, 0 },
 	RightHand = { -40.6, 39.5, 46.7 }, LeftHand = { -41.4, -40, -47.8 },
@@ -54,7 +56,7 @@ local K45 = {
 	LowerTorso = { -17.9, 0, 0, 0, -0.99, -0.12 },
 	RightUpperLeg = { 17.6, 0, -19.5 }, RightLowerLeg = { -83.6, 0, 0 }, RightFoot = { 78.4, 0, 0 },
 	LeftUpperLeg = { 26.9, 0, 19.5 }, LeftLowerLeg = { -87.2, 0, 0 }, LeftFoot = { 89.7, 0, 0 },
-	UpperTorso = { -32.5, 0, -0.8 }, Head = { 7.5, -4, -2.5 },
+	UpperTorso = { -32.5, 0, -0.8 }, Head = { -7.5, -4, -2.5 },
 	RightUpperArm = { -24, 38.1, 8.9 }, LeftUpperArm = { -24.3, -37.2, -9.2 },
 	RightLowerArm = { 107.4, 22.3, 0 }, LeftLowerArm = { 106.7, -20.6, 0 },
 	RightHand = { -41.2, 39.8, 47.3 }, LeftHand = { -39.4, -39.8, -47.2 },
