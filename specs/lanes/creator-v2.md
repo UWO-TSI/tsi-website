@@ -83,6 +83,11 @@ David: "rebuild the initial wardrob scene". That is the first-login reflection c
 
 ## David's decisions
 
+- **Page 3 version 3 marks (2026-11-28, relayed by the coordinator), verbatim:**
+  - pose-face-2: approved.
+  - pose-2 (redo): "make the head tilt down more slightly so its looking at teh reflection"
+  - The coordinator's orders: tilt her head (and neck if it shares the bend) down a little so her gaze meets her reflection, every frame, both builds; keep the hands, the legs and the 25% upper-body framing; recheck the hull and rail clearances. Merge game/face-hair again if its COLOUR.ensure change is committed. Studio free at tethos-kit place version 42: sync CreatorAnims and CreatorCrouch, hand back with the version and the hash. Stills to the coordinator before republishing (new card id pose-3, the rest carried).
+
 - **Page 3 marks (2026-11-28, relayed by the coordinator), verbatim:**
   - Approved: boat, crossing, phone, pose-angles, wharf.
   - pose (redo): "the leg is glitched through the boat, the hand should be placed downwards on the edge of the boat, slightly more body showing maybe 25% of upper body"
