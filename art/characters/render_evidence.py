@@ -177,11 +177,11 @@ elif MODE == "dressed":
         (["outfit_koi_kimono", "shoes_slipon"], ("hair_bob_pigtail",), 3, 2),
         (["top_tsi_crew", "bottom_trousers", "shoes_sneakers", "acc_glasses_round", "acc_backpack"],
          ("hair_fluffy_boy",), 7, 0),
-        (["onepiece_sundress", "shoes_sandals", "acc_sunhat"], ("hair_long_scruffy",), 1, 6),
+        (["onepiece_sundress", "shoes_sandals"], ("hair_long_scruffy",), 1, 6),
         (["top_cardigan", "bottom_long_skirt", "shoes_boots", "acc_shell_necklace"], ("hair_long_pigtails",), 9, 7),
-        (["top_sweater_vest", "bottom_pleated_skirt", "shoes_loafers", "acc_straw_hat", "acc_glasses_square"],
+        (["top_sweater_vest", "bottom_pleated_skirt", "shoes_loafers", "acc_glasses_square"],
          ("hair_windy_bob",), 5, 4),
-        (["top_stripe_ls", "bottom_overall_shorts", "shoes_rainboots", "acc_shoulder_bag", "acc_cap"],
+        (["top_stripe_ls", "bottom_overall_shorts", "shoes_rainboots", "acc_shoulder_bag"],
          ("hair_wispy_ponytail",), 10, 3),
     ]
     for li, (ids, hair, sk, hc) in enumerate(LOOKS):

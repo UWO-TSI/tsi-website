@@ -7,8 +7,8 @@ import { traditionsAt } from "./useTraditions";
 const COSTUMES = PARTS.filter((p) => p.event === "halloween");
 
 describe("the costume closet (traditions calendar: Halloween costumes)", () => {
-  it("has two Halloween costumes in the wardrobe's accessories, none of them sold (the pumpkin head and vampire cape were cut)", () => {
-    expect(COSTUMES.map((p) => p.id).sort()).toEqual(["acc_cat_ears", "acc_witch_hat"]);
+  it("has one Halloween costume in the wardrobe's accessories, not sold (the pumpkin head and vampire cape were cut)", () => {
+    expect(COSTUMES.map((p) => p.id).sort()).toEqual(["acc_cat_ears"]);
     for (const p of COSTUMES) expect(p.slot).toBe("accessory");
     expect(OWNERSHIP_ITEMS.some((e) => COSTUMES.some((p) => e.catalogue_ref === p.id))).toBe(false);
   });
@@ -17,16 +17,15 @@ describe("the costume closet (traditions calendar: Halloween costumes)", () => {
     const during = costumeEvents(DEFAULT_TRADITIONS, Date.parse("2026-10-31T16:00:00Z")), after = costumeEvents(DEFAULT_TRADITIONS, Date.parse("2026-11-03T16:00:00Z"));
     expect(openEventParts(during).sort()).toEqual(COSTUMES.map((p) => p.id).sort());
     expect(openEventParts(after)).toEqual([]);
-    expect(eventPartOpen("acc_witch_hat", during)).toBe(true);
-    expect(eventPartOpen("acc_witch_hat", after)).toBe(false);
-    expect(eventPartOpen("acc_cap", after)).toBe(true); // everything else, always
-    const look = wear(DEFAULT_LOOK, "accessory", "acc_witch_hat");
+    expect(eventPartOpen("acc_cat_ears", during)).toBe(true);
+    expect(eventPartOpen("acc_cat_ears", after)).toBe(false);
+    expect(eventPartOpen("acc_cowboy_hat", after)).toBe(true); // everything else, always
+    const look = wear(DEFAULT_LOOK, "accessory", "acc_cat_ears");
     try {
       setEventsOpen(during);
-      expect(wornParts(look).some((p) => p.id === "acc_witch_hat")).toBe(true);
+      expect(wornParts(look).some((p) => p.id === "acc_cat_ears")).toBe(true);
       setEventsOpen(after);
-      expect(wornParts(look).some((p) => p.id === "acc_witch_hat")).toBe(false);
-      // The hat hid the back hair while worn; off, the hair is back.
+      expect(wornParts(look).some((p) => p.id === "acc_cat_ears")).toBe(false);
       expect(wornParts(look).some((p) => p.slot === "back")).toBe(true);
     } finally {
       setEventsOpen(new Set());

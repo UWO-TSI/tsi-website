@@ -21,7 +21,6 @@ import { createFaceMaterial, MATTE, type FaceMaterial } from "./faceMaterial";
 import { facedHead, headSurface, latLon, radiusAt, type HeadSurface } from "./herFace";
 import { carryGeometry, tuckUnderHat, hatShell, headTransfer, type HairFit, type HatShell, type HeadTransfer } from "./herHair";
 import { mergeLook, skinnedPrimitives } from "./rig";
-import { SKULL } from "./skull";
 
 /** Her head geometry with the face canvas and her head's surface, one per source head geometry (every clone of a build shares it). */
 const FACED = new WeakMap<THREE.BufferGeometry, { geometry: THREE.BufferGeometry; surface: HeadSurface; eyeLat: number }>();
@@ -119,12 +118,14 @@ const hairFit = (id: string): HairFit | undefined => process.env.NODE_ENV === "d
  * shell) measured round the skull's centre, and its eye line (the latitude of its face canvas's eye anchor). Once per
  * scene.
  */
+/** The shared skull's centre (art/characters/skull, v10): the point every head piece's fit is measured round. */
+const SKULL_CENTRE = [0, 0.7755, 0] as const;
 export interface TodaysHead { surface: HeadSurface; eyeLat: number }
 const TODAY = new WeakMap<THREE.Object3D, TodaysHead>();
 export function todaysHead(base: THREE.Object3D): TodaysHead {
   let t = TODAY.get(base);
   if (t) return t;
-  const parts: THREE.BufferGeometry[] = [], centre = new THREE.Vector3(...SKULL.centre), eye = new THREE.Vector3();
+  const parts: THREE.BufferGeometry[] = [], centre = new THREE.Vector3(...SKULL_CENTRE), eye = new THREE.Vector3();
   let best = Infinity;
   base.traverse(o => {
     const m = o as THREE.Mesh;

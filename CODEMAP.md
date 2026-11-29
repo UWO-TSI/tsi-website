@@ -11,7 +11,7 @@ Layout: `web/` (Next.js: app, components, lib, data, scripts, supabase), `realti
 | Recruitment/apply | `/student/apply/*`, `/student/election`, `/finalround[/token]`, `/admin/recruit` | `app/student/apply/`, `components/{recruit,admin}/`, `lib/recruitment*.ts`, `app/finalround/FinalRound.tsx` |
 | Applicant island (3D) | `/student/apply/portal` | `components/recruit/{ApplicantIsland,ApplicantWorld}.tsx`, `lib/game/{applicantVillage,applicantTime}.ts` |
 | Member game (3D) | `/student/dashboard` (renders `DefaultIslandWorld`), `/student/go`, `/student/onboarding`, `/student/opening-soon` | `components/game/DefaultIslandWorld.tsx`, `lib/game/` |
-| Member portal + admin | `/student/dashboard/*` (bounty, calendar, directory, economy, jobs, kanban, leaderboard, oracle, quests, shop), `/student/dashboard/admin/*` | `app/student/dashboard/`, `components/portal/`, `lib/portal/`, `lib/content/` |
+| Member portal + admin | `/student/dashboard/*` (bounty, calendar, directory, economy, jobs, leaderboard, shop), `/student/dashboard/admin/*` | `app/student/dashboard/`, `components/portal/`, `lib/portal/`, `lib/content/` |
 | Companion/study | `/student/companion[/study]` | `components/{companion,study}/`, `lib/study/` |
 | Lab tools | `/lab/{avatar,classes,fishing,furniture,gui,hairthumbs,icon,icons,interior,island,item,look,map,move,tune,world}` | `app/lab/*/page.tsx`, `components/lab/`; map painter `app/lab/map/page.tsx` |
 | Dev pages | `/dev`, `/dev/{economy,playground,progression}` | `app/dev/` |
@@ -79,7 +79,7 @@ New models start in Meshy (`node art/meshy/meshy.mjs`, raw output in the untrack
 | `pipeline/` | new tool, fish and gear versions (`tools.md`): `profile.py` (views and dimensions of any GLB), `collage.py`, `families.sh`, `blueprint.py` (a turnaround sheet as blueprints, the match check), `{rod,fish,gear}-style.md`, image prompts in `prompts/`, sheets in `out/`; `build_rods.py` (the rods round 2: every rod and its effect `game/props/rodfx-<name>.glb`, renders) |
 | `barriers/`, `fx/`, `icons/`, `merch/`, `traditions/`, `audio/` | fences, FX packs, class icons, lanyard/keychain/sticker, pumpkin, key synth |
 
-Import scripts (`web/scripts/`, `node`): `extract-acnh-*`, `extract-{sky,road,grass}-*`, `derive-kit-mapping`, `organize-dump`, `sync-character-assets`, `convert-fbx-to-glb.js`, `convert-world.ts`, `bake-hair-thumbs`, `render-icons`, `finish-{trees,bushes,greenery}`, `fix-normal-maps`, `restore-*-assets`, `glb-bbox`, `character-inspect`. Root `scripts/`: `fbx_to_glb.py`, `prepare-hq-lamp.py`, `restore-hq-textures.py`. David supplies all art references.
+Import scripts (`web/scripts/`, `node`): `extract-acnh-*`, `extract-{sky,road,grass}-*`, `derive-kit-mapping`, `organize-dump`, `sync-character-assets`, `convert-world.ts`, `bake-hair-thumbs`, `render-icons`, `finish-{trees,bushes,greenery}`, `fix-normal-maps`, `restore-*-assets`, `glb-bbox`, `character-inspect`. Root `scripts/`: `prepare-hq-lamp.py`, `restore-hq-textures.py`. David supplies all art references.
 
 ## 5. Commands
 
@@ -89,7 +89,7 @@ Run in `web/`.
 |---|---|
 | Dev server | `npm run dev` |
 | Build | `npm run build` |
-| Lint | `npm run lint` (known baseline of old errors in `specs/qa.md`: don't raise it) |
+| Lint | `npm run lint` (there is a known baseline of old errors: don't raise it) |
 | Tests | `npm test` (script `test` = `vitest run`); one file `npx vitest run lib/game/grid.test.ts`; `npm run test:watch` |
 | Typecheck | no script; `npx tsc --noEmit` |
 | Perf check | `npm run perf:check` (once per rendering lane) |
@@ -107,7 +107,7 @@ Dev server only (`/lab` and `/dev` 404 in production builds). Member island `/st
 | Interiors | `?hq=inside`, `?museum=inside`, `?temple=inside`, `?home=1` or `?home=inside`, `?decorate=1&place=<piece>` |
 | Combat | `?ruins=1`, `?mission=<id>` |
 | Position | `?at=x,z`, `?spawnat=x,z`, `?aerial=1&ax&az&ah&dir` |
-| Signed-out demo data | `?collections=demo`, `?progression=demo`, `?oracle=demo` |
+| Signed-out demo data | `?collections=demo`, `?progression=demo` |
 | World switch (build env) | `NEXT_PUBLIC_GAME_WORLD=new` plays the new world (`web/data/world`) on the member island and in the server's catch checks; production sets it; the village fallback is being removed by `game/village-archive` (`lib/game/world/active.ts`) |
 | Maps | `/lab/world` edits the member world; `/lab/island?fixture=v2` walks the old v2 draft, `?fixture=terrain` opens the synthetic test island, `/lab/island?draft=1` walks the painter's draft |
 
@@ -143,4 +143,4 @@ Dev server only (`/lab` and `/dev` 404 in production builds). Member island `/st
 
 ## 7. Specs
 
-Specs live in `specs/`; `specs/INDEX.md` lists them by area. Ledger `specs/game-world-development-plan.md`, order `specs/development-roadmap.md`, rules `specs/lane-rules.md`.
+Specs live in `specs/`; `specs/INDEX.md` lists them by area. Ledger `specs/game-world-development-plan.md`, plan `specs/launch/v1-gameplay.md`, rules `specs/lane-rules.md`.

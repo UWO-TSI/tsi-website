@@ -126,7 +126,7 @@ describe("character catalogue", () => {
     const full = Math.max(...PARTS.filter(p => p.full).map(p => p.tris));   // a whole hairstyle replaces bangs and back
     // head-roblox: David's hairstyles are their original Roblox meshes (up to 4,315 triangles): budget.ts prices them
     expect(base + full + outfit + glasses, "heaviest full hairstyle").toBeLessThanOrEqual(CHARACTER_BUDGET.full.triangles);
-    const hat = Math.max(...PARTS.filter(p => p.group === "head" && p.hidesBackHair && !p.key).map(p => p.tris));
+    const hat = Math.max(0, ...PARTS.filter(p => p.group === "head" && p.hidesBackHair && !p.key).map(p => p.tris));
     expect(base + bangs + back + outfit + glasses, "heaviest bangs + back").toBeLessThanOrEqual(4000);
     expect(base + bangs + hat + outfit + glasses, "heaviest bangs + hat").toBeLessThanOrEqual(4000);
     // wardrobe batch 2: a head item over a whole hairstyle (David: hats over hair), with a glasses, neck and front item; a
@@ -141,8 +141,8 @@ describe("character catalogue", () => {
 describe("looks", () => {
   it("parses garbage to the default and keeps valid fields", () => {
     expect(parseLook(null)).toEqual(DEFAULT_LOOK);
-    const look = parseLook({ skin: 5, hair: 99, eyes: "F1.2", mouth: "nope", bangs: "back_bob", top: "top_hoodie", acc: { head: "acc_cap", face: "acc_cap" }, colors: { top_hoodie: 3, bogus: 1 } });
-    expect(look).toMatchObject({ skin: 5, hair: DEFAULT_LOOK.hair, eyes: "F1.2", mouth: "M1.1", bangs: DEFAULT_LOOK.bangs, top: "top_hoodie", acc: { head: "acc_cap" }, colors: { top_hoodie: 3 } });
+    const look = parseLook({ skin: 5, hair: 99, eyes: "F1.2", mouth: "nope", bangs: "back_bob", top: "top_hoodie", acc: { head: "acc_cowboy_hat", face: "acc_cowboy_hat" }, colors: { top_hoodie: 3, bogus: 1 } });
+    expect(look).toMatchObject({ skin: 5, hair: DEFAULT_LOOK.hair, eyes: "F1.2", mouth: "M1.1", bangs: DEFAULT_LOOK.bangs, top: "top_hoodie", acc: { head: "acc_cowboy_hat" }, colors: { top_hoodie: 3 } });
   });
   it("the two darkest skins (10, 11) are no longer offered: a saved one loads as 9, random looks never pick them", () => {
     expect(SKIN_PICKS).toBe(10);
@@ -157,7 +157,7 @@ describe("looks", () => {
     expect([back.top, back.bottom, back.onepiece]).toEqual(["top_cardigan", DEFAULT_LOOK.bottom, null]);
   });
   it("hats and hoods hide the back hair and replace each other (ruling 21)", () => {
-    const hat = wear(DEFAULT_LOOK, "accessory", "acc_sunhat");
+    const hat = wear(DEFAULT_LOOK, "accessory", "acc_bear_hood");   // the one head piece that hides the back hair
     expect(wornParts(hat).some(p => p.slot === "back")).toBe(false);
     expect(wornParts(DEFAULT_LOOK).some(p => p.slot === "back")).toBe(true);
     // The wardrobe cut took the only hood (the rain-cape's): a stand-in pair keeps the rule covered for the next one.
@@ -167,18 +167,18 @@ describe("looks", () => {
       const hood = wear(hat, "onepiece", up.id);
       expect(hood.acc.head).toBeUndefined();
       expect(wornParts(hood).some(p => p.slot === "back")).toBe(false);
-      const hatAgain = wear(hood, "accessory", "acc_cap");
-      expect([hatAgain.onepiece, hatAgain.acc.head]).toEqual(["test_hood", "acc_cap"]);
-      expect(wear(hatAgain, "accessory", "acc_cap").acc.head).toBeUndefined(); // second tap takes it off
+      const hatAgain = wear(hood, "accessory", "acc_bear_hood");
+      expect([hatAgain.onepiece, hatAgain.acc.head]).toEqual(["test_hood", "acc_bear_hood"]);
+      expect(wear(hatAgain, "accessory", "acc_bear_hood").acc.head).toBeUndefined(); // second tap takes it off
     } finally {
       PART_BY_ID.delete("test_hood");
       PART_BY_ID.delete(up.id);
     }
   });
   it("tints each material from the palette: hair colour, chosen outfit colour, catalogue defaults", () => {
-    const look = { ...wear(DEFAULT_LOOK, "accessory", "acc_cap"), hair: 4, colors: { acc_cap: 12 } };
-    const cap = resolveParts(look).find(p => p.id === "acc_cap")!;
-    expect(cap.tints).toEqual({ M_Main: PALETTE.outfit[12], M_Accent: PALETTE.outfit[1], M_Hair: PALETTE.hair[4] });
+    const look = { ...wear(DEFAULT_LOOK, "accessory", "acc_flower_crown"), hair: 4, colors: { acc_flower_crown: 12 } };
+    const crown = resolveParts(look).find(p => p.id === "acc_flower_crown")!;
+    expect(crown.tints).toEqual({ M_Main: PALETTE.outfit[12], M_Accent: PALETTE.outfit[1], M_Trim: PALETTE.outfit[2], M_Centre: PALETTE.outfit[6] });
     const unhatted = { ...DEFAULT_LOOK, hair: 4 };
     const bob = PART_BY_ID.get(DEFAULT_LOOK.back)!.map!.natural.a!;      // round 2: the under-cap takes the texture's median, shifted
     expect(resolveParts(unhatted).find(p => p.id === DEFAULT_LOOK.back)!.tints).toEqual({ M_Hair: shiftedMedian(bob, hairShift(bob, PALETTE.hair[4])) });
@@ -195,7 +195,7 @@ describe("looks", () => {
     const look = wear(DEFAULT_LOOK, "back", hair[3].id);
     expect(wornParts(look).filter(p => p.slot === "bangs" || p.slot === "back").map(p => p.id)).toEqual([hair[3].id]);
     // a hat hides the hairstyle and carries its own tuck (a hood does too: the stand-in pair above)
-    expect(wornParts(wear(look, "accessory", "acc_cap")).some(p => p.slot === "back")).toBe(false);
+    expect(wornParts(wear(look, "accessory", "acc_bear_hood")).some(p => p.slot === "back")).toBe(false);
     // a band does not
     expect(wornParts(wear(look, "accessory", "acc_flower_crown")).some(p => p.id === hair[3].id)).toBe(true);
   });
@@ -443,7 +443,7 @@ describe("wardrobe batch 2 (specs/playtest-round1.md \"New wardrobe batch\"; Dav
   it("asks a look for each priced hairstyle and accessory it wears; the free one (#06) and the earlier parts as before", () => {
     for (const p of keyed) expect(partRef(p.id), p.id).toBe(sold(p.key!) ? p.id : null);
     expect(partRef("acc_thin_glasses")).toBeNull();
-    expect(partRef("acc_cap")).toBe("acc_cap");
+    expect(partRef("acc_backpack")).toBe("acc_backpack");
     expect(partRef("hair_bob_pigtail")).toBeNull();
     const look = wear(wear(wear(DEFAULT_LOOK, "back", "hair_curly_pigtails"), "accessory", "acc_cowboy_hat"), "accessory", "acc_thin_glasses");
     const base = lookRefs(DEFAULT_LOOK);
