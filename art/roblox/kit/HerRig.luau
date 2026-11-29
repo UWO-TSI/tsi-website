@@ -33,4 +33,15 @@ R.toolAxis = {
 	hammerHold = { 0.3984, 0.6352, -0.6617 },
 	hammerCraft = { 0.3982, -0.9094, 0.1204 },
 }
+-- The tool's face in the right hand's frame, per grip: model +Z (the shovel's scoop, the pickaxe's point, the net's
+-- opening; build_tools.py and build_mining.py build them facing front).
+R.toolFace = {
+	shovelHold = { 0.3264, 0.3406, -0.8817 },
+	shovelDig = { 0.8941, -0.256, -0.3675 },
+	shovelStrike = { 0.9849, 0.1369, -0.1059 },
+	netHold = { 0.2981, -0.8073, -0.5093 },
+	netUse = { -0.2141, -0.7402, 0.6374 },
+	hammerHold = { 0.4427, -0.765, -0.4678 },
+	hammerCraft = { -0.8946, -0.414, -0.1683 },
+}
 return R

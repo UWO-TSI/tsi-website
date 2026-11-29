@@ -139,9 +139,26 @@ K.ANKLE = -2.4446 -- her rest ankle under the hip (0.51 studs over the floor)
 -- also stays near the last frame's, so the wrist never flips to another twist between frames. `from`: how far a hand
 -- turn is from the last frame's (radians), 0 without one.
 local function from(h, last) return last and turned(mul(T(last), h)) or 0 end
-local function toolHand(pose, side, axisHand, at, dir, pole, memo)
+local FACE_STEP = math.rad(9) -- the most a tool rolls toward its face in a frame (1/60 s)
+local function toolHand(pose, side, axisHand, at, dir, pole, memo, faceHand, face)
 	local Rch = select(2, K.fk(pose, "Chest"))
 	local base = mul(arc(unit(app(Rch, axisHand)), dir), Rch)
+	if face then
+		-- Turned about the tool's axis so its face (HerRig.toolFace) looks along `face`, square to the axis: the pickaxe's
+		-- point and the shovel's scoop where the beat wants them, whatever that does to the wrist.
+		-- With `memo`, carried on from the last frame's hand by the least turn, then rolled toward the face at most
+		-- FACE_STEP a frame: no spin where the face lies near the tool's axis (its roll is ill-defined there).
+		local from = base
+		if memo and memo[side] then from = mul(arc(unit(app(memo[side], axisHand)), dir), memo[side]) end
+		local f0 = app(from, faceHand)
+		local a = sub(f0, scale(dir, dot(f0, dir)))
+		local b = sub(face, scale(dir, dot(face, dir)))
+		local roll = math.atan2(dot(cross(a, b), dir), dot(a, b))
+		if memo and memo[side] then roll = math.clamp(roll, -FACE_STEP, FACE_STEP) end
+		local h = mul(about(dir, roll), from)
+		if memo then memo[side] = h end
+		return h
+	end
 	local best, bestTurn
 	for i = 0, 23 do
 		local h = mul(about(dir, i * math.pi / 12), base)
@@ -156,12 +173,13 @@ local function toolHand(pose, side, axisHand, at, dir, pole, memo)
 end
 
 -- The right hand on a tool's grip (HerRig.toolAxis[grip]) at `at`, its working end along `dir`; opts.left: the left
--- hand on the handle that many studs along it (negative: toward the butt), opts.pole / opts.poleL: the elbows' way.
+-- hand on the handle that many studs along it (negative: toward the butt), opts.pole / opts.poleL: the elbows' way,
+-- opts.face: where the tool's face looks (else the wrist's most relaxed turn decides it).
 function K.hold(pose, grip, at, dir, opts)
 	opts = opts or {}
 	dir = unit(dir)
 	local poleR = opts.pole or { 0.6, -1, 0.4 }
-	local hand = toolHand(pose, "Right", R.toolAxis[grip], at, dir, poleR, opts.memo)
+	local hand = toolHand(pose, "Right", R.toolAxis[grip], at, dir, poleR, opts.memo, R.toolFace[grip], opts.face and unit(opts.face))
 	K.reach(pose, "Right", at, hand, poleR)
 	if opts.left then
 		local atL = add(at, scale(dir, opts.left))

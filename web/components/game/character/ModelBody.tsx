@@ -41,7 +41,7 @@ function devBody(): "boy" | "girl" | null {
 }
 export const DEV_BODY = devBody();
 // Her kneeling pickups run longer than today's (page 5: "go on your knees ... give it a little pause"): their contacts follow.
-if (DEV_BODY) Object.assign(bodyLengths, { Pickup: 1.9, Forage: 2.1 });
+if (DEV_BODY) Object.assign(bodyLengths, { Pickup: 2.8, Forage: 2.8, Dig: 2.6, Strike: 1.9, Net: 1.8 });
 /**
  * Dev evidence hooks (lane body-2m): ?bodyheld=<tool key> puts that tool in her hand and ?bodyleaf=1 gives her the leaf
  * (?bodyleafold=1: today's leaf, scaled up, to compare);

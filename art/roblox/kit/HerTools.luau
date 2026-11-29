@@ -43,20 +43,23 @@ local function tool(body, grip, at, tip, left, opts)
 	return K.hold(p, grip, at, K.sub(tip, at), opts)
 end
 -- Her body for a beat: the root dropped `drop` studs and turned (`yaw`, `tilt` its pitch: - leans the hips in), shifted
--- `x` over her feet; the feet planted flat on the floor where they stand (`lz`, `rz`: forward -, back +), her legs
--- reaching them (HerIK.leg), so nothing floats or sinks.
-local function body(drop, yaw, x, ut, head, lz, rz, tilt)
-	local p = { LowerTorso = { tilt or 0, yaw or 0, 0, x or 0, -drop, 0 }, UpperTorso = ut, Head = head }
+-- `x` (her right) and `z` (back +) over her feet; the feet planted flat on the floor where they stand (`lz`, `rz`: forward
+-- -, back +), her legs reaching them (HerIK.leg), so nothing floats or sinks. `rf`: the right ankle somewhere else (a
+-- foot up on the shovel's blade).
+local function body(drop, yaw, x, ut, head, lz, rz, tilt, z, rf)
+	local p = { LowerTorso = { tilt or 0, yaw or 0, 0, x or 0, -drop, z or 0 }, UpperTorso = ut, Head = head }
 	K.leg(p, "Left", { -0.42, K.ANKLE, lz or -0.05 }, K.euler({ 0, 0, 0 }), { -0.15, 0, -1 })
-	K.leg(p, "Right", { 0.42, K.ANKLE, rz or 0.05 }, K.euler({ 0, 0, 0 }), { 0.15, 0, -1 })
+	K.leg(p, "Right", rf or { 0.42, K.ANKLE, rz or 0.05 }, K.euler({ 0, 0, 0 }), { 0.15, 0, -1 })
 	return p
 end
 
--- A tool clip's beats, held through: between the first and last beats the body's numbers, the hand's place and the
--- tool's end are each carried on one smooth curve through the beats, and the pose solved again every 1/60 s, so both
--- hands stay on the handle all the way (a curve between solved poses would let them drift off it). Before the first
--- beat and after the last, her idle's pose blends in and out.
-local function B(drop, yaw, x, ut, head, lz, rz, tilt) return { drop, yaw or 0, x or 0, ut[1], ut[2], ut[3], head[1], head[2], head[3], lz or -0.05, rz or 0.05, tilt or 0 } end
+-- A tool clip's beats, held through: between the first and last beats the body's numbers, the hand's place, the tool's
+-- way and its face are each carried on one smooth curve through the beats, and the pose solved again every 1/60 s, so
+-- both hands stay on the handle all the way (a curve between solved poses would let them drift off it). Before the
+-- first beat and after the last, her idle's pose (or the shoulder carry) blends in and out.
+-- A beat: { time, B(...), grip, the grip's place, the tool's way (toward its working end), the left hand's studs along
+-- the handle (- toward the butt), opts: pole / poleL (the elbows), face (where the tool's face looks), rf (right ankle) }.
+local function B(drop, yaw, x, ut, head, lz, rz, tilt, z) return { drop, yaw or 0, x or 0, ut[1], ut[2], ut[3], head[1], head[2], head[3], lz or -0.05, rz or 0.05, tilt or 0, z or 0 } end
 local function track(list)
 	local beats, keys, memo = {}, { list[1] }, {}
 	for i = 2, #list - 1 do table.insert(beats, list[i]) end
@@ -67,11 +70,12 @@ local function track(list)
 	end
 	local lastTh
 	for _, bt in ipairs(beats) do
-		local d = K.unit(K.sub(bt[5], bt[4]))
+		local d = K.unit(bt[5])
 		local th = math.deg(math.atan2(d[2], -d[3]))
 		if lastTh then th = th + 360 * math.floor((lastTh - th) / 360 + 0.5) end
 		bt.theta, bt.side, lastTh = th, d[1], th
 	end
+	local hasFace = beats[1][7] and beats[1][7].face
 	local t0, t1 = beats[1][1], beats[#beats][1]
 	-- Every 1/60 s, and every beat exactly (the contact lands on its pose).
 	local times = {}
@@ -84,77 +88,160 @@ local function track(list)
 	table.sort(times)
 	for _, t in ipairs(times) do
 		local bv = {}
-		for k = 1, 12 do bv[k] = at(function(b) return b[2] end, k, t) end
+		for k = 1, 13 do bv[k] = at(function(b) return b[2] end, k, t) end
 		-- The tool's way carried as its angle round her sideways axis (0 ahead, 90 up, 180 behind: a swing over the top
 		-- turns through 90, never through her) and how far it leans to the side.
 		local pAt = {}
 		for k = 1, 3 do pAt[k] = at(function(b) return b[4] end, k, t) end
 		local th, sd = at(function(b) return { b.theta } end, 1, t), at(function(b) return { b.side } end, 1, t)
-		local r = math.sqrt(math.max(0, 1 - sd * sd))
-		local pTip = K.add(pAt, { sd, r * math.sin(math.rad(th)), -r * math.cos(math.rad(th)) })
+		sd = math.clamp(sd, -0.999, 0.999)
+		local r = math.sqrt(1 - sd * sd)
+		local dir = { sd, r * math.sin(math.rad(th)), -r * math.cos(math.rad(th)) }
 		local left = at(function(b) return { b[6] } end, 1, t)
 		local near = beats[1]
 		for _, b in ipairs(beats) do if math.abs(b[1] - t) < math.abs(near[1] - t) then near = b end end
-		local pose = body(bv[1], bv[2], bv[3], { bv[4], bv[5], bv[6] }, { bv[7], bv[8], bv[9] }, bv[10], bv[11], bv[12])
+		local rf
+		for _, b in ipairs(beats) do if b[7] and b[7].rf then rf = {} end end
+		if rf then for k = 1, 3 do rf[k] = at(function(b) return (b[7] and b[7].rf) or { 0.42, K.ANKLE, b[2][11] } end, k, t) end end
+		local pose = body(bv[1], bv[2], bv[3], { bv[4], bv[5], bv[6] }, { bv[7], bv[8], bv[9] }, bv[10], bv[11], bv[12], bv[13], rf)
 		-- The elbows' ways carried on curves too (a pole switched between beats flips the elbow).
-		local o = { memo = memo, pole = {}, poleL = {} }
+		local o = { memo = memo, pole = {}, poleL = {}, left = left }
 		for k = 1, 3 do
 			o.pole[k] = at(function(b) return (b[7] and b[7].pole) or { 0.6, -1, 0.4 } end, k, t)
 			o.poleL[k] = at(function(b) return (b[7] and b[7].poleL) or { -0.6, -1, 0.4 } end, k, t)
 		end
-		table.insert(keys, { t, tool(pose, near[3], pAt, pTip, left, o) })
+		if hasFace then
+			o.face = {}
+			for k = 1, 3 do o.face[k] = at(function(b) return b[7].face end, k, t) end
+		end
+		table.insert(keys, { t, K.hold(pose, near[3], pAt, dir, o) })
 	end
 	table.insert(keys, list[#list])
 	return keys
 end
 
+-- Where the tools' ends are (studs; HerIK.SOCKET: model units to studs): the shovel's blade tip 0.51 along the handle
+-- from the grip and its step (the blade's top edge, where a foot pushes) 0.33; the pickaxe's point 0.33 along and 0.188
+-- out along its face.
+local SOCK = K.SOCKET
+local SHOVEL_TIP, SHOVEL_STEP, PICK_ALONG, PICK_OUT = 0.51 * SOCK, 0.33 * SOCK, 0.33 * SOCK, 0.188 * SOCK
+-- The grip's place for a shovel whose blade tip is at `tip`, the handle along `dir`; and for a pickaxe whose point is at
+-- `pt`, its face along `face`.
+local function shovelAt(tip, dir) return K.sub(tip, K.scale(K.unit(dir), SHOVEL_TIP)) end
+local function pickAt(pt, dir, face) return K.sub(pt, K.add(K.scale(K.unit(dir), PICK_ALONG), K.scale(K.unit(face), PICK_OUT))) end
+-- A pickaxe swung over the top: its point leads, square to the handle in the swing.
+local function lead(dir) local d = K.unit(dir); return { 0, d[3], -d[2] } end
+
 -- The shovel and the pickaxe carried over her right shoulder (laid over her right arm while she moves, as HoldTool
--- is): the hand in front of her chest, the handle over the shoulder, the blade or head behind her back.
+-- is): the hand in front of her chest, the handle resting on the shoulder, the blade or head behind her, hanging (its
+-- face down) and clear of her head (page 6 mark: "goes through the head and body").
+local CARRY_AT, CARRY_DIR, CARRY_POLE, DOWN = { 0.66, 1.25, -0.75 }, { 0.12, 0.45, 0.88 }, { 1, -1, 0.2 }, { 0, -1, 0 }
 local function shoulder(t)
 	local w = wave(1, t / 2)
 	local p = { UpperTorso = { 0, 0, 0 } }
-	return K.hold(p, "shovelHold", { 0.62, 0.78 + 0.04 * w, -0.62 }, { -0.12, 1, 0.62 + 0.03 * w }, { pole = { 1, -0.6, 0.2 } })
+	return K.hold(p, "shovelHold", K.add(CARRY_AT, { 0, 0.04 * w, 0 }), K.add(CARRY_DIR, { 0, 0.02 * w, 0 }), { pole = CARRY_POLE, face = DOWN })
 end
-
--- Digging (hit 0.42: the blade goes in at 0.55 s). Both hands on the handle (the left low, toward the blade): lifted and
--- aimed, slowly; shoved down into the ground with her weight, fast; levered back; the dirt lifted out on the blade; flung
--- off to her left; and back.
 -- The shovel's and pickaxe's one-shots start and end on the shoulder carry (her idle, the right arm as HoldShoulder
 -- has it), so the tool comes off her shoulder into the work and goes back up after, never dropping to her side.
 local CARRY = with(N, {})
 do local c = shoulder(0); CARRY.RightUpperArm, CARRY.RightLowerArm, CARRY.RightHand = c.RightUpperArm, c.RightLowerArm, c.RightHand end
+-- The carry as a beat (the first and last beats of a tool clip, so the track starts and ends exactly there).
+local function carryBeat(t, b) return { t, b or B(0, 0, 0, { 0, 0, 0 }, { 0, 0, 0 }), "shovelHold", CARRY_AT, CARRY_DIR, 0.9, { pole = CARRY_POLE, face = DOWN } } end
+
+-- Digging (her body: 2.6 s, hit 0.42: the blade goes in at 1.09 s; page 6 mark: "the digging animation is still
+-- incorrect, look online"; references in specs/lanes/body-2m.md). The right hand on the top of the handle, the left
+-- down the shaft. The shovel comes off her shoulder and is set upright in front, its scoop toward her; her right foot
+-- steps up onto the blade's top edge and drives it in with her weight (the contact); she levers the handle back toward
+-- her hip, bends her knees, slides the left hand down, lifts the dirt out on the blade, swings it round to her left and
+-- flips it off, and puts the shovel back on her shoulder.
+local PUSH = { 0, -1, -0.14 }      -- the shaft upright, leaning a little toward her
+local TIP_IN = { 0.18, G - 0.75, -1.85 }
+local STEP_IN = K.add(TIP_IN, K.scale(K.unit(PUSH), -(SHOVEL_TIP - SHOVEL_STEP)))
+local ANKLE_IN = { 0.5, STEP_IN[2] + 0.51, STEP_IN[3] + 0.3 }
+local TIP_SET = K.add(TIP_IN, { 0, 0.75, 0 })
+local TOWARD = { 0, 0.1, 1 } -- the scoop facing her
+local LEVER = K.unit({ -0.24, -0.88, -0.42 })
+local DP = { pole = { 1, -0.6, 0.3 }, poleL = { -0.8, -0.8, 0.2 } }
+local function dp(face, rf) return { pole = DP.pole, poleL = DP.poleL, face = face, rf = rf } end
 local DIG = track({
 	{ 0, CARRY },
-	{ 0.3, B(0.25, 6, 0, { -14, 10, 0 }, { -10, 0, 0 }, -0.45, 0.25), "shovelDig", { 0.32, 0.55, -1.0 }, { 0.2, G + 1.0, -3.6 }, 0.55 },
-	{ 0.44, B(0.2, 6, 0, { -10, 10, 0 }, { -8, 0, 0 }, -0.45, 0.25), "shovelDig", { 0.32, 0.8, -0.95 }, { 0.2, G + 1.35, -3.6 }, 0.55 },
-	{ 0.546, B(0.6, 6, -0.04, { -30, 8, 0 }, { -6, 0, 0 }, -0.6, 0.35, -6), "shovelDig", { 0.3, 0.05, -1.25 }, { 0.2, G - 0.35, -3.0 }, 0.55 },
-	{ 0.7, B(0.5, 6, 0, { -22, 4, 0 }, { -10, 0, 0 }, -0.6, 0.35, -4), "shovelDig", { 0.32, -0.1, -0.75 }, { 0.2, G - 0.3, -3.0 }, 0.55 },
-	{ 0.86, B(0.3, 8, 0, { -14, 10, 0 }, { -10, 0, 0 }, -0.5, 0.3), "shovelDig", { 0.32, 0.5, -0.85 }, { 0.15, -0.55, -3.5 }, 0.55 },
-	{ 1.02, B(0.15, 18, -0.03, { -4, 26, 0 }, { -4, 20, 0 }, -0.4, 0.2), "shovelDig", { 0.15, 1.05, -0.85 }, { -2.3, 2.6, -1.9 }, 0.55 },
-	{ 1.3, CARRY },
+	carryBeat(0.22),
+	-- Off the shoulder (slowly): the blade swung up and out over her right side and down in front of her.
+	{ 0.48, B(0.08, 4, 0, { -4, 4, 0 }, { -14, 0, 0 }, -0.2, 0.15), "shovelHold", { 1.0, 0.7, -1.4 }, { 0.75, 0.55, -0.35 }, 1.0, dp({ 0, -1, -0.3 }) },
+	{ 0.72, B(0.12, 2, 0, { -6, 2, 0 }, { -16, 0, 0 }, -0.25, 0.15, -2, -0.05), "shovelHold", shovelAt(K.add(TIP_SET, { 0, 0.12, 0 }), PUSH), PUSH, 1.0, dp(TOWARD) },
+	-- The blade set on the ground, her right foot up onto its top edge.
+	{ 0.88, B(0.06, 2, -0.04, { -12, 2, 0 }, { -24, 0, 0 }, -0.25, 0.15, -4, -0.15), "shovelHold", shovelAt(TIP_SET, PUSH), PUSH, 1.0, dp(TOWARD, { 0.48, ANKLE_IN[2] + 0.95, ANKLE_IN[3] + 0.2 }) },
+	{ 0.98, B(-0.04, 2, -0.06, { -10, 2, 0 }, { -26, 0, 0 }, -0.25, 0.15, -4, -0.2), "shovelHold", shovelAt(K.add(TIP_SET, { 0, -0.05, 0 }), PUSH), PUSH, 1.0, dp(TOWARD, { 0.5, ANKLE_IN[2] + 0.8, ANKLE_IN[3] }) },
+	-- The contact: her weight drives the blade in (fast).
+	{ 1.092, B(0.3, 2, -0.02, { -14, 2, 0 }, { -26, 0, 0 }, -0.25, 0.15, -4, -0.15), "shovelHold", shovelAt(TIP_IN, PUSH), PUSH, 1.0, dp(TOWARD, ANKLE_IN) },
+	{ 1.2, B(0.32, 2, 0, { -14, 2, 0 }, { -26, 0, 0 }, -0.25, 0.15, -4, -0.12), "shovelHold", shovelAt(TIP_IN, PUSH), PUSH, 1.0, dp(TOWARD, ANKLE_IN) },
+	-- Lever: the foot back down, the handle pulled back beside her right hip, the blade prising the dirt up.
+	{ 1.42, B(0.32, 4, 0, { -14, 4, 0 }, { -22, 0, 0 }, -0.25, 0.3, -10, 0.05), "shovelHold", shovelAt(K.add(TIP_IN, { 0, 0.15, -0.2 }), LEVER), LEVER, 1.4, dp({ 0, 0.5, 1 }) },
+	-- Lift: knees bent, the left hand slid down the shaft, the blade out with its load, scoop up.
+	{ 1.68, B(0.62, 6, 0, { -20, 4, 0 }, { -18, 0, 0 }, -0.25, 0.3, -8, 0.05), "shovelHold", { 0.75, -0.55, -0.85 }, { -0.28, -0.42, -0.86 }, 1.7, dp({ 0, 1, 0.1 }) },
+	{ 1.9, B(0.32, 16, -0.03, { -8, 14, 0 }, { -12, 10, 0 }, -0.25, 0.3, -4), "shovelHold", { 0.55, -0.25, -0.95 }, { -0.6, -0.12, -0.8 }, 1.6, dp({ 0, 1, 0 }) },
+	-- The toss: round to her left and flipped (fast), the dirt thrown off; the scoop turns over through facing ahead.
+	{ 1.97, B(0.27, 23, -0.045, { -6, 20, 0 }, { -10, 14, 0 }, -0.25, 0.3, -3), "shovelHold", { 0.38, -0.15, -1.2 }, { -0.85, 0, -0.55 }, 1.5, dp({ 0.3, 0.3, -1 }) },
+	{ 2.04, B(0.22, 30, -0.06, { -4, 26, 0 }, { -8, 18, 0 }, -0.25, 0.3, -2), "shovelHold", { 0.2, 0.1, -1.35 }, { -1, 0.12, -0.3 }, 1.4, dp({ -0.4, -1, 0 }) },
+	{ 2.24, B(0.1, 12, -0.02, { -2, 10, 0 }, { -6, 6, 0 }, -0.2, 0.2), "shovelHold", { 0.7, 0.6, -1.1 }, { 0.55, 0.8, -0.2 }, 1.0, dp({ -0.3, -1, -0.4 }) },
+	carryBeat(2.34),
+	{ 2.6, CARRY },
 })
 
-local LIFT = { pole = { 1, 0.2, 0.6 }, poleL = { -1, 0.2, 0.6 } }
+-- Striking a rock with the pickaxe (her body: 1.9 s, hit 0.46: the point lands at 0.874 s; page 6 mark: "pickaxe is
+-- backwards and goes through the head and body ... look online"). As a pick is used: the left hand at the end of the
+-- handle, the right up it; the head raised up and back over her right shoulder, not over her head, her weight back and
+-- her chest turned away, slowly, held a breath at the top; then fast, over the top and down, her body uncoiling and
+-- bending forward with the knees, the point (leading, square to the handle) into the rock in front; a small bounce off
+-- it, a pry, and back up onto her shoulder.
+local ROCK = { 0.15, G + 0.35, -3.15 }
+local HIT_DIR = { 0, -0.45, -0.89 }
+local UP_R = { pole = { 1, 0.1, 0.5 }, poleL = { -0.6, -0.4, 0.8 } }
+local function sw(o, dir) local p = {}; for k, v in pairs(o) do p[k] = v end; p.face = lead(dir); return p end
 local STRIKE = track({
 	{ 0, CARRY },
-	{ 0.36, B(0.1, 0, 0, { 9, 0, 0 }, { 6, 0, 0 }, -0.35, 0.3), "shovelStrike", { 0.12, 2.35, 0.3 }, { 0.2, 1.25, 2.85 }, -0.25, LIFT },
-	{ 0.45, B(0.12, 0, 0, { 12, 0, 0 }, { 8, 0, 0 }, -0.35, 0.3), "shovelStrike", { 0.12, 2.42, 0.38 }, { 0.2, 0.85, 2.95 }, -0.25, LIFT },
-	-- Coming over the top: the head swung up past vertical, so it travels over her and not through her.
-	{ 0.487, B(0.3, 0, 0, { -6, 1, 0 }, { -2, 0, 0 }, -0.45, 0.32, -2), "shovelStrike", { 0.15, 2.2, -0.55 }, { 0.18, 4.4, -1.9 }, -0.4, LIFT },
-	{ 0.521, B(0.55, 0, 0, { -26, 2, 0 }, { -8, 0, 0 }, -0.5, 0.35, -6), "shovelStrike", { 0.2, 0.25, -1.35 }, { 0.15, G + 0.3, -3.6 }, -0.4 },
-	{ 0.6, B(0.45, 0, 0, { -20, 2, 0 }, { -8, 0, 0 }, -0.5, 0.35, -4), "shovelStrike", { 0.2, 0.5, -1.25 }, { 0.15, G + 0.95, -3.5 }, -0.4 },
-	{ 0.82, B(0.25, 0, 0, { -8, 0, 0 }, { -8, 0, 0 }, -0.45, 0.3), "shovelStrike", { 0.3, 0.6, -0.9 }, { 0.15, G + 0.8, -3.1 }, -0.4 },
-	{ 1.133, CARRY },
+	carryBeat(0.2),
+	-- The charge (slow): up off the shoulder and back, the left hand to the butt.
+	{ 0.38, B(0.05, -8, 0.04, { 4, -10, 0 }, { -10, 8, 0 }, -0.4, 0.3), "shovelHold", { 0.85, 1.75, -0.4 }, { 0.3, 0.8, 0.5 }, -0.6, sw(UP_R, { 0, 0.8, 0.5 }) },
+	{ 0.68, B(0.06, -14, 0.08, { 12, -16, 0 }, { -16, 14, 0 }, -0.4, 0.3, 3), "shovelHold", { 0.98, 2.3, 0.05 }, { 0.15, 0.85, 0.5 }, -0.6, sw(UP_R, { 0, 0.85, 0.5 }) },
+	{ 0.8, B(0.07, -15, 0.08, { 13, -17, 0 }, { -16, 14, 0 }, -0.4, 0.3, 3), "shovelHold", { 0.99, 2.36, 0.1 }, { 0.14, 0.8, 0.58 }, -0.6, sw(UP_R, { 0, 0.8, 0.58 }) },
+	-- The swing (fast): over the top, the hands coming forward and down.
+	{ 0.84, B(0.12, -6, 0.03, { -10, -6, 0 }, { -14, 4, 0 }, -0.4, 0.3, -4, 0.08), "shovelHold", { 0.6, 1.4, -1.0 }, { 0.12, 0.98, -0.1 }, -0.6, sw({ pole = { 1, -0.3, 0.4 }, poleL = { -0.6, -0.6, 0.6 } }, { 0, 0.98, -0.1 }) },
+	{ 0.874, B(0.32, 0, 0, { -30, 0, 0 }, { -10, 0, 0 }, -0.4, 0.3, -16, 0.28), "shovelHold", pickAt(ROCK, HIT_DIR, lead(HIT_DIR)), HIT_DIR, -0.6, sw({ pole = { 1, -0.6, 0.3 }, poleL = { -0.6, -1, 0.3 } }, HIT_DIR) },
+	-- The bounce off the rock, the pry, and up.
+	{ 0.95, B(0.3, 0, 0, { -27, 0, 0 }, { -12, 0, 0 }, -0.4, 0.3, -15, 0.27), "shovelHold", K.add(pickAt(ROCK, HIT_DIR, lead(HIT_DIR)), { 0, 0.22, 0.05 }), { 0, -0.36, -0.93 }, -0.6, sw({ pole = { 1, -0.6, 0.3 }, poleL = { -0.6, -1, 0.3 } }, { 0, -0.36, -0.93 }) },
+	{ 1.2, B(0.3, 0, 0, { -20, 0, 0 }, { -12, 0, 0 }, -0.4, 0.3, -12, 0.22), "shovelHold", K.add(pickAt(ROCK, HIT_DIR, lead(HIT_DIR)), { 0, -0.12, 0.2 }), { 0, -0.62, -0.78 }, -0.6, sw({ pole = { 1, -0.6, 0.3 }, poleL = { -0.6, -1, 0.3 } }, { 0, -0.62, -0.78 }) },
+	{ 1.5, B(0.12, 0, 0, { -6, 0, 0 }, { -8, 0, 0 }, -0.3, 0.2, -4, 0.06), "shovelHold", { 0.8, 0.75, -1.0 }, { 0.78, 0.6, -0.15 }, 0.2, { pole = { 1, -0.6, 0.3 }, poleL = { -0.6, -1, 0.3 }, face = { -0.4, 0, -1 } } },
+	carryBeat(1.66),
+	{ 1.9, CARRY },
 })
 
+-- The net (her body: 1.8 s, hit 0.48: across the bug at 0.86 s; page 6 mark: "slower less intense, look online for
+-- reference, should wave it across"): as a sweep net is used, both hands on the handle (the left at its end), the hoop
+-- swung across in front of her in one easy arc from her right to her left, its opening leading, her body turning with
+-- it; then the flip (the hoop turned over so the bag hangs over the rim and the bug can't get out), and the net held up
+-- to look in.
+local function hoop(phi, rise) -- the net's way: `phi` degrees round her (0 ahead, + her right), rising `rise`
+	local a = math.rad(phi)
+	return K.unit({ math.sin(a), rise, -math.cos(a) })
+end
+local function sweepFace(phi) local a = math.rad(phi); return { -math.cos(a), 0, -math.sin(a) } end
+local function gripAround(phi, y) local a = math.rad(phi * 0.55); return { 0.25 + 1.15 * math.sin(a), y, -1.15 * math.cos(a) - 0.45 } end
+-- Her idle with the net in hand as she carries it (HerLoco HoldTool): where the one-shot starts and ends.
+local NET_CARRY = with(N, Loco.clips.HoldTool.fn(0))
+local NP = { pole = { 1, -0.6, 0.2 }, poleL = { -1, -0.4, 0.4 } }
+local function nb(t, b, phi, y, rise, face, at) return { t, b, "netHold", at or gripAround(phi, y), hoop(phi, rise), -0.45, { pole = NP.pole, poleL = NP.poleL, face = face or sweepFace(phi) } } end
 local NET = track({
-	{ 0, N },
-	{ 0.32, B(0.15, -12, 0.05, { 6, -16, 0 }, { -6, 12, 0 }, -0.2, 0.35), "netUse", { 0.6, 1.8, 0.15 }, { 1.6, 4.4, 3.2 }, 0.7, { pole = { 1, -0.3, 0.3 }, poleL = { -1, -0.6, 0.2 } } },
-	{ 0.42, B(0.15, -14, 0.06, { 8, -18, 0 }, { -6, 14, 0 }, -0.2, 0.35), "netUse", { 0.6, 1.9, 0.3 }, { 1.5, 4.3, 3.5 }, 0.7, { pole = { 1, -0.3, 0.3 }, poleL = { -1, -0.6, 0.2 } } },
-	{ 0.478, B(0.35, 2, 0, { -8, 0, 0 }, { -6, 4, 0 }, -0.6, 0.45, -2), "netUse", { 0.45, 1.75, -0.7 }, { 0.5, 5.4, -2.6 }, 0.7, { pole = { 1, -0.3, 0.3 }, poleL = { -1, -0.6, 0.2 } } },
-	{ 0.528, B(0.6, 8, -0.04, { -26, 10, 0 }, { -10, 0, 0 }, -1.0, 0.55, -6), "netUse", { 0.3, 0.3, -1.25 }, { 0.0, G + 0.2, -4.7 }, 0.7 },
-	{ 0.75, B(0.7, 8, -0.04, { -28, 8, 0 }, { -12, 0, 0 }, -1.0, 0.55, -8), "netUse", { 0.3, 0.1, -1.2 }, { 0.0, G + 0.15, -4.5 }, 0.7 },
-	{ 1.1, N },
+	{ 0, NET_CARRY },
+	nb(0.36, B(0.12, -16, 0.04, { 2, -14, 0 }, { -10, 18, 0 }, -0.3, 0.3), 80, -0.15, 0.15),
+	nb(0.58, B(0.16, -12, 0.03, { 0, -10, 0 }, { -12, 12, 0 }, -0.3, 0.3), 58, -0.25, 0.05),
+	nb(0.864, B(0.22, 2, 0, { -6, 0, 0 }, { -14, 0, 0 }, -0.3, 0.3, -2), 0, -0.4, -0.05),
+	nb(1.08, B(0.18, 16, -0.03, { -2, 12, 0 }, { -12, -12, 0 }, -0.3, 0.3), -52, -0.25, 0.05),
+	-- The flip: the hoop turned over, coming back to the front.
+	nb(1.3, B(0.12, 8, -0.02, { 0, 6, 0 }, { -10, -6, 0 }, -0.3, 0.3), -22, -0.05, 0.3, { 0, 1, 0.2 }, { -0.05, 0.05, -1.55 }),
+	-- Held up to look in.
+	nb(1.52, B(0.06, 2, 0, { 2, 2, 0 }, { -4, 0, 0 }, -0.3, 0.3), -6, 0.3, 1.1, { 0, 0.2, 1 }, { 0.15, 0.45, -1.5 }),
+	{ 1.8, NET_CARRY },
 })
 
 -- On her knees (page 5 mark: "actually go on your knees to pick it up and give it a little pause"): down onto her right
@@ -173,29 +260,37 @@ end
 -- Coming up from the knees: a crouch over both feet.
 local RISE = body(0.75, 2, 0, { -16, 2, 0 }, { -10, 0, 0 }, -0.2, 0.15, -8)
 RISE.RightUpperArm, RISE.RightLowerArm, RISE.LeftUpperArm, RISE.LeftLowerArm = { 30, 0, -12 }, { 70, 0, 0 }, { 24, 0, 14 }, { 40, 0, 0 }
+-- Her bag (a satchel at her right hip, behind): where the hand puts what she found.
+local BAG = { 0.74, -1.42, 0.12 }
 
--- Picking something up (hit 0.40: the grasp at 0.76 s): down onto her knee, slowly; reaching to the ground; the grasp;
--- a pause looking at it held up in front; and up again.
+-- Picking something up (her body: 2.8 s, hit 0.40: the grasp at 1.12 s; page 6 mark: "when picking up, hand should hold
+-- infront of you, head turns, checks what is picked up then put in bag and stand up"): down onto her knee, slowly;
+-- reaching to the ground; the grasp; the hand up in front of her, her head tilting round to look at it while the hand
+-- turns it over; into the bag at her hip; and up.
 local PICKUP = {
 	{ 0, N },
-	{ 0.52, kneel(-36, { -18, 0, 0 }, { 0.3, G + 0.62, -1.2 }, { 0, -1, -0.4 }) },
-	{ 0.76, kneel(-40, { -20, 0, 0 }, { 0.28, G + 0.42, -1.2 }, { 0, -1, -0.3 }) },
-	{ 0.98, kneel(-32, { -14, 0, 0 }, { 0.3, G + 0.6, -1.2 }, { 0, -1, -0.5 }) },
-	{ 1.3, kneel(-8, { -18, -6, 0 }, { 0.32, 0.75, -1.0 }, { 0, -0.2, -1 }) },
-	{ 1.6, RISE },
-	{ 1.9, N },
+	{ 0.6, kneel(-34, { -18, 0, 0 }, { 0.3, G + 0.7, -1.2 }, { 0, -1, -0.4 }) },
+	{ 0.92, kneel(-40, { -22, 0, 0 }, { 0.28, G + 0.45, -1.2 }, { 0, -1, -0.3 }) },
+	{ 1.12, kneel(-40, { -22, 0, 0 }, { 0.28, G + 0.42, -1.2 }, { 0, -1, -0.3 }) },
+	{ 1.42, kneel(-12, { -22, 4, 0 }, { 0.42, -0.72, -1.7 }, { -0.2, 0.3, -1 }) },
+	{ 1.7, kneel(-10, { -18, 20, 12 }, { 0.38, -0.62, -1.74 }, { -0.4, 0.6, -0.8 }) },
+	{ 1.98, kneel(-10, { -16, -8, -8 }, { 0.44, -0.66, -1.72 }, { 0.2, 0.1, -1 }) },
+	{ 2.25, kneel(-6, { -12, 10, 0 }, BAG, { 0, -1, 0.2 }) },
+	{ 2.5, RISE },
+	{ 2.8, N },
 }
--- Foraging (hit 0.45: the pluck at 0.95 s): down onto her knee by the flower, a small tug, then a pause with it at her
--- nose, and up.
+-- Foraging (her body: 2.8 s, hit 0.45: the pluck at 1.26 s): the same, with a small tug, and a sniff of the flower
+-- before it goes in the bag.
 local FORAGE = {
 	{ 0, N },
-	{ 0.6, kneel(-36, { -18, 0, 0 }, { 0.3, G + 0.62, -1.2 }, { 0, -1, -0.4 }) },
-	{ 0.86, kneel(-40, { -20, 0, 0 }, { 0.28, G + 0.42, -1.25 }, { 0, -1, -0.3 }) },
-	{ 0.95, kneel(-37, { -18, 0, 0 }, { 0.28, G + 0.62, -1.22 }, { 0, -1, -0.3 }) },
-	{ 1.25, kneel(-6, { -22, 0, 6 }, { 0.12, 1.45, -0.62 }, { 0, 0.4, -1 }) },
-	{ 1.55, kneel(-6, { -20, 4, 8 }, { 0.12, 1.45, -0.6 }, { 0, 0.4, -1 }) },
-	{ 1.82, RISE },
-	{ 2.1, N },
+	{ 0.62, kneel(-34, { -18, 0, 0 }, { 0.3, G + 0.7, -1.2 }, { 0, -1, -0.4 }) },
+	{ 1.0, kneel(-40, { -22, 0, 0 }, { 0.28, G + 0.45, -1.25 }, { 0, -1, -0.3 }) },
+	{ 1.26, kneel(-38, { -20, 0, 0 }, { 0.28, G + 0.66, -1.22 }, { 0, -1, -0.3 }) },
+	{ 1.55, kneel(-8, { -26, 8, 6 }, { 0.3, -0.3, -1.72 }, { 0, 0.4, -1 }) },
+	{ 1.85, kneel(-6, { -12, -4, 8 }, { 0.1, 0.3, -1.15 }, { 0, 0.4, -1 }) },
+	{ 2.25, kneel(-6, { -12, 10, 0 }, BAG, { 0, -1, 0.2 }) },
+	{ 2.5, RISE },
+	{ 2.8, N },
 }
 
 -- Hammering at the workbench (hits 0.24, 0.40, 0.56): leaning over it, the left hand holding the work, three blows of

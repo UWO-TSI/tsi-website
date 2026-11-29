@@ -102,6 +102,33 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 - tag-trophy (redo): "throwing the line should throw further and the line should fly a bit, the timing of raising the fish should be the same as card reveal, so it should be raised a bit later"
 - Coordinator: look online for motion references for net, pickaxe and shovel (key poses and timings into this file with links; never commit third-party video or frames). Fix the grip orientation first (head away from her, blade into the ground), check no clipping through head or torso in any frame (her-pops, her-fk, per-frame clearance). Reel: lean back hard under tension, forward and reel to recover when losing line (check how the reel minigame exposes it). tag-trophy: longer cast with line flight, fish raise retimed to the card reveal. Send stills to the coordinator before publishing; publish as page 6 round 2 at the same URL with new ids (cast-2, hands-2, net-2, pickaxe-2, shovel-2, tag-trophy-2), carrying the approved ones. Studio: ask before taking it (place version 37 at hand-off), hand back with version and hash check.
 
+## Motion references (page 6 round 2; reference only, no third-party video or frames in the repo)
+
+- **Digging** (CMU Graphics Lab mocap, trials 80_05 "digging a hole" and 79_04 "digging", 60 fps, a mime with no
+  tool: http://mocap.cs.cmu.edu/search.php?subjectnumber=80 and =79; measured with a scratch AMC reader). A cycle is
+  2.4 to 2.8 s: the reach down 0.45 to 0.7 s (the trunk from about 25 to 65 deg forward, fast), the low phase 0.6 to
+  0.9 s (push in and lever; the hands drift to the left side), the rise and toss 0.5 to 0.6 s (the hands from knee to
+  head height, swinging across), a 0.3 to 0.5 s settle. Top hand high on the handle, the other low and ahead. The
+  actors bend at the waist with straight knees; I added the knees and the foot push for weight.
+- Shovel technique (safety and tool guides: https://www.thisoldhouse.com/gardening/digging-do-s-and-dont-s,
+  https://www.fs.usda.gov/t-d/pubs/htmlpubs/htm05232810/page07.htm,
+  https://safework.sa.gov.au/workplaces/hazardous-manual-tasks/hazardous-manual-tasks-in-construction/task-specific-guidance/shovelling):
+  the blade set upright close in front, a foot on its top edge drives it in, the handle levered back over the thigh or
+  hip, knees bent to lift, a short throw (under a metre) facing where it goes, no big twist.
+- **Pickaxe** (https://engineerfix.com/what-is-a-pickaxe-and-how-do-you-use-one/, and the axe primer
+  https://www.artofmanliness.com/articles/a-primer-on-the-ax-how-to-use-an-ax-safely-and-effectively/): feet
+  shoulder-width, one a little ahead; the non-dominant hand at the end of the handle, the dominant nearer the head; the
+  head raised over the (right) shoulder, not overhead; the head's own weight brings it down, arms extending, eyes on the
+  spot, the top hand sliding down to meet the other. CMU 79_01 "chopping wood" is the nearest mocap.
+- **Net** (sweep nets: https://en.wikipedia.org/wiki/Sweep_net,
+  https://tpwd.texas.gov/education/resources/texas-junior-naturalists/bugs-bugs-bugs/using-a-sweep-net): swung side to
+  side in a shallow arc (a figure eight over several strokes), the opening leading, then flipped over so the bag hangs
+  over the rim and traps the catch.
+- Built from these: Dig 2.6 s (off the shoulder 0.2 to 0.72, foot up 0.88, blade in at 1.09, lever 1.42, lift 1.68,
+  toss 1.97 to 2.04, back on the shoulder 2.34); Strike 1.9 s (charge 0.2 to 0.8, swing 0.8 to 0.874, bounce, pry, up
+  by 1.66); Net 1.8 s (wound right 0.36, across 0.58 to 1.08 through the bug at 0.864, flip 1.3, look 1.52); Pickup and
+  Forage 2.8 s. `ModelBody` bodyLengths carries the lengths so the game's contacts land.
+
 ## Page 1 marks (David, 2026-11-28)
 
 - Approved: poses, one-shots, hand sockets, interiors, stand-ins, the converter.

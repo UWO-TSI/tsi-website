@@ -367,6 +367,28 @@ Object.assign(SESSIONS, {
     { teleport: [30, 40, 0] }, { cam: null }, { orbit: { yaw: 0, zoom: 0.6 } }, { wait: 1500 }, { clip: "pg6-carry" }, { wait: 600 }, { keys: [["w", 1500], ["w+a", 800]] }, { wait: 900 }, { clip: null }] },
 });
 
+// Page 6 round 2: the redone tools on her body's lengths (ModelBody bodyLengths: Dig 2.6, Strike 1.9, Net 1.8,
+// Pickup and Forage 2.8), each from a side and a three-quarter camera; a cast where the reel bot lets the fish run for a
+// second (`lose`: ReelLose, leaning in, then back to Reel), and the epic catch raised as its card reveals.
+const tools62 = (tag, held, clips, offs) => ({ jpg: true, q: `${P1}${held ? `&bodyheld=${held}` : ""}`, steps: [
+  { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 3000 }, { hud: false },
+  ...offs.flatMap((off, k) => [{ cam: { rel: true, dist: 4.4, off, h: 1.8, look: 1.0 } }, { wait: 800 }, { clip: `pg62-${tag}-${k}` }, { wait: 900 },
+    ...clips.flatMap(([clip, hit, len]) => [{ play: clip }, { wait: hit }, ...(k ? [] : [{ shot: `pg62-${tag}-${clip}` }]), { wait: len - hit + 1000 }]), { wait: 1500 }, { clip: null }]),
+] });
+const fish62 = (tag, fish, cam, lose) => {
+  const s = pg4(tag, fish, cam);
+  s.steps = s.steps.map(st => st.clip ? { clip: st.clip.replace("pg4-", "pg62-") } : st.fish ? { fish: { ...st.fish, lose, shots: Object.fromEntries(Object.entries(st.fish.shots).map(([k, [n, ms]]) => [k, [n.replace("pg4-", "pg62-"), ms]])) } } : st.shot ? { shot: st.shot.replace("pg4-", "pg62-") } : st);
+  return s;
+};
+Object.assign(SESSIONS, {
+  "pg62-shovel": tools62("shovel", "shovel-basic", [["Dig", 1092, 2600], ["Strike", 874, 1900]], [PI / 2, 0.8]),
+  "pg62-pickaxe": tools62("pickaxe", "pickaxe-basic", [["Strike", 874, 1900]], [PI / 2, 0.8]),
+  "pg62-net": tools62("net", "net-basic", [["Net", 864, 1800]], [0.5, -0.6]),
+  "pg62-hands": tools62("hands", null, [["Pickup", 1700, 2800], ["Forage", 1850, 2800]], [1.2]),
+  "pg62-cast": fish62("cast", "fish_dace", { rel: true, dist: 5.6, off: 1.35, h: 2.0, look: 1.4 }, [500, 1300]),
+  "pg62-epic": fish62("epic", "fish_king_salmon", null, null),
+});
+
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });
 for (const name of want) {
   const S = SESSIONS[name];
@@ -464,7 +486,8 @@ for (const name of want) {
           if (w && f) {
             const wx = w.left + w.width / 2, now = performance.now(), vel = prev ? (wx - prev.x) / Math.max(1, now - prev.t) : 0;
             prev = { x: wx, t: now };
-            const want = f.left + f.width / 2 > wx + vel * 300;
+            // window.__reelOff: the bot lets the fish run (shoot step fish.lose), the bar pushed the wrong way.
+            const want = (f.left + f.width / 2 > wx + vel * 300) !== !!window.__reelOff;
             if (want !== held) { send(want ? "pointerdown" : "pointerup"); held = want; }
           } else if (held) { send("pointerup"); held = false; }
           requestAnimationFrame(tick);
@@ -480,6 +503,7 @@ for (const name of want) {
         const p = lane ?? (seen.has("reeling") ? "revealing" : "idle");
         if (!seen.has(p)) {
           seen.add(p); console.log(`[${name}] fishing ${p} ${((Date.now() - t1) / 1000).toFixed(1)} s`);
+          if (p === "reeling" && st.fish.lose) await page.evaluate(([a, b]) => { setTimeout(() => { window.__reelOff = true; }, a); setTimeout(() => { window.__reelOff = false; }, a + b); }, st.fish.lose);
           const s = st.fish.shots?.[p];
           if (s) { await page.waitForTimeout(s[1]); await page.screenshot({ path: `${OUT}/${s[0]}.jpg`, quality: 82 }); console.log(`${OUT}/${s[0]}`); }
           if (p === "bite") { await page.waitForTimeout(60); await page.mouse.move(VW / 2, 300); await page.mouse.down(); await page.waitForTimeout(60); await page.mouse.up(); }

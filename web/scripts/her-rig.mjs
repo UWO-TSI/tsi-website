@@ -33,5 +33,10 @@ for (const [k, [e, s]] of Object.entries(GRIPS)) {
   const v = new THREE.Vector3(0, s, 0).applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(...e, "XYZ"))).applyQuaternion(sock.R);
   out.push(`\t${k} = { ${rb([v.x, v.y, v.z]).map(f).join(", ")} },`);
 }
+out.push("}", "-- The tool's face in the right hand's frame, per grip: model +Z (the shovel's scoop, the pickaxe's point, the net's", "-- opening; build_tools.py and build_mining.py build them facing front).", "R.toolFace = {");
+for (const [k, [e]] of Object.entries(GRIPS)) {
+  const v = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(...e, "XYZ"))).applyQuaternion(sock.R);
+  out.push(`\t${k} = { ${rb([v.x, v.y, v.z]).map(f).join(", ")} },`);
+}
 out.push("}", "return R");
 console.log(out.join("\n"));

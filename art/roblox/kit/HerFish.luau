@@ -196,18 +196,53 @@ local function trophy(t)
 	})
 end
 
--- The left hand winding the reel: a small circle of the forearm under the rod, twice a loop.
-local function crank(pose, p)
-	local a, c = wave(2, p), wave(2, p, 0.25)
-	pose.LeftUpperArm = { 34 + 6 * a, 0, 24 + 5 * c }
-	pose.LeftLowerArm = { 84 + 10 * c, 0, 0 }
-	pose.LeftHand = { 6 * a, -10, 0 }
+-- Reeling against the fish (page 6 mark: "the body movement for reeling in should lean back more, and be more intense,
+-- like it would lean back, if losing line, it would lean forward and try to reel it back in"). Her feet braced apart (the
+-- left ahead), set by her legs' IK so they stay planted whatever her hips do. Reel, while the fish is in the bar: her
+-- weight sunk back on her right foot and her whole body leaning back against the line, the rod held high, pumping (a
+-- heave back as the rod lifts, a give forward as she winds) twice a loop. ReelLose, while it takes line: thrown forward
+-- over her front foot, the rod lowered toward the water and her arms out after it, winding fast to win it back.
+local K = require(script.Parent.HerIK)
+local function braced(tilt, z, drop, ut, head)
+	local p = { LowerTorso = { tilt, 8, 0, 0.02, -drop, z }, UpperTorso = ut, Head = head }
+	K.leg(p, "Left", { -0.5, K.ANKLE, -0.62 }, K.euler({ 0, 0, 0 }), { -0.2, 0, -1 })
+	K.leg(p, "Right", { 0.46, K.ANKLE, 0.5 }, K.euler({ 0, 0, 0 }), { 0.2, 0, -1 })
+	return p
+end
+-- The rod arm (right) held as the reel's, and the left hand winding the handle: a circle under and ahead of the right
+-- fist, `turns` a loop.
+local function windAt(pose, p, turns, r)
+	local hp, hr = K.fk(pose, "RightHand")
+	local a = 2 * math.pi * turns * p
+	local c = K.add(hp, K.app(hr, { -0.05, -0.32, -0.12 }))
+	K.handTo(pose, "Left", K.add(c, { 0, r * math.sin(a), -r * math.cos(a) }), { 0.3, -0.2, -1 }, { -1, -0.6, 0.3 })
+end
+local function reelFn(lose)
+	local len = lose and 0.6 or 0.9
+	return function(t)
+		local p = t / len
+		local heave = wave(2, p)          -- the pump: + heaving back
+		local tug = wave(5, p, 0.3)       -- the fish tugging
+		local pose
+		if lose then
+			pose = braced(-6 + 2 * heave, -0.18 - 0.04 * heave, 0.42, { -16 + 3 * heave, 6, 2 * tug }, { -4, -10, 0 })
+			pose.RightUpperArm, pose.RightLowerArm = { 58 + 4 * heave, 0, -8 }, { 40 - 4 * heave, 0, 0 }
+		else
+			pose = braced(10 + 3 * heave, 0.24 + 0.05 * heave, 0.4 - 0.03 * heave, { 16 + 4 * heave, 10, 1.5 * tug }, { -20 - 3 * heave, -12, 0 })
+			pose.RightUpperArm, pose.RightLowerArm = { 30 + 8 * heave, 0, -6 }, { 92 + 6 * heave, 0, 0 }
+		end
+		pose.RightHand = { 0, 0, 0 }
+		aim(pose, T.reel, (lose and -22 or 14) + (lose and 2 or 5) * heave + 1.5 * tug)
+		windAt(pose, p, 2, 0.14)
+		return pose
+	end
 end
 
 F.clips = {
 	FishHold = { loop = true, len = 2, fn = alive(HOLD, T.hold, 2, { tip = 1.5 }) },
 	-- The fight: the rod tugging (the fish), the chest rocking with each turn of the reel.
-	Reel = { loop = true, len = 0.9, fn = alive(REEL, T.reel, 0.9, { tip = 2.5, tipCycles = 2, jitter = 1, breath = 1.5, twist = 2, look = 1, arms = crank }) },
+	Reel = { loop = true, len = 0.9, fn = reelFn(false) },
+	ReelLose = { loop = true, len = 0.6, fn = reelFn(true) },
 	-- Carrying the rod while she walks (laid over her right arm).
 	HoldRod = { loop = true, len = 2, fn = function(t)
 		local w = wave(1, t / 2)
@@ -216,7 +251,7 @@ F.clips = {
 	-- Posed by the cast's power: 0 the hold, 1 wound right back.
 	CastWindup = { loop = false, smooth = true, steady = true, scrub = true, keys = { { 0, HOLD }, { 0.5, HALF }, { 1, WOUND } } },
 	CastSwing = { loop = false, smooth = true, steady = true, lagK = 0.4, keys = { { 0, WOUND }, { 0.14, OVER }, { 0.26, RELEASE }, { 0.42, FOLLOW }, { 0.8, HOLD } } },
-	HookYank = { loop = false, smooth = true, steady = true, lagK = 0.4, keys = { { 0, HOLD }, { 0.14, YANK }, { 0.5, REEL } } },
+	HookYank = { loop = false, smooth = true, steady = true, lagK = 0.4, keys = { { 0, HOLD }, { 0.14, YANK }, { 0.5, reelFn(false)(0) } } },
 	-- The older one-shot cast (wind up and throw in one), ending in the hold.
 	Fish = { loop = false, smooth = true, steady = true, keys = { { 0, HOLD }, { 0.5, WOUND }, { 0.66, OVER }, { 0.78, RELEASE }, { 0.95, FOLLOW }, { 1.4, HOLD } } },
 	HoldUp = { loop = true, len = 2, fn = holdUp },

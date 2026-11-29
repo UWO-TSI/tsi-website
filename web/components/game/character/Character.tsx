@@ -871,7 +871,7 @@ const ROD_FISHING: [number, number, number] = [2.335, -0.59, 2.157];
 /** The grip while a tool's own clip plays (render_held.py: the cast forward, the net's swing out, the blade into the ground). */
 const USE_GRIPS: Partial<Record<ClipName, Partial<Record<HoldKind, [number, number, number]>>>> = {
   Fish: { rod: ROD_FISHING }, FishHold: { rod: ROD_FISHING }, CastWindup: { rod: ROD_FISHING }, CastSwing: { rod: ROD_FISHING }, HookYank: { rod: ROD_FISHING },
-  Reel: { rod: ROD_FISHING }, Cheer: { rod: ROD_FISHING }, Sad: { rod: ROD_FISHING },
+  Reel: { rod: ROD_FISHING }, ReelLose: { rod: ROD_FISHING }, Cheer: { rod: ROD_FISHING }, Sad: { rod: ROD_FISHING },
   Net: { net: [2.472, -0.623, 2.401] }, Dig: { shovel: [-1.087, -0.652, -1.79] },
   // A rock struck: the blade swung forward and down onto the rock in front (render_forage_clips.py); the hammer's blows
   // face down onto the bench.
