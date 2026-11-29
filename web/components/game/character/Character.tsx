@@ -238,8 +238,8 @@ function lookPieces(look: CharacterLook, parts: ResolvedPart[], base: THREE.Obje
       design: p.design === null ? null : { use: designUse(p.design), materials: DESIGNS.materials } }))];
 }
 
-/** A clip only some bodies have, and what the others play for it (her body's Trophy and shouldered tool; today's holds the catch up, and its tool hold). */
-const STAND_IN: Partial<Record<ClipName, ClipName>> = { Trophy: "HoldUp", HoldShoulder: "HoldTool", ReelLose: "Reel" };
+/** A clip only some bodies have, and what the others play for it (her body's Trophy, shouldered tool and downward net swing; today's holds the catch up, and its tool hold). */
+const STAND_IN: Partial<Record<ClipName, ClipName>> = { Trophy: "HoldUp", HoldShoulder: "HoldTool", ReelLose: "Reel", NetDown: "Net" };
 /**
  * A character's clips and what it holds, shared by today's body (Puppet) and the model body (ModelBody.tsx): the mixer
  * driven by the clip state machine (clips.ts), the arm hold and the upper-body one-shot laid over it, held items in the
@@ -916,7 +916,7 @@ const ROD_FISHING: [number, number, number] = [2.335, -0.59, 2.157];
 const USE_GRIPS: Partial<Record<ClipName, Partial<Record<HoldKind, [number, number, number]>>>> = {
   Fish: { rod: ROD_FISHING }, FishHold: { rod: ROD_FISHING }, CastWindup: { rod: ROD_FISHING }, CastSwing: { rod: ROD_FISHING }, HookYank: { rod: ROD_FISHING },
   Reel: { rod: ROD_FISHING }, ReelLose: { rod: ROD_FISHING }, Cheer: { rod: ROD_FISHING }, Sad: { rod: ROD_FISHING },
-  Net: { net: [2.472, -0.623, 2.401] }, Dig: { shovel: [-1.087, -0.652, -1.79] },
+  Net: { net: [2.472, -0.623, 2.401] }, NetDown: { net: [2.472, -0.623, 2.401] }, Dig: { shovel: [-1.087, -0.652, -1.79] },
   // A rock struck: the blade swung forward and down onto the rock in front (render_forage_clips.py); the hammer's blows
   // face down onto the bench.
   Strike: { shovel: [-1.458, -0.293, -1.846] }, Craft: { hammer: [1.403, 0.0, 1.691] },

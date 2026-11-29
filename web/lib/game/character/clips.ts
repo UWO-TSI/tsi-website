@@ -12,7 +12,7 @@ import type { FaceOverride } from "./face";
 import type { FishingState } from "@/lib/game/fishingRig";
 import { isVbClip, VB_CLIPS, type VbClip } from "@/lib/game/volleyball/clips";
 
-type VillageClip = "Idle" | "Walk" | "Run" | "Sit" | "Study" | "Sleep" | "Fish" | "FishHold" | "Forage" | "Dig" | "Net"
+type VillageClip = "Idle" | "Walk" | "Run" | "Sit" | "Study" | "Sleep" | "Fish" | "FishHold" | "Forage" | "Dig" | "Net" | "NetDown"
   | "Wave" | "Cheer" | "Laugh" | "Sad" | "Dance" | "AttackMelee" | "AttackBow" | "AttackCast" | "DodgeRoll" | "Hit" | "Defeat" | "Trace" | "Stretch"
   | "Jump" | "Air" | "Fall" | "Land" | "LandHeavy" | "Roll" | "Mantle" | "Dash" | "Skid" | "Glide"
   | "CrouchIdle" | "CrouchWalk" | "Slide" | "SlideIn" | "SlideInDash" | "SlideUp" | "SlideJump" | "SlideStand" | "SlideBonk"
@@ -111,7 +111,7 @@ const FAMILY: Record<VillageClip, Family> = {
   Land: "land", LandHeavy: "land", Roll: "land", Mantle: "land",
   Dash: "move", Skid: "move", DodgeRoll: "move", Slide: "move", SlideIn: "move", SlideInDash: "move", SlideUp: "move", SlideStand: "move", SlideBonk: "move",
   Sit: "seat", Study: "seat", Stretch: "seat", Sleep: "seat", SitGround: "seat", SitWarm: "seat",
-  Fish: "act", FishHold: "act", Forage: "act", Dig: "act", Net: "act", Wave: "act", Cheer: "act", Laugh: "act", Sad: "act", Dance: "act", Trace: "act",
+  Fish: "act", FishHold: "act", Forage: "act", Dig: "act", Net: "act", NetDown: "act", Wave: "act", Cheer: "act", Laugh: "act", Sad: "act", Dance: "act", Trace: "act",
   LookAround: "act", StretchUp: "act", Chat: "act", Eat: "act", Pickup: "act", Shake: "act", Strike: "act", Craft: "act",
   CastWindup: "act", CastSwing: "act", HookYank: "act", Reel: "act", ReelLose: "act", HoldUp: "act", Trophy: "act",
   Clap: "act", Bow: "act", Shrug: "act", DanceBounce: "act", DanceSpin: "act", DanceShuffle: "act", DanceSway: "act", DanceWiggle: "act",

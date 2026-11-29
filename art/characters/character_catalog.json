@@ -966,6 +966,16 @@
    ]
   },
   {
+   "name": "NetDown",
+   "length": 1.1,
+   "loop": false,
+   "frames": 33,
+   "endsNeutral": true,
+   "hits": [
+    0.48
+   ]
+  },
+  {
    "name": "Wave",
    "length": 1.6,
    "loop": false,

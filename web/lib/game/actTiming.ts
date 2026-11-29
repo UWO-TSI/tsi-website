@@ -8,11 +8,14 @@ import { CLIP_BY_NAME } from "./character/look";
 import type { ClipName } from "./character/clips";
 
 /** The clips a gathering or crafting act plays. */
-export const ACT_CLIPS = ["Pickup", "Forage", "Shake", "Strike", "Dig", "Net", "Craft"] as const satisfies readonly ClipName[];
+export const ACT_CLIPS = ["Pickup", "Forage", "Shake", "Strike", "Dig", "Net", "NetDown", "Craft"] as const satisfies readonly ClipName[];
 
 /** Clips that run longer on the player's body than the catalogue says (her model body, dev ?body=: she kneels to pick
  * things up, page 5): ModelBody fills it, so the contacts land on her hand. */
 export const bodyLengths: Partial<Record<ClipName, number>> = {};
+
+/** Her body: when the hand that picked something up reaches her bag (s from the clip's start); until then it rests in her palm (VillageLife, forageLift `palm`). */
+export const bodyBag: Partial<Record<ClipName, number>> = {};
 
 /** Milliseconds from the clip's start to each of its contacts, at `rate`. */
 export function hitDelays(clip: ClipName, rate = 1): number[] {

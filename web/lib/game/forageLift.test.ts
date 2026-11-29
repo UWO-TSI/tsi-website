@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LIFT, handOf, liftPose, type Lift } from "./forageLift";
+import { LIFT, handOf, liftMs, liftPose, type Lift } from "./forageLift";
 
 const out = () => ({ x: 0, y: 0, z: 0, scale: 1 });
 describe("taking a thing into a hand", () => {
@@ -25,6 +25,19 @@ describe("taking a thing into a hand", () => {
     liftPose(dug, 1000 + 251, o);
     expect(Math.abs(o.y - top)).toBeLessThan(0.05);
     expect(liftPose(dug, 1000 + 250 + LIFT.ms, o)).toBe(false);
+  });
+  it("rests in a palm that moves (her body), then shrinks into the bag", () => {
+    const hand = { x: 0, y: 1, z: 0 };
+    const held: Lift = { t0: 1000, from: { x: 1, y: 0, z: 2 }, to: hand, follow: hand, ms: 160, hold: 900 }, o = out();
+    expect(liftPose(held, 1000 + 160 + 10, o)).toBe(true);
+    expect(o).toMatchObject({ x: 0, y: 1, z: 0, scale: 1 });
+    hand.y = 1.5; // the palm rises to look at it: the thing goes with it
+    liftPose(held, 1000 + 600, o);
+    expect(o.y).toBe(1.5); expect(o.scale).toBe(1);
+    expect(liftPose(held, 1000 + 160 + 900 + LIFT.shrink / 2, o)).toBe(true);
+    expect(o.scale).toBeLessThan(1);
+    expect(liftPose(held, 1000 + liftMs(held), o)).toBe(false);
+    expect(liftMs(held)).toBe(160 + 900 + LIFT.shrink);
   });
   it("moves smoothly the whole way (no jump between frames)", () => {
     const dug: Lift = { ...lift, rise: 250, riseBy: 0.35 }, a = out(), b = out();

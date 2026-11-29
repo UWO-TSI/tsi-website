@@ -13,7 +13,8 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/character/clips";
-import { bodyLengths } from "@/lib/game/actTiming";
+import { bodyBag, bodyLengths } from "@/lib/game/actTiming";
+import { palm } from "@/lib/game/forageLift";
 import { toolByKey } from "@/lib/game/tools";
 import { CHARACTER_SCALE, ClipRig, HeldGear, type HeldView, type WeaponView } from "./Character";
 
@@ -41,7 +42,9 @@ function devBody(): "boy" | "girl" | null {
 }
 export const DEV_BODY = devBody();
 // Her kneeling pickups run longer than today's (page 5: "go on your knees ... give it a little pause"): their contacts follow.
-if (DEV_BODY) Object.assign(bodyLengths, { Pickup: 2.8, Forage: 2.8, Dig: 2.6, Strike: 1.9, Net: 1.8 });
+if (DEV_BODY) Object.assign(bodyLengths, { Pickup: 2.8, Forage: 2.8, Dig: 2.6, Strike: 1.9, Net: 1.8, NetDown: 1.8 });
+// She holds what she picked up palm up and looks at it (page 6 round 2: "look at it palm up"); it goes into her bag at 2.25 s.
+if (DEV_BODY) Object.assign(bodyBag, { Pickup: 2.25, Forage: 2.25 });
 /**
  * Dev evidence hooks (lane body-2m): ?bodyheld=<tool key> puts that tool in her hand and ?bodyleaf=1 gives her the leaf
  * (?bodyleafold=1: today's leaf, scaled up, to compare);
@@ -148,6 +151,14 @@ function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: nu
   head.rotateY(look);
 }
 
+/** How far over her right hand's grip point a thing in her open palm rests (world units). */
+const PALM_UP = 0.07;
+/** Module scope (the react compiler): her right palm into forageLift's `palm` for a thing she holds up to look at. */
+function palmAt(hand: THREE.Object3D) {
+  hand.getWorldPosition(at);
+  palm.x = at.x; palm.y = at.y + PALM_UP; palm.z = at.z; palm.on = true;
+}
+
 export default function ModelBody({ build, motion, walkSpeed, weapon = null, held = null, leaf = false }: {
   build: "boy" | "girl"; motion: RefObject<CharacterMotion>; walkSpeed: number; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
   const gltf = useGLTF(`/api/lab/r15/r15_dl_${build}_g15_h115_clips.glb`);
@@ -161,7 +172,7 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     return r;
   }, [gltf]);
   const ease = useRef<Ease>(newEase());
-  useEffect(() => () => rig.stop(), [rig]);
+  useEffect(() => () => { rig.stop(); palm.on = false; }, [rig]);
   const group = useRef<THREE.Group>(null);
   // Before the default frame work (-1), as today's body: what reads this frame's pose (the rod's tip) sees it.
   useFrame((_, dt) => {
@@ -175,6 +186,7 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     unFollow(e, rig.root);
     rig.animate(step * (m.rate ?? 1), m, walkSpeed);
     followThrough(e, rig.root, m, step);
+    palmAt(rig.sockets.R);
   }, -1);
   return <group ref={group}>
     <primitive object={rig.root} />

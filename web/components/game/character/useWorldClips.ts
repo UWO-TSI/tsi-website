@@ -24,12 +24,15 @@ import { SEAT_CLIPS, isLoop, type CharacterMotion, type ClipName } from "@/lib/g
  *     tsi:fish-escaped {hooked}   → Sad
  *     tsi:fish-end                → the bobber comes home and the cast is over
  *   tsi:peaceful-act → the target's own clip (a tree's Shake, a Pickup off the ground, a rock's Strike), else Net at a
- *     bug, Dig at a shovel find, otherwise Forage;
+ *     bug, Dig at a shovel find, otherwise Forage; the net takes its two swings in turn (Net across, NetDown from overhead);
  *   tsi:flower-pick → Forage; tsi:critter-catch → Net
  *   tsi:act {clip, at?} → that clip, turned to face `at` (the workbench's Craft, the bottle's Pickup)
  *   tsi:emote {clip} → any catalogue clip as a one-shot (the emote wheel, study, admin tools); over the upper body while seated
  */
 const ACT_CLIP = { bug: "Net", dig: "Dig", mine: "Strike", forage: "Forage" } as const;
+/** The net's two swings, taken in turn (lane body-2m page 6 round 3): the sweep across (Net), then the swing down from overhead (NetDown). Both share one length and contact, so the world's timing holds for either. */
+let netTurn = 0;
+const netSwing = (clip: ClipName): ClipName => (clip === "Net" && netTurn++ % 2 === 1 ? "NetDown" : clip);
 /** The held poses a cast leaves you in; the cast's end lets them go. */
 const FISHING_POSES = new Set<ClipName>(["CastWindup", "FishHold", "Reel", "ReelLose", "HoldUp", "Trophy"]);
 /** How long the turn to the camera takes when you show off a catch (s). */
@@ -105,7 +108,7 @@ export function useWorldClips(motion: RefObject<CharacterMotion>, face: (x: numb
       "tsi:peaceful-act": () => {
         const t = getPeacefulTarget();
         if (t?.at) face(t.at[0], t.at[1]);
-        set({ play: t?.clip ?? ACT_CLIP[t?.kind ?? "forage"] });
+        set({ play: netSwing(t?.clip ?? ACT_CLIP[t?.kind ?? "forage"]) });
       },
       "tsi:flower-pick": () => set({ play: "Forage" }),
       "tsi:act": e => {
@@ -114,12 +117,13 @@ export function useWorldClips(motion: RefObject<CharacterMotion>, face: (x: numb
         if (d.at) face(d.at[0], d.at[1]);
         set({ play: d.clip });
       },
-      "tsi:critter-catch": () => set({ play: "Net" }),
+      "tsi:critter-catch": () => set({ play: netSwing("Net") }),
       // Seated (a bench, the ground, the campfire's rings), a one-shot plays over the upper body, as a remote shows it.
       "tsi:emote": e => {
         const clip = (e as CustomEvent<{ clip: ClipName }>).detail?.clip, pose = motion.current.pose;
         if (!clip || !CLIP_BY_NAME.has(clip)) return;
-        set(pose && SEAT_CLIPS.has(pose) && !isLoop(clip) ? { upper: clip } : { play: clip });
+        const swing = netSwing(clip);
+        set(pose && SEAT_CLIPS.has(pose) && !isLoop(clip) ? { upper: swing } : { play: swing });
       },
     };
     for (const [name, fn] of Object.entries(on)) window.addEventListener(name, fn);

@@ -8,10 +8,17 @@ export interface XYZ { x: number; y: number; z: number }
 /**
  * `t0`: performance.now() when it left the ground; `from` where it was; `to` the hand it goes to. `rise`: a dug-up
  * find first rises straight up out of its hole by `riseBy` over this many ms, turning, then goes to the hand.
+ * `follow`: a live point read every frame in place of `to` (her palm); `hold`: ms it rests full size at `follow` or
+ * `to` after arriving, before it shrinks in.
  */
-export interface Lift { t0: number; from: XYZ; to: XYZ; ms: number; rise?: number; riseBy?: number }
-/** How long the lift takes (ms), and how high its arc rises over the straight line (world units). */
-export const LIFT = { ms: 300, arc: 0.22 } as const;
+export interface Lift { t0: number; from: XYZ; to: XYZ; ms: number; rise?: number; riseBy?: number; follow?: XYZ; hold?: number }
+/** How long the lift takes (ms), how high its arc rises over the straight line (world units), and how long a held thing takes to shrink into the bag (ms). */
+export const LIFT = { ms: 300, arc: 0.22, shrink: 220 } as const;
+
+/** Her body's right palm in the world (ModelBody writes it every frame while she is the player): a thing she picks up rests there while she looks at it. */
+export const palm: XYZ & { on: boolean } = { x: 0, y: 0, z: 0, on: false };
+/** How long a lift lasts in all (ms): the rise, the travel, and for a held thing its rest in the hand and its shrink. */
+export const liftMs = (l: Lift) => (l.rise ?? 0) + l.ms + (l.hold !== undefined ? l.hold + LIFT.shrink : 0);
 
 /** Where the hand of a character standing at `at` (its feet) facing `yaw` holds something up to look at it. */
 export function handOf(at: XYZ, yaw: number, out: XYZ = { x: 0, y: 0, z: 0 }): XYZ {
@@ -31,12 +38,22 @@ export function liftPose(l: Lift, now: number, out: { x: number; y: number; z: n
     out.scale = 1 + 0.08 * Math.sin(r * Math.PI);
     return true;
   }
+  const to = l.follow ?? l.to;
   const e = Math.min(1, Math.max(0, (now - l.t0 - rise) / l.ms));
   const k = e * e * (3 - 2 * e), fy = l.from.y + by;
-  out.x = l.from.x + (l.to.x - l.from.x) * k;
-  out.z = l.from.z + (l.to.z - l.from.z) * k;
-  out.y = fy + (l.to.y - fy) * k + Math.sin(Math.PI * e) * LIFT.arc;
-  // It pops up a touch as it leaves the ground, then shrinks into the hand.
-  out.scale = e < 0.25 ? 1 + 0.12 * Math.sin((e / 0.25) * Math.PI) : 1 - 0.8 * ((e - 0.25) / 0.75) ** 1.4;
-  return e < 1;
+  out.x = l.from.x + (to.x - l.from.x) * k;
+  out.z = l.from.z + (to.z - l.from.z) * k;
+  out.y = fy + (to.y - fy) * k + Math.sin(Math.PI * e) * LIFT.arc;
+  if (l.hold === undefined) {
+    // It pops up a touch as it leaves the ground, then shrinks into the hand.
+    out.scale = e < 0.25 ? 1 + 0.12 * Math.sin((e / 0.25) * Math.PI) : 1 - 0.8 * ((e - 0.25) / 0.75) ** 1.4;
+    return e < 1;
+  }
+  // Held (her body): it pops up as it leaves the ground, rests in the palm while she looks at it, then shrinks into the bag.
+  const after = now - l.t0 - rise - l.ms;
+  if (after <= 0) { out.scale = e < 0.25 ? 1 + 0.12 * Math.sin((e / 0.25) * Math.PI) : 1; return true; }
+  out.x = to.x; out.y = to.y; out.z = to.z;
+  const s = (after - l.hold) / LIFT.shrink;
+  out.scale = s <= 0 ? 1 : Math.max(0, 1 - s * s);
+  return s < 1;
 }

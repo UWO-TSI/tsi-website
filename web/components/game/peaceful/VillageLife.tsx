@@ -42,9 +42,9 @@ import { FLEE_TIME, WARY_HOP, carryBugs, fleeAt, waryHop, type FleePose } from "
 import { FRUIT_MODEL, fruitTree, hangAt, nearestHang, type Point, type TreeSpot } from "@/lib/game/treeFruit";
 import { flowerUrl } from "@/lib/game/natureParts";
 import { SHAKE, WORLD_SHAKES, fallAt, restPoint, type Fall } from "@/lib/game/treeShake";
-import { contactDelay, hitDelays, landAt } from "@/lib/game/actTiming";
+import { bodyBag, contactDelay, hitDelays, landAt } from "@/lib/game/actTiming";
 import { addDrop, addHole, dropsFor, dropsVersion, fallenOf, holeFrame, holeOpacity, holesNow, pruneHoles, removeDrop, setFallen, subscribeDrops, type Drop, type Hole } from "@/lib/game/forageWorld";
-import { LIFT, handOf, liftPose, type Lift } from "@/lib/game/forageLift";
+import { LIFT, handOf, liftMs, liftPose, palm, type Lift } from "@/lib/game/forageLift";
 import { FACE, seedAt, type Recipe } from "@/lib/game/fx/particles";
 import { CHIPS, CHIP_TINT, DIG_RISE, FLOWER_TINT, GLINT, GLINT_EVERY, GLINT_TINT, LIFT_PUFF, NEW_HOLE_TINT, PETALS, ROCK_DUST, SAND_BURST, SAND_GRAINS, SAND_TINT, STRIKE_PUFF } from "@/lib/game/forageFx";
 import { hash01 } from "@/lib/game/worldFx";
@@ -501,7 +501,11 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
             scale: purse ? 1.6 : got.category === "mineral" ? 2.4 : 1.1 }]);
           later(LIFT.ms + 140 + (dig ? DIG_RISE.ms : 0), () => finish(act));
         } else {
-          setLift(lifts, act.nodeId, { t0, from: { ...act.at }, to: hand, ms: LIFT.ms });
+          // Her body picks it up and holds it palm up to look at it before it goes in her bag (ModelBody `bodyBag`).
+          const bag = palm.on ? bodyBag[act.clip] : undefined;
+          const lift: Lift = bag === undefined ? { t0, from: { ...act.at }, to: hand, ms: LIFT.ms }
+            : { t0, from: { ...act.at }, to: hand, follow: palm, ms: 160, hold: Math.max(0, act.contactAt - contactDelay(act.clip) + bag * 1000 - t0 - 160) };
+          setLift(lifts, act.nodeId, lift);
           // Netted: a little burst of sparkle where it was (m2: the catch should feel like one).
           if (act.kind === "net") for (let k = 0; k < 5; k++) {
             const a = (k / 5) * Math.PI * 2;
@@ -512,7 +516,7 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
             fx.pool.burst(PETALS, x, y + 0.2, z, y, 0, 0, 1, FLOWER_TINT[act.sp.key], seedAt(x, z, 63));
             AudioManager.playSFX("footstep", { rate: 1.45, gain: 0.3 });
           } else if (act.kind === "pickup" && !act.nodeId.startsWith("bug")) fx.pool.burst(LIFT_PUFF, x, y, z, y, 0, 0, 0.8, 0xd8c39a, seedAt(x, z, 64));
-          later(LIFT.ms, () => finish(act));
+          later(liftMs(lift), () => finish(act));
         }
         AudioManager.playSFX("click", { rate: 1.55, gain: 0.45 });
       });
