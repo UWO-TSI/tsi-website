@@ -83,7 +83,6 @@ export const CATALOGUE: CatalogueEntry[] = [
   e("hair-chestnut", "Chestnut hair dye", "hair", 120, { slot: "hair", special_pool: true }),
   e("hair-sea-glass", "Sea-glass hair dye", "hair", 140, { slot: "hair", special_pool: true }),
   e("hair-sunset", "Sunset hair dye", "hair", 140, { slot: "hair", special_pool: true }),
-  e("acc-straw-hat", "Straw hat", "accessory", 80, { slot: "accessory", special_pool: true, catalogue_ref: "acc_straw_hat" }), // off sale; crafted (starter recipe)
   e("acc-round-glasses", "Round glasses", "accessory", 80, { slot: "accessory", special_pool: true }),
   e("acc-bandana", "Bandana", "accessory", 60, { slot: "accessory", special_pool: true }),
   // Furniture (homes catalogue pieces; stackable: you can own several)
@@ -225,7 +224,7 @@ export const PLACEHOLDER_MERCH = ["merch-sticker-pack", "merch-tote"];
 /** Hairstyles David removed from the game (2026-10-27: Messy with headset, Fluffy boy, Wavy half-up): their shop rows go off sale. */
 export const REMOVED_HAIR = ["hair_wavy_half_up"];
 /** Shop rows with no character part: the pre-ownership outfits, the wardrobe cut's (CUT_WEARABLES), the taught tools, the hollow ones and the found rods; and the placeholder merch. Off sale. */
-export const RETIRED = ["outfit-sage-overalls", "outfit-cream-knit", "outfit-wharf-raincoat", "outfit-club-tee", "hair-chestnut", "hair-sea-glass", "hair-sunset", "acc-straw-hat", "acc-round-glasses", "acc-bandana",
+export const RETIRED = ["outfit-sage-overalls", "outfit-cream-knit", "outfit-wharf-raincoat", "outfit-club-tee", "hair-chestnut", "hair-sea-glass", "hair-sunset", "acc-round-glasses", "acc-bandana",
   ...CUT_WEARABLES.map((c) => wearSlug(c.id)), ...REMOVED_HAIR.map(wearSlug), ...TAUGHT_TOOL_SLUGS, ...HOLLOW_TOOLS, ...FOUND_ONLY, ...PLACEHOLDER_MERCH];
 /** Sold, as opposed to only granted: starter clothes stay off sale. */
 export const onSale = (c: CatalogueEntry) => !RETIRED.includes(c.slug) && !(c.category !== "furniture" && c.catalogue_ref !== null && STARTER_REFS.has(c.catalogue_ref));

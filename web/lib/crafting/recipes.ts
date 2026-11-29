@@ -90,7 +90,6 @@ export const RECIPES: Recipe[] = [
   r("shovel-crystal", { wood_branch: 3, rock_iron_nugget: 3, rock_crystal: 2 }, ["bottle"]),
   r("shovel-gold", { wood_branch: 3, rock_iron_nugget: 4, rock_gold_nugget: 2 }, ["quest", "bottle"]),
   // Outfits and accessories; the rare ones need rare catches (row 62).
-  r("acc-straw-hat", { wood_branch: 3 }, ["starter"]),
   r("acc-flower-crown", { flower_cosmos: 2, flower_lily: 2, flower_rose: 1 }, ["shop"]),
   r("acc-shell-necklace", { shell_scallop: 2, shell_turban: 1, shell_whelk: 1 }, ["bottle"]),
   r("outfit-silk-sweater", { bug_bagworm: 4, flower_lily: 2 }, ["bottle"]),

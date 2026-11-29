@@ -46,8 +46,8 @@ async function seed(): Promise<EconomyTransport> {
   await m.store.credit(ME, "coins", 7500, "event", "fishing derby", "demo-event-2");
   await S.buy(m.store, ME, { item_id: id("rod-glass"), qty: 1, idempotency_key: "demo-buy-5" }, now);
   await S.buy(m.store, ME, { item_id: id("bait-sweet"), qty: 1, idempotency_key: "demo-buy-6" }, now);
-  await S.buy(m.store, ME, { item_id: id("acc-straw-hat"), qty: 1, idempotency_key: "demo-buy-2" }, now);
-  await S.equip(m.store, ME, { item_id: id("acc-straw-hat"), equipped: true });
+  await S.buy(m.store, ME, { item_id: id("wear-acc-backpack"), qty: 1, idempotency_key: "demo-buy-2" }, now);
+  await S.equip(m.store, ME, { item_id: id("wear-acc-backpack"), equipped: true });
   await S.sell(m.store, ME, { item_key: "fish_dace", qty: 2, idempotency_key: "demo-sell-1" });
   await S.reserveMerch(m.store, ME, { item_id: id("merch-genesis-sticker"), idempotency_key: "demo-merch-me" });
   // The fish each rod has landed (rod_catches; &tc= the Training rod's, &tdc= the Tidewarden's), and the Training rod

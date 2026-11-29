@@ -17,7 +17,7 @@ export const SHOP_PICKS: Record<string, string> = {
   "clothes-4": "wear-shoes-loafers", "clothes-5": "wear-shoes-boots", "clothes-6": "wear-shoes-sandals",
   "tools-1": "rod-cedar", "tools-2": "rod-glass", "tools-3": "bobber-lucky", "tools-4": "bait-sweet",
   "dyes-1": "dye-wheat-blonde", "dyes-2": "dye-copper", "dyes-3": "dye-rust-red", "dyes-4": "dye-silver", "dyes-5": "dye-blossom-pink", "dyes-6": "dye-sea-blue",
-  "accessories-1": "wear-acc-glasses-round", "accessories-2": "wear-acc-sunhat", "accessories-3": "wear-acc-cap", "accessories-4": "wear-acc-visor",
+  "accessories-1": "wear-acc-glasses-round", "accessories-2": "wear-acc-glasses-square", "accessories-3": "wear-acc-shoulder-bag", "accessories-4": "wear-acc-visor",
   "furniture-1": "furn-lounge-sofa", "furniture-2": "furn-floor-lamp", "furniture-3": "furn-study-chair",
   "wallpaper-1": "wall-stripe", "wallpaper-2": "wall-log", "wallpaper-3": "wall-brick",
   "flooring-1": "floor-tatami", "flooring-2": "floor-carpet", "flooring-3": "floor-plain",

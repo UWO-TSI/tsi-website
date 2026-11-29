@@ -579,91 +579,6 @@
    "skull": "v10"
   },
   {
-   "id": "acc_sunhat",
-   "slot": "accessory",
-   "name": "Sun hat",
-   "glb": "accessories/accessory/acc_sunhat.glb",
-   "tris": 1116,
-   "materials": [
-    {
-     "name": "M_Main",
-     "tint": "outfit",
-     "default": 0
-    },
-    {
-     "name": "M_Accent",
-     "tint": "outfit",
-     "default": 8
-    },
-    {
-     "name": "M_Hair",
-     "tint": "hair"
-    }
-   ],
-   "decalSlot": null,
-   "hidesBackHair": true,
-   "hides": [],
-   "group": "head",
-   "skull": "v10"
-  },
-  {
-   "id": "acc_cap",
-   "slot": "accessory",
-   "name": "Cap",
-   "glb": "accessories/accessory/acc_cap.glb",
-   "tris": 952,
-   "materials": [
-    {
-     "name": "M_Main",
-     "tint": "outfit",
-     "default": 11
-    },
-    {
-     "name": "M_Accent",
-     "tint": "outfit",
-     "default": 1
-    },
-    {
-     "name": "M_Hair",
-     "tint": "hair"
-    }
-   ],
-   "decalSlot": null,
-   "hidesBackHair": true,
-   "hides": [],
-   "group": "head",
-   "skull": "v10"
-  },
-  {
-   "id": "acc_straw_hat",
-   "slot": "accessory",
-   "name": "Straw hat",
-   "glb": "accessories/accessory/acc_straw_hat.glb",
-   "tris": 1116,
-   "materials": [
-    {
-     "name": "M_Main",
-     "tint": "outfit",
-     "default": 6
-    },
-    {
-     "name": "M_Accent",
-     "tint": "outfit",
-     "default": 7
-    },
-    {
-     "name": "M_Hair",
-     "tint": "hair"
-    }
-   ],
-   "decalSlot": null,
-   "hidesBackHair": true,
-   "hides": [],
-   "group": "head",
-   "item": "acc-straw-hat",
-   "skull": "v10"
-  },
-  {
    "id": "acc_flower_crown",
    "slot": "accessory",
    "name": "Flower crown",
@@ -802,35 +717,6 @@
    "hides": [],
    "group": "neck",
    "item": "acc-shell-necklace"
-  },
-  {
-   "id": "acc_witch_hat",
-   "slot": "accessory",
-   "name": "Witch hat",
-   "glb": "accessories/accessory/acc_witch_hat.glb",
-   "tris": 1104,
-   "materials": [
-    {
-     "name": "M_Main",
-     "tint": "outfit",
-     "default": 12
-    },
-    {
-     "name": "M_Accent",
-     "tint": "outfit",
-     "default": 7
-    },
-    {
-     "name": "M_Hair",
-     "tint": "hair"
-    }
-   ],
-   "decalSlot": null,
-   "hidesBackHair": true,
-   "hides": [],
-   "group": "head",
-   "event": "halloween",
-   "skull": "v10"
   },
   {
    "id": "acc_cat_ears",

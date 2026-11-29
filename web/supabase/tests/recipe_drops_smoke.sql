@@ -71,7 +71,7 @@ DECLARE
 BEGIN
   UPDATE recipe_drop_chances SET chance = 1;
   -- Defence in depth: starter, shop-card and inactive recipes never drop, whatever their drop_rarity says.
-  UPDATE crafting_recipes SET drop_rarity = 'rare' WHERE id IN ('acc-straw-hat', 'shovel-sturdy', 'furn-bookshelf');
+  UPDATE crafting_recipes SET drop_rarity = 'rare' WHERE id IN ('furn-study-chair', 'shovel-sturdy', 'furn-bookshelf');
   UPDATE crafting_recipes SET active = FALSE WHERE id = 'bow-yew';
   bottle := (SELECT recipe_id FROM crafting_open_bottle(M));
   ASSERT (SELECT r2.recipe_id FROM collections_harvest_drop(M, 'rock-0', 'h-common', 'rock_stone', NULL, false) r2) IS NULL, 'a common catch teaches nothing';
@@ -84,7 +84,7 @@ BEGIN
     WHERE drop_rarity = 'rare' AND active AND NOT sources && ARRAY['starter', 'shop'] AND id IS DISTINCT FROM bottle), 'the rare pool, less the bottle''s recipe';
   ASSERT NOT bottle = ANY(got) OR bottle IS NULL, 'a known recipe never drops';
   ASSERT (SELECT count(*) FROM member_recipes WHERE member_id = M AND source = 'catch') = cardinality(got), 'each drop recorded once, as a catch';
-  ASSERT NOT EXISTS (SELECT 1 FROM member_recipes WHERE member_id = M AND recipe_id IN ('acc-straw-hat', 'shovel-sturdy', 'furn-bookshelf', 'bow-yew')), 'starter, shop and inactive recipes never drop';
+  ASSERT NOT EXISTS (SELECT 1 FROM member_recipes WHERE member_id = M AND recipe_id IN ('furn-study-chair', 'shovel-sturdy', 'furn-bookshelf', 'bow-yew')), 'starter, shop and inactive recipes never drop';
   -- An epic catch (fishing, the land step) reaches the epic-only ones.
   SELECT * INTO r FROM pg_temp.fish(M, 'fish_catfish', '{}');
   ASSERT r.item_key = 'fish_catfish' AND r.count = 1, 'the catch landed';

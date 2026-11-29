@@ -16,7 +16,7 @@ BEGIN
   ASSERT NOT EXISTS (SELECT 1 FROM shop_items WHERE slug = ANY (cut) AND (active OR special_pool OR starter_qty > 0)), 'the cut rows are retired';
   -- The other starter clothes are still granted, and nothing else changed sale.
   ASSERT (SELECT count(*) FROM shop_items WHERE starter_qty > 0 AND slug LIKE 'wear-%') = 8, 'eight starter clothes';
-  ASSERT (SELECT active FROM shop_items WHERE slug = 'wear-top-cardigan') AND (SELECT active FROM shop_items WHERE slug = 'wear-acc-cap'), 'kept clothes still sold';
+  ASSERT (SELECT active FROM shop_items WHERE slug = 'wear-top-cardigan') AND (SELECT active FROM shop_items WHERE slug = 'wear-acc-backpack'), 'kept clothes still sold';
 
   -- The craft-only parts keep their crafted items, recipes and the flower crown's recipe card as they were.
   ASSERT (SELECT count(*) FROM shop_items WHERE slug IN ('acc-flower-crown', 'acc-shell-necklace', 'outfit-koi-kimono', 'outfit-monarch-cape', 'outfit-silk-sweater')

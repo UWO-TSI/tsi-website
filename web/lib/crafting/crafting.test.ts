@@ -83,13 +83,11 @@ describe("crafting", () => {
     expect(await m.stock("wood_branch")).toBe(8);
     const furniture = (await data(getInventory(m.eco.store, A))).groups.furniture;
     expect(furniture.find(r => r.item.slug === "furn-study-chair")!.qty).toBe(2); // the starter chair + this one
-    expect(await craft(m.store, A, { recipe_id: "acc-straw-hat", idempotency_key: "craft-0003" })).toMatchObject({ ok: false, code: "key_reused" });
-    // A new key crafts a second chair (stackable); a second straw hat is refused (one per member).
+    m.fill(RECIPES.find(r => r.id === "furn-campfire")!);
+    expect(await craft(m.store, A, { recipe_id: "furn-campfire", idempotency_key: "craft-0003" })).toMatchObject({ ok: false, code: "key_reused" });
+    // A new key crafts a second chair (stackable).
     expect(await craft(m.store, A, { recipe_id: chair.id, idempotency_key: "craft-0004" })).toMatchObject({ ok: true, data: { replayed: false } });
-    expect(await craft(m.store, A, { recipe_id: "acc-straw-hat", idempotency_key: "craft-0005" })).toMatchObject({ ok: true });
-    m.eco.give(A, "wood_branch", 3);
-    expect(await craft(m.store, A, { recipe_id: "acc-straw-hat", idempotency_key: "craft-0006" })).toMatchObject({ ok: false, code: "already_owned" });
-    expect(await m.stock("wood_branch")).toBe(12 - 4 - 4 - 3 + 3);
+    expect(await m.stock("wood_branch")).toBe(12 + 5 - 4 - 4);
   });
 
   it("unlocks the epic fishing gate only by crafting rods 4-5", async () => {

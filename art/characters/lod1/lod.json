@@ -3,10 +3,6 @@
   "tris": 228,
   "lod1": 228
  },
- "accessories/accessory/acc_cap.glb": {
-  "tris": 1032,
-  "lod1": 764
- },
  "accessories/accessory/acc_cat_ears.glb": {
   "tris": 264,
   "lod1": 176
@@ -35,14 +31,6 @@
   "tris": 166,
   "lod1": 166
  },
- "accessories/accessory/acc_straw_hat.glb": {
-  "tris": 1196,
-  "lod1": 880
- },
- "accessories/accessory/acc_sunhat.glb": {
-  "tris": 1196,
-  "lod1": 880
- },
  "accessories/accessory/acc_ushanka_goggles.glb": {
   "tris": 852,
   "lod1": 852
@@ -50,10 +38,6 @@
  "accessories/accessory/acc_visor.glb": {
   "tris": 766,
   "lod1": 524
- },
- "accessories/accessory/acc_witch_hat.glb": {
-  "tris": 1184,
-  "lod1": 964
  },
  "accessories/roblox/acc_apple_stem.glb": {
   "tris": 640,

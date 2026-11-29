@@ -12,7 +12,7 @@ import { welcomeSteps } from "@/components/game/DailyGift";
 import { toast } from "@/components/game/ToastHub";
 import { iconUrl } from "@/lib/icons/keys";
 
-const PRIZES = ["top_cardigan", "acc_beanie", "acc_straw_hat", "acc_glasses_round", "bottom_pleated_skirt", "acc_plaid_scarf", "top_sweater_vest", "acc_cowboy_hat"]
+const PRIZES = ["top_cardigan", "acc_beanie", "acc_red_band_straw_hat", "acc_glasses_round", "bottom_pleated_skirt", "acc_plaid_scarf", "top_sweater_vest", "acc_cowboy_hat"]
   .map((k, i) => ({ key: k, label: k.replace(/_/g, " "), picture: <img src={iconUrl(k)} alt="" />, rarity: (["common", "uncommon", "rare", "epic"] as const)[i % 4] }));
 
 export default function FlatRewards() {

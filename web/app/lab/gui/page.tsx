@@ -295,7 +295,7 @@ export default function GuiShowroom() {
 
     <Section id="lists" title="List rows" note="Rules between rows, a leader to the value, the chosen row on the selection colour with the pointing hand.">
       <List label="Shop">
-        <ListRow icon={iconUrl("acc_cap")} title="Cap" detail="Accessory" leader value={<Amount n={350} />} onClick={() => setRow(0)} selected={row === 0} />
+        <ListRow icon={iconUrl("acc_cowboy_hat")} title="Cowboy hat" detail="Accessory" leader value={<Amount n={350} />} onClick={() => setRow(0)} selected={row === 0} />
         <ListRow icon={iconUrl("acc_backpack")} title="Backpack" detail="Accessory" leader value={<Amount n={1200} />} onClick={() => setRow(1)} selected={row === 1} />
         <ListRow icon={iconUrl("lounge-tea")} title="Tea set" detail="Furniture" leader value={<Amount n={220} />} onClick={() => setRow(2)} selected={row === 2} />
         <ListRow icon={iconUrl("rod_glass")} title="Crystal rod" detail="Premium · needs level 8" value="Locked" onClick={() => {}} disabled />
