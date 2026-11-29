@@ -558,11 +558,11 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
           slidePop(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, j.slideBurst);
           f.jumped = true; f.vy0 = Math.max(2, state.vy); f.fallT = 0; playSFX("jump", 0.92); break;
         case "slide": case "dashslide": case "landslide": {
-          // Into the slide: the FOV punches out a touch and the camera drops with you; out of a dash or a landing, a spray.
-          f.punch = Math.max(f.punch, j.slideKick * (e.kind === "slide" ? 1 : 1.3)); f.sqv -= 2 * j.squash; f.slideT = 0;
-          if (e.kind !== "slide") slideBurst(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, j.slideBurst * (e.kind === "landslide" ? 0.7 : 1));
+          // Into the slide: the FOV punches out, the camera dips with the drop, the body squashes, a spray of dust (more out of a dash), the slide's whoosh and scrape.
+          f.punch = Math.max(f.punch, j.slideKick * (e.kind === "slide" ? 1 : 1.3)); f.sqv -= 3.5 * j.squash; f.dipV -= 1.1 * j.camDip; f.slideT = 0;
+          slideBurst(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, j.slideBurst * (e.kind === "dashslide" ? 1 : e.kind === "landslide" ? 0.7 : 0.6));
           if (e.kind === "dashslide") playSFX("blip4", 0.8, 0.6);
-          playSFX("footstep", 0.6, 0.85); break;
+          playSFX("vb-dive", 1.15, 0.55); playSFX("footstep", 0.6, 0.6); break;
         }
         case "stand": if (!m.play) m.play = state.crouch ? "SlideStand" : "SlideUp"; playSFX("footstep", 1.1, 0.55); break;
         case "jump": case "long": case "dashjump":
