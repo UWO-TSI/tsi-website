@@ -239,7 +239,7 @@ function lookPieces(look: CharacterLook, parts: ResolvedPart[], base: THREE.Obje
 }
 
 /** A clip only some bodies have, and what the others play for it (her body's Trophy and shouldered tool; today's holds the catch up, and its tool hold). */
-const STAND_IN: Partial<Record<ClipName, ClipName>> = { Trophy: "HoldUp", HoldShoulder: "HoldTool" };
+const STAND_IN: Partial<Record<ClipName, ClipName>> = { Trophy: "HoldUp", HoldShoulder: "HoldTool", ReelLose: "Reel" };
 /**
  * A character's clips and what it holds, shared by today's body (Puppet) and the model body (ModelBody.tsx): the mixer
  * driven by the clip state machine (clips.ts), the arm hold and the upper-body one-shot laid over it, held items in the
@@ -879,6 +879,8 @@ const USE_GRIPS: Partial<Record<ClipName, Partial<Record<HoldKind, [number, numb
   // The sushi chef's knife held as the hammer is, its blade along his slicing stroke, edge down (render_sushi_staff.py).
   SushiSlice: { hammer: [1.471, 0.529, 1.086] },
 };
+/** On her model body (HeldItem `body` set) these tools keep their hold's grip through their own clips: her clips place the tool by her hands (art/roblox/kit/HerTools.luau), so a grip change mid-clip would swing it through her. */
+const OWN_GRIP = new Set<HoldKind>(["shovel", "pickaxe", "net"]);
 /** Clips a hold lays over (the arms carry the item); in any other the item's own clip poses them. */
 const HOLD_OVER = new Set<ClipName>(["Idle", "Walk", "Run", "CrouchIdle", "CrouchWalk", "Jump", "Air", "Fall", "Land", "LandHeavy", "Skid", "Dash", "LookAround"]);
 /** Clips the item is put away for: seats, the glide (the leaf takes the hand), slides, rolls and climbs, defeat. */
@@ -920,7 +922,7 @@ function HeldItem({ puppet, motion, view: { url, hold, fit }, remote, body, gear
   }, [model, puppet, grip]);
   useFrame((_, delta) => {
     age.current += delta;
-    poseHeld(model, puppet.current, grip, hold, age.current, delta);
+    poseHeld(model, puppet.current, grip, hold, age.current, delta, body !== undefined);
     castItem(casters, !remote || !!motion.current?.itemShadow);
   });
   // The rod carries its fishing: the bobber, the line and the catch of this avatar's own cast. Not on another player's
@@ -934,12 +936,12 @@ function HeldItem({ puppet, motion, view: { url, hold, fit }, remote, body, gear
   </>;
 }
 /** Module scope (the react compiler forbids writing through hook values): pop out, hide where put away, ease to the use grip. */
-function poseHeld(model: THREE.Object3D, clip: ClipName | null, grip: Grip, hold: HoldKind, age: number, delta: number) {
+function poseHeld(model: THREE.Object3D, clip: ClipName | null, grip: Grip, hold: HoldKind, age: number, delta: number, own: boolean) {
   const u = Math.min(1, age / HELD_IN), pop = u < 1 ? Math.sin(u * Math.PI * 0.5) * (1 + 0.14 * Math.sin(u * Math.PI)) : 1;
   const target = (grip.scale ?? 1) * pop * (clip && HELD_HIDDEN.has(clip) ? 0 : 1);
   model.scale.setScalar(u < 1 ? target : THREE.MathUtils.damp(model.scale.x, target, 18, delta));
   model.visible = model.scale.x > 1e-3;
-  const use = clip ? USE_GRIPS[clip]?.[hold] : undefined;
+  const use = clip && !(own && OWN_GRIP.has(hold)) ? USE_GRIPS[clip]?.[hold] : undefined;
   model.quaternion.slerp(heldQ.setFromEuler(heldE.set(...(use ?? grip.rotation))), 1 - Math.exp(-delta * 20));
 }
 

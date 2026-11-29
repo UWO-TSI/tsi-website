@@ -1264,6 +1264,12 @@
    "frames": 27
   },
   {
+   "name": "ReelLose",
+   "length": 0.6,
+   "loop": true,
+   "frames": 18
+  },
+  {
    "name": "HookYank",
    "length": 0.5,
    "loop": false,

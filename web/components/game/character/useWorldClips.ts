@@ -18,8 +18,9 @@ import { SEAT_CLIPS, isLoop, type CharacterMotion, type ClipName } from "@/lib/g
  *     tsi:fish-nibble, tsi:fish-bite → the bobber dips, is pulled under
  *     tsi:fish-hooked {model}     → HookYank, then Reel (cranking faster while the reel is held); the catch's model ready
  *     tsi:fish-caught {…}         → turn to the camera and hold it up (HoldUp) while its card is up, Cheer when it
- *                                   closes; with Hold up my catch off (fishingPrefs.ts) Cheer now, the fish over your head
- *                                   (an epic or better catch: Trophy, both arms up, the fish floating over the head)
+ *                                   closes; with Hold up my catch off (fishingPrefs.ts) Cheer now, the fish over your head;
+ *                                   an epic or better catch is held up first and raised over the head (Trophy) when its
+ *                                   card reveals (tsi:catch-reveal)
  *     tsi:fish-escaped {hooked}   → Sad
  *     tsi:fish-end                → the bobber comes home and the cast is over
  *   tsi:peaceful-act → the target's own clip (a tree's Shake, a Pickup off the ground, a rock's Strike), else Net at a
@@ -30,9 +31,11 @@ import { SEAT_CLIPS, isLoop, type CharacterMotion, type ClipName } from "@/lib/g
  */
 const ACT_CLIP = { bug: "Net", dig: "Dig", mine: "Strike", forage: "Forage" } as const;
 /** The held poses a cast leaves you in; the cast's end lets them go. */
-const FISHING_POSES = new Set<ClipName>(["CastWindup", "FishHold", "Reel", "HoldUp", "Trophy"]);
+const FISHING_POSES = new Set<ClipName>(["CastWindup", "FishHold", "Reel", "ReelLose", "HoldUp", "Trophy"]);
 /** How long the turn to the camera takes when you show off a catch (s). */
 const SHOW_TURN_S = 0.38;
+/** How long the fish must stay out of (or back in) the reel bar before she leans in (or back) (ms). */
+const LOSE_DEBOUNCE_MS = 250;
 const RARITY_OF = new Map(FISH.map(f => [f.model, f.rarity]));
 export function useWorldClips(motion: RefObject<CharacterMotion>, face: (x: number, z: number) => void) {
   const camera = useThree(s => s.camera);
@@ -74,11 +77,18 @@ export function useWorldClips(motion: RefObject<CharacterMotion>, face: (x: numb
         const trophy = showOff && isTrophy(RARITY_OF.get(d?.model ?? f?.catchModel ?? ""));
         if (f) {
           castBeat(f, "landed", performance.now());
-          f.catchModel = d?.boss ? null : d?.model ?? f.catchModel; f.catchRaw = d?.raw ?? f.catchRaw; f.catchCm = d?.sizeCm ?? null; f.showOff = showOff; f.trophy = trophy;
+          f.catchModel = d?.boss ? null : d?.model ?? f.catchModel; f.catchRaw = d?.raw ?? f.catchRaw; f.catchCm = d?.sizeCm ?? null; f.showOff = showOff; f.trophy = false; f.raise = trophy; f.raisedAt = -1;
           // Animal Crossing's beat: turn to the camera to show it off (it comes out of the water into your hands).
           if (showOff) turn.current = { from: motion.current.yaw, to: Math.atan2(camera.position.x - f.fromX, camera.position.z - f.fromZ), at: performance.now() };
         }
-        set(showOff ? { play: null, pose: trophy ? "Trophy" : "HoldUp" } : { play: "Cheer", pose: null });
+        set(showOff ? { play: null, pose: "HoldUp" } : { play: "Cheer", pose: null });
+      },
+      // The catch card reveals (useCatchCard develop): a trophy goes up over the head now, as the card shows what it is.
+      "tsi:catch-reveal": () => {
+        const f = cast();
+        if (!f || f.phase !== "landed" || !f.raise) return;
+        f.raise = false; f.trophy = true; f.raisedAt = performance.now();
+        set({ pose: "Trophy" });
       },
       "tsi:fish-escaped": e => {
         const f = cast();
@@ -140,7 +150,12 @@ function followCast(m: CharacterMotion | null, now: number) {
   if (f.phase === "charging") { f.power = live.power; m.scrub = live.power; return; }
   if (f.phase === "reel") {
     f.pull = live.pull; f.tension = live.tension; f.reeling = live.reeling; f.reeled = live.reeled;
-    m.poseRate = live.reeling ? 1.35 : 0.7;
+    // Losing line (the fish outside the bar) for a quarter second: lean in and reel hard to win it back (ReelLose);
+    // back inside as long: lean back against it (Reel). The debounce keeps a fish on the bar's edge from flickering.
+    if (live.inside === f.losing) { if (now - f.sideAt > LOSE_DEBOUNCE_MS) { f.losing = !live.inside; f.sideAt = now; } }
+    else f.sideAt = now;
+    m.pose = f.losing ? "ReelLose" : "Reel";
+    m.poseRate = f.losing ? (live.reeling ? 1.6 : 1) : live.reeling ? 1.35 : 0.7;
     return;
   }
   if (m.poseRate !== undefined) m.poseRate = undefined;

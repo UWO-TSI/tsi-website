@@ -4,6 +4,7 @@
  * REVEAL.develop), then develops with a chime (`onDevelop` draws the overlay's own celebration); it stays REVEAL.hold
  * and goes. Continue (a click, E, Space, Enter) shows a developing card now or closes a developed one; Esc closes.
  * Reduced motion develops at once.
+ * Developing dispatches tsi:catch-reveal (useWorldClips raises a trophy over the head then).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioManager } from "./audio";
@@ -31,6 +32,7 @@ export function useCatchCard({ fish, isNew, delay, suspense, onDevelop, onDone }
     setDeveloped(true);
     AudioManager.playSFX("confirm");
     onDevelop?.();
+    window.dispatchEvent(new Event("tsi:catch-reveal"));
     timers.current.push(window.setTimeout(finish, cfg.hold));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

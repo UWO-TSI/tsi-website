@@ -59,6 +59,8 @@ const DANGLE = 0.34, LINE_PX = 1.2;
 const UP = new THREE.Vector3(0, 1, 0);
 /** A catch's flight from the water to the angler, and its tuck into the bag when its card closes (s). */
 const CATCH_FLY_S = 0.45, TUCK_S = 0.32;
+/** A trophy going up from the hands to over the head as its card reveals (s): the Trophy clip's raise. */
+const RAISE_S = 0.5;
 /**
  * Holding a catch up: the pipeline's fish hang along their own +y with the back toward -z (art: the dump's calibration),
  * so this lays the length across the hands (x), the back up, the flank to the camera.
@@ -174,6 +176,9 @@ export default function FishingRig({ motion, rod, hands, body = 1.36, gear = 1 }
   }, [scene, rig]);
   useFrame((state, dt) => {
     const now = performance.now();
+    const f = motion.current?.fishing;
+    // A bigger angler with a bigger rod throws farther (her 2 m body: about twice as far).
+    if (f && f.phase === "charging") f.reach = (body / 1.36) * Math.sqrt(gear);
     step(rig, motion.current, rod, tipLocal, rig.bang, particles.pool, state.camera, state.gl.domElement.height, Math.min(dt, 0.1), now);
     showCatch(rig, motion.current, hands, headRef.current, now);
   });
@@ -331,7 +336,7 @@ function floatTilt(f: FishingState, t: number, now: number) {
   TILT.lean = 0.1 + 0.5 * tug; TILT.wx = 0.06 * Math.sin(t * 2.1); TILT.wz = 0.06 * Math.sin(t * 1.7 + 1);
 }
 
-const handR = new THREE.Vector3(), handL = new THREE.Vector3(), facing = new THREE.Quaternion(), head = new THREE.Vector3();
+const handR = new THREE.Vector3(), handL = new THREE.Vector3(), handsMid = new THREE.Vector3(), facing = new THREE.Quaternion(), head = new THREE.Vector3();
 const rock = new THREE.Quaternion();
 /**
  * The catch (module scope, see step): its model loads while it's on the line; once landed it flies from the water to
@@ -382,6 +387,15 @@ function showCatch(r: Rig, m: Readonly<CharacterMotion> | null, hands: { R: THRE
     r.fishTo.copy(head).y -= 0.2;
     r.fishTo.y += Math.sin(t * 3) * 0.04;
     r.fishQ.setFromAxisAngle(UP, t * 1.6);
+  }
+  if (f.trophy && f.raisedAt >= 0) {
+    // Raised from the hands over the head as the card reveals (tsi:catch-reveal): eased up on the Trophy clip's raise.
+    const k = Math.min(1, (now - f.raisedAt) / 1000 / RAISE_S), e = k * k * (3 - 2 * k);
+    if (e < 1) {
+      hands.R.getWorldPosition(handR); hands.L.getWorldPosition(handL);
+      handsMid.addVectors(handR, handL).multiplyScalar(0.5);
+      r.fishTo.lerpVectors(handsMid, r.fishTo, e);
+    }
   }
   if (landed) {
     // Out of the water and into the hands (or up over the head) on an arc, growing to its size.

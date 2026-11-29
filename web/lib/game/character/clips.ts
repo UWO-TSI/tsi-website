@@ -21,7 +21,7 @@ type VillageClip = "Idle" | "Walk" | "Run" | "Sit" | "Study" | "Sleep" | "Fish" 
   // Holding things (specs/game-ui.md §2): arm poses laid over locomotion (Character.tsx), and eating a held snack.
   | "HoldRod" | "HoldTool" | "HoldShoulder" | "HoldFront" | "Eat"
   // The rod moment (specs/polish/fishing.md): the wind-up posed by the cast's power, the swing, the yank on the bite, the reel, the catch held up, and an epic one held overhead (Trophy).
-  | "CastWindup" | "CastSwing" | "HookYank" | "Reel" | "HoldUp" | "Trophy"
+  | "CastWindup" | "CastSwing" | "HookYank" | "Reel" | "ReelLose" | "HoldUp" | "Trophy"
   // Foraging and crafting (specs/polish/forage-craft-museum.md): picking something off the ground, shaking a tree,
   // striking a rock with the shovel, hammering at the workbench. Their contacts are the catalogue's `hits`.
   | "Pickup" | "Shake" | "Strike" | "Craft"
@@ -113,7 +113,7 @@ const FAMILY: Record<VillageClip, Family> = {
   Sit: "seat", Study: "seat", Stretch: "seat", Sleep: "seat", SitGround: "seat", SitWarm: "seat",
   Fish: "act", FishHold: "act", Forage: "act", Dig: "act", Net: "act", Wave: "act", Cheer: "act", Laugh: "act", Sad: "act", Dance: "act", Trace: "act",
   LookAround: "act", StretchUp: "act", Chat: "act", Eat: "act", Pickup: "act", Shake: "act", Strike: "act", Craft: "act",
-  CastWindup: "act", CastSwing: "act", HookYank: "act", Reel: "act", HoldUp: "act", Trophy: "act",
+  CastWindup: "act", CastSwing: "act", HookYank: "act", Reel: "act", ReelLose: "act", HoldUp: "act", Trophy: "act",
   Clap: "act", Bow: "act", Shrug: "act", DanceBounce: "act", DanceSpin: "act", DanceShuffle: "act", DanceSway: "act", DanceWiggle: "act",
   DanceFlail: "act", DanceRobot: "act", DanceSprinkler: "act", DanceStomp: "act", SushiSlice: "act", SushiShape: "act", SushiServe: "act",
   HoldRod: "loco", HoldTool: "loco", HoldShoulder: "loco", HoldFront: "loco",
