@@ -86,7 +86,7 @@ Page 1 marks (2026-11-28, relayed by the coordinator), verbatim:
 
 ## Hats and glasses (page 3, round 1: on review, stopped for David's marks)
 
-- **Page 3:** https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm (`specs/evidence/face-hair/page-3/`, `spec.json` builds it from `r1/`; capabilities db and comments, marks in `approvals`, empty at publish). Cards: close-dots, hat-hides-hair (a question for David), glasses, face-pieces, glasses-today, glasses-hair-a/b, hats-short/long/volume/buns, woven.
+- **Page 3** (head e126d5ae0)**:** https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm (`specs/evidence/face-hair/page-3/`, `spec.json` builds it from `r1/`; capabilities db and comments, marks in `approvals`, empty at publish). Cards: close-dots, hat-hides-hair (a question for David), glasses, face-pieces, glasses-today, glasses-hair-a/b, hats-short/long/volume/buns, woven.
 - **close_dots:** `HER_FACE.eyeApart.close_dots` 0.12. Dot centres about 0.33 canvas apart, against 0.52 for normal eyes. The coordinator checked it.
 - **Hat cut:** `HerDress.setHead` now applies the covering hat's `_HATCUT` to a full hairstyle, as `Character.tsx` `lookPieces` does. Before, hair poked through the crowns.
 - **Colour atlas:** Roblox accessories (`colour`) drew white on her: only Character loaded the lazy atlas. `Character.tsx` now exports `COLOUR`, and ModelBody and /lab/dress call `COLOUR.ensure()` when a head part has `colour`. creator-v2 needs the same line beside its setHead; the coordinator is passing it on.
