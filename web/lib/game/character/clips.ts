@@ -6,7 +6,7 @@
  */
 import type { Object3D } from "three";
 import { CLIP_BY_NAME, VERB_BY_NAME } from "./look";
-import { MOVE_TUNING } from "@/lib/game/movement/sim";
+import { MOVE_TUNING, type MoveTuning } from "@/lib/game/movement/sim";
 import type { WeaponKind } from "@/lib/game/combat/contract";
 import type { FaceOverride } from "./face";
 import type { FishingState } from "@/lib/game/fishingRig";
@@ -14,7 +14,7 @@ import { isVbClip, VB_CLIPS, type VbClip } from "@/lib/game/volleyball/clips";
 
 type VillageClip = "Idle" | "Walk" | "Run" | "Sit" | "Study" | "Sleep" | "Fish" | "FishHold" | "Forage" | "Dig" | "Net"
   | "Wave" | "Cheer" | "Laugh" | "Sad" | "Dance" | "AttackMelee" | "AttackBow" | "AttackCast" | "DodgeRoll" | "Hit" | "Defeat" | "Trace" | "Stretch"
-  | "Jump" | "Air" | "Fall" | "Land" | "LandHeavy" | "Roll" | "Mantle" | "Dash" | "Skid" | "Glide"
+  | "Jump" | "Air" | "Fall" | "Land" | "LandHeavy" | "Roll" | "Mantle" | "Dash" | "Skid" | "Glide" | "RunStart" | "RunStopL" | "RunStopR"
   | "CrouchIdle" | "CrouchWalk" | "Slide" | "SlideIn" | "SlideInDash" | "SlideUp" | "SlideJump" | "SlideStand" | "SlideBonk"
   // Residents' idles (specs/polish/living-village.md): a look round, a standing stretch, talking with someone.
   | "LookAround" | "StretchUp" | "Chat"
@@ -106,7 +106,7 @@ export function layerWeight(t: number, length: number, fadeIn = 0.05, fadeOut = 
  */
 type Family = "loco" | "air" | "land" | "move" | "seat" | "act" | "combat" | "ability";
 const FAMILY: Record<VillageClip, Family> = {
-  Idle: "loco", Walk: "loco", Run: "loco", CrouchIdle: "loco", CrouchWalk: "loco",
+  Idle: "loco", Walk: "loco", Run: "loco", CrouchIdle: "loco", CrouchWalk: "loco", RunStart: "loco", RunStopL: "loco", RunStopR: "loco",
   Jump: "air", Air: "air", Fall: "air", Glide: "air", SlideJump: "air",
   Land: "land", LandHeavy: "land", Roll: "land", Mantle: "land",
   Dash: "move", Skid: "move", DodgeRoll: "move", Slide: "move", SlideIn: "move", SlideInDash: "move", SlideUp: "move", SlideStand: "move", SlideBonk: "move",
@@ -140,6 +140,8 @@ const familyOf = (clip: ClipName): Family => (isVerb(clip) ? "ability" : clip.st
 const FADES: Readonly<Record<string, number>> = {
   // Locomotion among itself: the walk and the run cross in step (`matchPhase`), the crouch eases.
   "Idle>Walk": 0.2, "Walk>Idle": 0.2, "Walk>Run": 0.15, "Run>Walk": 0.15, "Idle>Run": 0.12, "Run>Idle": 0.16,
+  // Her sprint start and stop (ClipRig transition): into the start from standing or a walk, out of it onto Run's first frame (the same pose), the brake straight off the run, the settle onto Idle's first frame.
+  "Idle>RunStart": 0.06, "Walk>RunStart": 0.1, "RunStart>Run": 0.03, "Run>RunStopL": 0.05, "Run>RunStopR": 0.05, "RunStopL>Idle": 0.1, "RunStopR>Idle": 0.1,
   "Fall>Land": 0.04, "Fall>LandHeavy": 0.04, "Fall>Roll": 0.04, "Air>Land": 0.04, "Air>LandHeavy": 0.04, "Air>Roll": 0.04, "Air>Fall": 0.12, "Fall>Air": 0.08,
   "Jump>Air": 0.03, "Mantle>Idle": 0.1, "Mantle>Walk": 0.08, "Mantle>Run": 0.08, "Skid>Run": 0.06, "Skid>Walk": 0.08, "Dash>Idle": 0.14,
   "Glide>Land": 0.08, "Glide>Fall": 0.1, "Air>Glide": 0.08, "Fall>Glide": 0.08,
@@ -230,7 +232,11 @@ export interface CharacterMotion { speed: number; yaw: number; lift: number; pos
    * The shared dance clock (world seconds) while this character dances in a group (lib/game/danceSync.ts): its looping
    * pose eases onto that clock's phase, so everyone in the group is on one beat. Null or unset: it plays freely.
    */
-  beat?: number | null }
+  beat?: number | null;
+  /** The sprint held while steering on the ground (PlayerAvatar): her body's sprint start (ClipRig, RunStart). */
+  sprint?: boolean;
+  /** Her start or stop is playing (ModelBody): the clip carries its own weight, so the start and stop leans (PlayerAvatar, ModelBody) hold off. */
+  authored?: boolean }
 
 export const isLoop = (clip: ClipName) => (isVbClip(clip) ? VB_CLIPS[clip] : CLIP_BY_NAME.get(clip) ?? VERB_BY_NAME.get(clip))?.loop ?? true;
 
@@ -252,6 +258,28 @@ export function tempo(clip: ClipName, speed: number, walkSpeed: number): number 
   if (clip === "Run") return Math.min(1.4, Math.max(0.6, speed / (walkSpeed * 1.85)));
   return 1;
 }
+
+/**
+ * Her sprint start (HerLoco RunStart, lane movement): the game's speed t s after the sprint is pressed from standing
+ * (sim.ts on the ground: up to a walk at groundResponse, then building to the sprint over sprintBuild). RunStart is
+ * authored on it; HerLoco's `startX` keeps the same numbers.
+ */
+export function startSpeed(t: number, m: MoveTuning = MOVE_TUNING): number {
+  const t1 = Math.log(50) / m.groundResponse; // the speed reaches 0.98 of a walk
+  if (t <= t1) return m.walkSpeed * (1 - Math.exp(-m.groundResponse * t));
+  return Math.min(m.sprintSpeed, 0.98 * m.walkSpeed + ((m.sprintSpeed - m.walkSpeed) / Math.max(0.05, m.sprintBuild)) * (t - t1));
+}
+/** RunStart's rate `t` s into it: the game's speed over the speed it was authored at there, so a planted foot holds. */
+export const startRate = (speed: number, t: number) => Math.min(2, Math.max(0.5, speed / Math.max(1, startSpeed(t))));
+/**
+ * Where RunStart picks up a walk at `phase` (s into it): the step with the same foot down, as far through it (Walk's
+ * left foot is down at 0: RunStart's frames 6 to 13; the right at 0.5: frames 13 to 20).
+ */
+export const startFromWalk = (phase: number) => (phase < 0.5 ? 6 + 14 * phase : 13 + 14 * (phase - 0.5)) / 30;
+/** Where RunStopL/R pick up a run let go at `speed` (s into them): authored for a release at the sprint, the speed falling by e^(-stopResponse t). */
+export const stopFrom = (speed: number) => Math.min(0.2, Math.max(0, Math.log(MOVE_TUNING.sprintSpeed / Math.max(0.1, speed)) / MOVE_TUNING.stopResponse));
+/** The foot that brakes, by her Run's phase: the one in front (the left from frame 9.5 of 16 round to 1, HerLoco RUN_SIDE through its warp). */
+export const brakeFoot = (phase: number): "RunStopL" | "RunStopR" => (phase >= 0.625 || phase < 0.0625 ? "RunStopL" : "RunStopR");
 
 /**
  * The contact a loop's playhead passed going from phase `from` to `to` this frame (wrapping past 1), as its index in

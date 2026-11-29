@@ -211,7 +211,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
   const backOff = useRef<{ x: number; z: number; until: number } | null>(null);
   const seat = useRef<Seat | null>(null);
   const reported = useRef<THREE.Vector3 | null>(null);
-  const fx = useRef({ sq: 0, sqv: 0, steps: 0, trail: 0, stuck: 0, level: 0, punch: 0, leaf: 0, leafV: 0, bank: 0, pitch: 0, lean: 0, leanV: 0, lastSpeed: 0, sliding: false, slideT: 0, slideBeat: 0, drop: 0, heading: 0,
+  const fx = useRef({ sq: 0, sqv: 0, steps: 0, trail: 0, stuck: 0, level: 0, punch: 0, leaf: 0, leafV: 0, bank: 0, pitch: 0, lean: 0, leanV: 0, lastSpeed: 0, sprint: false, sliding: false, slideT: 0, slideBeat: 0, drop: 0, heading: 0,
     mode: "ground", tumbled: false, ribbonT: 0, ribbonK: 0, lead: new THREE.Vector2(), pan: new THREE.Vector2(), rise: new THREE.Vector2(), focus: new THREE.Vector3(x0, 0, z0),
     // Juice timers (specs/movement-feel.md): anticipation, the Air pose, the camera dip, streaks, afterimages, the cooldown wind.
     antic: 0, anticY: 0, jumped: false, vy0: 6, fallT: 0, dip: 0, dipV: 0, streakT: 0, streakK: 0, ghostT: 0, dashT: 0, cdT: 0, wispT: 0, ready: true, sinceDash: 99, grow: 1, fadeGhost: 0, shoreT: 0, shoreOn: false,
@@ -491,6 +491,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
       } : { ...NO_INPUT, dashPressed: !frozen && !down && !root && dashPressed });
       if (inCombat) { input.push = push; if (p.aimHold > 0 || Math.hypot(s.state.vx, s.state.vz) < 0.6) s.state.facing = p.facing; } // attacking or standing: the kit turns from your facing (a dash with no stick goes that way)
       events = advanceMove(s, input, dt, world, t);
+      f.sprint = input.sprint && !s.state.winded && (input.x !== 0 || input.z !== 0);
       hudLive.stamina = s.state.stamina; hudLive.winded = s.state.winded;
       if (faceGoal.current && frozen) easeTurn(s.state, faceGoal.current, dt);
       if (back && faceGoal.current) turnTo(s.state, faceGoal.current.x, faceGoal.current.z);
@@ -707,11 +708,12 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
     hudLive.at.x = rx; hudLive.at.y = sitting ? groundY : y; hudLive.at.z = rz; // the HUD's stamina arc stands beside it
 
     // Character: yaw, lift above the ground under it, the movement state clip; a seat holds its clip.
-    if (sitting) Object.assign(m, { speed: 0, yaw: sitting.yaw, lift: sitting.lift, pose: sitting.clip, move: null });
+    if (sitting) Object.assign(m, { speed: 0, yaw: sitting.yaw, lift: sitting.lift, pose: sitting.clip, move: null, sprint: false });
     else {
       m.yaw = state.facing;
       m.lift = (drawnY - groundY) / sy;
       m.speed = state.mode === "ground" ? Math.hypot(state.vx + (push?.x ?? 0), state.vz + (push?.z ?? 0)) : 0;
+      m.sprint = f.sprint && state.mode === "ground";
       // In the air the Air pose follows vertical speed (rise, apex tuck, fall, reaching for the ground); a long fall bicycles.
       f.fallT = state.mode === "air" && state.vy < 0 ? f.fallT + dt : 0;
       m.air = airPhase(state.vy, f.vy0, f.jumped);
@@ -732,7 +734,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
     // Starts and stops have weight (juice leanStep): on the ground the body tips into a start, and on a stop runs on over the feet and rocks back.
     const accel = !sitting && state.mode === "ground" && dt > 0 ? (speed - f.lastSpeed) / dt : 0;
     f.lastSpeed = speed;
-    const lean = leanStep(f.lean, f.leanV, accel, dt, j.lean);
+    const lean = leanStep(f.lean, f.leanV, m.authored ? 0 : accel, dt, j.lean); // her sprint start and stop carry their own (ModelBody)
     f.lean = lean.x; f.leanV = lean.v;
     bankAbout(bd, state.facing, f.bank, gliding ? y - groundY + GRIP_Y : 0.05, f.pitch + f.lean);
     m.rate = rawDelta > 0 ? dt / Math.min(rawDelta, 0.1) : 1;

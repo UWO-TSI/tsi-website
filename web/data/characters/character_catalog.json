@@ -1115,6 +1115,24 @@
    "frames": 12
   },
   {
+   "name": "RunStart",
+   "length": 1.2,
+   "loop": false,
+   "frames": 36
+  },
+  {
+   "name": "RunStopL",
+   "length": 0.667,
+   "loop": false,
+   "frames": 20
+  },
+  {
+   "name": "RunStopR",
+   "length": 0.667,
+   "loop": false,
+   "frames": 20
+  },
+  {
    "name": "Glide",
    "length": 2.0,
    "loop": true,

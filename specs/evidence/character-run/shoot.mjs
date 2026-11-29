@@ -326,6 +326,21 @@ Object.assign(SESSIONS, {
   ] },
 });
 
+// Lane movement page 2: her sprint start and stop and the skid, played by the game (ClipRig transition), on a side
+// camera at a fixed angle that follows her, on 20 m of open ground: a sprint from standing and let go, a walk into a
+// sprint and let go, a sprint turned back. Each run is traced (speed, S sprint held, A her start or stop playing).
+Object.assign(SESSIONS, {
+  "mv2-startstop": { jpg: true, q: P1, steps: [
+    { teleport: [23.5, 48.5, PI] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, world: true, dist: 4.2, off: -PI / 2, h: 1.0, look: 0.9 } }, { wait: 1200 }, { clip: "mv2-start-stop" },
+    { wait: 800 }, { traceOn: true }, { keys: [["a+Shift", 1500]] }, { wait: 1500 }, { traceOff: true }, { clip: null },
+    { teleport: [23.5, 48.5, PI] }, { wait: 1500 }, { clip: "mv2-walk-sprint-stop" },
+    { wait: 600 }, { traceOn: true }, { keys: [["a", 600], ["a+Shift", 1100]] }, { wait: 1500 }, { traceOff: true }, { clip: null },
+    { teleport: [23.5, 48.5, PI] }, { wait: 1500 }, { clip: "mv2-skid" },
+    { wait: 600 }, { traceOn: true }, { keys: [["a+Shift", 1000], ["d+Shift", 700]] }, { wait: 1200 }, { traceOff: true }, { clip: null },
+  ] },
+});
+
 // Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the
 // wait, the yank, the reel, the catch held up), then an epic catch (the trophy: both arms up, the fish floating over
 // her head, the tag above it) on the follow camera.
@@ -401,7 +416,9 @@ for (const name of want) {
           // Frame off the body's own heading (the model group ModelBody turns), else the sim's facing.
           const g = b?.children[0]?.children[0], dir = g && new cam.position.constructor();
           if (g) g.getWorldDirection(dir);
-          const a = (g ? Math.atan2(dir.x, dir.z) : (s?.facing ?? 0)) + c.off;
+          // `world`: a fixed world angle that only follows her position (the input steers by this camera, so a heading-relative
+          // one would turn her in circles).
+          const a = c.world ? c.off : (g ? Math.atan2(dir.x, dir.z) : (s?.facing ?? 0)) + c.off;
           // Round the head (its bone, when the body has one) for close-ups; round the feet otherwise.
           let hx = p.x, hy = p.y + c.look, hz = p.z;
           if (c.head && b) { let hb = null; b.traverse(o => { if (!hb && /^head$/i.test(o.name)) hb = o; }); if (hb) { const q = new cam.position.constructor(); hb.getWorldPosition(q); hx = q.x; hy = q.y + c.head; hz = q.z; } }
@@ -441,6 +458,9 @@ for (const name of want) {
     else if ("clip" in st) st.clip ? await startClip(st.clip) : await stopClip();
     else if ("tripGo" in st) await page.evaluate(([a, b]) => window.__trip.start(a, b), st.tripGo);
     else if ("stamina" in st) await page.evaluate(v => { window.__move.sim.current.state.stamina = v; }, st.stamina);
+    // Her motion sampled every 50 ms between traceOn and traceOff (speed, the sprint flag, an authored start or stop, stamina).
+    else if ("traceOn" in st) await page.evaluate(() => { const t = window.__trace = []; window.__traceId = setInterval(() => { const m = window.__body, s = window.__move.sim.current.state; t.push(`${m.speed.toFixed(1)}${m.sprint ? "S" : ""}${m.authored ? "A" : ""}${s.winded ? "W" : ""}${s.mode === "ground" ? "" : ":" + s.mode}@${s.x.toFixed(1)},${s.z.toFixed(1)}`); }, 50); });
+    else if ("traceOff" in st) console.log(`[${name}] trace`, await page.evaluate(() => { clearInterval(window.__traceId); return window.__trace.join(" "); }));
     else if ("fish" in st) {
       // One real cast (site-island-clip/island-film.mjs): the reel bot holds while the fish is ahead of the window.
       await page.evaluate(() => {

@@ -25,7 +25,7 @@ import { quality } from "@/lib/game/perf/governor";
 import { FaceAnimator, faceSlots, poseKey } from "@/lib/game/character/face";
 import { createFaceMaterial, loadFacePage, MATTE, prepareFaceAtlas, type FaceMaterial } from "@/lib/game/character/faceMaterial";
 import { isVbClip } from "@/lib/game/volleyball/clips";
-import { ATTACK_CLIP, WEAPON_HAND, contactCrossed, crossfade, holdLayer, isLoop, layerTrack, layerWeight, matchPhase, resolveClip, tempo, verbInfo, type CharacterMotion, type ClipName, type Layer } from "@/lib/game/character/clips";
+import { ATTACK_CLIP, WEAPON_HAND, brakeFoot, contactCrossed, crossfade, holdLayer, isLoop, layerTrack, layerWeight, matchPhase, resolveClip, startFromWalk, startRate, stopFrom, tempo, verbInfo, type CharacterMotion, type ClipName, type Layer } from "@/lib/game/character/clips";
 import { DESIGN_U, materialName, mergeLook, refCache, skinnedPrimitives, type PieceCut } from "@/lib/game/character/rig";
 import type { WeaponGrip, WeaponKind } from "@/lib/game/combat/contract";
 import { tagLookClasses } from "@/lib/game/modelMaterials";
@@ -262,6 +262,9 @@ export class ClipRig {
    * speed"). Null: clips.ts tempo (today's body).
    */
   strides: Partial<Record<ClipName, number>> | null = null;
+  /** Her sprint start or stop playing (ModelBody; today's body has neither clip, so it blends as before), and the speed a frame ago. */
+  private transit: ClipName | null = null;
+  private lastSpeed = 0;
   /** Eased crossfades: the clips fading out (each from its weight at the change), and the fade's clock and length. */
   private fading: { a: THREE.AnimationAction; w0: number }[] = [];
   private fadeT = 0;
@@ -368,14 +371,14 @@ export class ClipRig {
     }
   }
 
-  private play(name: ClipName) {
+  private play(name: ClipName, at: number | null = null) {
     const clip = this.clipFor(name) ?? this.clips.get("Idle")!;
     const next = this.mixer.clipAction(clip);
     const loop = isLoop(name);
     // Walk, run and crouch-walk hand over in step: the next loop starts with the same foot where this one had it.
     const prev = this.action, phase = prev ? matchPhase(this.clip, prev.time / prev.getClip().duration, name) : null;
     next.reset().setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
-    if (phase !== null) next.time = phase * clip.duration;
+    if (at !== null) next.time = at; else if (phase !== null) next.time = phase * clip.duration;
     next.clampWhenFinished = !loop;
     next.setEffectiveWeight(1).play();
     if (this.action && this.action !== next) {
@@ -408,6 +411,32 @@ export class ClipRig {
     if (s >= 1) { for (const f of this.fading) f.a.stop(); this.fading.length = 0; }
   }
 
+  /**
+   * Her sprint start and stop, over locomotion (lane movement): RunStart when the sprint is held from standing or a
+   * walk, until it ends (its last frame is Run's first), the sprint is let go or she stops; RunStopL or RunStopR (the
+   * foot in front brakes) when the run is let go, the speed falling faster than any bleed (30 u/s²), until she has
+   * stopped or speeds up again. `at`: where a clip starting now starts, or null.
+   */
+  private transition(want: ClipName, m: CharacterMotion, delta: number): { clip: ClipName; at: number | null } {
+    const accel = delta > 0 ? (m.speed - this.lastSpeed) / delta : 0;
+    this.lastSpeed = m.speed;
+    const loco = want === "Idle" || want === "Walk" || want === "Run", a = this.action;
+    if (this.transit === "RunStart" && (!loco || !m.sprint || want === "Idle" || (this.clip === "RunStart" && a && a.time >= a.getClip().duration - 1e-3))) this.transit = null;
+    if (this.transit && this.transit !== "RunStart" && (!loco || want === "Idle" || accel > 0)) this.transit = null;
+    if (loco && !this.transit && a) {
+      const phase = a.time / a.getClip().duration;
+      if (m.sprint && want !== "Idle" && (this.clip === "Idle" || this.clip === "Walk") && this.clips.has("RunStart")) {
+        this.transit = "RunStart";
+        return { clip: "RunStart", at: this.clip === "Walk" ? startFromWalk(phase) : 0 };
+      }
+      if (this.clip === "Run" && accel < -30 && this.clips.has("RunStopL")) {
+        this.transit = brakeFoot(phase);
+        return { clip: this.transit, at: stopFrom(m.speed) };
+      }
+    }
+    return { clip: this.transit ?? want, at: null };
+  }
+
   /** This frame's clip (one-shot > move > pose > locomotion), the mixer stepped, the hold and the upper body laid over it; returns the clip shown. */
   animate(delta: number, motion: CharacterMotion, walkSpeed: number): ClipName {
     let restart = false;
@@ -419,9 +448,9 @@ export class ClipRig {
     motion.playRate = undefined;
     if (motion.speed >= 0.08) motion.pose = null;
     if (this.oneShot && this.clip === this.oneShot && !restart && this.action && this.action.time >= this.action.getClip().duration - 1e-3) this.oneShot = null;
-    const want = resolveClip({ speed: motion.speed, walkSpeed, pose: motion.pose ?? null, oneShot: this.oneShot, move: motion.move, current: this.clip });
+    const next = this.transition(resolveClip({ speed: motion.speed, walkSpeed, pose: motion.pose ?? null, oneShot: this.oneShot, move: motion.move, current: this.clip }), motion, delta), want = next.clip;
     const changed = want !== this.clip || restart;
-    if (changed) this.play(want);
+    if (changed) this.play(want, next.at);
     const action = this.action!, length = action.getClip().duration;
     // A volleyball jump (vb_spike_jump held as the move) is posed by the court's jump, as Air is by the island's.
     const airPosed = want === "Air" || (want === motion.move && isVbClip(want) && !isLoop(want));
@@ -432,7 +461,7 @@ export class ClipRig {
     } else if (motion.freeze !== undefined && want === motion.pose) {
       action.setEffectiveTimeScale(0);                 // the avatar bench: a pose held still at one phase
       action.time = Math.min(1, Math.max(0, motion.freeze)) * length * 0.999;
-    } else action.setEffectiveTimeScale(want === this.oneShot ? this.oneShotRate : want === motion.pose && motion.poseRate ? motion.poseRate : this.strides?.[want] ? Math.max(0.2, motion.speed / this.strides[want]!) : tempo(want, motion.speed, walkSpeed));
+    } else action.setEffectiveTimeScale(want === this.oneShot ? this.oneShotRate : want === "RunStart" ? startRate(motion.speed, action.time) : want === motion.pose && motion.poseRate ? motion.poseRate : this.strides?.[want] ? Math.max(0.2, motion.speed / this.strides[want]!) : tempo(want, motion.speed, walkSpeed));
     // Dancing in a group: the loop eases onto the shared beat (each keeping their own move).
     if (motion.beat != null && want === motion.pose && !changed && isLoop(want)) action.setEffectiveTimeScale(beatRate(action.time, motion.beat, length, delta));
     // Walk and Run count each foot's contact as the playhead passes it (footsteps come from the feet, not a timer).
@@ -884,7 +913,7 @@ const USE_GRIPS: Partial<Record<ClipName, Partial<Record<HoldKind, [number, numb
   SushiSlice: { hammer: [1.471, 0.529, 1.086] },
 };
 /** Clips a hold lays over (the arms carry the item); in any other the item's own clip poses them. */
-const HOLD_OVER = new Set<ClipName>(["Idle", "Walk", "Run", "CrouchIdle", "CrouchWalk", "Jump", "Air", "Fall", "Land", "LandHeavy", "Skid", "Dash", "LookAround"]);
+const HOLD_OVER = new Set<ClipName>(["Idle", "Walk", "Run", "RunStart", "RunStopL", "RunStopR", "CrouchIdle", "CrouchWalk", "Jump", "Air", "Fall", "Land", "LandHeavy", "Skid", "Dash", "LookAround"]);
 /** Clips the item is put away for: seats, the glide (the leaf takes the hand), slides, rolls and climbs, defeat. */
 const HELD_HIDDEN = new Set<ClipName>(["Sit", "Study", "Stretch", "Sleep", "Glide", "Slide", "SlideIn", "SlideInDash", "SlideUp", "SlideJump", "SlideStand", "SlideBonk",
   "Mantle", "Roll", "DodgeRoll", "Defeat", "HoldUp", "Trophy"]);

@@ -122,7 +122,8 @@ function spring(s: Spring, to: number, dt: number) {
   return s.x;
 }
 /**
- * Follow-through laid over the clip (after the mixer): the chest lags a start and carries on over a stop, banks into a
+ * Follow-through laid over the clip (after the mixer): the chest lags a start and carries on over a stop (not over her
+ * sprint start and stop, which carry their own), banks into a
  * turn, and the head looks into it; all spring back as she settles. Turning on the move (page 2 walk note, David
  * 2026-11-28: "slight refinement for turning"), her whole body leans into the curve from the feet as well, the chest a
  * little more, so she rounds it instead of pivoting upright. Off in a seat. The last frame's offsets come off
@@ -134,7 +135,8 @@ function unFollow(e: Ease, root: THREE.Object3D) {
   if (!chest || !head) return;
   chest.quaternion.copy(e.chest); head.quaternion.copy(e.head);
 }
-function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: number) {
+function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: number, clip: ClipName | null) {
+  m.authored = clip === "RunStart" || clip === "RunStopL" || clip === "RunStopR";
   const [chest, head] = followBones(e, root);
   if (!chest || !head) return;
   e.chest.copy(chest.quaternion); e.head.copy(head.quaternion);
@@ -142,7 +144,7 @@ function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: nu
   const turn = wrap(m.yaw - e.yawPrev) / dt, accel = (m.speed - e.speedPrev) / dt, free = !e.seated && !m.pose;
   e.yawPrev = m.yaw; e.speedPrev = m.speed;
   const clamp = THREE.MathUtils.clamp;
-  const lean = spring(e.lean, free ? clamp(-accel * 0.008, -0.1, 0.1) : 0, dt);
+  const lean = spring(e.lean, free && !m.authored ? clamp(-accel * 0.008, -0.1, 0.1) : 0, dt);
   const bank = spring(e.bank, free ? clamp(-turn * m.speed * 0.008, -0.07, 0.07) : 0, dt);
   root.rotation.z = spring(e.tilt, free ? clamp(-turn * m.speed * 0.006, -0.07, 0.07) : 0, dt);
   const look = spring(e.look, free ? clamp(turn * 0.07, -0.28, 0.28) : 0, dt);
@@ -177,7 +179,7 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     placeBody(e, g, m, step);
     unFollow(e, rig.root);
     rig.animate(step * (m.rate ?? 1), m, walkSpeed);
-    followThrough(e, rig.root, m, step);
+    followThrough(e, rig.root, m, step, rig.current);
   }, -1);
   return <group ref={group}>
     <primitive object={rig.root} />

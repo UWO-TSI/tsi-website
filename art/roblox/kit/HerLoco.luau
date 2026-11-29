@@ -266,6 +266,229 @@ local function idle(t)
 end
 L.NEUTRAL = idle(0)
 
+-- The sprint start (lane movement): from standing into the run over the game's sprint build (web/lib/game/movement/
+-- sim.ts MOVE_TUNING: walkSpeed 7.4, groundResponse 12, sprintSpeed 12, sprintBuild 0.9; keep these in step). Her body
+-- travels as the game moves her (`startX`), so a planted foot is pinned to the ground until it lifts. Each step is the
+-- run's own swap and hold, growing from a short first step: a push-off with her weight thrown forward and down, the
+-- lean a little past the run's on the first step, the arms pumping. Touchdowns at frames 6 (left), 13, 20, 29 and 36;
+-- from frame 20 it is the run itself, and frame 36 is Run's first frame, where the game hands over.
+local START_N = 36
+local function startX(t) -- metres travelled t s after the press, the sprint held from standing (sim.ts)
+	local W, a = 7.4, (12 - 7.4) / 0.9
+	local t1 = math.log(50) / 12 -- the speed reaches 0.98 of a walk: from here the sprint builds
+	if t <= t1 then return W * (t - (1 - math.exp(-12 * t)) / 12) end
+	local x1, v1 = W * (t1 - (1 - math.exp(-12 * t1)) / 12), 0.98 * W
+	local u = math.min(t - t1, (12 - v1) / a)
+	return x1 + v1 * u + 0.5 * a * u * u + 12 * (t - t1 - u)
+end
+L.startX = startX
+-- The left foot's frame of the run's cycle by start frame (the right foot is 8 on): touchdowns where it passes 16 and 32
+-- (and 0 and 8 for the right), then Run's own warp from frame 21.
+local START_KF = { { 0, 8 }, { 6, 16 }, { 13, 24 }, { 21, 33 }, { 30, 41 }, { 36, 41 + 48 / 7 } }
+local function piece(keys, f)
+	if f <= keys[1][1] then return keys[1][2] end
+	for i = 2, #keys do
+		if f <= keys[i][1] then
+			local a, b = keys[i - 1], keys[i]
+			return a[2] + (b[2] - a[2]) * (f - a[1]) / (b[1] - a[1])
+		end
+	end
+	return keys[#keys][2]
+end
+-- How far each part has come from standing (0) to the run (1): the legs' reach, the hips' drop, the lean, the arms.
+local S_LEG = { { 0, 0 }, { 6, 0.35 }, { 13, 0.62 }, { 20, 0.88 }, { 27, 1 } }
+local S_HIP = { { 0, 0 }, { 3, 0.22 }, { 6, 0.55 }, { 10, 0.8 }, { 16, 0.95 }, { 20, 1 } }
+local S_LEAN = { { 0, 0 }, { 2, 0.6 }, { 4, 1.05 }, { 6, 1.15 }, { 11, 1.04 }, { 18, 1 } }
+local S_ARM = { { 0, 0 }, { 3, 0.6 }, { 6, 0.72 }, { 13, 0.88 }, { 20, 1 } }
+-- Each foot's plants: {touchdown, lift-off} in frames. The right foot pushes off from where it stood; from frame 20 they
+-- are Run's own (down to its frame 1.5, then snapped up behind).
+local START_PLANT = { Left = { { -1, 0.5 }, { 6, 9 }, { 20.11, 21.56 } }, Right = { { -1, 3.5 }, { 13, 15.5 }, { 28.875, 30.44 } } }
+local START_CLEAR = 0.6 -- a swinging foot's lift off the ground (studs) while her steps are still short
+local STAND_HAND = { 0.85, -0.1, 0.56 } -- her standing fist {out, back, down} from her torso's centre, in D
+local function startBody(f) -- the torso, hips and head at start frame f, and its torso centre and D
+	local C = piece(START_KF, f)
+	local c = C % RUN_N
+	local sl, sh = curve(S_LEAN, f, false), curve(S_HIP, f, false)
+	local side = frames(RUN_SIDE, c) * curve(S_LEG, f, false)
+	local ease = f >= 20 and (function() local st = c % 8; return RUN_EASE[math.floor(st) + 1] + (RUN_EASE[(math.floor(st) + 1) % 8 + 1] - RUN_EASE[math.floor(st) + 1]) * (st - math.floor(st)) end)() or 0
+	local pose = { LowerTorso = { RUN_TILT * sl, -8 * side, -2 * side, 0, 0, 0 }, UpperTorso = { RUN_LEAN * sl + ease, 8 * 1.4 * side, 0 },
+		Head = { -(RUN_TILT + RUN_LEAN) * sl - 14 * math.min(sl, 1), -0.6 * 8 * side, 0 } }
+	local T0, D = torso(pose)
+	local st = c % 8
+	local bob = RUN_BOB[math.floor(st) + 1] + (RUN_BOB[(math.floor(st) + 1) % 8 + 1] - RUN_BOB[math.floor(st) + 1]) * (st - math.floor(st))
+	local yRun = K.ANKLE - SOLE - (T0[2] - RUN_FOOT_Y[1] * D) + bob
+	local y = L.NEUTRAL.LowerTorso[5] + (yRun - L.NEUTRAL.LowerTorso[5]) * sh
+	pose.LowerTorso[5] = y
+	return pose, { T0[1], T0[2] + y, T0[3] }, D, C, sh
+end
+-- One foot's ankle (the run's table, scaled toward under her by how far the legs have come) and its toe pitch.
+local function startFoot(f, sd)
+	local _, T, D, C = startBody(f)
+	local c = (C + (sd == "Right" and 8 or 0)) % RUN_N
+	local s = curve(S_LEG, f, false)
+	local lat = (sd == "Right" and 1 or -1) * (0.5 + (0.36 - 0.5) * s)
+	local h = s * (RUN_FOOT_Y[1] - frames(RUN_FOOT_Y, c)) * D
+	-- the swing's clearance while the steps are short: up and over between lift-off and the next touchdown
+	local plants = START_PLANT[sd]
+	for i = 1, #plants - 1 do
+		local lo, td = plants[i][2], plants[i + 1][1]
+		if f > lo and f < td then h += START_CLEAR * (1 - s) * math.sin(math.pi * (f - lo) / (td - lo)) end
+	end
+	local pitch = (c >= 2 and c <= 8.5) and -50 * s or (c > 8.5 and c < 10 and -30 * s or 0)
+	return { lat, K.ANKLE + h, T[3] + s * frames(RUN_FOOT_X, c) * D }, pitch, c
+end
+local function startPin(f, sd) -- a planted foot: where it came down, carried back with the ground
+	for _, pl in START_PLANT[sd] do
+		local td, lo = pl[1], pl[2]
+		if f >= td and f <= lo then
+			local at = startFoot(math.max(td, 0), sd)
+			at[2] = K.ANKLE
+			at[3] += (startX(f / 30) - startX(math.max(td, 0) / 30)) / 0.33693
+			return at
+		end
+	end
+	return nil
+end
+local function start(t)
+	local f = math.min(t * 30, START_N)
+	local pose, T, D, C = startBody(f)
+	for _, sd in { "Left", "Right" } do
+		local at, pitch, c = startFoot(f, sd)
+		local pin = startPin(f, sd)
+		if pin then at, pitch = pin, 0
+		else
+			-- just lifted: eased from where it left the ground onto its swing (over half a frame from 20, as Run snaps)
+			for _, pl in START_PLANT[sd] do
+				local lo = pl[2]
+				local ease = lo > 20 and 0.5 or 1.5
+				if f > lo and f < lo + ease then
+					local from = startPin(lo, sd)
+					local k = smoothstep(0, ease, f - lo)
+					at = K.add(from, K.scale(K.sub(at, from), k))
+				end
+			end
+		end
+		local pole = (c >= 2 and c <= 8.5) and { 0, -1, -0.4 } or { 0, 0.3, -1 }
+		K.leg(pose, sd, at, K.euler({ pitch, 0, 0 }), pole)
+	end
+	local Rch = select(2, K.fk(pose, "Chest"))
+	local sa = curve(S_ARM, f, false)
+	for _, arm in { { "Right", C % RUN_N, 1 }, { "Left", (C + 8) % RUN_N, -1 } } do
+		local c = arm[2]
+		local x = STAND_HAND[2] + (frames(RUN_HAND_X, c) - STAND_HAND[2]) * sa
+		local yy = STAND_HAND[3] + (frames(RUN_HAND_Y, c) - STAND_HAND[3]) * sa
+		local lat = arm[3] * (STAND_HAND[1] + (0.62 - STAND_HAND[1]) * sa)
+		local hand = { lat, T[2] - yy * D, T[3] + x * D }
+		local back = c >= 1.5 and c <= 8.5
+		K.reach(pose, arm[1], hand, Rch, back and { 0, -1, 0.4 } or { 0, -1, 0.6 })
+	end
+	return pose
+end
+L.START_LEN = START_N / 30
+
+-- The stop (lane movement): letting go at a run, the game glides her out (sim.ts stopResponse 7.5: the speed falls
+-- by e^-7.5t, 1.6 m from 12 m/s; `stopX`). The foot in front strikes out ahead and brakes, her body pitches up and
+-- rocks back over it, the back foot swings through and catches beside it as she rocks forward, and she settles to
+-- standing (Idle's first frame) by frame 20, when the game is down to Idle. RunStopL brakes on the left foot
+-- (the run's left-in-front hold, frame 12); RunStopR is its mirror. A gripping foot is pinned to the ground.
+local STOP_N = 20
+local function stopX(t) return 12 / 7.5 * (1 - math.exp(-7.5 * t)) end -- metres travelled t s after letting go at 12 m/s
+-- {frame, value} keys (smooth through them): the lean of the hips and the chest, the root's height, how far the arms
+-- have come back to hanging.
+local STOP_TILT = { { 0, RUN_TILT }, { 2, -17 }, { 4, 0 }, { 5, 3 }, { 8, -6 }, { 12, -2 }, { 16, 0 } }
+local STOP_LEAN = { { 0, RUN_LEAN }, { 2, -22 }, { 4, 0 }, { 5, 6 }, { 8, -9 }, { 12, -4 }, { 16, 0 } }
+local STOP_Y = { { 1.5, -1.75 }, { 4, -1.6 }, { 6, -1.35 }, { 8, -1.05 }, { 12, -0.45 }, { 16, -0.08 }, { 20, 0.016 } }
+-- The fists {back, down} from the torso's centre in D, after the run's frame 0: thrown forward for balance on the brake.
+local STOP_FRONT = { { 4, -0.6, -0.05 }, { 8, -0.35, 0.3 }, { 12, -0.1, 0.5 }, { 18, -0.1, 0.56 } } -- the arm that was in front
+local STOP_BACK = { { 4, -0.2, 0.3 }, { 8, -0.1, 0.42 }, { 12, 0, 0.52 }, { 18, -0.1, 0.56 } } -- the arm that was up behind
+local function stopPose(t, mirror)
+	local f = math.min(t * 30, STOP_N)
+	local B, C = mirror and "Right" or "Left", mirror and "Left" or "Right" -- the braking foot, the catching foot
+	local sgn = mirror and -1 or 1
+	local c0 = mirror and 4 or 12 -- the run's frame it leaves from
+	local k0 = smoothstep(0, 4, f) -- off the run's frame 0 pose
+	local function key(keys, i, fallback) -- a curve through {frame, ...} keys' column i, from the run's value at frame 0
+		local pts = { { 0, fallback } }
+		for _, k in keys do table.insert(pts, { k[1], k[i] }) end
+		return curve(pts, f, false)
+	end
+	local run0 = run(((c0 - 1) * 9 / 8 + 1) / RUN_N) -- the run's pose at that frame (unwarped)
+	local side = sgn * (1 - k0)
+	local pose = { LowerTorso = { key(STOP_TILT, 2, RUN_TILT), -8 * side, -2 * side, 0, 0, 0 }, UpperTorso = { key(STOP_LEAN, 2, RUN_LEAN), 8 * 1.4 * side, 0 } }
+	pose.Head = { -(pose.LowerTorso[1] + pose.UpperTorso[1]) - 14 * (1 - k0), -0.6 * 8 * side, 0 }
+	local T0, D = torso(pose)
+	pose.LowerTorso[5] = key(STOP_Y, 2, run0.LowerTorso[5])
+	local T = { T0[1], T0[2] + pose.LowerTorso[5], T0[3] }
+	local x = stopX(f / 30)
+	local function ground(zEnd) return zEnd - (stopX(STOP_N / 30) - x) / 0.33693 end -- a planted foot's z, by where it ends
+	local stand = { Left = K.fk(L.NEUTRAL, "LeftFoot"), Right = K.fk(L.NEUTRAL, "RightFoot") }
+	local runFoot = function(sd) return K.fk(run0, sd .. "Foot") end
+	-- The braking foot strikes 2.3 studs ahead of her root at 1.5, heel first, and scrapes along the ground with her (the game's
+	-- glide-out carries her 0.64 m in the next 4 frames, more than a planted leg can take) until it grips at 7, 1 stud
+	-- ahead; from there it is planted and ends where it stands at Idle.
+	local Bstand = stand[B]
+	local zGrip = ground(Bstand[3]) -- planted from 7: where it is, by where it ends
+	local at, pitch
+	if f < 1.5 then
+		local a, b = runFoot(B), { Bstand[1], K.ANKLE, -2.3 }
+		at = K.add(a, K.scale(K.sub(b, a), smoothstep(0, 1.5, f))); pitch = 15 * smoothstep(0, 1.5, f)
+	elseif f < 7 then
+		local u = smoothstep(1.5, 7, f)
+		at = { Bstand[1], K.ANKLE, -2.3 + (zGrip - -2.3) * u }; pitch = 15 - 13 * u
+	else
+		at = { Bstand[1], K.ANKLE, zGrip }; pitch = 2 * (1 - smoothstep(7, 12, f))
+	end
+	K.leg(pose, B, at, K.euler({ pitch, 0, 0 }), { 0, 0.3, -1 })
+	-- The catching foot: from kicked up behind, swung through under her, down beside the other at 8 and planted to the end.
+	local Cstand = stand[C]
+	local zC = ground(Cstand[3])
+	if f < 8 then
+		local a = runFoot(C)
+		local u = smoothstep(0, 8, f)
+		at = { a[1] + (Cstand[1] - a[1]) * u, K.ANKLE + (a[2] - K.ANKLE) * (1 - u) + 0.8 * math.sin(math.pi * f / 8) * (1 - u), a[3] + (zC - a[3]) * u }
+		pitch = -50 * (1 - u)
+	else
+		at = { Cstand[1], K.ANKLE, zC }; pitch = 0
+	end
+	K.leg(pose, C, at, K.euler({ pitch, 0, 0 }), f < 5 and { 0, -1, -0.4 } or { 0, 0.3, -1 })
+	-- The fists: from the run's, thrown forward on the brake, then down to hanging.
+	local Rch = select(2, K.fk(pose, "Chest"))
+	local fr, bk = mirror and "Left" or "Right", mirror and "Right" or "Left"
+	for _, arm in { { fr, STOP_FRONT, c0 }, { bk, STOP_BACK, (c0 + 8) % RUN_N } } do
+		local lat = (arm[1] == "Right" and 1 or -1)
+		local x0, y0 = frames(RUN_HAND_X, arm[3]), frames(RUN_HAND_Y, arm[3])
+		local hx, hy = key(arm[2], 2, x0), key(arm[2], 3, y0)
+		local wl = key({ { 3, 0.7 }, { 18, STAND_HAND[1] } }, 2, 0.62)
+		K.reach(pose, arm[1], { lat * wl, T[2] - hy * D, T[3] + hx * D }, Rch, f < 3 and arm[2] == STOP_BACK and { 0, -1, 0.4 } or { 0, -1, 0.6 })
+	end
+	-- The last frames settle onto Idle's first.
+	local w = smoothstep(16, 20, f)
+	if w > 0 then
+		for j, v in L.NEUTRAL do
+			local p = pose[j]
+			if p and type(v) == "table" then for i = 1, 6 do p[i] = (p[i] or 0) + ((v[i] or 0) - (p[i] or 0)) * w end end
+		end
+	end
+	return pose
+end
+L.STOP_LEN = STOP_N / 30
+L.stopX = stopX
+
+-- The skid (turning back at speed, sim.ts skid: up to 0.4 s): braced against her slide, one foot out ahead and both
+-- feet scraping, her body thrown back, the arms out; a small shudder through it. Loops while the skid lasts.
+local function skid(t)
+	local p = t / 0.4
+	local sh = 0.03 * wave(3, p)
+	local pose = { LowerTorso = { 6, -15, -4, 0, -1.25 + sh, 0 }, UpperTorso = { 8 + 1.5 * wave(3, p, 0.25), 10, 0 }, Head = { -18, 6, 0 } }
+	local T, D = torso(pose) -- the root's height is already in the pose
+	K.leg(pose, "Left", { -0.45, K.ANKLE, T[3] - 0.95 * D }, K.euler({ 22, 0, 0 }), { 0, 0.3, -1 })
+	K.leg(pose, "Right", { 0.5, K.ANKLE, T[3] + 0.2 * D }, K.euler({ 0, 0, 0 }), { 0, 0.3, -1 })
+	local Rch = select(2, K.fk(pose, "Chest"))
+	K.reach(pose, "Right", { 0.95, T[2] - 0.15 * D, T[3] - 0.55 * D }, Rch, { 0, -1, 0.6 })
+	K.reach(pose, "Left", { -1.0, T[2] - 0.1 * D, T[3] + 0.45 * D }, Rch, { 0, -1, 0.4 })
+	return pose
+end
+
 local function with(base, over)
 	local p = {}
 	for k, v in pairs(base) do p[k] = v end
@@ -301,6 +524,10 @@ L.clips = {
 	Walk = { loop = true, len = 1.0, step = 1 / 60, fn = function(t) return WALK(t / 1.0) end },
 	-- Pose to pose with every limb solved to its mark: no follow-through lag on any joint (`steady`).
 	Run = { loop = true, len = L.RUN_LEN, step = 1 / 60, steady = true, fn = function(t) return run(t / L.RUN_LEN) end },
+	RunStopL = { loop = false, len = L.STOP_LEN, step = 1 / 60, steady = true, lagK = 0, fn = function(t) return stopPose(t, false) end },
+	RunStopR = { loop = false, len = L.STOP_LEN, step = 1 / 60, steady = true, lagK = 0, fn = function(t) return stopPose(t, true) end },
+	Skid = { loop = true, len = 0.4, step = 1 / 60, steady = true, fn = skid },
+	RunStart = { loop = false, len = L.START_LEN, step = 1 / 60, steady = true, lagK = 0, fn = start },
 	-- The take-off (the game jumps the moment you press): from a quick dip straight into Air's first pose.
 	Jump = { loop = false, smooth = true, lagK = 0.3, keys = { { 0, absorb(0.35) }, { 0.133, TAKEOFF } } },
 	Air = { loop = false, smooth = true, scrub = true, keys = { { 0, TAKEOFF }, { 0.5, APEX }, { 1.0, REACH } } },
