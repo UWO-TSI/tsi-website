@@ -1,6 +1,6 @@
 // Stills of her dressed body on /lab/dress (lane face-hair). Headless Chromium, muted, the browser lock held by the caller.
 //   node specs/evidence/face-hair/shoot.mjs <plan.json> <out_dir>
-// plan: { query?: extra URL params, body?: "girl"|"boy", size?: "WxH", shots: [{ name, look?: {...}, cam: "front"|...|{pos,at,fov}, face?: {...}, fit?: herDress HER_FACE_FIT over }], fit? }
+// plan: { query?: extra URL params, body?: "girl"|"boy", size?: "WxH", shots: [{ name, look?: {...}, cam: "front"|...|{pos,at,fov}, face?: {...}, fit?: herDress HER_FACE_FIT over, hairFit?: HER_HAIR over per part id }], fit?, hairFit? }
 // One page load per body; each shot swaps the look and camera live (window.__dressLook, __dressCam, __dressFace).
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -28,7 +28,8 @@ await sleep(2500);
 let lastLook = null;
 for (const s of plan.shots) {
   const look = JSON.stringify(s.look ?? {});
-  if (look !== lastLook) { await page.evaluate(j => window.__dressLook(j), look); lastLook = look; await page.waitForFunction(() => window.__dressReady, null, { timeout: 60000 }); await sleep(s.wait ?? 400); }
+  const hf = JSON.stringify(s.hairFit ?? plan.hairFit ?? null);
+  if (look + hf !== lastLook) { await page.evaluate(j => { window.__herHair = JSON.parse(j); }, hf); await page.evaluate(j => window.__dressLook(j), look); lastLook = look + hf; await page.waitForFunction(() => window.__dressReady, null, { timeout: 60000 }); await sleep(s.wait ?? 400); }
   await page.evaluate(([c, f, k]) => { window.__dressCam = c; window.__dressFace = f; window.__herFaceFit = k; }, [camOf(s.cam), s.face ?? { eyeFrame: "open" }, s.fit ?? plan.fit ?? null]);
   await sleep(250);
   await page.screenshot({ path: `${OUT}/${s.name}.png` });

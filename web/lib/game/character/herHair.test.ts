@@ -29,4 +29,12 @@ describe("hair carried onto her head", () => {
     expect(low.z).toBeCloseTo(-0.2, 6);
     expect(low.x).toBeCloseTo(0.26, 6);
   });
+  it("tilts a piece back-up about the head's centre (glasses' arms over her ears)", () => {
+    const c = new THREE.Vector3(0, 1.8, 0), fit = { tilt: 0.1 };
+    const front = fitPoint(new THREE.Vector3(0, 1.8, 0.17), fit, 1.53, c), back = fitPoint(new THREE.Vector3(0, 1.8, -0.1), fit, 1.53, c);
+    expect(front.y).toBeCloseTo(1.8 - 0.17 * Math.sin(0.1), 6);
+    expect(back.y).toBeCloseTo(1.8 + 0.1 * Math.sin(0.1), 6);
+    expect(front.distanceTo(c)).toBeCloseTo(0.17, 6);
+    expect(fitPoint(new THREE.Vector3(0, 1.8, 0.17), fit, 1.53).toArray()).toEqual([0, 1.8, 0.17]);
+  });
 });

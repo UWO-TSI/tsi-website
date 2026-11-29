@@ -19,7 +19,7 @@ import { BASE_URL, FACE_ATLAS_URLS, FACE_ATLAS2_URLS, resolveParts, usesFacePage
 import { gltfsOf } from "@/lib/game/gltfsOf";
 import { loadFacePage, prepareFaceAtlas } from "@/lib/game/character/faceMaterial";
 import { HerDress, onHead, todaysHead } from "@/lib/game/character/herDress";
-import { BODY_MATERIAL, CHARACTER_SCALE, ClipRig, HAIR, HeldGear, type HeldView, type WeaponView } from "./Character";
+import { BODY_MATERIAL, CHARACTER_SCALE, ClipRig, COLOUR, HAIR, HeldGear, type HeldView, type WeaponView } from "./Character";
 
 export const MODEL_BODY_HEIGHT = 2.07;
 /** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
@@ -173,6 +173,7 @@ export default function ModelBody({ build, look, motion, walkSpeed, weapon = nul
   const headParts = useMemo(() => resolveParts(shown).filter(p => onHead(p.id)), [shown]);
   const headGlbs = gltfsOf([BASE_URL, ...headParts.map(p => p.url)]);
   useEffect(() => (headParts.some(p => p.map) ? HAIR.wear(false) : undefined), [headParts]);
+  useEffect(() => { if (headParts.some(p => p.colour)) COLOUR.ensure(); }, [headParts]);   // a Roblox accessory's own texture
   useEffect(() => dress.setHead(headParts, headGlbs.slice(1).map(g => g.scene), todaysHead(headGlbs[0].scene), BODY_MATERIAL), [dress, headParts, headGlbs]);
   useEffect(() => {
     dress.setLook(look);

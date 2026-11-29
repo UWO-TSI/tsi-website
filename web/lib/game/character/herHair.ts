@@ -46,8 +46,13 @@ export function headTransfer(src: HeadSurface, dst: HeadSurface, srcEye: number,
   return t;
 }
 
-/** A carried point with her fit laid over it (in place). */
-export function fitPoint(p: THREE.Vector3, fit: HairFit, chin: number) {
+/** A carried point with her fit laid over it (in place; `centre`: her head's, the pivot of `tilt`). */
+export function fitPoint(p: THREE.Vector3, fit: HairFit, chin: number, centre?: THREE.Vector3) {
+  if (fit.tilt && centre) {
+    const dy = p.y - centre.y, dz = p.z - centre.z, c = Math.cos(fit.tilt), s = Math.sin(fit.tilt);
+    p.y = centre.y + dy * c - dz * s;
+    p.z = centre.z + dz * c + dy * s;
+  }
   const s = THREE.MathUtils.smoothstep(chin - p.y, 0, FLARE);
   p.x += (fit.x ?? 0) + Math.sign(p.x) * (fit.out ?? 0) * s * Math.min(1, Math.abs(p.x) / 0.15);
   p.y += fit.y ?? 0;
@@ -69,21 +74,25 @@ export function carryPoint(t: HeadTransfer, p: THREE.Vector3, out = new THREE.Ve
  * FLARE (0.18 m: her shoulders start just under her chin) below the chin (none at the chin, smoothly more below it), so long hair falls clear of her back and upper arms
  * (her body is broader under the head than today's: today's hair hung straight through it).
  */
-export interface HairFit { x?: number; y?: number; z?: number; back?: number; out?: number }
+export interface HairFit { x?: number; y?: number; z?: number; back?: number; out?: number;
+  /** Radians the piece pitches back-up about her head's centre, before the move: glasses' arms rise over her ears. */
+  tilt?: number }
 const FLARE = 0.18;
 
 /**
  * A head piece's geometry (today's head space) carried onto her head: positions moved, then her `fit` laid over them
  * (`chin`: the height of her head's lowest point, her head's space). Normals stay as they are: the move is a uniform
- * scale plus a gentle radial bend, and recomputing them would show the pieces' split vertices as seams.
+ * scale plus a gentle radial bend, and recomputing them would show the pieces' split vertices as seams (a `tilt` turns them with it).
  */
 export function carryGeometry(g: THREE.BufferGeometry, t: HeadTransfer, fit: HairFit = {}, chin = -Infinity) {
   const out = g.clone(), pos = out.getAttribute("position") as THREE.BufferAttribute, p = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
-    fitPoint(carryPoint(t, p.fromBufferAttribute(pos, i), p), fit, chin);
+    fitPoint(carryPoint(t, p.fromBufferAttribute(pos, i), p), fit, chin, t.dst.centre);
     pos.setXYZ(i, p.x, p.y, p.z);
   }
   pos.needsUpdate = true;
+  const n = out.getAttribute("normal");
+  if (fit.tilt && n) out.setAttribute("normal", n.clone().applyNormalMatrix(new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationX(fit.tilt))));
   out.computeBoundingSphere();
   return out;
 }
