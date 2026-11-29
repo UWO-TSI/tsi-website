@@ -50,7 +50,7 @@ const CONTACT = { cx: 0, cz: 0, rx: 0.4, rz: 0.34, height: CHARACTER_HEIGHT, str
 type Gltf = { scene: THREE.Object3D; animations: THREE.AnimationClip[] };
 // Double-sided: clothes, hoods and capes are open shells whose insides show (hair and hats are closed solids, whose
 // tucked undersides stay behind the head). The shadow pass keeps back faces only, as for a front-sided material.
-const BODY_MATERIAL = new THREE.MeshPhysicalMaterial({ name: "CharacterBody", vertexColors: true, ...MATTE, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+export const BODY_MATERIAL = new THREE.MeshPhysicalMaterial({ name: "CharacterBody", vertexColors: true, ...MATTE, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
 /**
  * Mapped hairstyles, round 2 (David, 2026-10-17: "you really messed up the hair"): one shared atlas of every hairstyle's
  * own source texture (art/characters/hair/import_hair.py natural_map), drawn as Roblox draws it: its colours, its strands,
@@ -60,7 +60,7 @@ const BODY_MATERIAL = new THREE.MeshPhysicalMaterial({ name: "CharacterBody", ve
  * linear), the world's half-size copy (HAIR_MAPS_URLS) unless a creator-sized face asks for the full one, which goes
  * again with the last such face (lib/game/character/hairAtlas.ts); until then a white texel (the under-cap's tint alone).
  */
-const HAIR = createHairAtlas();
+export const HAIR = createHairAtlas();
 const HAIR_ATLAS = HAIR.uniform;
 /**
  * Wardrobe batch 2: the fixed-colour atlas (art/characters/colour_atlas.py). David's Roblox accessories and #22's hat keep

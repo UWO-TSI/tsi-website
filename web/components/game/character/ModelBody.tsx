@@ -5,20 +5,21 @@
  * today's whole clip set through the same state machine (ClipRig: poses, one-shots, holds, the upper body) and holds
  * what today's body holds in its sockets (retarget-r15.mjs carries them over). Its clips are today's retargeted
  * (stand-ins) with the Studio-authored ones laid over them by name (roblox-anim.mjs). Dev only (the GLB comes through
- * the dev-only /api/lab/r15 route). Dressed from the look by HerDress (lib/game/character/herDress.ts: skin and the painted
- * face so far; hair and outfits to come, lane face-hair).
+ * the dev-only /api/lab/r15 route). Dressed from the look by HerDress (lib/game/character/herDress.ts: skin, the painted
+ * face and the hair so far; outfits to come, lane face-hair).
  */
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useLoader } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/character/clips";
 import { toolByKey } from "@/lib/game/tools";
-import { FACE_ATLAS_URLS, FACE_ATLAS2_URLS, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
+import { BASE_URL, FACE_ATLAS_URLS, FACE_ATLAS2_URLS, resolveParts, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
+import { gltfsOf } from "@/lib/game/gltfsOf";
 import { loadFacePage, prepareFaceAtlas } from "@/lib/game/character/faceMaterial";
-import { HerDress } from "@/lib/game/character/herDress";
-import { CHARACTER_SCALE, ClipRig, HeldGear, type HeldView, type WeaponView } from "./Character";
+import { HerDress, onHead, todaysHead } from "@/lib/game/character/herDress";
+import { BODY_MATERIAL, CHARACTER_SCALE, ClipRig, HAIR, HeldGear, type HeldView, type WeaponView } from "./Character";
 
 export const MODEL_BODY_HEIGHT = 2.07;
 /** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
@@ -167,6 +168,12 @@ export default function ModelBody({ build, look, motion, walkSpeed, weapon = nul
     return { rig: r, dress: new HerDress(s, atlas) };
   }, [gltf, atlas]);
   useEffect(() => () => dress.dispose(), [dress]);
+  // Her hair (head pieces), carried from today's head in the base GLB; while a new style loads, the last look stays.
+  const shown = useDeferredValue(look);
+  const headParts = useMemo(() => resolveParts(shown).filter(p => onHead(p.id)), [shown]);
+  const headGlbs = gltfsOf([BASE_URL, ...headParts.map(p => p.url)]);
+  useEffect(() => (headParts.some(p => p.map) ? HAIR.wear(false) : undefined), [headParts]);
+  useEffect(() => dress.setHead(headParts, headGlbs.slice(1).map(g => g.scene), todaysHead(headGlbs[0].scene), BODY_MATERIAL), [dress, headParts, headGlbs]);
   useEffect(() => {
     dress.setLook(look);
     let live = true;

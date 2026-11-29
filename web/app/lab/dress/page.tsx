@@ -3,7 +3,7 @@
 /**
  * /lab/dress: her 2 m body dressed from a look (lane face-hair, lib/game/character/herDress.ts), alone, for close-up
  * stills of every face and hair option. Dev-only via the lab layout.
- *   ?body=girl|boy  ?markers=1 (her model as built)  ?look=<JSON> (parsed like a saved look)  ?cam=front|q3r|q3l|sider|sidel|above|below
+ *   ?body=girl|boy  ?markers=1 (her model as built)  ?look=<JSON> (its face and head pieces: hair) (parsed like a saved look)  ?cam=front|q3r|q3l|sider|sidel|above|below
  * Capture hooks: window.__dressLook(json) swaps the look live, window.__dressCam = { pos, at, fov } frees the camera,
  * window.__dressFace = a face override (face.ts FaceOverride, e.g. { eyeFrame: "closed" }), window.__dressReady is
  * set once she is drawn.
@@ -14,9 +14,11 @@ import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { FACE_ATLAS_URLS, FACE_ATLAS2_URLS, parseLook, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
+import { BASE_URL, FACE_ATLAS_URLS, FACE_ATLAS2_URLS, parseLook, resolveParts, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
+import { gltfsOf } from "@/lib/game/gltfsOf";
+import { BODY_MATERIAL, HAIR } from "@/components/game/character/Character";
 import { loadFacePage, prepareFaceAtlas } from "@/lib/game/character/faceMaterial";
-import { HerDress } from "@/lib/game/character/herDress";
+import { HerDress, onHead, todaysHead } from "@/lib/game/character/herDress";
 import type { FaceOverride } from "@/lib/game/character/face";
 
 type Cam = { pos: [number, number, number]; at: [number, number, number]; fov: number };
@@ -48,6 +50,12 @@ function Her({ build, look, face }: { build: string; look: CharacterLook; face: 
     dress.setLook(look);
     if (usesFacePage2(look)) loadFacePage(FACE_ATLAS2_URLS.creator).then(t => dress.setAtlas2(t), () => {});
   }, [dress, look]);
+  // The head pieces (hair; today's base GLB for the skull they are fitted to), the hair atlas at the creator's size.
+  const parts = useMemo(() => resolveParts(look).filter(p => onHead(p.id)), [look]);
+  const loaded = gltfsOf([BASE_URL, ...parts.map(p => p.url)]);
+  useEffect(() => HAIR.creatorUp(), []);
+  useEffect(() => (parts.some(p => p.map) ? HAIR.wear(true) : undefined), [parts]);
+  useEffect(() => dress?.setHead(parts, loaded.slice(1).map(g => g.scene), todaysHead(loaded[0].scene), BODY_MATERIAL), [dress, parts, loaded]);
   useFrame((_, dt) => {
     dress?.update(dt, null, { face: face.current });
     (window as DressWindow).__dressReady = true;
