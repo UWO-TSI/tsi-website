@@ -83,6 +83,15 @@ The coordinator checks before anything goes on a page.
 - **Disk:** tight, at about 5 GB free. Keep scratch small, delete renders once they're on a page, and keep comparison videos H.264 under about 5 MB.
 - When the page is up, update this file (Status, Next) and stop.
 
+## David's decisions
+
+Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
+- crouch: approved.
+- lock-camera: approved. The lag numbers, the Y key and the toggle stay as built (he didn't change them).
+- dash-set (redo): "these side dashes look a lil goofy, refine it"
+- slide (approve): "refine it, make it feel more impactfcul that youre sliding"
+- strafe (redo): "backward is good, strafe feels a lil off and weird maybe beause of the head placement is a bit unnatuiral and the arm swings"
+
 ## Status
 
 - **Spec:** `specs/movement/tech.md` (survey, references measured, the plan, the strafe lock, the camera numbers).
