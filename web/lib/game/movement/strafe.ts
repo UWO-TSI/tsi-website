@@ -50,3 +50,18 @@ export function strafeFocus(vx: number, vz: number, yaw: number, lead: number): 
   const ahead = Math.min(lead, Math.abs(fwd) * 0.12) * Math.sign(fwd);
   return [fx * ahead + sx * k, fz * ahead + sz * k];
 }
+
+/**
+ * Her lean into the move (FlameMagicMoveset's `Leaning`, reused with credit, specs/movement/tech.md): the body tips
+ * LEAN degrees times the move's sideways part toward it (the hips counter it, so the legs stay under her) and, under
+ * the strafe lock, LEAN times its forward part forward (or back); none below LEAN_MIN u/s. Its smoothing: 0.2 of the way
+ * a 60 Hz frame. Returns [pitch, roll] in degrees: pitch + forward, roll + toward her right.
+ */
+export const LEAN = 10, LEAN_MIN = 0.6, LEAN_EASE = 0.2;
+export function moveLean(heading: number, yaw: number, speed: number, locked: boolean): [number, number] {
+  if (speed < LEAN_MIN) return [0, 0];
+  const rel = wrap(heading - yaw);
+  return [locked ? LEAN * Math.cos(rel) : 0, -LEAN * Math.sin(rel)];
+}
+/** The lean's ease this step: 0.2 of the way a 60 Hz frame, at any frame rate. */
+export const leanEase = (dt: number) => 1 - (1 - LEAN_EASE) ** (dt * 60);

@@ -244,6 +244,130 @@ local LEFT_KEYS = { { frame = 0, k = LEFT_F0 }, { frame = 2, k = LEFT_F2 }, { fr
 local RIGHT_KEYS = {}
 for i, key in ipairs(LEFT_KEYS) do RIGHT_KEYS[i] = { frame = key.frame, k = mirror(key.k) } end
 
+-- The slide's ground pose: hips rolled back, chest lying back, the lead leg out in front with its heel skimming, the
+-- other foot by the lead knee, the trailing hand on the ground behind her, the other arm forward and up.
+local function slidePose(sh)
+	local pose = {
+		LowerTorso = { 30, -6, 0, 0, 0, 0 },
+		UpperTorso = { 16, 0, 0 },
+		Head = { -36, 0, 0 },
+	}
+	if sh then pose.LowerTorso[3] = 1.5 * math.sin(2 * math.pi * sh * 3 + 1) end
+	local T0, D = torso(pose)
+	local h1, h2 = K.fk(pose, "LeftUpperLeg")[2], K.fk(pose, "RightUpperLeg")[2]
+	pose.LowerTorso[5] = K.ground + 0.62 - math.min(h1, h2)
+	if sh then pose.LowerTorso[5] = pose.LowerTorso[5] + 0.02 * math.sin(2 * math.pi * sh * 3) end
+	local C = { T0[1], T0[2] + pose.LowerTorso[5], T0[3] }
+	K.leg(pose, "Left", { -0.12 * D, K.ground + 0.42, C[3] - 1.05 * D }, K.euler({ 25, 0, 0 }), { 0, 1, -0.3 })
+	K.leg(pose, "Right", { 0.05 * D, K.ground + 0.55, C[3] - 0.45 * D }, K.euler({ 5, 0, -40 }), { 0.5, 1, -0.4 })
+	local Rch = select(2, K.fk(pose, "Chest"))
+	K.reach(pose, "Right", { 0.62 * D, K.ground + 0.14, C[3] + 0.55 * D }, mul(Rch, K.euler({ -60, 0, 0 })), { 0.6, 0.2, 1 })
+	K.reach(pose, "Left", { -0.5 * D, C[2] + 0.1 * D, C[3] - 0.55 * D }, Rch, { -0.5, -1, 0 })
+	return pose
+end
+
+-- A joint turn part way from a to b along the shortest path (nil when the two are opposite turns).
+local function turnTo(a, b, s)
+	local R1, R2 = K.euler(a), K.euler(b)
+	local d = K.mul(T3(R1), R2)
+	local ang = math.acos(math.clamp((d[1] + d[5] + d[9] - 1) / 2, -1, 1))
+	if ang < 1e-6 then return { a[1] or 0, a[2] or 0, a[3] or 0 } end
+	local ax = { d[8] - d[6], d[3] - d[7], d[4] - d[2] }
+	local l = math.sqrt(ax[1] ^ 2 + ax[2] ^ 2 + ax[3] ^ 2)
+	if l < 1e-6 then return nil end
+	return K.angles(K.mul(R1, K.about({ ax[1] / l, ax[2] / l, ax[3] / l }, ang * s)))
+end
+
+-- Every joint turned part way from a to b along the shortest path (missing joints as zeros), translations lerped.
+local function blend(a, b, s)
+	local o = {}
+	for joint, p in pairs(a) do
+		if type(p) == "table" then
+			local q = b[joint] and near3(b[joint], p) or {}
+			local r = turnTo(p, q, s) or {}
+			if not r[1] then for j = 1, 3 do r[j] = (p[j] or 0) + ((q[j] or 0) - (p[j] or 0)) * s end end
+			for j = 4, math.max(#p, #q) do r[j] = (p[j] or 0) + ((q[j] or 0) - (p[j] or 0)) * s end
+			o[joint] = r
+		end
+	end
+	for joint, q in pairs(b) do
+		if type(q) == "table" and not o[joint] then
+			local r = turnTo({ 0, 0, 0 }, q, s) or {}
+			if not r[1] then for j = 1, 3 do r[j] = (q[j] or 0) * s end end
+			for j = 4, #q do r[j] = q[j] * s end
+			o[joint] = r
+		end
+	end
+	return o
+end
+
+-- A clip between joint-table keys: smoothstep from each key to the next.
+local function keysClip(len, keys)
+	return { loop = false, len = len, step = 1 / 60, steady = true, lagK = 0, fn = function(t)
+		local i = 1
+		while i < #keys and keys[i + 1][1] < t do i += 1 end
+		local a, b = keys[math.min(i, #keys - 1)], keys[math.min(i + 1, #keys)]
+		local u = math.clamp((t - a[1]) / (b[1] - a[1]), 0, 1)
+		u = u * u * (3 - 2 * u)
+		return blend(a[2], b[2], u)
+	end }
+end
+
+-- The slide and crouch poses: S0 at rest on the ground, P the push off it, C the crouch, J the bonk's jolt.
+local S0 = slidePose(0)
+local P = dashPose(key({ 0, -14 }, 0, { -0.16, -0.5, 1.15, 10, { 0, 0.3, -1 } }, { 0.16, 0.1, 1.1, 0, { 0, 0.3, -1 } },
+	{ -0.45, -0.4, 0.2, { -0.5, -1, 0 } }, { 0.6, 0.35, 0.55, { 0.6, 0.2, 1 } }))
+local C = dashPose(key({ -16, -14 }, 0, { -0.22, -0.15, 1.05, 0, { -0.3, 0.3, -1 } }, { 0.22, 0.2, 1.05, 0, { 0.3, 0.3, -1 } },
+	{ -0.4, -0.35, 0.45, { -0.3, -1, 0 } }, { 0.4, -0.3, 0.45, { 0.3, -1, 0 } }))
+local BONK = copy(S0)
+BONK.UpperTorso[1] = BONK.UpperTorso[1] + 22
+BONK.Head[1] = BONK.Head[1] + 14
+BONK.LeftUpperArm[1] = BONK.LeftUpperArm[1] + 50
+BONK.RightUpperArm[1] = BONK.RightUpperArm[1] + 50
+BONK.LowerTorso[5] = BONK.LowerTorso[5] + 0.3
+
+-- The crouch's legs, kept put while the idle breathes and the root moves.
+local C_LEGS = {}
+for _, sd in { "Left", "Right" } do
+	local A, Rf = K.fk(C, sd .. "Foot")
+	local N, S = K.fk(C, sd .. "LowerLeg"), K.fk(C, sd .. "UpperLeg")
+	C_LEGS[sd] = { A, Rf, { N[1] - (S[1] + A[1]) / 2, N[2] - (S[2] + A[2]) / 2, N[3] - (S[3] + A[3]) / 2 } }
+end
+local function crouchIdle(t)
+	local p = copy(C)
+	local b = math.sin(2 * math.pi * t / 2)
+	p.UpperTorso[1] = (p.UpperTorso[1] or 0) + 2 * b
+	p.LowerTorso[5] = (p.LowerTorso[5] or 0) + 0.03 * b
+	for _, sd in { "Left", "Right" } do
+		local g = C_LEGS[sd]
+		K.leg(p, sd, g[1], g[2], g[3])
+	end
+	return p
+end
+
+-- The walk crouched: its steps shortened and its foot lift reduced, the root lower, the body folded over them.
+local function crouchWalk(t)
+	local b = L.clips.Walk.fn(t)
+	local legs = {}
+	for _, sd in { "Left", "Right" } do
+		local A, Rf = K.fk(b, sd .. "Foot")
+		local N, S = K.fk(b, sd .. "LowerLeg"), K.fk(b, sd .. "UpperLeg")
+		legs[sd] = { { 0.6 * A[1], K.ANKLE + 0.8 * (A[2] - K.ANKLE), 0.6 * A[3] }, Rf,
+			{ N[1] - (S[1] + A[1]) / 2, N[2] - (S[2] + A[2]) / 2, N[3] - (S[3] + A[3]) / 2 } }
+	end
+	local p = copy(b)
+	p.missLeft, p.missRight = nil, nil
+	p.LowerTorso[1] = (p.LowerTorso[1] or 0) - 12
+	p.LowerTorso[5] = (p.LowerTorso[5] or 0) - 0.75
+	p.UpperTorso[1] = (p.UpperTorso[1] or 0) - 10
+	p.Head[1] = (p.Head[1] or 0) + 22
+	for _, sd in { "Left", "Right" } do
+		local g = legs[sd]
+		K.leg(p, sd, g[1], g[2], g[3])
+	end
+	return p
+end
+
 -- The clips: the two gaits turned into the four strafes, the two back-pedals, and the four dashes.
 local W, J, R = L.clips.Walk.len, L.clips.Jog.len, L.clips.Run.len
 T.clips = {
@@ -260,6 +384,16 @@ T.clips = {
 	DashB = dashClip(BACK_KEYS, L.NEUTRAL),
 	DashL = dashClip(LEFT_KEYS, L.NEUTRAL),
 	DashR = dashClip(RIGHT_KEYS, L.NEUTRAL),
+	Slide = { loop = true, len = 1.2, step = 1 / 60, steady = true, fn = function(t) return slidePose(t / 1.2) end },
+	SlideIn = keysClip(0.2, { { 0, L.clips.Run.fn(0) }, { 0.2, S0 } }),
+	SlideUp = keysClip(0.267, { { 0, S0 }, { 0.08, P }, { 0.267, L.clips.Run.fn(0) } }),
+	SlideStand = keysClip(0.333, { { 0, S0 }, { 0.333, C } }),
+	SlideJump = keysClip(0.167, { { 0, S0 }, { 0.167, L.clips.Air.keys[1][2] } }),
+	SlideBonk = keysClip(0.5, { { 0, S0 }, { 0.08, BONK }, { 0.25, C }, { 0.5, L.NEUTRAL } }),
+	CrouchIdle = { loop = true, len = 2, step = 1 / 60, steady = true, fn = crouchIdle },
+	CrouchWalk = { loop = true, len = L.clips.Walk.len, step = 1 / 60, steady = true, fn = crouchWalk },
 }
+T.clips.SlideInDash = keysClip(0.167, { { 0, T.clips.Dash.fn(8 / 30) }, { 0.167, S0 } })
+T.stride = { CrouchWalk = L.stride.Walk * 0.6 }
 
 return T

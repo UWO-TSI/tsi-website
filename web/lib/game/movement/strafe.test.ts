@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { strafeClip, strafeFocus, strafeLock, strafeSector, toggleStrafeLock } from "./strafe";
+import { strafeClip, strafeFocus, strafeLock, strafeSector, toggleStrafeLock, moveLean, leanEase } from "./strafe";
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -44,5 +44,23 @@ describe("the strafe lock's toggle", () => {
     expect(strafeLock.on).toBe(true);
     toggleStrafeLock();
     expect(strafeLock.on).toBe(false);
+  });
+});
+
+describe("moveLean (FlameMagic's Leaning)", () => {
+  it("leans 10 degrees toward a sideways move, none forward unless locked", () => {
+    const [p, r] = moveLean(-Math.PI / 2, 0, 5, false); // moving right, facing +z
+    expect(p).toBeCloseTo(0, 6); expect(r).toBeCloseTo(10, 6);
+    const [p2, r2] = moveLean(Math.PI / 2, 0, 5, true); // left, locked
+    expect(p2).toBeCloseTo(0, 6); expect(r2).toBeCloseTo(-10, 6);
+  });
+  it("pitches forward 10 moving forward under the lock, back moving back, nothing standing", () => {
+    expect(moveLean(0, 0, 5, true)[0]).toBeCloseTo(10, 6);
+    expect(moveLean(Math.PI, 0, 5, true)[0]).toBeCloseTo(-10, 6);
+    expect(moveLean(0, 0, 0.3, true)).toEqual([0, 0]);
+  });
+  it("eases 0.2 of the way a 60 Hz frame", () => {
+    expect(leanEase(1 / 60)).toBeCloseTo(0.2, 6);
+    expect(leanEase(1 / 30)).toBeCloseTo(0.36, 6);
   });
 });

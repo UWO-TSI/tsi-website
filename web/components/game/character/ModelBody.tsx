@@ -16,7 +16,7 @@ import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/char
 import { toolByKey } from "@/lib/game/tools";
 import { CHARACTER_SCALE, ClipRig, HeldGear, type HeldView, type WeaponView } from "./Character";
 import { LimbSmear } from "./limbSmear";
-import { strafeSector } from "@/lib/game/movement/strafe";
+import { leanEase, moveLean, strafeSector } from "@/lib/game/movement/strafe";
 
 export const MODEL_BODY_HEIGHT = 2.07;
 /** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
@@ -80,11 +80,12 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
 /**
  * Her gaits' ground speed at rate 1 (m/s): art/roblox/kit/HerLoco.luau `L.stride` (feet planted, no sliding). Walk about
  * 3 steps a second at 7.4, Jog 3.6 at Shift's 12, Run (the sprint) 3 at the 16 a dash carries (specs/movement/target-breakdown.md, Gaits).
- * The strafe gaits are their gait turned or reversed (art/roblox/kit/HerTech.luau): the same stride.
+ * The strafe gaits are their gait turned or reversed (art/roblox/kit/HerTech.luau): the same stride. CrouchWalk is
+ * the walk's steps at 0.6 (HerTech `T.stride`).
  */
 const GAITS = { Walk: 4.9416, Jog: 11.8933, Run: 16 } as const;
 const STRIDES = { ...GAITS, StrafeL: GAITS.Walk, StrafeR: GAITS.Walk, WalkBack: GAITS.Walk, StrafeJogL: GAITS.Jog, StrafeJogR: GAITS.Jog, JogBack: GAITS.Jog,
-  StrafeRunL: GAITS.Run, StrafeRunR: GAITS.Run, RunBack: GAITS.Run } as const;
+  StrafeRunL: GAITS.Run, StrafeRunR: GAITS.Run, RunBack: GAITS.Run, CrouchWalk: GAITS.Walk * 0.6 } as const;
 /** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
 const FADE_K = 1.6;
 /** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */
@@ -96,9 +97,11 @@ type Spring = { x: number; v: number };
 interface Ease {
   ready: boolean; seated: boolean; settle: number; lift: number; yaw: number; ox: number; oz: number; px: number; pz: number;
   yawPrev: number; speedPrev: number; lean: Spring; bank: Spring; tilt: Spring; look: Spring; chest: THREE.Quaternion; head: THREE.Quaternion; bones: THREE.Object3D[] | null;
+  /** The move lean (degrees, eased) and the hips and thighs as the clip left them, put back before the next frame. */
+  tipP: number; tipR: number; hips: THREE.Object3D[] | null; hipsQ: THREE.Quaternion[] | null;
 }
 const newEase = (): Ease => ({ ready: false, seated: false, settle: 0, lift: 0, yaw: 0, ox: 0, oz: 0, px: 0, pz: 0, yawPrev: 0, speedPrev: 0,
-  lean: { x: 0, v: 0 }, bank: { x: 0, v: 0 }, tilt: { x: 0, v: 0 }, look: { x: 0, v: 0 }, chest: new THREE.Quaternion(), head: new THREE.Quaternion(), bones: null });
+  lean: { x: 0, v: 0 }, bank: { x: 0, v: 0 }, tilt: { x: 0, v: 0 }, look: { x: 0, v: 0 }, chest: new THREE.Quaternion(), head: new THREE.Quaternion(), bones: null, tipP: 0, tipR: 0, hips: null, hipsQ: null });
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const at = new THREE.Vector3();
 const dashDir = new THREE.Vector3();
@@ -128,6 +131,23 @@ function placeBody(e: Ease, g: THREE.Group, m: CharacterMotion, dt: number) {
  */
 function groundDash(m: CharacterMotion) {
   if (m.play === "Dash" && !m.move && (!m.strafe || strafeSector(m.heading ?? m.yaw, m.yaw) === "F")) m.play = null;
+}
+/**
+ * FlameMagicMoveset's lean, reused with credit (lib/game/movement/strafe.ts moveLean): her hips tip into the move, the
+ * thighs counter its roll so the legs stay under her. Laid over the clip after the mixer and taken off before the next
+ * frame (a clip that keys no hips, a wave, never drifts).
+ */
+function unLean(e: Ease) {
+  if (e.hips && e.hipsQ) e.hips.forEach((o, i) => o.quaternion.copy(e.hipsQ![i]));
+}
+function moveLeanOn(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: number) {
+  const b = e.hips ??= ["LowerTorso", "LeftUpperLeg", "RightUpperLeg"].map(n => root.getObjectByName(n)!);
+  if (b.some(o => !o)) return;
+  (e.hipsQ ??= b.map(() => new THREE.Quaternion())).forEach((q, i) => q.copy(b[i].quaternion));
+  const [p, r] = e.seated || m.pose ? [0, 0] : moveLean(m.heading ?? m.yaw, m.yaw, m.speed, !!m.strafe), k = leanEase(dt);
+  e.tipP += (p - e.tipP) * k; e.tipR += (r - e.tipR) * k;
+  const P = THREE.MathUtils.degToRad(e.tipP), R = THREE.MathUtils.degToRad(e.tipR);
+  b[0].rotateX(P).rotateZ(R); b[1].rotateZ(-R); b[2].rotateZ(-R);
 }
 function spring(s: Spring, to: number, dt: number) {
   s.v += (SPRING_K * (to - s.x) - SPRING_C * s.v) * dt;
@@ -192,12 +212,14 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     const e = ease.current, step = Math.min(dt, 0.1);
     placeBody(e, g, m, step);
     unFollow(e, body.r.root);
+    unLean(e);
     groundDash(m);
     const dashed = m.play === "Dash"; // a dash her dash set plays (the back and side dashes under the strafe lock, an air dash)
     body.r.animate(step * (m.rate ?? 1), m, walkSpeed);
     if (dashed) body.smear.trigger(0.2, dashDir.set(Math.sin(m.heading ?? m.yaw), 0, Math.cos(m.heading ?? m.yaw)), 18);
     // The streak on the sprint's swaps only once the sprint carries the pose (not while a jog blends into it).
     body.smear.update(step * (m.rate ?? 1), THREE.MathUtils.smoothstep(body.r.weightOf("Run"), 0.5, 1));
+    moveLeanOn(e, body.r.root, m, step);
     followThrough(e, body.r.root, m, step, body.r.current);
   }, -1);
   return <group ref={group}>

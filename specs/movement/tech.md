@@ -47,6 +47,18 @@ The dash's effects today: a dust burst, afterimages (a ghost at 0.07 s and throu
 
 Our dash is instant (no wind-up) and shorter than every reference, so the clips take the references' shapes on the sim's curve: snap in, hold through the burst, settle into the gait.
 
+### FlameMagicMoveset-2 (the base, David 2026-11-28: "read these and use these as the bases for the movement reference")
+
+Credit: FlameMagicMoveset-2 from the RoVFX archive (handoff `source/`; ledger rows 348 and 350: its scripts and timing reused with credit, its animations re-authored). The file names no creator; the post's author is to be added here when the coordinator has it. Read with `rbx.py` (data only) from a scratch copy.
+
+| Script | What it does | Numbers | Here |
+|---|---|---|---|
+| `Dash.DashHandler` and its `Presets` (forward, back, left, right) | The four dashes relative to the facing; the Presets are only animation ids (no keyframes in the file) | Wind-up 0.21 s, 60 studs/s for 0.31 s, back at 0.70 s, busy 0.71 s, cooldown 2.5 s | Our sim's dash is instant and shorter (0.2 s burst); the four clips are re-authored on it (section 3) |
+| `StarterCharacterScripts.Leaning` | Every render step: the RootJoint tips by the move's direction against the facing, forward part as pitch and sideways part as roll, each times 10 degrees; each hip counters the roll by 10 degrees; lerped 0.2 a frame; nothing under 2 studs/s | 10 degrees, 0.2 a frame (about 13/s at 60 fps), 2 studs/s | Ported: `strafe.ts moveLean`, applied on her hips and thighs in ModelBody. The sideways roll always (it is only non-zero when she strafes); the forward pitch only under the strafe lock, so it does not stack on the movement lane's authored run lean |
+| `Sprint` and `SprintHandler` (the movement lane's) | Double-tap W within 0.4 s to sprint; walk speed 16 to 30 (25 on the server's `Running` value); a jump stops the run animation and it resumes on landing; E or C ends it | 0.4 s double tap, 16 to 30 studs/s | Recorded only |
+| `DoubleJump` (the movement lane's) | A second jump once falling for 0.25 s; the camera's offset drops 3 studs and tweens back over 0.5 s (Sine Out) | 0.25 s, 3 studs, 0.5 s | Recorded only |
+| Flip | No flip script in the file | | |
+
 ## 3. The plan
 
 ### Dash set: `DashF`, `DashB`, `DashL`, `DashR` (16 frames, 0.533 s, one-shots)
