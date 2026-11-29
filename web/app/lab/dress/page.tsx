@@ -3,7 +3,7 @@
 /**
  * /lab/dress: her 2 m body dressed from a look (lane face-hair, lib/game/character/herDress.ts), alone, for close-up
  * stills of every face and hair option. Dev-only via the lab layout.
- *   ?body=girl|boy|today (today's character in the same look, to compare)  ?markers=1 (her model as built)  ?look=<JSON> (its face and head pieces: hair) (parsed like a saved look)  ?cam=front|q3r|q3l|sider|sidel|above|below
+ *   ?body=girl|boy|today (today's character in the same look, to compare)  ?markers=1 (her model as built)  ?look=<JSON> (its face and head pieces: hair) (parsed like a saved look)  ?events=halloween (wear its event pieces)  ?cam=front|q3r|q3l|sider|sidel|above|below
  * Capture hooks: window.__dressLook(json) swaps the look live, window.__dressCam = { pos, at, fov } frees the camera,
  * window.__dressFace = a face override (face.ts FaceOverride, e.g. { eyeFrame: "closed" }), window.__dressReady is
  * set once she is drawn.
@@ -14,9 +14,9 @@ import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { BASE_URL, FACE_ATLAS_URLS, FACE_ATLAS2_URLS, parseLook, resolveParts, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
+import { BASE_URL, FACE_ATLAS_URLS, FACE_ATLAS2_URLS, parseLook, resolveParts, setEventsOpen, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
 import { gltfsOf } from "@/lib/game/gltfsOf";
-import Character, { BODY_MATERIAL, HAIR, type CharacterMotion } from "@/components/game/character/Character";
+import Character, { BODY_MATERIAL, COLOUR, HAIR, type CharacterMotion } from "@/components/game/character/Character";
 import { loadFacePage, prepareFaceAtlas } from "@/lib/game/character/faceMaterial";
 import { HerDress, onHead, todaysHead } from "@/lib/game/character/herDress";
 import type { FaceOverride } from "@/lib/game/character/face";
@@ -55,6 +55,7 @@ function Her({ build, look, face }: { build: string; look: CharacterLook; face: 
   const loaded = gltfsOf([BASE_URL, ...parts.map(p => p.url)]);
   useEffect(() => HAIR.creatorUp(), []);
   useEffect(() => (parts.some(p => p.map) ? HAIR.wear(true) : undefined), [parts]);
+  useEffect(() => { if (parts.some(p => p.colour)) COLOUR.ensure(); }, [parts]);
   useEffect(() => dress?.setHead(parts, loaded.slice(1).map(g => g.scene), todaysHead(loaded[0].scene), BODY_MATERIAL), [dress, parts, loaded]);
   useFrame((_, dt) => {
     dress?.update(dt, null, { face: face.current });
@@ -84,7 +85,7 @@ function Today({ look }: { look: CharacterLook }) {
 
 function DressLab() {
   const q = useMemo(() => new URLSearchParams(location.search), []);
-  const [look, setLook] = useState(() => { try { return parseLook(JSON.parse(q.get("look") ?? "{}")); } catch { return parseLook({}); } });
+  const [look, setLook] = useState(() => { setEventsOpen(new Set(q.get("events")?.split(",") ?? [])); try { return parseLook(JSON.parse(q.get("look") ?? "{}")); } catch { return parseLook({}); } });
   const face = useRef<FaceOverride | null>(null);
   useEffect(() => {
     const w = window as DressWindow;

@@ -51,7 +51,23 @@ export const HER_HAIR: Record<string, HairFit> = {
   hair_curly_pigtails: { back: 0.1, out: 0.06 },
   hair_braided_pigtails: { back: 0.04 },
   hair_buns_braid: { out: 0.06 },
+  // Glasses (face-hair page 3): carried, they sat about 4 to 5 cm under her eyes (as on today's head, under its eyes).
+  // Each comes up until its lenses frame her eyes (a half rim's under them, the shades over them, the droopy kitty pair
+  // low, as drawn; the monocle in onto her eye), and those whose arms ran through her ears pitch back-up (`tilt`) until
+  // the arms rest on top of them, `y` taking back the lenses' drop.
+  acc_glasses_round: { y: 0.062, tilt: 0.1 },
+  acc_glasses_square: { y: 0.067, tilt: 0.1 },
+  acc_thin_glasses: { y: 0.077, tilt: 0.16 },
+  acc_half_rim_glasses: { y: 0.052, tilt: 0.1 },
+  acc_half_rim_glasses_silver: { y: 0.052, tilt: 0.1 },
+  acc_gold_rimless_shades: { y: 0.052, tilt: 0.1 },
+  acc_square_shades: { y: 0.05 },
+  acc_kitty_bow_glasses: { y: 0.04 },
+  acc_gold_monocle: { x: 0.012, y: 0.01 },
 };
+/** A piece's fit; dev: window.__herHair ({ [part id]: HairFit }) lays over it, read when the look's head pieces are set. */
+const hairFit = (id: string): HairFit | undefined => process.env.NODE_ENV === "development" && typeof window !== "undefined"
+  ? { ...HER_HAIR[id], ...(window as { __herHair?: Record<string, HairFit> }).__herHair?.[id] } : HER_HAIR[id];
 /**
  * Today's head (the skull every head piece is fitted to): the V8_Head primitives of the base GLB's scene (skin and face
  * shell) measured round the skull's centre, and its eye line (the latitude of its face canvas's eye anchor). Once per
@@ -119,7 +135,7 @@ export const HER_FACE = {
     weird_eyes: 0.051, spiral: 0.049, retro_wink: 0.048, tired_lines: 0.038, cat_wide: 0.035, relieved: 0.029,
     squint_blush: 0.026, squint: 0.024, scribble: 0.022, yellow_eyes: 0.02, close_dots: -0.14,
   } as Record<string, number>,
-  eyeApart: { stare: 0.04 } as Record<string, number>,
+  eyeApart: { stare: 0.04, close_dots: 0.12 } as Record<string, number>,
   talk: ["small_open"] as readonly string[],
 };
 export function herFaceFit(look: Pick<CharacterLook, "eyes" | "mouth">, shown: Pick<CharacterLook, "eyes" | "mouth"> = look): HeadFaceFit {
@@ -175,15 +191,18 @@ export class HerDress {
    */
   setHead(parts: readonly ResolvedPart[], scenes: readonly THREE.Object3D[], today: TodaysHead, material: THREE.Material) {
     const worn = parts.map((p, i) => ({ p, scene: scenes[i] })).filter(({ p }) => onHead(p.id));
-    const key = JSON.stringify(worn.map(({ p }) => [p.id, p.tints, p.map ?? null, p.fit, HER_HAIR[p.id] ?? null]));
+    const key = JSON.stringify(worn.map(({ p }) => [p.id, p.tints, p.map ?? null, p.fit, hairFit(p.id) ?? null]));
     if (key === this.hairKey) return;
     this.hairKey = key;
     if (this.hair) { this.hair.removeFromParent(); this.hair.geometry.dispose(); this.hair = null; }
     if (!worn.length) return;
     const t = transfer(today, this.surface, this.eyeLat);
+    // A covering hat leaves out the hair under its crown, as on today's body (Character.tsx lookPieces, rig.ts cutIndex).
+    const hat = worn.map(({ p }) => PART_BY_ID.get(p.id)).find(c => c?.hatCut !== undefined);
     const pieces = worn.map(({ p, scene }) => {
       const bones = skinnedPrimitives(scene)[0].skeleton.bones;
-      return carryGeometry(mergeLook([{ root: scene, tints: p.tints, map: p.map, fit: p.fit }], bones), t, HER_HAIR[p.id], this.chin);
+      const cuts = hat && PART_BY_ID.get(p.id)?.full ? [{ name: "_HATCUT", bit: hat.hatCut! }] : [];
+      return carryGeometry(mergeLook([{ root: scene, tints: p.tints, map: p.map, fit: p.fit, cuts }], bones), t, hairFit(p.id), this.chin);
     });
     const geometry = pieces.length === 1 ? pieces[0] : mergeGeometries(pieces, false)!;
     const mesh = this.hair = new THREE.Mesh(geometry, material);
@@ -213,7 +232,7 @@ export class HerDress {
     if (talking) motion.talk = Math.max(0, motion.talk! - dt);
     // Never another face (HER_FACE): no clip's or a forced expression; a forced eye frame or mouth still shows.
     const pose = this.anim.update(dt, this.look, clip, talking, motion.face && { ...motion.face, expression: undefined });
-    const fit = herFaceFit(this.look, pose), key = `${this.lookKey}|${poseKey(pose)}|${fit.eyesSize},${fit.mouthSize},${fit.extrasSize},${fit.mouthUp}`;
+    const fit = herFaceFit(this.look, pose), key = `${this.lookKey}|${poseKey(pose)}|${fit.eyesSize},${fit.mouthSize},${fit.extrasSize},${fit.mouthUp},${fit.eyesUp},${fit.eyesApart}`;
     if (key === this.shown) return;
     this.shown = key;
     this.face.set(PALETTE.skin[this.look.skin], faceSlots(this.look, pose, fit));

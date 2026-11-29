@@ -89,7 +89,7 @@ function lazyAtlas(url: string, blank: number[]) {
     },
   };
 }
-const COLOUR = lazyAtlas(COLOUR_ATLAS_URL, [255, 255, 255, 255]);
+export const COLOUR = lazyAtlas(COLOUR_ATLAS_URL, [255, 255, 255, 255]);
 /** clothing-v2: the design atlas (look.ts DESIGNS): a garment vertex whose u is DESIGN_U or more paints the texel at
  * (u - DESIGN_U, v) over its tint by the texel's alpha; until it loads, a clear texel (the tint alone). */
 const DESIGN = lazyAtlas(DESIGN_ATLAS_URL, [0, 0, 0, 0]);
