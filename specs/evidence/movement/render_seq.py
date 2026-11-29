@@ -66,9 +66,10 @@ cam = bpy.data.objects.new("cam", cam_data)
 sc.collection.objects.link(cam)
 sc.camera = cam
 if VIEW == "side":
-    cam_data.lens = 106  # her hip-to-head length the same size as the reference's (about 170 px)
-    target = Vector((0, 0, 0.62))
-    cam.location = Vector((7.2, 0, 0.62))
+    cam_data.lens = float(os.environ.get("LENS", 106))  # 106: her hip-to-head length the reference's size (about 170 px)
+    aim = float(os.environ.get("AIM", 0.62))  # page 3's taller gaits: AIM 0.95, LENS 85
+    target = Vector((0, 0, aim))
+    cam.location = Vector((7.2, 0, aim))
 else:
     cam_data.lens = 35
     target = Vector((0, 0, 1.55))
