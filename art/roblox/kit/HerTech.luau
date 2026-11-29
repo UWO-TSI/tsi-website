@@ -211,10 +211,10 @@ end
 -- under them, the trailing leg stretched back and up with the toes pointed, the arms swept back along her sides.
 local DASH_F0 = key({ -20, -14 }, 0, { -0.16, 0.0, 1.3, 0, { 0, 0.3, -1 } }, { 0.16, 0.6, 1.2, -30, { 0, -0.6, -1 } },
 	{ -0.45, 0.2, 0.3, { 0, -1, 0.5 } }, { 0.45, 0.2, 0.3, { 0, -1, 0.5 } })
-local DASH_F2 = key({ -40, -30 }, 0.2, { -0.16, 0.15, 0.95, 0, { 0, -0.2, -1 } }, { 0.16, 1.33, 0.66, -60, { 0, -1, 0.3 } },
+local DASH_F2 = key({ -46, -30 }, 0.3, { -0.16, 0.2, 0.85, 0, { 0, -0.2, -1 } }, { 0.16, 1.33, 0.66, -60, { 0, -1, 0.3 } },
 	{ -0.5, 0.55, -0.05, { 0, -1, 0.5 } }, { 0.5, 0.55, -0.05, { 0, -1, 0.5 } })
 DASH_F2.headPitch = 38
-local DASH_F8 = over(DASH_F2, { tilt = -42, hands = { Left = { back = 0.6 }, Right = { back = 0.6 } } })
+local DASH_F8 = over(DASH_F2, { tilt = -48, hands = { Left = { back = 0.6 }, Right = { back = 0.6 } } })
 local DASH_F12 = key({ -30, -20 }, 0.05, { -0.16, -0.2, 1.2, 0, { 0, 0.3, -1 } }, { 0.16, 0.8, 0.95, -40, { 0, -1, -0.3 } },
 	{ -0.42, 0.2, 0.25, { 0, -1, 0.5 } }, { 0.42, 0.2, 0.25, { 0, -1, 0.5 } })
 DASH_F12.headPitch = 34
@@ -231,13 +231,13 @@ local BACK_F12 = key({ 0, -10 }, 0, { -0.16, -0.25, 1.38, 0, { 0, 0.3, -1 } }, {
 	{ -0.42, -0.3, 0.4, { -0.5, -1, 0 } }, { 0.42, -0.3, 0.4, { 0.5, -1, 0 } })
 local BACK_KEYS = { { frame = 0, k = BACK_F0 }, { frame = 2, k = BACK_F2 }, { frame = 8, k = BACK_F8 }, { frame = 12, k = BACK_F12 } }
 
--- Left (#24's lunge): tilted about 30 degrees into the travel, the lead leg reaching out, the trailing leg tucked up
--- under her, the lead arm up and out, the other across the chest. Right is its mirror.
+-- Left (#24's side dash): off the ground, tilted about 50 degrees into the travel, both legs tucked (the lead one
+-- out to the side, the trailing one under her), the lead arm up and out, the other across the chest. Right is its mirror.
 local LEFT_F0 = key({ -4, -4, -10, -4, 4, 10 }, 0, { -0.45, 0, 1.4, 0, { -1, 0.3, -0.6 } }, { 0.25, 0, 1.4, 0, { 0.3, 0.2, -1 } },
 	{ -0.6, 0, 0.2, { -0.3, -1, 0.3 } }, { 0.15, -0.3, 0.3, { 0.6, -1, 0 } })
-local LEFT_F2 = key({ -8, -6, -30, -10, 12, 32 }, 0.18, { -0.85, -0.1, 1.15, 0, { -1, 0.3, -0.6 } }, { 0.08, 0.1, 0.85, -30, { 0.3, 0.2, -1 } },
-	{ -0.6, 0.05, -0.3, { -0.3, -1, 0.3 } }, { -0.1, -0.4, 0.05, { 0.6, -1, 0 } })
-local LEFT_F8 = over(LEFT_F2, { roll = -33 })
+local LEFT_F2 = key({ -10, -6, -48, -14, 15, 45 }, 0.55, { -0.75, -0.15, 1.0, 0, { -1, 0.3, -0.6 } }, { 0.05, 0.25, 0.7, -40, { 0.3, 0.2, -1 } },
+	{ -0.6, 0.05, -0.45, { -0.3, -1, 0.3 } }, { -0.05, -0.45, 0.05, { 0.6, -1, 0 } })
+local LEFT_F8 = over(LEFT_F2, { roll = -52, lift = 0.45 })
 local LEFT_F12 = key({ -6, -4, -10, -4, 4, 10 }, 0, { -0.5, 0, 1.38, 0, { -1, 0.3, -0.6 } }, { 0.25, 0, 1.4, 0, { 0.3, 0.2, -1 } },
 	{ -0.65, 0, 0.3, { -0.3, -1, 0.3 } }, { 0.25, -0.2, 0.35, { 0.6, -1, 0 } })
 local LEFT_KEYS = { { frame = 0, k = LEFT_F0 }, { frame = 2, k = LEFT_F2 }, { frame = 8, k = LEFT_F8 }, { frame = 12, k = LEFT_F12 } }
