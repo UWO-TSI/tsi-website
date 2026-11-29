@@ -956,6 +956,23 @@
    ]
   },
   {
+   "name": "DigAgain",
+   "length": 2.6,
+   "loop": false,
+   "frames": 78,
+   "endsNeutral": false,
+   "hits": [
+    0.42
+   ]
+  },
+  {
+   "name": "DigEnd",
+   "length": 0.8,
+   "loop": false,
+   "frames": 24,
+   "endsNeutral": true
+  },
+  {
    "name": "Net",
    "length": 1.1,
    "loop": false,
@@ -1331,6 +1348,23 @@
    "hits": [
     0.46
    ]
+  },
+  {
+   "name": "StrikeAgain",
+   "length": 1.9,
+   "loop": false,
+   "frames": 57,
+   "endsNeutral": false,
+   "hits": [
+    0.46
+   ]
+  },
+  {
+   "name": "StrikeEnd",
+   "length": 0.75,
+   "loop": false,
+   "frames": 23,
+   "endsNeutral": true
   },
   {
    "name": "Craft",

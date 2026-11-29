@@ -414,6 +414,28 @@ Object.assign(SESSIONS, {
   "pg63-Forage": gather63("Forage"),
 });
 
+// Page 6 round 4: the chains. Three digs (three strikes) tapped just before each reaches her stance, so each goes
+// straight on from it, then no more taps: the put-away onto her shoulder, and a walk off. Picking up and foraging with
+// her head watched over the look (`head`, `headEnd`: its world turn in degrees a second between two times after the act).
+const chain64 = (tag, held, clip, n, every) => ({ jpg: true, q: `${P1}&bodyheld=${held}`, steps: [
+  { teleport: [20.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 0.6 } }, { wait: 3000 }, { hud: false },
+  { cam: { rel: true, dist: 5.2, off: 0.9, h: 1.9, look: 1.05 } }, { wait: 600 },
+  { clip: `pg64-${tag}` }, { wait: 400 }, { watch: true }, { tapTo: [4, 0] }, { wait: 1150 },
+  ...tap(clip, n, every),
+  { wait: 1800 }, { tapTo: [5, 0] }, { wait: 1600 }, { watchEnd: true }, { wait: 8000 }, { clip: null },
+] });
+const gather64 = (kind, from, to) => ({ jpg: true, catch: "evidence", q: P1, steps: [
+  { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 3000 }, { hud: false },
+  { gather: kind }, { wait: 1500 }, { cam: { rel: true, dist: 3.8, off: 0.9, h: 1.2, look: 0.45 } }, { wait: 800 },
+  { clip: `pg64-${kind}` }, { wait: 600 }, { head: true }, { act: true }, { wait: 1700 }, { shot: `pg64-${kind}-look` }, { wait: 1500 }, { headEnd: [from, to] }, { wait: 2600 }, { clip: null },
+] });
+Object.assign(SESSIONS, {
+  "pg64-dig": chain64("dig", "shovel-basic", "Dig", 3, 2450),
+  "pg64-strike": chain64("strike", "pickaxe-basic", "Strike", 3, 1750),
+  "pg64-Pickup": gather64("Pickup", 1500, 1900),
+  "pg64-Forage": gather64("Forage", 1630, 1960),
+});
+
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });
 for (const name of want) {
   const S = SESSIONS[name];
@@ -533,6 +555,23 @@ for (const name of want) {
     else if ("watchEnd" in st) console.log(`[${name}] watch`, await page.evaluate(() => { const w = window.__watch; w.on = false;
       const dt = w.dts.slice(1).sort((a, b) => a - b), med = dt[dt.length >> 1];
       return `${w.frames} frames, median ${med.toFixed(1)} ms; fastest turn (deg per 1/60 s @ ms): ` + Object.entries(w.worst).map(([k, [a, t]]) => `${k} ${a.toFixed(0)}@${t}`).join(", "); }));
+    else if ("head" in st) await page.evaluate(() => {
+      // Her head's world turn every rendered frame from now (the act), in degrees a second, for headEnd.
+      const st = window.__orbit.three(), h = st.scene.getObjectByName("player-body").getObjectByName("Head"), Q = st.camera.quaternion.constructor;
+      const w = window.__head = { on: true, t0: performance.now(), log: [] };
+      let prev = null;
+      const step = now => {
+        if (!w.on) return;
+        const q = h.getWorldQuaternion(new Q());
+        if (prev) w.log.push([now - w.t0, 2 * Math.acos(Math.min(1, Math.abs(prev.q.dot(q)))) * 180 / Math.PI * 1000 / Math.max(1, now - prev.now)]);
+        prev = { q, now };
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    else if ("headEnd" in st) console.log(`[${name}] head`, await page.evaluate(([a, b]) => { const w = window.__head; w.on = false;
+      const v = w.log.filter(([t]) => t >= a && t <= b).map(([, d]) => d), max = Math.max(...v), mean = v.reduce((s, d) => s + d, 0) / v.length;
+      return `${a}-${b} ms after the act: ${v.length} frames, max ${max.toFixed(2)} deg/s, mean ${mean.toFixed(2)} deg/s`; }, st.headEnd));
     else if ("tapTo" in st) await page.evaluate(([dx, dz]) => { const s = window.__move.sim.current.state; window.__move.tapTo(s.x + dx, s.z + dz); }, st.tapTo);
     else if ("act" in st) await page.evaluate(() => window.dispatchEvent(new CustomEvent("tsi:peaceful-act", { detail: { id: window.__gather } })));
     else if ("tripGo" in st) await page.evaluate(([a, b]) => window.__trip.start(a, b), st.tripGo);

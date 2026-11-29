@@ -91,3 +91,57 @@ describe("ClipRig chains (her body, page 6: \"make sure stringing the animation 
     expect(deg(bone)).toBeCloseTo(90, 0); // the new dig's opening carry
   });
 });
+
+describe("ClipRig tool chains (her body, page 6 round 3: \"if youre shoveling you should continue to shovel\")", () => {
+  const q = (deg: number) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (deg * Math.PI) / 180);
+  const arm = (name: string, len: number, degs: number[]) => new THREE.AnimationClip(name, len, [new THREE.QuaternionKeyframeTrack("RightUpperArm.quaternion",
+    degs.map((_, i) => (i * len) / (degs.length - 1)), degs.flatMap(d => q(d).toArray()))]);
+  const deg = (b: THREE.Bone) => (b.quaternion.angleTo(q(0)) * 180) / Math.PI;
+  /** The carry holds the arm at 90; a dig leaves it and ends in the stance at 30; DigAgain works from 30 to 30; DigEnd goes from 30 back up to 90. */
+  function rig(chains = true) {
+    const root = new THREE.Object3D(), bone = new THREE.Bone(), sock = new THREE.Object3D();
+    bone.name = "RightUpperArm";
+    root.add(bone);
+    const clips = [arm("Idle", 1, [0, 0]), arm("HoldShoulder", 2, [90, 90]), arm("Dig", 2.6, [90, 60, 30])];
+    if (chains) clips.push(arm("DigAgain", 2.6, [30, 10, 30]), arm("DigEnd", 0.8, [30, 90]));
+    const r = new ClipRig(root, clips, [bone], { R: sock, L: sock, Back: sock });
+    if (chains) r.fadeK = 1.6;
+    return { r, bone, m: { speed: 0, yaw: 0, lift: 0, pose: null, hold: "HoldShoulder" } as CharacterMotion };
+  }
+  const run = (r: ClipRig, m: CharacterMotion, s: number, each?: () => void) => { for (let i = 0; i < Math.round(s * 60); i++) { r.animate(1 / 60, m, 2); each?.(); } };
+  it("goes from one dig straight into the next from her stance, never back up to the shoulder between", () => {
+    const { r, bone, m } = rig();
+    m.play = "Dig";
+    run(r, m, 2.4);
+    m.play = "Dig"; // asked for mid-dig: queued for the stance
+    run(r, m, 0.2);
+    let high = 0;
+    run(r, m, 2.0, () => { high = Math.max(high, deg(bone)); });
+    expect(r.current).toBe("DigAgain");
+    expect(high).toBeLessThan(40);
+  });
+  it("puts the tool back on her shoulder once no other dig is asked for", () => {
+    const { r, bone, m } = rig();
+    m.play = "Dig";
+    run(r, m, 2.7);
+    expect(r.current).toBe("DigEnd");
+    run(r, m, 1.2);
+    expect(r.current).toBe("Idle");
+    expect(deg(bone)).toBeCloseTo(90, 0);
+  });
+  it("goes on from the stance when the next dig comes just as the put-away begins", () => {
+    const { r, m } = rig();
+    m.play = "Dig";
+    run(r, m, 2.7);
+    expect(r.current).toBe("DigEnd");
+    m.play = "Dig";
+    run(r, m, 1 / 60);
+    expect(r.current).toBe("DigAgain");
+  });
+  it("leaves a rig without the chain's clips (today's body) playing each dig whole", () => {
+    const { r, m } = rig(false);
+    m.play = "Dig";
+    run(r, m, 2.8);
+    expect(r.current).toBe("Idle");
+  });
+});

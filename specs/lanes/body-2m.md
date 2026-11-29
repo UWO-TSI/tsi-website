@@ -148,6 +148,20 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 - Phase 2: her collision column 0.26 (`MoveTuning.radius`, `MODEL_BODY_RADIUS`, sim test), the stamina arc on her height (`HudBars` `ARC_BODY`; not verified on screen: the onboarding tour hides the bars signed out). Seat lifts were phase 1. a7 rail and a8 counters wait for David's references; a13 throw and a14 radii (both optional, 1.2x) are asked on page 2.
 - Main is red on its own: 3 `RodAura.test.ts` failures arrive with the rod-touchup merge (5221df56a), the same on a clean origin/main.
 
+## Page 6 round 3 marks (David, 2026-11-29, relayed by the coordinator)
+
+- net-3: approved.
+- shovel-3 (redo): "make string animation doesnt end on shoulder, shoulder should be when youre done, if youre shoveling you should continue to shovel"
+- pickaxe-3 (redo): "same thing should keep striking and not put on shoulder between strike"
+- hands-3 (redo): "when looking in hand keep head still and not shake"
+- Coordinator: repeated digs or strikes stay in the working stance and go straight from one into the next; the tool
+  goes back on the shoulder only when she's done (no more taps). Split each clip into a loopable work section and an
+  end-to-shoulder section; a repeat tap plays the work section again, release plays the end. Seams checked with
+  her-pops --seam; 3 digs and 3 strikes in game, then the put-away. Pickup and Forage: the head and neck hold still
+  while she looks at the item in her palm (measure the head's angular speed over the hold, near zero), the idle sway
+  back after the bag. Stills and sheets to the coordinator before publishing; republish page 6 at the same URL with
+  shovel-4, pickaxe-4, hands-4, carrying the approved cards. Studio was at place version 45 (ask first).
+
 ## Page 6 round 2 marks (David, 2026-11-28, relayed by the coordinator)
 
 - Approved: cast-2, tag-trophy-2 (and the earlier catch, after, tools).

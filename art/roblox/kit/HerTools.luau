@@ -61,9 +61,15 @@ end
 -- A beat: { time, B(...), grip, the grip's place, the tool's way (toward its working end), the left hand's studs along
 -- the handle (- toward the butt), opts: pole / poleL (the elbows), face (where the tool's face looks), rf (right ankle) }.
 local function B(drop, yaw, x, ut, head, lz, rz, tilt, z) return { drop, yaw or 0, x or 0, ut[1], ut[2], ut[3], head[1], head[2], head[3], lz or -0.05, rz or 0.05, tilt or 0, z or 0 } end
-local function track(list)
-	local beats, keys, memo = {}, { list[1] }, {}
-	for i = 2, #list - 1 do table.insert(beats, list[i]) end
+-- The first and last items may be beats too (a chain's stance, page 6 round 4): the track then starts or ends on them,
+-- at rest, with no raw pose before or after. `from`: the hands' memo a chain's last clip ended with (returned second),
+-- so the next solves her wrists from the same turn and the join is exact.
+local function isBeat(b) return type(b[3]) == "string" end
+local function track(list, from)
+	local first, last = isBeat(list[1]), isBeat(list[#list])
+	local beats, keys, memo = {}, first and {} or { list[1] }, {}
+	for k, v in pairs(from or {}) do memo[k] = v end
+	for i = first and 1 or 2, last and #list or #list - 1 do table.insert(beats, list[i]) end
 	local function at(field, k, t)
 		local pts = {}
 		for _, b in ipairs(beats) do table.insert(pts, { b[1], field(b)[k] }) end
@@ -111,14 +117,17 @@ local function track(list)
 			o.pole[k] = at(function(b) return (b[7] and b[7].pole) or { 0.6, -1, 0.4 } end, k, t)
 			o.poleL[k] = at(function(b) return (b[7] and b[7].poleL) or { -0.6, -1, 0.4 } end, k, t)
 		end
+		-- A beat marked `fresh` solves her left fist anew (no memo): two clips reaching it from different starts (a strike
+		-- off the shoulder, one from her stance) go on from there the same, so both end in the same stance.
+		if near[1] == t and near[7] and near[7].fresh then memo.Left = nil end
 		if hasFace then
 			o.face = {}
 			for k = 1, 3 do o.face[k] = at(function(b) return b[7].face end, k, t) end
 		end
 		table.insert(keys, { t, K.hold(pose, near[3], pAt, dir, o) })
 	end
-	table.insert(keys, list[#list])
-	return keys
+	if not last then table.insert(keys, list[#list]) end
+	return keys, memo
 end
 
 -- Where the tools' ends are (studs; HerIK.SOCKET: model units to studs): the shovel's blade tip 0.51 along the handle
@@ -154,7 +163,7 @@ local function carryBeat(t, b) return { t, b or B(0, 0, 0, { 0, 0, 0 }, { 0, 0, 
 -- down the shaft. The shovel comes off her shoulder and is set upright in front, its scoop toward her; her right foot
 -- steps up onto the blade's top edge and drives it in with her weight (the contact); she levers the handle back toward
 -- her hip, bends her knees, slides the left hand down, lifts the dirt out on the blade, swings it round to her left and
--- flips it off, and puts the shovel back on her shoulder.
+-- flips it off, and comes to rest in her stance (DIG_REST; DigEnd puts the shovel back on her shoulder).
 local PUSH = { 0, -1, -0.14 }      -- the shaft upright, leaning a little toward her
 local TIP_IN = { 0.18, G - 0.75, -1.85 }
 local STEP_IN = K.add(TIP_IN, K.scale(K.unit(PUSH), -(SHOVEL_TIP - SHOVEL_STEP)))
@@ -164,7 +173,9 @@ local TOWARD = { 0, 0.1, 1 } -- the scoop facing her
 local LEVER = K.unit({ -0.24, -0.88, -0.42 })
 local DP = { pole = { 1, -0.6, 0.3 }, poleL = { -0.8, -0.8, 0.2 } }
 local function dp(face, rf) return { pole = DP.pole, poleL = DP.poleL, face = face, rf = rf } end
-local DIG = track({
+-- The stance between digs: the toss followed through and come to rest.
+local function DIG_REST(t) return { t, B(0.18, 22, -0.04, { -6, 18, 0 }, { -12, 12, 0 }, -0.25, 0.3, -3), "shovelHold", { 0.3, -0.3, -1.25 }, { -0.6, -0.7, -0.4 }, 1.4, dp({ -0.3, -1, 0.2 }) } end
+local DIG_BEATS = {
 	{ 0, CARRY },
 	carryBeat(0.22),
 	-- Off the shoulder (slowly): the blade swung up and out over her right side and down in front of her.
@@ -184,22 +195,38 @@ local DIG = track({
 	-- The toss: round to her left and flipped (fast), the dirt thrown off; the scoop turns over through facing ahead.
 	{ 1.97, B(0.27, 23, -0.045, { -6, 20, 0 }, { -10, 14, 0 }, -0.25, 0.3, -3), "shovelHold", { 0.38, -0.15, -1.2 }, { -0.85, 0, -0.55 }, 1.5, dp({ 0.3, 0.3, -1 }) },
 	{ 2.04, B(0.22, 30, -0.06, { -4, 26, 0 }, { -8, 18, 0 }, -0.25, 0.3, -2), "shovelHold", { 0.2, 0.1, -1.35 }, { -1, 0.12, -0.3 }, 1.4, dp({ -0.4, -1, 0 }) },
-	{ 2.24, B(0.1, 12, -0.02, { -2, 10, 0 }, { -6, 6, 0 }, -0.2, 0.2), "shovelHold", { 0.7, 0.6, -1.1 }, { 0.55, 0.8, -0.2 }, 1.0, dp({ -0.3, -1, -0.4 }) },
-	carryBeat(2.34),
-	{ 2.6, CARRY },
-})
+	DIG_REST(2.6),
+}
+local DIG, DIG_MEMO = track(DIG_BEATS)
+-- Digging on (page 6 round 3 mark: "make string animation doesnt end on shoulder, shoulder should be when youre done, if
+-- youre shoveling you should continue to shovel"): a dig ends in her working stance (DIG_REST: the toss followed
+-- through, the empty blade low at her left, scoop down, her eyes on the pile), and the next starts there (DigAgain:
+-- the blade swung back round in front and set on the spot, then the same dig, the blade in at the same 1.09 s);
+-- DigEnd puts the shovel back on her shoulder once no other dig is asked for (ClipRig CHAINS).
+local DIG_AGAIN = { DIG_REST(0),
+	{ 0.36, B(0.14, 10, -0.02, { -8, 8, 0 }, { -18, 4, 0 }, -0.25, 0.22, -2), "shovelHold", { 0.5, 0.35, -1.35 }, { -0.35, -0.75, -0.55 }, 1.2, dp({ 0.1, -0.2, 1 }) } }
+for i, b in ipairs(DIG_BEATS) do if b[1] >= 0.72 then table.insert(DIG_AGAIN, b) end end
+DIG_AGAIN = track(DIG_AGAIN, DIG_MEMO)
+local DIG_END = track({ DIG_REST(0),
+	{ 0.16, B(0.14, 12, -0.02, { -6, 10, 0 }, { -12, 8, 0 }, -0.22, 0.25, -2), "shovelHold", { 0.5, 0.15, -1.55 }, { -0.1, -0.15, -1 }, 1.2, dp({ -0.3, -1, 0 }) },
+	{ 0.32, B(0.08, 6, -0.01, { -4, 4, 0 }, { -10, 3, 0 }, -0.15, 0.15), "shovelHold", { 0.75, 0.75, -1.25 }, { 0.35, 0.9, -0.3 }, 1.0, dp({ -0.3, -1, -0.4 }) },
+	carryBeat(0.56),
+	{ 0.8, CARRY },
+}, DIG_MEMO)
 
 -- Striking a rock with the pickaxe (her body: 1.9 s, hit 0.46: the point lands at 0.874 s; page 6 mark: "pickaxe is
 -- backwards and goes through the head and body ... look online"). As a pick is used: the left hand at the end of the
 -- handle, the right up it; the head raised up and back over her right shoulder, not over her head, her weight back and
 -- her chest turned away, slowly, held a breath at the top; then fast, over the top and down, her body uncoiling and
 -- bending forward with the knees, the point (leading, square to the handle) into the rock in front; a small bounce off
--- it, a pry, and back up onto her shoulder.
+-- it, a pry, and drawn back into her stance (STRIKE_REST; StrikeEnd puts the pickaxe back on her shoulder).
 local ROCK = { 0.15, G + 0.35, -3.15 }
 local HIT_DIR = { 0, -0.45, -0.89 }
 local UP_R = { pole = { 1, 0.1, 0.5 }, poleL = { -0.6, -0.4, 0.8 } }
 local function sw(o, dir) local p = {}; for k, v in pairs(o) do p[k] = v end; p.face = lead(dir); return p end
-local STRIKE = track({
+-- The stance between strikes: the pick drawn back out of the rock and held low, ready to charge again.
+local function STRIKE_REST(t) return { t, B(0.16, 0, 0, { -10, 0, 0 }, { -12, 0, 0 }, -0.35, 0.25, -7, 0.12), "shovelHold", { 0.6, -0.1, -1.3 }, { 0.25, -0.5, -0.83 }, -0.2, { pole = { 1, -0.6, 0.3 }, poleL = { -0.6, -1, 0.3 }, face = lead({ 0.25, -0.5, -0.83 }) } } end
+local STRIKE_BEATS = {
 	{ 0, CARRY },
 	carryBeat(0.2),
 	-- The charge (slow): up off the shoulder and back, the left hand to the butt.
@@ -208,14 +235,26 @@ local STRIKE = track({
 	{ 0.8, B(0.07, -15, 0.08, { 13, -17, 0 }, { -16, 14, 0 }, -0.4, 0.3, 3), "shovelHold", { 0.99, 2.36, 0.1 }, { 0.14, 0.8, 0.58 }, -0.6, sw(UP_R, { 0, 0.8, 0.58 }) },
 	-- The swing (fast): over the top, the hands coming forward and down.
 	{ 0.84, B(0.12, -6, 0.03, { -10, -6, 0 }, { -14, 4, 0 }, -0.4, 0.3, -4, 0.08), "shovelHold", { 0.6, 1.4, -1.0 }, { 0.12, 0.98, -0.1 }, -0.6, sw({ pole = { 1, -0.3, 0.4 }, poleL = { -0.6, -0.6, 0.6 } }, { 0, 0.98, -0.1 }) },
-	{ 0.874, B(0.32, 0, 0, { -30, 0, 0 }, { -10, 0, 0 }, -0.4, 0.3, -16, 0.28), "shovelHold", pickAt(ROCK, HIT_DIR, lead(HIT_DIR)), HIT_DIR, -0.6, sw({ pole = { 1, -0.6, 0.3 }, poleL = { -0.6, -1, 0.3 } }, HIT_DIR) },
+	{ 0.874, B(0.32, 0, 0, { -30, 0, 0 }, { -10, 0, 0 }, -0.4, 0.3, -16, 0.28), "shovelHold", pickAt(ROCK, HIT_DIR, lead(HIT_DIR)), HIT_DIR, -0.6, sw({ pole = { 1, -0.6, 0.3 }, poleL = { -0.6, -1, 0.3 }, fresh = true }, HIT_DIR) },
 	-- The bounce off the rock, the pry, and up.
 	{ 0.95, B(0.3, 0, 0, { -27, 0, 0 }, { -12, 0, 0 }, -0.4, 0.3, -15, 0.27), "shovelHold", K.add(pickAt(ROCK, HIT_DIR, lead(HIT_DIR)), { 0, 0.22, 0.05 }), { 0, -0.36, -0.93 }, -0.6, sw({ pole = { 1, -0.6, 0.3 }, poleL = { -0.6, -1, 0.3 } }, { 0, -0.36, -0.93 }) },
 	{ 1.2, B(0.3, 0, 0, { -20, 0, 0 }, { -12, 0, 0 }, -0.4, 0.3, -12, 0.22), "shovelHold", K.add(pickAt(ROCK, HIT_DIR, lead(HIT_DIR)), { 0, -0.12, 0.2 }), { 0, -0.62, -0.78 }, -0.6, sw({ pole = { 1, -0.6, 0.3 }, poleL = { -0.6, -1, 0.3 } }, { 0, -0.62, -0.78 }) },
-	{ 1.5, B(0.12, 0, 0, { -6, 0, 0 }, { -8, 0, 0 }, -0.3, 0.2, -4, 0.06), "shovelHold", { 0.8, 0.75, -1.0 }, { 0.78, 0.6, -0.15 }, 0.2, { pole = { 1, -0.6, 0.3 }, poleL = { -0.6, -1, 0.3 }, face = { -0.4, 0, -1 } } },
-	carryBeat(1.66),
-	{ 1.9, CARRY },
-})
+	{ 1.5, B(0.14, 0, 0, { -8, 0, 0 }, { -10, 0, 0 }, -0.35, 0.25, -6, 0.1), "shovelHold", { 0.55, 0.05, -1.4 }, { 0.15, -0.45, -0.88 }, -0.3, { pole = { 1, -0.6, 0.3 }, poleL = { -0.6, -1, 0.3 }, face = lead({ 0.15, -0.45, -0.88 }) } },
+	STRIKE_REST(1.9),
+}
+local STRIKE, STRIKE_MEMO = track(STRIKE_BEATS)
+-- Striking on (page 6 round 3 mark: "same thing should keep striking and not put on shoulder between strike"): a strike
+-- ends in her stance (STRIKE_REST: both hands on the handle at her waist, the head held low over the rock, her eyes on
+-- it), the next charges from there (StrikeAgain: the same charge, swing and pry, the point in at the same
+-- 0.874 s), and StrikeEnd puts the pickaxe back on her shoulder once she's done.
+local STRIKE_AGAIN = { STRIKE_REST(0) }
+for _, b in ipairs(STRIKE_BEATS) do if b[1] >= 0.38 then table.insert(STRIKE_AGAIN, b) end end
+STRIKE_AGAIN = track(STRIKE_AGAIN, STRIKE_MEMO)
+local STRIKE_END = track({ STRIKE_REST(0),
+	{ 0.28, B(0.08, -4, 0.02, { 0, -4, 0 }, { -8, 2, 0 }, -0.3, 0.2, -2), "shovelHold", { 0.85, 1.0, -0.95 }, { 0.45, 0.85, -0.1 }, 0.4, { pole = { 1, -0.6, 0.3 }, poleL = { -0.6, -1, 0.3 }, face = { 0, -0.9, -0.3 } } },
+	carryBeat(0.52),
+	{ 0.75, CARRY },
+}, STRIKE_MEMO)
 
 -- The net (her body: 1.8 s, hit 0.48: across the bug at 0.86 s; page 6 mark: "slower less intense, look online for
 -- reference, should wave it across"): as a sweep net is used, both hands on the handle (the left at its end), the hoop
@@ -329,35 +368,37 @@ local BAG = { 0.74, -1.42, 0.12 }
 -- Picking something up (her body: 2.8 s, hit 0.40: the grasp at 1.12 s; page 6 mark: "when picking up, hand should hold
 -- infront of you, head turns, checks what is picked up then put in bag and stand up"; round 2: "look at it palm up"):
 -- down onto her knee, slowly; reaching to the ground; the grasp; her hand up in front of her chest and opened palm up,
--- the find resting on it, her head bowed and tilting one way and the other to look at it while the palm rocks a little;
--- into the bag at her hip; and up.
+-- the find resting on it; into the bag at her hip; and up. Round 3: "when looking in hand keep head still and not
+-- shake": her head turns to the find as the palm comes up and then holds (her chest and head keyed the same from the
+-- moment it arrives until it leaves for the bag, so the smooth curve through them is flat: no sway, no tilting one
+-- way and the other), the palm settling under it.
 local PALM = { 0.3, -0.55, -2.0 }
 local function palmAt(d) return K.add(PALM, d or { 0, 0, 0 }) end
+local LOOK, LEAN = { -26, -6, 4 }, -10
+-- Looking at it on her palm: the arrival (`d` the palm's offset, `f` its fingers' way), then the same chest and head held.
+local function look(t, d, f) return { t, kneel(LEAN, LOOK, palmAt(d), { 0, -1, -0.3 }, palmUp(palmAt(d), f)) } end
+local function looking(t0, t1)
+	return look(t0, { 0.04, -0.1, 0.04 }, { -0.15, 0.05, -1 }), look(t0 + 0.06, { 0.01, -0.02, 0.01 }, { -0.2, 0.06, -1 }),
+		look((t0 + t1) / 2, nil, { -0.25, 0.08, -1 }), look(t1 - 0.06, { 0.01, 0.01, 0 }, { -0.2, 0.06, -1 }), look(t1, { 0.01, 0.01, 0 }, { -0.2, 0.06, -1 })
+end
 local PICKUP = {
 	{ 0, N },
 	{ 0.6, kneel(-34, { -18, 0, 0 }, { 0.3, G + 0.7, -1.2 }, { 0, -1, -0.4 }) },
 	{ 0.92, kneel(-40, { -22, 0, 0 }, { 0.28, G + 0.45, -1.2 }, { 0, -1, -0.3 }) },
 	{ 1.12, kneel(-40, { -22, 0, 0 }, { 0.28, G + 0.42, -1.2 }, { 0, -1, -0.3 }) },
-	{ 1.42, kneel(-14, { -26, -4, 0 }, palmAt({ 0.04, -0.1, 0.04 }), { 0, -1, -0.3 }, palmUp(palmAt({ 0.04, -0.1, 0.04 }), { -0.15, 0.05, -1 })) },
-	{ 1.7, kneel(-10, { -26, -10, 10 }, palmAt(), { 0, -1, -0.3 }, palmUp(palmAt(), { -0.3, 0.1, -1 })) },
-	{ 1.98, kneel(-10, { -24, 6, -8 }, palmAt({ 0.02, 0.02, 0 }), { 0, -1, -0.3 }, palmUp(palmAt({ 0.02, 0.02, 0 }), { -0.05, 0.02, -1 })) },
-	{ 2.25, kneel(-6, { -12, 10, 0 }, BAG, { 0, -1, 0.2 }) },
-	{ 2.5, RISE },
-	{ 2.8, N },
 }
--- Foraging (her body: 2.8 s, hit 0.45: the pluck at 1.26 s): the same, with a small tug, the flower looked at on her
--- open palm, and the palm raised to her face for a sniff before it goes in the bag.
+for _, k in ipairs({ looking(1.42, 1.98) }) do table.insert(PICKUP, k) end
+for _, k in ipairs({ { 2.25, kneel(-6, { -12, 10, 0 }, BAG, { 0, -1, 0.2 }) }, { 2.5, RISE }, { 2.8, N } }) do table.insert(PICKUP, k) end
+-- Foraging (her body: 2.8 s, hit 0.45: the pluck at 1.26 s): the same, with a small tug, and the flower looked at on her
+-- open palm, her head held still over it (round 3: the sniff at her nose taken out, so the head never bobs).
 local FORAGE = {
 	{ 0, N },
 	{ 0.62, kneel(-34, { -18, 0, 0 }, { 0.3, G + 0.7, -1.2 }, { 0, -1, -0.4 }) },
 	{ 1.0, kneel(-40, { -22, 0, 0 }, { 0.28, G + 0.45, -1.25 }, { 0, -1, -0.3 }) },
 	{ 1.26, kneel(-38, { -20, 0, 0 }, { 0.28, G + 0.66, -1.22 }, { 0, -1, -0.3 }) },
-	{ 1.55, kneel(-10, { -26, -8, 8 }, palmAt(), { 0, -1, -0.3 }, palmUp(palmAt(), { -0.25, 0.08, -1 })) },
-	{ 1.85, kneel(-6, { -10, -4, 6 }, { 0.12, 0.42, -1.12 }, { 0, -1, -0.3 }, palmUp({ 0.12, 0.42, -1.12 }, { -0.55, 0.1, -0.8 })) },
-	{ 2.25, kneel(-6, { -12, 10, 0 }, BAG, { 0, -1, 0.2 }) },
-	{ 2.5, RISE },
-	{ 2.8, N },
 }
+for _, k in ipairs({ looking(1.55, 2.04) }) do table.insert(FORAGE, k) end
+for _, k in ipairs({ { 2.25, kneel(-6, { -12, 10, 0 }, BAG, { 0, -1, 0.2 }) }, { 2.5, RISE }, { 2.8, N } }) do table.insert(FORAGE, k) end
 
 -- Hammering at the workbench (hits 0.24, 0.40, 0.56): leaning over it, the left hand holding the work, three blows of
 -- the hammer, then a step back to look.
@@ -426,9 +467,13 @@ local EAT = {
 T.clips = {
 	HoldShoulder = { loop = true, len = 2, fn = shoulder },
 	Dig = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = DIG },
+	DigAgain = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = DIG_AGAIN },
+	DigEnd = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = DIG_END },
 	Net = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = NET },
 	NetDown = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = NETDOWN },
 	Strike = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = STRIKE },
+	StrikeAgain = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = STRIKE_AGAIN },
+	StrikeEnd = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = STRIKE_END },
 	Craft = { loop = false, smooth = true, steady = true, keys = CRAFT },
 	Pickup = { loop = false, smooth = true, steady = true, keys = PICKUP },
 	Forage = { loop = false, smooth = true, steady = true, keys = FORAGE },

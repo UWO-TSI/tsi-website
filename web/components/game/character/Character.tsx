@@ -241,6 +241,18 @@ function lookPieces(look: CharacterLook, parts: ResolvedPart[], base: THREE.Obje
 /** A clip only some bodies have, and what the others play for it (her body's Trophy, shouldered tool and downward net swing; today's holds the catch up, and its tool hold). */
 const STAND_IN: Partial<Record<ClipName, ClipName>> = { Trophy: "HoldUp", HoldShoulder: "HoldTool", ReelLose: "Reel", NetDown: "Net" };
 /**
+ * Her body's tool chains (lane body-2m page 6 round 4; David: "if youre shoveling you should continue to shovel", "should
+ * keep striking and not put on shoulder between strike"): each work clip ends in her working stance; a dig or strike asked
+ * for again goes on from that stance (`again`, which starts and ends there), and the tool goes back on her shoulder (`end`)
+ * only once no other is asked for. Only a rig with the chain's clips (her clip file) chains; today's body plays each whole.
+ */
+const CHAINS: Partial<Record<ClipName, { again: ClipName; end: ClipName }>> = {
+  Dig: { again: "DigAgain", end: "DigEnd" }, DigAgain: { again: "DigAgain", end: "DigEnd" },
+  Strike: { again: "StrikeAgain", end: "StrikeEnd" }, StrikeAgain: { again: "StrikeAgain", end: "StrikeEnd" },
+};
+/** How far into the put-away (s) a dig or strike asked for still goes on from the stance (the put-away has barely left it). */
+const CHAIN_CATCH = 0.2;
+/**
  * A character's clips and what it holds, shared by today's body (Puppet) and the model body (ModelBody.tsx): the mixer
  * driven by the clip state machine (clips.ts), the arm hold and the upper-body one-shot laid over it, held items in the
  * hand sockets.
@@ -267,6 +279,8 @@ export class ClipRig {
   private readonly twins = new Map<THREE.AnimationClip, THREE.AnimationClip>();
   private oneShot: ClipName | null = null;
   private oneShotRate = 1;
+  /** Her body: the next dig or strike of a chain, asked for while one is still at work (it starts when that one reaches her stance). */
+  private queued: ClipName | null = null;
   /** The upper-body one-shot (`motion.upper`): its clip, clock and timing scale; laid over the spine up after the mixer. */
   private upperClip: ClipName | null = null;
   private upperT = 0;
@@ -397,6 +411,19 @@ export class ClipRig {
     }
   }
 
+  /**
+   * Her body: what a one-shot asked for plays in a tool chain (CHAINS). Asked for while a dig is still at work, the next
+   * is queued for the stance (null: nothing new now); in the put-away's first moments, the work again from the stance;
+   * otherwise as asked.
+   */
+  private chain(name: ClipName): ClipName | null {
+    const c = this.fadeK !== null ? CHAINS[name] : undefined;
+    if (!c || !this.clips.has(c.again) || !this.oneShot || !this.action) return name;
+    if (CHAINS[this.oneShot]?.again === c.again) { this.queued = c.again; return null; }
+    if (this.oneShot === c.end && this.action.time < CHAIN_CATCH) return c.again;
+    return name;
+  }
+
   private play(name: ClipName) {
     const clip = this.clipFor(name) ?? this.clips.get("Idle")!;
     let next = this.mixer.clipAction(clip);
@@ -450,13 +477,23 @@ export class ClipRig {
   animate(delta: number, motion: CharacterMotion, walkSpeed: number): ClipName {
     let restart = false;
     // A looping clip asked for as a one-shot (Dance) holds as a pose; moving ends any pose.
-    if (motion.stop) { this.oneShot = null; motion.stop = false; }
+    if (motion.stop) { this.oneShot = null; this.queued = null; motion.stop = false; }
     if (motion.play && isLoop(motion.play)) { motion.pose = motion.play; motion.play = null; }
-    if (motion.play) { this.oneShot = motion.play; this.oneShotRate = motion.playRate ?? 1; motion.play = null; restart = true; }
+    if (motion.play) {
+      const next = this.chain(motion.play);
+      if (next) { this.oneShot = next; this.oneShotRate = motion.playRate ?? 1; restart = true; }
+      motion.play = null;
+    }
     if (motion.upper) { this.upperClip = motion.upper; this.upperT = 0; this.upperRate = motion.playRate ?? 1; motion.upper = null; }
     motion.playRate = undefined;
     if (motion.speed >= 0.08) motion.pose = null;
-    if (this.oneShot && this.clip === this.oneShot && !restart && this.action && this.action.time >= this.action.getClip().duration - 1e-3) this.oneShot = null;
+    if (this.oneShot && this.clip === this.oneShot && !restart && this.action && this.action.time >= this.action.getClip().duration - 1e-3) {
+      // A dig or strike at her stance: the next one if asked for, else the put-away (on the move: straight into the walk, the hold laid over it).
+      const c = this.fadeK !== null ? CHAINS[this.oneShot] : undefined;
+      this.oneShot = c && this.clips.has(c.end) ? this.queued ?? (motion.speed < 0.08 ? c.end : null) : null;
+      this.queued = null;
+      restart = this.oneShot !== null;
+    }
     const want = resolveClip({ speed: motion.speed, walkSpeed, pose: motion.pose ?? null, oneShot: this.oneShot, move: motion.move, current: this.clip });
     const changed = want !== this.clip || restart;
     if (changed) this.play(want);
@@ -492,7 +529,7 @@ export class ClipRig {
     this.retiring.length = 0;
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
-    this.action = null; this.clip = null; this.oneShot = null; this.upperClip = null;
+    this.action = null; this.clip = null; this.oneShot = null; this.queued = null; this.upperClip = null;
     this.fading.length = 0; this.fadeD = 0;
   }
 }

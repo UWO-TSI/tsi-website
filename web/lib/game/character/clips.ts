@@ -25,6 +25,9 @@ type VillageClip = "Idle" | "Walk" | "Run" | "Sit" | "Study" | "Sleep" | "Fish" 
   // Foraging and crafting (specs/polish/forage-craft-museum.md): picking something off the ground, shaking a tree,
   // striking a rock with the shovel, hammering at the workbench. Their contacts are the catalogue's `hits`.
   | "Pickup" | "Shake" | "Strike" | "Craft"
+  // Her body's tool chains (lane body-2m page 6 round 4): a dig or strike again from her working stance, and the
+  // tool put back on her shoulder once she's done (Character.tsx CHAINS).
+  | "DigAgain" | "DigEnd" | "StrikeAgain" | "StrikeEnd"
   // The v1 emote wheel (specs/v1-drop.md §3): the ring's new one-shots, sitting on the ground (by the campfire, the hands
   // to the fire), and the eight dances and the campfire's stomp, each looping on whole bars of the shared beat.
   | "Clap" | "Bow" | "Shrug" | "SitGround" | "SitWarm" | DanceClip
@@ -112,7 +115,7 @@ const FAMILY: Record<VillageClip, Family> = {
   Dash: "move", Skid: "move", DodgeRoll: "move", Slide: "move", SlideIn: "move", SlideInDash: "move", SlideUp: "move", SlideStand: "move", SlideBonk: "move",
   Sit: "seat", Study: "seat", Stretch: "seat", Sleep: "seat", SitGround: "seat", SitWarm: "seat",
   Fish: "act", FishHold: "act", Forage: "act", Dig: "act", Net: "act", NetDown: "act", Wave: "act", Cheer: "act", Laugh: "act", Sad: "act", Dance: "act", Trace: "act",
-  LookAround: "act", StretchUp: "act", Chat: "act", Eat: "act", Pickup: "act", Shake: "act", Strike: "act", Craft: "act",
+  LookAround: "act", StretchUp: "act", Chat: "act", Eat: "act", Pickup: "act", Shake: "act", Strike: "act", Craft: "act", DigAgain: "act", DigEnd: "act", StrikeAgain: "act", StrikeEnd: "act",
   CastWindup: "act", CastSwing: "act", HookYank: "act", Reel: "act", ReelLose: "act", HoldUp: "act", Trophy: "act",
   Clap: "act", Bow: "act", Shrug: "act", DanceBounce: "act", DanceSpin: "act", DanceShuffle: "act", DanceSway: "act", DanceWiggle: "act",
   DanceFlail: "act", DanceRobot: "act", DanceSprinkler: "act", DanceStomp: "act", SushiSlice: "act", SushiShape: "act", SushiServe: "act",
@@ -155,6 +158,9 @@ const FADES: Readonly<Record<string, number>> = {
   // The rod moment: the swing leaves the wind-up at once, the yank cuts into the wait; the catch is lifted, an escape slumps.
   "CastWindup>CastSwing": 0.06, "FishHold>HookYank": 0.05, "Reel>HookYank": 0.05, "Reel>HoldUp": 0.3, "Reel>Cheer": 0.14, "HoldUp>Cheer": 0.2, "Reel>Trophy": 0.3, "Trophy>Cheer": 0.2,
   "Reel>Sad": 0.2, "FishHold>Sad": 0.2, "CastSwing>Sad": 0.2,
+  // Her tool chains join pose to pose (each work clip ends where the next starts): only a breath of blend.
+  "Dig>DigAgain": 0.03, "DigAgain>DigAgain": 0.03, "Dig>DigEnd": 0.03, "DigAgain>DigEnd": 0.03, "DigEnd>DigAgain": 0.1,
+  "Strike>StrikeAgain": 0.03, "StrikeAgain>StrikeAgain": 0.03, "Strike>StrikeEnd": 0.03, "StrikeAgain>StrikeEnd": 0.03, "StrikeEnd>StrikeAgain": 0.1,
 };
 export function crossfade(from: ClipName | null, to: ClipName): number {
   if (!from) return 0.16;
