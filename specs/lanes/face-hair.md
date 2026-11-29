@@ -45,6 +45,15 @@ Face and hair on her 2 m body come before the reflection creator. The creator-v2
 
 ## David's decisions
 
+Page 3 round 2 marks (2026-11-29, relayed by the coordinator), verbatim:
+- hats-over-hair-2 (redo): "remove all custom hats such as sunhat hap straw hatwitch hat, delete them from the game and all traces of it"
+- hats-all-styles-2a, hats-all-styles-2b, hats-short-2 (redo, no note): they follow from the removal.
+- glasses-2 (redo): "square shades lower"
+- face-pieces-2 (redo): "kiutty glasses bigger and centered, bandage make it wap the head properly"
+- fixes-close-2, glasses-today-2: redo, no note. They follow.
+- Earlier approvals stand: close-dots, glasses-hair-a/b, hats-long, hats-volume, hats-buns, woven.
+- Coordinator: a separate light lane removes the in-house hats (sun hat, cap, straw hat, witch hat, any other in-house hat) from the whole game on main. Not here: on this branch, drop those four from her hat fit, the cards and the tests; when main has the removal, merge origin/main and resolve. The remaining hats are the Roblox accessories (bear hood, crew visor, cowboy, woven, drawn top hat, propeller cap, red band straw hat, others): keep the hat-over-hair logic for them. square_shades lower (lenses over her eyes like the other glasses). kitty_bow_glasses about 0.6 scale (between "too big" at the old size and 0.5), centred between her eyes, bow kept. Blindfold wraps her head as a snug band of consistent thickness, front, sides and back (simplify to its main band if the layers can't wrap); report the max gap. Rebuild the hat cards without the four. Stills to the coordinator before republishing page 3 at the same URL with round 3 card ids, approved ones carried.
+
 Page 3 marks (2026-11-28, relayed by the coordinator), verbatim:
 - Approved: close-dots, glasses-hair-a, glasses-hair-b, hats-long, hats-volume, woven.
 - hats-buns: approve, "some of the bangs are slightly cut off near the top".

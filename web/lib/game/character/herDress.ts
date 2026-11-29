@@ -56,19 +56,24 @@ export const HER_HAIR: Record<string, HairFit> = {
   // those whose arms ran through her ears pitch back-up (`tilt`) until the arms rest on top of them. Round 2 (David:
   // "glasses too big, some are going through the face"): each front shrinks (`scale`) and every frame and arm stands at
   // least `clear` off her head; the bandages are laid onto her head mesh (`hug`, HerDress.conform: the bandaids'
-  // strips drawn in onto her cheeks, every vertex within 3.5 mm of her skin), the stalk sits in her mouth.
+  // strips drawn in onto her cheeks, every vertex within 3.5 mm of her skin), the stalk sits in her mouth. Round 3 (David:
+  // "square shades lower", "kitty glasses bigger and centered, bandage make it wrap the head properly"): the shades come
+  // down over her eyes, the kitty pair grows to 0.6 and moves across until its bridge is midway between her eyes (the
+  // frame is drawn off centre), and the blindfold is a band (`band`): its wraps, scraps and pin each laid 3 mm over her
+  // skin plus 0.8 mm per layer under it (the big wraps innermost), so it lies snug all the way round; each wrap is widened
+  // a little and the band raised to close the torn gaps over her eyes.
   acc_thin_glasses: { y: 0.077, tilt: 0.16, scale: 0.75, clear: 0.006 },
   acc_half_rim_glasses: { y: 0.052, tilt: 0.1, scale: 0.85, clear: 0.005 },
   acc_half_rim_glasses_silver: { y: 0.052, tilt: 0.1, scale: 0.85, clear: 0.005 },
   acc_gold_rimless_shades: { y: 0.052, tilt: 0.1, scale: 0.85, clear: 0.005 },
-  acc_square_shades: { y: 0.05, scale: 0.78, clear: 0.007 },
-  acc_kitty_bow_glasses: { y: 0.045, scale: 0.5, clear: 0.005 },
+  acc_square_shades: { y: 0.022, scale: 0.78, clear: 0.007 },
+  acc_kitty_bow_glasses: { x: 0.008, y: 0.045, scale: 0.6, clear: 0.005 },
   acc_gold_monocle: { x: 0.012, y: 0.01, hug: 0.5, clear: 0.003 },
-  acc_bandage_blindfold: { hug: 0.45, clear: 0.004 },
+  acc_bandage_blindfold: { y: 0.008, hug: 0.45, band: 0.003, widen: 1.15 },
   acc_face_bandaids: { hug: 0.3, clear: 0.003, scale: 0.7 },
   acc_wheat_stalk: { y: 0.045 },
 };
-/** A hat that closes over the hair (catalogue hatCut) or used to hide it (hidesBackHair: the sun hat, cap, straw and witch hats, the bear hood). */
+/** A hat that closes over the hair (catalogue hatCut) or used to hide it (hidesBackHair: the bear hood). */
 const covers = (c: CatalogPart | undefined) => !!c && (c.hatCut !== undefined || c.hidesBackHair);
 /** A carried hat's inner surface, once per transfer and hat (its id and fits). */
 const SHELLS = new WeakMap<HeadTransfer, Map<string, HatShell>>();
@@ -78,6 +83,27 @@ function shellOf(t: HeadTransfer, key: string, g: THREE.BufferGeometry) {
   let s = m.get(key);
   if (!s) m.set(key, s = hatShell(g, t.dst.centre, 61, 120));
   return s;
+}
+/** How far each layer of a band (HairFit.band) lies over the one under it (metres). */
+const LAYER = 0.0008;
+/**
+ * Each vertex's layer in a piece: its connected sheets (vertices joined by position), the biggest (most triangles; then
+ * the higher) 0, so a band's main wraps lie under its scraps and pin whatever the fit.
+ */
+function layers(g: THREE.BufferGeometry) {
+  const pos = g.getAttribute("position"), idx = g.index, ids = new Map<string, number>(), up: number[] = [], v: number[] = [];
+  const root = (a: number): number => up[a] === a ? a : (up[a] = root(up[a]));
+  for (let i = 0; i < pos.count; i++) {
+    const k = `${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`;
+    if (!ids.has(k)) { ids.set(k, up.length); up.push(up.length); }
+    v.push(ids.get(k)!);
+  }
+  const n = idx ? idx.count : pos.count, at = (j: number) => v[idx ? idx.getX(j) : j];
+  for (let t = 0; t < n; t += 3) { const a = root(at(t)); up[root(at(t + 1))] = a; up[root(at(t + 2))] = a; }
+  const size = new Map<number, [number, number]>();
+  for (let t = 0; t < n; t += 3) { const r = root(at(t)), s = size.get(r) ?? [0, 0]; s[0]++; s[1] += pos.getY(idx ? idx.getX(t) : t); size.set(r, s); }
+  const rank = new Map([...size].sort((a, b) => b[1][0] - a[1][0] || b[1][1] / b[1][0] - a[1][1] / a[1][0]).map(([r], i) => [r, i]));
+  return v.map(x => rank.get(root(x))!);
 }
 /**
  * The head pieces her body wears for a look (pass these to setHead, and load their GLBs): a hat or hood over the chosen
@@ -224,7 +250,7 @@ export class HerDress {
       const bones = skinnedPrimitives(scene)[0].skeleton.bones, c = PART_BY_ID.get(p.id);
       const keep = c?.hidesBackHair ? (m: string) => m !== "M_Hair" : undefined;
       const fit = hairFit(p.id), g = carryGeometry(mergeLook([{ root: scene, tints: p.tints, map: p.map, fit: p.fit, keep }], bones), t, fit, this.chin);
-      if (fit?.hug !== undefined) this.conform(g, fit.clear ?? 0);
+      if (fit?.hug !== undefined) this.conform(g, fit.clear ?? 0, fit);
       return { p, c, g };
     });
     const hat = carried.find(({ c }) => covers(c));
@@ -262,16 +288,26 @@ export class HerDress {
    * height over the carry's surface and is set that far, at least `clear`, over her real skin along its ray, so no strip
    * stands off her cheek or jaw.
    */
-  private conform(g: THREE.BufferGeometry, clear: number) {
+  private conform(g: THREE.BufferGeometry, clear: number, { band, widen = 1 }: Pick<HairFit, "band" | "widen"> = {}) {
     const pos = g.getAttribute("position") as THREE.BufferAttribute, p = new THREE.Vector3(), c = this.surface.centre;
+    const height = (i: number) => { p.fromBufferAttribute(pos, i); const { lat, lon } = latLon(this.surface, p); return p.distanceTo(c) - radiusAt(this.surface, lat, lon); };
+    // A band (David, page 3: "bandage make it wrap the head properly"): each layer, innermost first, at one height over her skin.
+    const layer = band === undefined ? null : layers(g);
+    const n = g.getAttribute("normal") as THREE.BufferAttribute | undefined, mid: number[] = [], count: number[] = [];
+    if (layer) for (let i = 0; i < pos.count; i++) { const l = layer[i]; mid[l] = (mid[l] ?? 0) + pos.getY(i); count[l] = (count[l] ?? 0) + 1; }
     for (let i = 0; i < pos.count; i++) {
-      p.fromBufferAttribute(pos, i);
-      const len = p.distanceTo(c), { lat, lon } = latLon(this.surface, p), skin = this.skinAt(p);
+      const h = height(i);
+      // each layer of a band widened up and down about its middle, closing the gaps between them
+      if (layer) p.y = mid[layer[i]] / count[layer[i]] + (p.y - mid[layer[i]] / count[layer[i]]) * widen;
+      const len = p.distanceTo(c), skin = this.skinAt(p);
       if (skin === null) continue;
-      p.sub(c).multiplyScalar((skin + Math.max(len - radiusAt(this.surface, lat, lon), clear)) / len).add(c);
+      p.sub(c).multiplyScalar((skin + (layer ? band! + LAYER * layer[i] : Math.max(h, clear))) / len).add(c);
       pos.setXYZ(i, p.x, p.y, p.z);
+      // a band's normals point straight out from her head: it shades as cloth lying on it, not as the source's loose rolls
+      if (layer && n) { p.sub(c).normalize(); n.setXYZ(i, p.x, p.y, p.z); }
     }
     pos.needsUpdate = true;
+    if (n) n.needsUpdate = true;
     g.computeBoundingSphere();
   }
   /** Dev: a piece's least and greatest height over her head mesh (metres; negative: inside it), ray by ray from its centre. */

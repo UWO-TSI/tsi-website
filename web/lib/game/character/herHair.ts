@@ -88,6 +88,12 @@ export interface HairFit { x?: number; y?: number; z?: number; back?: number; ou
   /** A piece worn on her skin (a bandage): how much of its height over today's head it keeps over hers (1 all, 0 none),
    * read on her real surface (herDress.ts lays it onto her head mesh, ray by ray). */
   hug?: number;
+  /** A band wrapped round her head (the blindfold): with `hug`, every layer of it (a connected sheet) is laid this far
+   * (metres) over her skin, the next layer out LAYER over the one under it, so it is snug and as thick all the way round
+   * (herDress.ts conform). */
+  band?: number;
+  /** A band's layers each widened up and down about its own middle by this much (1 none), closing the gaps between them. */
+  widen?: number;
   /** The least it stands off her head's surface (metres), after the fit: anything nearer is pushed straight out. */
   clear?: number }
 const FLARE = 0.18;
