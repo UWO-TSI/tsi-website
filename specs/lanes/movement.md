@@ -113,13 +113,24 @@ ints and floats.
 
 ## Next
 
-1. Wait for David's page 1 marks (the coordinator relays them). Questions on the page: should the walk speed drop so
-   she can do a real walk, and should the run's smear streaks come now or with the VFX?
-2. Then, in order: sprint start and stop, the dash set (FlameMagic's DashHandler; references #6, #21, #22 and #24),
-   then the M1 combo against the fight numbers in the spec (a 33-frame loop; punches 1 frame out, 2 to 3 held, 2 to 3
-   back; no camera shake or FOV change in the target), hit reactions and hit-stop. Then the jump: the draft's wind-up,
-   AirFast and `MODEL_BODY_JUMP` are on branch `body2m-movement-draft` (eefe04aaa), not taken yet.
-3. Each step gets a side-by-side at 30 fps, a page, and a Studio sync (ask the coordinator for tethos-kit first).
+1. **Sprint start and stop** (the coordinator's go, 2026-11-28; the run passed his QA). The target has no start or stop
+   (its run is an in-place loop), so build them from the run's own poses and David's references (#1, #10 and #22; the
+   FlameMagic sprint in `source/`, read with the binary parser described above), in this lane's 1:1 style:
+   - **Start:** from Idle or Walk into the run's first held split over the sim's `sprintBuild` (0.9 s from walk to
+     sprint speed, `web/lib/game/movement/sim.ts`). A push-off lean, the first step short.
+   - **Stop:** the glide-out on release (`stopResponse`) and the skid (`skidSpeed`, `skidAngle`; a `Skid` clip already
+     exists as a stand-in) back to Idle.
+   - Find out first how `ClipRig` and `clips.ts` blend Walk, Run and Idle today (crossfades, `fadeK` 1.6 on her body).
+     Add one-shot or transition clips only where the blends can't carry it.
+   - Each gets a side-by-side or in-game clip and goes on page 2. Self-QA: the measuring tools.
+2. Wait for David's page 1 marks (the coordinator relays them). Questions on the page: should the walk speed drop so
+   she can do a real walk, and should the run's smear streaks come now (they'd cover the mid-swap tuck)?
+3. Then the dash set (FlameMagic's DashHandler; references #6, #21, #22 and #24), then the M1 combo against the fight
+   numbers in the spec (a 33-frame loop; punches 1 frame out, 2 to 3 held, 2 to 3 back; no camera shake or FOV change
+   in the target), hit reactions and hit-stop. Then the jump: the draft's wind-up, AirFast and `MODEL_BODY_JUMP` are on
+   branch `body2m-movement-draft` (eefe04aaa), not taken yet.
+4. Each step gets a side-by-side at 30 fps checked with the overlay and angle table, a page, and a Studio sync (ask the
+   coordinator for tethos-kit first).
 
 ## Tools and gotchas
 
