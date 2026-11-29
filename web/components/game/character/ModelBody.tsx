@@ -15,6 +15,7 @@ import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/character/clips";
 import { toolByKey } from "@/lib/game/tools";
 import { CHARACTER_SCALE, ClipRig, HeldGear, type HeldView, type WeaponView } from "./Character";
+import { LimbSmear } from "./limbSmear";
 
 export const MODEL_BODY_HEIGHT = 2.07;
 /** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
@@ -76,10 +77,10 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
 }
 
 /**
- * Her gaits' ground speed at rate 1 (m/s): art/roblox/kit/HerLoco.luau `L.stride` (feet planted, no sliding). The run
- * is 1:1 to David's reference at the sprint: 16 frames (0.533 s) a cycle at 12 m/s (specs/movement/target-breakdown.md).
+ * Her gaits' ground speed at rate 1 (m/s): art/roblox/kit/HerLoco.luau `L.stride` (feet planted, no sliding). Walk about
+ * 3 steps a second at 7.4, Jog 3.6 at Shift's 12, Run (the sprint) 3 at the 16 a dash carries (specs/movement/target-breakdown.md, Gaits).
  */
-const STRIDES = { Walk: 3.6388, Run: 12 } as const;
+const STRIDES = { Walk: 4.9416, Jog: 11.8933, Run: 16 } as const;
 /** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
 const FADE_K = 1.6;
 /** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */
@@ -155,7 +156,7 @@ function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: nu
 export default function ModelBody({ build, motion, walkSpeed, weapon = null, held = null, leaf = false }: {
   build: "boy" | "girl"; motion: RefObject<CharacterMotion>; walkSpeed: number; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
   const gltf = useGLTF(`/api/lab/r15/r15_dl_${build}_g15_h115_clips.glb`);
-  const rig = useMemo(() => {
+  const body = useMemo(() => {
     const s = clone(gltf.scene), bones: THREE.Bone[] = [];
     s.traverse(o => { o.castShadow = true; o.frustumCulled = false; if ((o as THREE.Bone).isBone) bones.push(o as THREE.Bone); });
     const socket = (name: string) => { const o = s.getObjectByName(name)!; o.scale.setScalar(SOCKET_SCALE); return o; };
@@ -163,10 +164,11 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     const r = new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
     r.fadeK = FADE_K;
     r.strides = STRIDES;
-    return r;
+    const smear = new LimbSmear(s);
+    return { r, smear };
   }, [gltf]);
   const ease = useRef<Ease>(newEase());
-  useEffect(() => () => rig.stop(), [rig]);
+  useEffect(() => () => { body.r.stop(); body.smear.dispose(); }, [body]);
   const group = useRef<THREE.Group>(null);
   // Before the default frame work (-1), as today's body: what reads this frame's pose (the rod's tip) sees it.
   useFrame((_, dt) => {
@@ -177,12 +179,13 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     if (w.__bodyForce) Object.assign(m, w.__bodyForce);
     const e = ease.current, step = Math.min(dt, 0.1);
     placeBody(e, g, m, step);
-    unFollow(e, rig.root);
-    rig.animate(step * (m.rate ?? 1), m, walkSpeed);
-    followThrough(e, rig.root, m, step, rig.current);
+    unFollow(e, body.r.root);
+    body.r.animate(step * (m.rate ?? 1), m, walkSpeed);
+    body.smear.update(step * (m.rate ?? 1), body.r.weightOf("Run"));
+    followThrough(e, body.r.root, m, step, body.r.current);
   }, -1);
   return <group ref={group}>
-    <primitive object={rig.root} />
-    <HeldGear rig={rig} motion={motion} weapon={weapon} held={held ?? DEV_HELD.held} leaf={leaf || DEV_HELD.leaf} scale={SOCKET_SCALE} remote={false} body={MODEL_BODY_HEIGHT} gear={HELD_GROW} leafUrl={DEV_HELD.oldLeaf ? undefined : LEAF_B_URL} leafScale={LEAF_SCALE} />
+    <primitive object={body.r.root} />
+    <HeldGear rig={body.r} motion={motion} weapon={weapon} held={held ?? DEV_HELD.held} leaf={leaf || DEV_HELD.leaf} scale={SOCKET_SCALE} remote={false} body={MODEL_BODY_HEIGHT} gear={HELD_GROW} leafUrl={DEV_HELD.oldLeaf ? undefined : LEAF_B_URL} leafScale={LEAF_SCALE} />
   </group>;
 }

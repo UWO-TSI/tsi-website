@@ -68,9 +68,10 @@ cam = bpy.data.objects.new("cam", cam_data)
 sc.collection.objects.link(cam)
 sc.camera = cam
 if VIEW == "side":
-    cam_data.lens = 106  # her hip-to-head length the same size as the reference's (about 170 px)
-    target = Vector((0, 0, 0.62))
-    cam.location = Vector((7.2, 0, 0.62))
+    cam_data.lens = float(os.environ.get("LENS", 106))  # her hip-to-head length the same size as the reference's (about 170 px)
+    aim = float(os.environ.get("AIM", 0.62))  # 0.62 frames page 1's low run; her round 2 gaits ride higher (0.8)
+    target = Vector((0, 0, aim))
+    cam.location = Vector((7.2, 0, aim))
 else:
     cam_data.lens = 35
     target = Vector((0, 0, 1.55))
@@ -78,10 +79,117 @@ else:
 d = target - cam.location
 cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
 
+# env SMEAR=1: the game's smear streak (web/components/game/character/limbSmear.ts, the same numbers): each limb's chain
+# of joints over the last 0.09 s as a white sheet (trailing 1.6 times the path it swept), opaque where its tip moved faster than 5 to 10 m/s, its trailing edge
+# ragged (brushAlpha).
+SM = {"span": 0.09, "samples": 7, "slow": 5.0, "fast": 10.0, "stretch": 1.6}
+LIMBS = [(f"{s}UpperLeg", f"{s}LowerLeg", f"{s}Foot", f"{s}ToeBase") for s in ("Left", "Right")] + \
+    [(f"{s}UpperArm", f"{s}LowerArm", f"{s}Hand", None) for s in ("Left", "Right")]
+smear = None
+if os.environ.get("SMEAR"):
+    def sstep(x, a, b):
+        u = min(1.0, max(0.0, (x - a) / (b - a)))
+        return u * u * (3 - 2 * u)
+    def brush_alpha(u, v):
+        r = math.floor(v * 31.999)
+        h = (math.sin(r * 12.9898) * 43758.5453) % 1.0
+        s0 = 0.15 + 0.6 * h
+        return sstep(u, s0 - 0.08, s0)
+    img = bpy.data.images.new("brush", 64, 32, alpha=True)
+    px = []
+    for y in range(32):
+        for x in range(64):
+            a = brush_alpha(x / 63, y / 31)
+            px += [a, a, a, a]
+    img.pixels = px
+    sm_me = bpy.data.meshes.new("smear")
+    smear = bpy.data.objects.new("smear", sm_me)
+    sc.collection.objects.link(smear)
+    mat = bpy.data.materials.new("smear")
+    mat.use_nodes = True
+    for attr, val in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
+        try:
+            setattr(mat, attr, val)
+        except (AttributeError, TypeError):
+            pass
+    nt = mat.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (1, 1, 1, 1)
+    em.inputs["Strength"].default_value = 1.6
+    vc = nt.nodes.new("ShaderNodeVertexColor")
+    vc.layer_name = "a"
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    uvn = nt.nodes.new("ShaderNodeUVMap")
+    uvn.uv_map = "uv"
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    nt.links.new(uvn.outputs["UV"], tex.inputs["Vector"])
+    nt.links.new(vc.outputs["Alpha"], mul.inputs[0])
+    nt.links.new(tex.outputs["Color"], mul.inputs[1])
+    nt.links.new(mul.outputs[0], mix.inputs["Fac"])
+    nt.links.new(tr.outputs[0], mix.inputs[1])
+    nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    sm_me.materials.append(mat)
+
+def chain(names):
+    pts = [arm.matrix_world @ arm.pose.bones[n].head for n in names[:3]]
+    if names[3]:
+        toe = arm.matrix_world @ arm.pose.bones[names[3]].head
+        pts.append(toe + 0.6 * (toe - pts[2]))
+    else:
+        pts.append(pts[2] + 0.6 * (pts[2] - pts[1]))
+    return pts
+
+def smear_at(t, rate):
+    n, dt = SM["samples"], SM["span"] / (SM["samples"] - 1)
+    hist = []
+    for k in range(n):
+        tk = t - (n - 1 - k) * dt * 30 * rate
+        sc.frame_set(math.floor(tk), subframe=tk - math.floor(tk))
+        hist.append([chain(l) for l in LIMBS])
+    verts, faces, alphas, uvs = [], [], [], []
+    for li in range(len(LIMBS)):
+        base = len(verts)
+        for k in range(n):
+            v = (hist[k][li][3] - hist[k - 1][li][3]).length / dt if k > 0 else None
+            inten = sstep(v, SM["slow"], SM["fast"]) if v is not None else 0.0
+            if k == 0:
+                v1 = (hist[1][li][3] - hist[0][li][3]).length / dt
+                inten = sstep(v1, SM["slow"], SM["fast"])
+            for j in range(4):
+                now = hist[n - 1][li][j]
+                verts.append(tuple(now + (hist[k][li][j] - now) * SM["stretch"]))
+                alphas.append(inten * (0.5 + 0.5 * (k + 1) / n))
+                uvs.append((k / (n - 1), j / 3))
+        for k in range(n - 1):
+            for j in range(3):
+                a = base + k * 4 + j
+                faces.append((a, a + 4, a + 5, a + 1))
+    sm_me.clear_geometry()
+    sm_me.from_pydata(verts, [], faces)
+    ca = sm_me.color_attributes.new("a", "FLOAT_COLOR", "POINT")
+    for i, a in enumerate(alphas):
+        ca.data[i].color = (1, 1, 1, a)
+    uvl = sm_me.uv_layers.new(name="uv")
+    for poly in sm_me.polygons:
+        for li_ in poly.loop_indices:
+            uvl.data[li_].uv = uvs[sm_me.loops[li_].vertex_index]
+    sm_me.update()
+
 start, end = act.frame_range
 span = end - start
+rate = float(os.environ.get("RATE", 1))
 for i in range(N):
-    t = start + ((float(os.environ.get("START", 0)) + i * float(os.environ.get("RATE", 1))) % span if span > 0 else 0)
+    t = start + ((float(os.environ.get("START", 0)) + i * rate) % span if span > 0 else 0)
+    if smear is not None:
+        smear_at(t, rate)
     sc.frame_set(int(t), subframe=t - int(t))
     sc.render.filepath = os.path.join(OUT, f"f_{i:04d}.png")
     bpy.ops.render.render(write_still=True)

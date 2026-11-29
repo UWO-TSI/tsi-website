@@ -12,7 +12,7 @@ import type { FaceOverride } from "./face";
 import type { FishingState } from "@/lib/game/fishingRig";
 import { isVbClip, VB_CLIPS, type VbClip } from "@/lib/game/volleyball/clips";
 
-type VillageClip = "Idle" | "Walk" | "Run" | "Sit" | "Study" | "Sleep" | "Fish" | "FishHold" | "Forage" | "Dig" | "Net"
+type VillageClip = "Idle" | "Walk" | "Run" | "Jog" | "Sit" | "Study" | "Sleep" | "Fish" | "FishHold" | "Forage" | "Dig" | "Net"
   | "Wave" | "Cheer" | "Laugh" | "Sad" | "Dance" | "AttackMelee" | "AttackBow" | "AttackCast" | "DodgeRoll" | "Hit" | "Defeat" | "Trace" | "Stretch"
   | "Jump" | "Air" | "Fall" | "Land" | "LandHeavy" | "Roll" | "Mantle" | "Dash" | "Skid" | "Glide" | "RunStart" | "RunStopL" | "RunStopR"
   | "CrouchIdle" | "CrouchWalk" | "Slide" | "SlideIn" | "SlideInDash" | "SlideUp" | "SlideJump" | "SlideStand" | "SlideBonk"
@@ -106,7 +106,7 @@ export function layerWeight(t: number, length: number, fadeIn = 0.05, fadeOut = 
  */
 type Family = "loco" | "air" | "land" | "move" | "seat" | "act" | "combat" | "ability";
 const FAMILY: Record<VillageClip, Family> = {
-  Idle: "loco", Walk: "loco", Run: "loco", CrouchIdle: "loco", CrouchWalk: "loco", RunStart: "loco", RunStopL: "loco", RunStopR: "loco",
+  Idle: "loco", Walk: "loco", Run: "loco", Jog: "loco", CrouchIdle: "loco", CrouchWalk: "loco", RunStart: "loco", RunStopL: "loco", RunStopR: "loco",
   Jump: "air", Air: "air", Fall: "air", Glide: "air", SlideJump: "air",
   Land: "land", LandHeavy: "land", Roll: "land", Mantle: "land",
   Dash: "move", Skid: "move", DodgeRoll: "move", Slide: "move", SlideIn: "move", SlideInDash: "move", SlideUp: "move", SlideStand: "move", SlideBonk: "move",
@@ -140,6 +140,7 @@ const familyOf = (clip: ClipName): Family => (isVerb(clip) ? "ability" : clip.st
 const FADES: Readonly<Record<string, number>> = {
   // Locomotion among itself: the walk and the run cross in step (`matchPhase`), the crouch eases.
   "Idle>Walk": 0.2, "Walk>Idle": 0.2, "Walk>Run": 0.15, "Run>Walk": 0.15, "Idle>Run": 0.12, "Run>Idle": 0.16,
+  "Walk>Jog": 0.15, "Jog>Walk": 0.15, "Jog>Run": 0.15, "Run>Jog": 0.18, "Idle>Jog": 0.12, "Jog>Idle": 0.16,
   // Her sprint start and stop (ClipRig transition): into the start from standing or a walk, out of it onto Run's first frame (the same pose), the brake straight off the run, the settle onto Idle's first frame.
   "Idle>RunStart": 0.06, "Walk>RunStart": 0.1, "RunStart>Run": 0.03, "Run>RunStopL": 0.05, "Run>RunStopR": 0.05, "RunStopL>Idle": 0.1, "RunStopR>Idle": 0.1,
   "Fall>Land": 0.04, "Fall>LandHeavy": 0.04, "Fall>Roll": 0.04, "Air>Land": 0.04, "Air>LandHeavy": 0.04, "Air>Roll": 0.04, "Air>Fall": 0.12, "Fall>Air": 0.08,
@@ -165,14 +166,18 @@ export function crossfade(from: ClipName | null, to: ClipName): number {
 }
 
 /** Locomotion loops that cross into each other in step: the next one starts with the same foot coming down. */
-const STEPPED = new Set<ClipName>(["Walk", "Run", "CrouchWalk"]);
+const STEPPED = new Set<ClipName>(["Walk", "Run", "Jog", "CrouchWalk"]);
+/** Contacts for clips only her body has (not in the catalogue): every gait of hers puts the left foot down at 0 and the right at 0.5. */
+const HER_CONTACTS: Partial<Record<ClipName, readonly number[]>> = { Jog: [0, 0.5] };
+/** A clip's foot contacts (phase 0..1): the catalogue's, else hers. */
+export const contactsOf = (clip: ClipName): readonly number[] | undefined => CLIP_BY_NAME.get(clip)?.contacts ?? HER_CONTACTS[clip];
 /**
  * Stride matching across loops: where `to` should start when `from` was at `phase`, so the same foot is at the same
  * point of its step (both loops' measured contacts: left foot down, half a cycle later the right). Null: start at 0.
  */
 export function matchPhase(from: ClipName | null, phase: number, to: ClipName): number | null {
   if (!from || from === to || !STEPPED.has(from) || !STEPPED.has(to)) return null;
-  const a = CLIP_BY_NAME.get(from)?.contacts, b = CLIP_BY_NAME.get(to)?.contacts;
+  const a = contactsOf(from), b = contactsOf(to);
   if (!a?.length || !b?.length) return null;
   return (((b[0] + phase - a[0]) % 1) + 1) % 1;
 }
@@ -241,11 +246,19 @@ export interface CharacterMotion { speed: number; yaw: number; lift: number; pos
 export const isLoop = (clip: ClipName) => (isVbClip(clip) ? VB_CLIPS[clip] : CLIP_BY_NAME.get(clip) ?? VERB_BY_NAME.get(clip))?.loop ?? true;
 
 /**
- * Idle below a crawl, Run above 1.25x walking pace (sprint is 1.85x). Already running, it keeps the run down to 1.15x,
- * so a speed hovering at the line never flickers between the two.
+ * Her three gaits by ground speed (lane movement, page 1 round 2; specs/movement/target-breakdown.md "Gaits"): Walk,
+ * then Jog above 1.25x walking pace (Shift's sprint speed, 12 u/s, is a jog), then Run (her long-stride sprint) once the
+ * speed is over the sprint speed by `SPRINT_OVER` (a dash or chained movement carries it there). Each keeps itself a
+ * little lower on the way down, so a speed hovering at a line never flickers. Without `jog` (today's body has no Jog
+ * clip) it is Idle, Walk and Run as before: Run above 1.25x walking pace, kept down to 1.15x.
  */
-export function locomotion(speed: number, walkSpeed: number, current?: ClipName | null): "Idle" | "Walk" | "Run" {
-  return speed < 0.08 ? "Idle" : speed > walkSpeed * (current === "Run" ? 1.15 : 1.25) ? "Run" : "Walk";
+export const SPRINT_OVER = { enter: 0.8, keep: 0.4 } as const;
+export function locomotion(speed: number, walkSpeed: number, current?: ClipName | null, jog = false): "Idle" | "Walk" | "Jog" | "Run" {
+  if (speed < 0.08) return "Idle";
+  const moving = current === "Run" || current === "Jog";
+  if (!jog) return speed > walkSpeed * (current === "Run" ? 1.15 : 1.25) ? "Run" : "Walk";
+  if (speed > MOVE_TUNING.sprintSpeed + (current === "Run" ? SPRINT_OVER.keep : SPRINT_OVER.enter)) return "Run";
+  return speed > walkSpeed * (moving ? 1.15 : 1.25) ? "Jog" : "Walk";
 }
 /**
  * Playback rate: each loop's cadence follows ground speed in proportion, from a slow amble up (the walk no longer
@@ -309,11 +322,11 @@ export function airPhase(vy: number, vy0: number, jumped: boolean): number {
 }
 
 /** One-shot (if still running) > movement state > held pose > locomotion. A pose is dropped the moment the character moves. */
-export function resolveClip(s: { speed: number; walkSpeed: number; pose: ClipName | null; oneShot: ClipName | null; move?: ClipName | null; current?: ClipName | null }): ClipName {
+export function resolveClip(s: { speed: number; walkSpeed: number; pose: ClipName | null; oneShot: ClipName | null; move?: ClipName | null; current?: ClipName | null; jog?: boolean }): ClipName {
   if (s.oneShot) return s.oneShot;
   if (s.move) return s.move;
   if (s.pose && s.speed < 0.08) return s.pose;
-  return locomotion(s.speed, s.walkSpeed, s.current);
+  return locomotion(s.speed, s.walkSpeed, s.current, s.jog);
 }
 
 /** Emote menu keys (content EmoteType.animation_key) → clips. "sit" has no clip: Sit needs a seat (tsi:sit). */
