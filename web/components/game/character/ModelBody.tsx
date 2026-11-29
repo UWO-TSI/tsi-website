@@ -133,7 +133,7 @@ function groundDash(m: CharacterMotion) {
   if (m.play === "Dash" && !m.move && (!m.strafe || strafeSector(m.heading ?? m.yaw, m.yaw) === "F")) m.play = null;
 }
 /**
- * FlameMagicMoveset's lean, reused with credit (lib/game/movement/strafe.ts moveLean): her hips tip into the move, the
+ * FlameMagicMoveset's lean (by RolfSpeaker), reused with credit (lib/game/movement/strafe.ts moveLean): her hips tip into the move, the
  * thighs counter its roll so the legs stay under her. Laid over the clip after the mixer and taken off before the next
  * frame (a clip that keys no hips, a wave, never drifts).
  */

@@ -349,13 +349,13 @@ const mtRun = (tag, at, keys, lock = false) => ({ jpg: true, vp: [960, 600], q: 
   { wait: 1200 }, { clip: `mt-${tag}` }, { wait: 500 }, { traceOn: true }, { keys }, { wait: 1300 }, { traceOff: true }, { clip: null }] });
 const mtSide = (tag, keys) => ({ jpg: true, vp: [960, 600], q: P1, steps: [
   { teleport: [23.5, 48.5, PI] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
-  { cam: { rel: true, world: true, dist: 5, off: -PI / 2, h: 0.9, look: 0.6 } }, { wait: 1500 }, { clip: `mt-${tag}` },
+  { cam: { rel: true, world: true, dist: 4.2, off: PI / 2, h: 1.3, look: 0.45 } }, { wait: 1500 }, { clip: `mt-${tag}` },
   { wait: 500 }, { traceOn: true }, { keys }, { wait: 1000 }, { traceOff: true }, { clip: null }] });
 Object.assign(SESSIONS, {
   "mt-dash": mtRun("dash", [23.5, 47, PI], [["q", 60], ["w", 500], ["s+q", 120], ["w", 600], ["a+q", 120], ["w", 600], ["d+q", 120]], true),
-  // The slides side-on (the movement lane's camera: a fixed world angle that follows her; A runs her toward -z on it).
-  "mt-slide": mtSide("slide", [["a+Shift", 1300], ["a+Shift+Control", 1100], ["a+Shift", 700]]),
-  "mt-dashslide": mtSide("dashslide", [["a+Shift", 700], ["a+q", 80], ["a+Control", 1500], ["a+Shift", 600]]),
+  // The slides side-on from the open side (a fixed world angle that follows her; D runs her toward -z on it), a little above.
+  "mt-slide": mtSide("slide", [["d+Shift", 1000], ["d+Shift+Control", 900], ["d+Shift", 400]]),
+  "mt-dashslide": mtSide("dashslide", [["d+Shift", 400], ["d+q", 80], ["d+Control", 750], ["d+Shift", 450]]),
   "mt-strafe": mtRun("strafe", [23.5, 47, -PI / 2], [["d", 1400], ["a", 1400], ["d+Shift", 1000]], true),
   "mt-diag": { q: P1, steps: [{ teleport: [23.5, 47, -PI / 2] }, { orbit: { yaw: -PI / 2, zoom: 0.5 } }, { wait: 3000 }, { keys: [["y", 60]] },
     { wait: 800 }, { traceOn: true }, { wait: 300 }, { keys: [["d", 900]] }, { wait: 600 }, { traceOff: true }] },

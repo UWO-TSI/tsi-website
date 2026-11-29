@@ -53,7 +53,7 @@ export function strafeFocus(vx: number, vz: number, yaw: number, lead: number): 
 }
 
 /**
- * Her lean into the move (FlameMagicMoveset's `Leaning`, reused with credit, specs/movement/tech.md): the body tips
+ * Her lean into the move (FlameMagicMoveset's `Leaning` by RolfSpeaker, reused with credit, specs/movement/tech.md): the body tips
  * LEAN degrees times the move's sideways part toward it (the hips counter it, so the legs stay under her) and, under
  * the strafe lock, LEAN times its forward part forward (or back); none below LEAN_MIN u/s. Its smoothing: 0.2 of the way
  * a 60 Hz frame. Returns [pitch, roll] in degrees: pitch + forward, roll + toward her right.

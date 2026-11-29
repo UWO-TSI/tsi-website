@@ -47,9 +47,9 @@ The dash's effects today: a dust burst, afterimages (a ghost at 0.07 s and throu
 
 Our dash is instant (no wind-up) and shorter than every reference, so the clips take the references' shapes on the sim's curve: snap in, hold through the burst, settle into the gait.
 
-### FlameMagicMoveset-2 (the base, David 2026-11-28: "read these and use these as the bases for the movement reference")
+### FlameMagicMoveset by RolfSpeaker (the base, David 2026-11-28: "read these and use these as the bases for the movement reference")
 
-Credit: FlameMagicMoveset-2 from the RoVFX archive (handoff `source/`; ledger rows 348 and 350: its scripts and timing reused with credit, its animations re-authored). The file names no creator; the post's author is to be added here when the coordinator has it. Read with `rbx.py` (data only) from a scratch copy.
+Credit: FlameMagicMoveset by RolfSpeaker (VFX Akishuru, spawner wxrv), FlameMagicMoveset-2 in the RoVFX archive (handoff `source/`; ledger rows 348 and 350: its scripts and timing reused with credit, its animations re-authored). Read with `rbx.py` (data only) from a scratch copy.
 
 | Script | What it does | Numbers | Here |
 |---|---|---|---|
