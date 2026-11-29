@@ -85,7 +85,7 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
  */
 const GAITS = { Walk: 4.9416, Jog: 11.8933, Run: 16 } as const;
 const STRIDES = { ...GAITS, StrafeL: GAITS.Walk, StrafeR: GAITS.Walk, WalkBack: GAITS.Walk, StrafeJogL: GAITS.Jog, StrafeJogR: GAITS.Jog, JogBack: GAITS.Jog,
-  StrafeRunL: GAITS.Run, StrafeRunR: GAITS.Run, RunBack: GAITS.Run, CrouchWalk: GAITS.Walk * 0.6 } as const;
+  CrouchWalk: GAITS.Walk * 0.6 } as const;
 /** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
 const FADE_K = 1.6;
 /** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */

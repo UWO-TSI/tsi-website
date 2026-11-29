@@ -35,7 +35,8 @@ export function strafeSector(heading: number, yaw: number, prev: Sector = "F"): 
 const VARIANTS: Partial<Record<ClipName, Record<Exclude<Sector, "F">, ClipName>>> = {
   Walk: { L: "StrafeL", R: "StrafeR", B: "WalkBack" },
   Jog: { L: "StrafeJogL", R: "StrafeJogR", B: "JogBack" },
-  Run: { L: "StrafeRunL", R: "StrafeRunR", B: "RunBack" },
+  // Sideways and backwards stop at the jog (played faster with speed): the long sprint strides are forward only.
+  Run: { L: "StrafeJogL", R: "StrafeJogR", B: "JogBack" },
   Dash: { L: "DashL", R: "DashR", B: "DashB" },
 };
 export function strafeClip(clip: ClipName, sector: Sector): ClipName {

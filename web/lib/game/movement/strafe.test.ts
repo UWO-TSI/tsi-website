@@ -20,7 +20,7 @@ describe("the strafe lock's sectors (lane movement-tech)", () => {
 
 describe("the strafe lock's clips", () => {
   it("names the gait or dash for the sector, forward keeping its own, and falls back where there is none", () => {
-    expect(strafeClip("Run", "L")).toBe("StrafeRunL");
+    expect(strafeClip("Run", "L")).toBe("StrafeJogL");
     expect(strafeClip("Dash", "B")).toBe("DashB");
     expect(strafeClip("Idle", "L")).toBe("Idle");
     expect(strafeClip("Walk", "F")).toBe("Walk");

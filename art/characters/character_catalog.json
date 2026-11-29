@@ -1169,24 +1169,6 @@
    "frames": 36
   },
   {
-   "name": "StrafeRunL",
-   "length": 0.533,
-   "loop": true,
-   "frames": 32
-  },
-  {
-   "name": "StrafeRunR",
-   "length": 0.533,
-   "loop": true,
-   "frames": 32
-  },
-  {
-   "name": "RunBack",
-   "length": 0.533,
-   "loop": true,
-   "frames": 32
-  },
-  {
    "name": "DashL",
    "length": 0.533,
    "loop": false,
