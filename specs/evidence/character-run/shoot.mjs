@@ -352,6 +352,8 @@ Object.assign(SESSIONS, {
   "mt-slide": mtRun("slide", [23.5, 48.5, PI], [["w+Shift", 1300], ["w+Shift+Control", 1200], ["w+Shift", 500]]),
   "mt-dashslide": mtRun("dashslide", [23.5, 48.5, PI], [["w+Shift", 700], ["w+q", 80], ["w+Control", 1800]]),
   "mt-strafe": mtRun("strafe", [23.5, 47, -PI / 2], [["d", 1400], ["a", 1400], ["d+Shift", 1000]], true),
+  "mt-diag": { q: P1, steps: [{ teleport: [23.5, 47, -PI / 2] }, { orbit: { yaw: -PI / 2, zoom: 0.5 } }, { wait: 3000 }, { keys: [["y", 60]] },
+    { wait: 800 }, { traceOn: true }, { wait: 300 }, { keys: [["d", 900]] }, { wait: 600 }, { traceOff: true }] },
   "mt-back": mtRun("back", [23.5, 47, 0], [["s", 1300], ["s+Shift", 900]], true),
 });
 
@@ -493,7 +495,7 @@ for (const name of want) {
     else if ("tripGo" in st) await page.evaluate(([a, b]) => window.__trip.start(a, b), st.tripGo);
     else if ("stamina" in st) await page.evaluate(v => { window.__move.sim.current.state.stamina = v; }, st.stamina);
     // Her motion sampled every 50 ms between traceOn and traceOff (speed, the sprint flag, an authored start or stop, stamina).
-    else if ("traceOn" in st) await page.evaluate(() => { const t = window.__trace = []; window.__traceId = setInterval(() => { const m = window.__body, s = window.__move.sim.current.state; t.push(`${m.speed.toFixed(1)}${m.sprint ? "S" : ""}${m.authored ? "A" : ""}${s.winded ? "W" : ""}${s.mode === "ground" ? "" : ":" + s.mode}@${s.x.toFixed(1)},${s.z.toFixed(1)}`); }, 50); });
+    else if ("traceOn" in st) await page.evaluate(() => { const t = window.__trace = []; window.__traceFace = true; window.__traceId = setInterval(() => { const m = window.__body, s = window.__move.sim.current.state; t.push(`${m.speed.toFixed(1)}${m.sprint ? "S" : ""}${m.authored ? "A" : ""}${s.winded ? "W" : ""}${s.mode === "ground" ? "" : ":" + s.mode}@${s.x.toFixed(1)},${s.z.toFixed(1)}${window.__traceFace ? ` f${Math.round(s.facing * 57.3)} c${Math.round(window.__orbit.orbit.view.yaw * 57.3)}` : ""}`); }, 50); });
     else if ("traceOff" in st) console.log(`[${name}] trace`, await page.evaluate(() => { clearInterval(window.__traceId); return window.__trace.join(" "); }));
     else if ("fish" in st) {
       // One real cast (site-island-clip/island-film.mjs): the reel bot holds while the fish is ahead of the window.
