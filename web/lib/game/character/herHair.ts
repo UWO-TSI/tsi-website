@@ -60,11 +60,15 @@ export function fitPoint(p: THREE.Vector3, fit: HairFit, chin: number, centre?: 
   return p;
 }
 
-/** One point of today's head space carried to hers (`out`); `hug` scales its height over the head (1 keeps it). */
-export function carryPoint(t: HeadTransfer, p: THREE.Vector3, out = new THREE.Vector3(), hug = 1) {
+/**
+ * One point of today's head space carried to hers (`out`); `hug` scales its height over the head (1 keeps it). `hold`
+ * false: the heads' surfaces are read where the point is even below LOW (a piece worn on the face, the jaw included,
+ * not hair hanging below it).
+ */
+export function carryPoint(t: HeadTransfer, p: THREE.Vector3, out = new THREE.Vector3(), hug = 1, hold = true) {
   const { src, dst, k } = t, len = p.distanceTo(src.centre);
-  const { lat, lon } = latLon(src, p), lat2 = remapLat(t, lat);
-  const r = radiusAt(dst, Math.max(lat2, remapLat(t, LOW)), lon) + hug * k * (len - radiusAt(src, Math.max(lat, LOW), lon));
+  const { lat, lon } = latLon(src, p), lat2 = remapLat(t, lat), lo = hold ? LOW : -H;
+  const r = radiusAt(dst, Math.max(lat2, remapLat(t, lo)), lon) + hug * k * (len - radiusAt(src, Math.max(lat, lo), lon));
   return out.set(Math.cos(lat2) * Math.sin(lon), Math.sin(lat2), Math.cos(lat2) * Math.cos(lon)).multiplyScalar(r).add(dst.centre);
 }
 
@@ -78,9 +82,11 @@ export interface HairFit { x?: number; y?: number; z?: number; back?: number; ou
   /** Radians the piece pitches back-up about her head's centre, before the move: glasses' arms rise over her ears. */
   tilt?: number;
   /** Glasses: the front's size (across and up) about its middle, easing back from the hinges to none at her head's centre plane, so
-   * the lenses shrink while the arms still reach her ears. */
+   * the lenses shrink while the arms still reach her ears. A piece worn on her skin (`hug`) shrinks evenly, drawing its
+   * strips in toward her face's middle. */
   scale?: number;
-  /** How much of its height over today's head it keeps over hers (1 all, 0 none): a bandage laid onto her face. */
+  /** A piece worn on her skin (a bandage): how much of its height over today's head it keeps over hers (1 all, 0 none),
+   * read on her real surface (herDress.ts lays it onto her head mesh, ray by ray). */
   hug?: number;
   /** The least it stands off her head's surface (metres), after the fit: anything nearer is pushed straight out. */
   clear?: number }
@@ -95,7 +101,7 @@ export function carryGeometry(g: THREE.BufferGeometry, t: HeadTransfer, fit: Hai
   const out = g.clone(), pos = out.getAttribute("position") as THREE.BufferAttribute, p = new THREE.Vector3();
   const c = t.dst.centre;
   for (let i = 0; i < pos.count; i++) {
-    carryPoint(t, p.fromBufferAttribute(pos, i), p, fit.hug ?? 1);
+    carryPoint(t, p.fromBufferAttribute(pos, i), p, fit.hug ?? 1, fit.hug === undefined);
     pos.setXYZ(i, p.x, p.y, p.z);
   }
   if (fit.scale && fit.scale !== 1) {
@@ -104,7 +110,7 @@ export function carryGeometry(g: THREE.BufferGeometry, t: HeadTransfer, fit: Hai
     const b = out.boundingBox!, my = (b.min.y + b.max.y) / 2, front = b.max.z, k = fit.scale;
     for (let i = 0; i < pos.count; i++) {
       p.fromBufferAttribute(pos, i);
-      const w = 1 + (k - 1) * THREE.MathUtils.smoothstep(p.z, c.z, Math.min(front - 0.03, c.z + 0.07));
+      const w = fit.hug !== undefined ? k : 1 + (k - 1) * THREE.MathUtils.smoothstep(p.z, c.z, Math.min(front - 0.03, c.z + 0.07));
       pos.setXYZ(i, c.x + (p.x - c.x) * w, my + (p.y - my) * w, p.z);
     }
   }

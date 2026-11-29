@@ -94,7 +94,7 @@ Page 1 marks (2026-11-28, relayed by the coordinator), verbatim:
 - Stills: `specs/evidence/face-hair/page-2/r1/`: hair_a, hair_b, hair_c (all 34: front, 3/4, side, back, above, reflection mirrored), clear (the four long styles, full length), world (her as the player).
 - Tests: herHair.test.ts (scale and scalp height, eye-line remap, below-chin easing). Character lib 235 pass; tsc and eslint clean.
 
-## Hats and glasses (page 3, round 1: on review, stopped for David's marks)
+## Hats and glasses (page 3, round 1: marked 2026-11-28, see David's decisions)
 
 - **Page 3** (head e126d5ae0)**:** https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm (`specs/evidence/face-hair/page-3/`, `spec.json` builds it from `r1/`; capabilities db and comments, marks in `approvals`, empty at publish). Cards: close-dots, hat-hides-hair (a question for David), glasses, face-pieces, glasses-today, glasses-hair-a/b, hats-short/long/volume/buns, woven.
 - **close_dots:** `HER_FACE.eyeApart.close_dots` 0.12. Dot centres about 0.33 canvas apart, against 0.52 for normal eyes. The coordinator checked it.
@@ -105,10 +105,29 @@ Page 1 marks (2026-11-28, relayed by the coordinator), verbatim:
 - Gates: tsc clean; eslint clean on changed files; herHair.test.ts adds a tilt test (hair and face tests 14 pass).
 - Worker rounds: none. The work was fit judgement on stills plus small fixes, done by hand.
 
+## Hats and glasses (page 3, round 2: on review, stopped for David's marks)
+
+- **Same URL, version 4:** https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm. `spec.json` builds it from `r2/`, with the approved cards carried from `r1/` under their old ids. New card ids: hats-over-hair-2, hats-all-styles-2a, hats-all-styles-2b, hats-short-2, glasses-2, face-pieces-2, fixes-close-2, glasses-today-2. The coordinator checked every still and passed them.
+- **Hats over her hair:** `look.ts` `wornParts` and `resolveParts` take `hatsOverHair` (default false, so today's character is unchanged). `herDress.ts` `herHeadParts(look)` is what her callers pass to setHead (ModelBody and /lab/dress use it; creator-v2 should too). It keeps the hairstyle under a hat or hood and drops retired parts. A hidesBackHair hat draws without its own M_Hair tuck.
+  - The baked `_HATCUT` is no longer used on her. For any covering hat (`hatCut` or `hidesBackHair`), `herHair.ts` `hatShell` measures the carried hat's inner surface round her head centre: 61x120 rays, nearest hit, one ray of grace at the edges.
+  - `tuckUnderHat` then draws every hair vertex at or past it to 4 mm inside the hat. Cutting triangles left shards on low-poly styles (messy boy), so it moves vertices instead.
+  - The shell is cached per transfer, hat and fit.
+- **Glasses and face pieces:** new optional HairFit fields:
+  - `scale`: shrinks the front and hinges, easing to none at her head's centre plane. A skin piece shrinks evenly.
+  - `clear`: anything nearer her head than this is pushed out along its ray.
+  - `hug`: a skin piece keeps this fraction of its height over the head, read on the real surface with no LOW hold. HerDress.conform then lays it onto her head mesh, ray by ray.
+  - Dev `window.__herClear`: per face piece, [min, max] height over her head mesh, printed by shoot.mjs.
+  - Measured (min to max): thin 4.4 mm, half rims 4.1, shades 3.8, rimless 4.7, kitty 3.8, monocle 3.0, bandaids 3.0 to 3.0, blindfold 4.0 to 16.8 (its outer wraps; below hug 0.4 the layers collapse and look torn). The wheat stalk is -8 mm, its end inside her mouth.
+  - Before the fix, the half rims were 5.5 cm inside her head.
+- **Retired:** `retired: true` on acc_glasses_round and acc_glasses_square in both catalogues (art and web). `offered()` returns false for them and herHeadParts skips them; today's character still draws them.
+  - Prod (coordinator): no inventory owners, 0 saved looks wearing them.
+  - Residents in residentRoster.ts and cafe.ts wear them. The creator's Accessories icon is acc_glasses_round.
+  - A kit.py rebuild of the accessories section would drop the flag: re-add it.
+
 ## Next
 
-1. Fold in David's page 3 marks when relayed. If he picks tinting the tuck or cutting only the crown on the hat-hides-hair card, that changes `wornParts` or the tuck tint for today's character too, so check with the coordinator first.
-2. Then the clothes, in a fresh agent once page 3 is approved. Delete the old clothes (keep the catalogue ids and DB rows; the deletion commit stays off main until the remodel replaces it), then remodel through the asset pipeline: a style sheet, ElevenLabs references, a blueprint per garment, /delegate.
+1. Fold in David's page 3 round 2 marks when relayed.
+2. Then the clothes, in a fresh agent once page 3 is approved: delete the old clothes (keep catalogue ids and DB rows; the deletion commit stays off main until the remodel replaces it), then remodel through the asset pipeline (a style sheet, ElevenLabs references, a blueprint per garment, /delegate).
 3. Not done: the brows layer (face_v7 `brows`) is not drawn by faceSlots on any head.
 
 ## Tools and gotchas
