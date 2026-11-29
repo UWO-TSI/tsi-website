@@ -91,7 +91,7 @@ export const HER_SET = {
   /** Where she kneels (the boat's Kneel point), and how far the whole crouch tips about it (radians; 0: the clip's own lean). */
   you: { x: BOAT.kneel[0], y: DECK, z: BOAT.kneel[1], tilt: 0 },
   aboard: { pos: [0.0, 0.62, 0.4] as const, look: [0.9, 1.25, -0.6] as const, roll: -4.5, fov: 46 },
-  over: { aim: 0.2, dist: 4.0, azimuth: 3.7, elevation: 1.14, roll: 0, fov: 24 },
+  over: { aim: 0.2, dist: 4.0, azimuth: 3.7, elevation: 1.11, roll: 0, fov: 24 },
   /** `face`: the face categories (eyes, mouth, accents, head) push in on her face's reflection, a little more from the front. */
   face: { aim: 0, dist: 2.6, azimuth: 3.75, elevation: 1.02, roll: 0, fov: 24 },
 };
@@ -391,8 +391,14 @@ function drawReflection(f: Frame, dt: number) {
   f.boat?.rotation.set(pitch, 0, roll);
   if (f.you) {
     const Y0 = HER ? HER_SET.you : SET.you;
-    f.you.position.set(Y0.x, Y0.y + bob, Y0.z);
-    f.you.rotation.set(0, 0, HER ? HER_SET.you.tilt * lean : SET.you.lean * lean);
+    if (HER && f.boat) {
+      // She rides the boat's roll and pitch too, so her hands stay on the rail and her knees inside the hull.
+      f.you.position.set(Y0.x, Y0.y + BOAT.draft, Y0.z).applyEuler(f.boat.rotation).add(f.boat.position);
+      f.you.rotation.set(pitch, 0, roll + HER_SET.you.tilt * lean);
+    } else {
+      f.you.position.set(Y0.x, Y0.y + bob, Y0.z);
+      f.you.rotation.set(0, 0, HER ? HER_SET.you.tilt * lean : SET.you.lean * lean);
+    }
     f.you.visible = lean > 0.25;
   }
   f.youMotion.pose = HER ? ((process.env.NODE_ENV !== "production" && (window as unknown as { __creatorPose?: ClipName }).__creatorPose) || "CreatorCrouch" as ClipName) : SET.you.crouch ? "CrouchIdle" : "Idle";
@@ -539,10 +545,10 @@ export default function ReflectionScene({ look, before, waves, clock, view, face
           one's the moment a wave sweeps a change in: both mount together, one boundary. */}
       <Suspense fallback={null}>
         {HER ? <>
-          {/* Her plain body: face, hair and clothes on her are lane face-hair's (David, page 2: "have reflection creator
-              just be the posing of the character"). */}
-          <group ref={youNow}><ModelBody build={HER} motion={youMotion} walkSpeed={1} /></group>
-          <group ref={youOld} visible={false}><ModelBody build={HER} motion={youMotion} walkSpeed={1} /></group>
+          {/* Her body dressed from the look by lane face-hair's HerDress (inside ModelBody: skin, painted face, hair),
+              approved by David on face-hair pages 1 and 2. */}
+          <group ref={youNow}><ModelBody build={HER} look={look} motion={youMotion} walkSpeed={1} /></group>
+          <group ref={youOld} visible={false}><ModelBody build={HER} look={before ?? look} motion={youMotion} walkSpeed={1} /></group>
         </> : <>
           <group ref={youNow}><Character look={look} motion={youMotion} lod={false} faceSize={1024} /></group>
           <group ref={youOld} visible={false}><Character look={before ?? look} motion={youMotion} lod={false} faceSize={1024} /></group>

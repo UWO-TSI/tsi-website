@@ -6,6 +6,7 @@ set -eu
 K="${0:A:h}"; R="$K/../../../.."; T=$(mktemp -d)
 {
   cat "$K/head.luau"
+  for m in HerLoco HerFish HerTools; do echo "script.Parent.$m = (function()"; cat "$K/../$m.luau"; echo 'end)()'; done
   echo 'script.Parent.BodyAnims = (function()'; cat "$K/../BodyAnims.luau"; echo 'end)()'
   echo 'local M = (function()'; cat "$K/../CreatorAnims.luau"; echo 'end)()'
   cat <<'LUA'

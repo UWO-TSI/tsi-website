@@ -3,7 +3,7 @@
 //   node specs/evidence/creator-v2/shoot.mjs <out_dir> <name>:<body>:<category>[:<w>x<h>][:<choices>][:<tile>] ...
 // body: girl | boy | old (today's body and framing). Empty fields take their default (girl, 1440x900, clear).
 // tile: click that option tile in the category first. Env: SETTLE (ms after the category opens), CAM (a free camera,
-// {pos, look, fov} in world m; CAMS: one per shot name, {name: cam}), HER (laid over window.__her), POSE (her clip), DEBUG (prints her motion).
+// {pos, look, fov} in world m; CAMS: one per shot name, {name: cam}), LOOKS (a starting look per shot name, {name: look}), HER (laid over window.__her), POSE (her clip), DEBUG (prints her motion).
 // Each shot writes <name>.png (the whole screen) and <name>-scene.png (the scene column).
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -22,7 +22,8 @@ for (const shot of SHOTS) {
   const page = await ctx.newPage();
   page.on("pageerror", e => { if (!/Hydration/.test(e.message)) console.log(name, "pageerror", e.message.slice(0, 300)); });
   page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|supabase|401|503|404|500|ERR_CONNECTION|Hydration/i.test(m.text())) console.log(name, "console", m.text().slice(0, 300)); });
-  const q = new URLSearchParams({ body, ...(choices ? { choices } : {}) });
+  const look = process.env.LOOKS ? JSON.parse(process.env.LOOKS)[name] : null;
+  const q = new URLSearchParams({ body, ...(choices ? { choices } : {}), ...(look ? { look: JSON.stringify(look) } : {}) });
   await page.goto(`${HOST}/lab/creator?${q}`, { waitUntil: "domcontentloaded", timeout: 600000 });
   await page.addStyleTag({ content: "nav, nextjs-portal { display: none !important; }" }).catch(() => {});
   await page.waitForSelector('[data-testid="reflection-yes"]', { timeout: 600000 });

@@ -71,6 +71,12 @@ David: "rebuild the initial wardrob scene". That is the first-login reflection c
 
 ## David's decisions
 
+- **Page 3 marks (2026-11-28, relayed by the coordinator), verbatim:**
+  - Approved: boat, crossing, phone, pose-angles, wharf.
+  - pose (redo): "the leg is glitched through the boat, the hand should be placed downwards on the edge of the boat, slightly more body showing maybe 25% of upper body"
+  - pose-face (redo, no note).
+  - The coordinator's orders: no part of her legs through the hull in any frame, checked numerically against the hull mesh every frame of CreatorCrouch; hands palm down on the rail edge; she leans out so about 25% of her upper body shows past the rail in the reflection framing; solved against the rig. pose-face: slot in face-hair's approved module (HerDress, herHair; merged, not edited) and show the face close in the reflection framing with a few looks. Send the coordinator the stills before publishing; republish page 3 at the same URL with new ids for the redone cards (pose-2, pose-face-2), carrying the approved ones. Ask before taking Studio (tethos-kit, place version 37), hand it back with the place version and a hash check.
+
 - **Page 2 marks (2026-11-28):**
   - Scene, crouch and face, redo: "what the fuck did you do to the characters face, you need to do it properly before showing to me, the pose needs to be natural, character holding the edge of the boat, less of the body showing and leaning out, we need to redo face placements and hair placements before reflection creator, have reflection creator just be the posing of the character and start a new branch for face placements and hair placement"
   - Shirts, redo: "delete all the clothes we have they nolonger fit the new model, we need to remodel the clothes"

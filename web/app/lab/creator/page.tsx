@@ -17,7 +17,7 @@ function CreatorLab() {
     arrivalRun.current = q === null ? null : { phase: "creator", at: performance.now() - 10000, choices: Number(q) };
   });
   const [askName] = useState(() => ({ current: "" }));
-  const [initial] = useState(() => parseLook({}));
+  const [initial] = useState(() => parseLook(JSON.parse(new URLSearchParams(location.search).get("look") ?? "{}")));
   return <div className="gui" style={{ position: "fixed", inset: 0, zIndex: 50 }}>
     <ReflectionCreator phase="creator" initial={initial} askName={askName} onYes={() => {}} />
   </div>;
