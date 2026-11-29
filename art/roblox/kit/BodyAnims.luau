@@ -201,6 +201,18 @@ end
 -- each key, HerLoco.curve); otherwise between the keys round it, eased by the earlier key's style.
 local curve = Loco.curve
 local function lenOf(clip) return clip.len or clip.keys[#clip.keys][1] end
+-- The same turn as `r` (degrees, XYZ), written nearest to `prev`: either of the two Euler forms of a turn, each angle
+-- moved by whole turns. Keys solved for a tool's aim can come out on the far form, and a curve between the two forms
+-- of nearly the same turn swings the hand right round (page 5: "some of these the hands are glitching").
+local function near(r, prev)
+	local best, bd
+	for _, c in { { r[1], r[2], r[3] }, { r[1] + 180, 180 - r[2], r[3] + 180 } } do
+		for k = 1, 3 do c[k] = c[k] + 360 * math.floor((prev[k] - c[k]) / 360 + 0.5) end
+		local d = math.abs(c[1] - prev[1]) + math.abs(c[2] - prev[2]) + math.abs(c[3] - prev[3])
+		if not bd or d < bd then best, bd = c, d end
+	end
+	return { best[1], best[2], best[3], r[4], r[5], r[6] }
+end
 local function at(clip, joint, t)
 	if clip.fn then return clip.fn(t)[joint] or ZERO end
 	local keys = clip.keys
@@ -210,9 +222,16 @@ local function at(clip, joint, t)
 		if not tr then
 			tr = {}
 			local per = clip.loop and lenOf(clip) or 1 -- a loop's curve runs over its phase
+			local vals, prev = {}, nil
+			for i, key in ipairs(keys) do
+				local r = key[2][joint] or ZERO
+				r = { r[1] or 0, r[2] or 0, r[3] or 0, r[4] or 0, r[5] or 0, r[6] or 0 }
+				vals[i] = prev and near(r, prev) or r
+				prev = vals[i]
+			end
 			for k = 1, 6 do
 				tr[k] = {}
-				for _, key in ipairs(keys) do table.insert(tr[k], { key[1] / per, (key[2][joint] or ZERO)[k] or 0 }) end
+				for i, key in ipairs(keys) do table.insert(tr[k], { key[1] / per, vals[i][k] }) end
 				if clip.loop then table.remove(tr[k]) end -- a loop's last key is its first
 			end
 			clip.tracks[joint] = tr
@@ -234,9 +253,8 @@ local function at(clip, joint, t)
 	return keys[#keys][2][joint] or ZERO
 end
 local LEGS = { LeftUpperLeg = true, RightUpperLeg = true, LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true }
--- A held tool's clip (`steady`): the chain to the right hand takes no lag, so the hand solved for the tool's aim at each
--- beat (HerFish.aim) is where it is at that beat.
-local STEADY = { UpperTorso = true, RightUpperArm = true, RightLowerArm = true, RightHand = true }
+-- A solved clip (`steady`: the tools, the kneeling, the rod's moments) takes no lag on any joint: its hands are on the
+-- grips and its feet on the floor exactly as solved (HerIK), and a lag would pull them off.
 -- The clip resampled: {time, pose} every STEP (a curve clip every 1/30 s), each joint at t - its lag (looping round, or
 -- held at the ends). A gait's legs take no lag (each foot is placed from its thigh and knee at the same moment) and a
 -- quick clip's lags shrink with it (`lagK`).
@@ -248,7 +266,7 @@ function M.resample(clip, joints)
 	for i = 0, math.floor(span / step + 0.5) do
 		local t, pose = math.min(span, i * step), {}
 		for joint in pairs(joints) do
-			local lt = t - (((clip.fn and clip.loop and LEGS[joint]) or (clip.steady and STEADY[joint])) and 0 or (LAG[joint] or 0) * (clip.lagK or 1))
+			local lt = t - (((clip.fn and clip.loop and LEGS[joint]) or clip.steady) and 0 or (LAG[joint] or 0) * (clip.lagK or 1))
 			lt = clip.loop and lt % len or math.clamp(lt, 0, len)
 			pose[joint] = at(clip, joint, lt)
 		end
@@ -265,13 +283,32 @@ end
 
 -- Every joint any key touches is keyed on every key (rest where a key leaves it out), so blends are clean.
 -- The pose tree comes from the rig (FishingAnims.paths: our bodies chain the arms and head through Spine, Chest and the clavicles).
+-- A keyed clip's turns, each written nearest the key before it (`near`), so eased keys never swing a joint the long way.
+local function unwrapKeys(clip)
+	if clip.unwrapped or not clip.keys then return end
+	clip.unwrapped = true
+	local prev = {}
+	for _, key in ipairs(clip.keys) do
+		local pose = {}
+		for joint, r in pairs(key[2]) do
+			if type(r) == "table" then
+				local full = { r[1] or 0, r[2] or 0, r[3] or 0, r[4] or 0, r[5] or 0, r[6] or 0 }
+				pose[joint] = prev[joint] and near(full, prev[joint]) or full
+				prev[joint] = pose[joint]
+			end
+		end
+		key[2] = pose
+	end
+end
+
 function M.build(rig)
 	local paths = require(script.Parent.FishingAnims).paths(rig)
 	local out = {}
 	for name, clip in pairs(M.clips) do
+		unwrapKeys(clip)
 		local joints = {}
 		for _, key in ipairs(clip.keys or { { 0, clip.fn(0) } }) do
-			for joint in pairs(key[2]) do joints[joint] = true end
+			for joint, v in pairs(key[2]) do if type(v) == "table" then joints[joint] = true end end -- (not the solves' notes)
 		end
 		if clip.breath then joints.UpperTorso = true; joints.Head = true end
 		local keys = M.resample(clip, joints)

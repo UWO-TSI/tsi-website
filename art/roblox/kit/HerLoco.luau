@@ -153,26 +153,26 @@ local WALK = gait(WALK_G)
 -- The run, 1:1 to David's reference (lane movement; David 2026-11-28: "make the movement system 1:1 to the reference for
 -- running"; numbers in specs/movement/target-breakdown.md). The reference is pose to pose at 30 fps: a 16-frame cycle
 -- (0.533 s) of two 8-frame steps, each a 2-frame swap (the contact: the planted leg whips down and back, the other
--- whips forward, the arms swap with them) and a 6-frame hold (the flight: a wide split drifting slowly). So the run is
--- keyed per frame, every channel a 16-frame table read on the leg's own frame (its foot down at frame 0), straight
--- between frames. Angles are in the world, from straight down (+ forward); the joints' own are what is left after the
--- lean. The left foot is down at frame 0 and the right at 8 (catalogue: left at phase 0, right at 0.5).
-local RUN_N, RUN_TILT, RUN_LEAN = 16, -20, -25 -- frames a cycle; the hips' tilt and the chest's lean on it (45 in all)
--- One leg by its own frame: the thigh (world), the knee and the foot (joint). 0 to 1.5 its foot is planted (solved below);
--- 2 to 8 it trails behind, the shin just under level, the knee a little bent, the toes pointed; 9 it whips through
--- under her, the knee bent (the reference hides this frame under a smear); 10 to 15 it reaches out in front and eases
--- back from 46 to 34 degrees as she flies over it, its foot coming down to the ground by 0.
-local RUN_HIP = { 33, -2, -68, -71, -72, -72, -72, -72, -71, 8, 46, 45, 42, 39, 36, 34 }
-local RUN_KNEE = { -6, -28, -20, -15, -13, -13, -13, -14, -18, -95, -14, -10, -8, -7, -6, -6 }
-local RUN_FOOT = { 4, 0, -40, -46, -48, -48, -48, -48, -46, -30, 6, 6, 6, 5, 5, 4 }
--- One arm by the opposite leg's frame (an arm swings forward with the other leg): level in front through that leg's
--- reach (10 to 0), raised behind to the height of her head through its trail (2 to 8), passing down and bent on the
--- swap frames.
-local RUN_ARM = { 80, -12, -104, -110, -112, -112, -112, -112, -110, -4, 76, 80, 80, 80, 80, 80 }
-local RUN_ELBOW = { 14, 48, 20, 14, 12, 12, 12, 12, 14, 48, 20, 14, 12, 12, 12, 13 }
--- The root over each step: lowest at the contact, highest just after the push-off, the hips low throughout (studs over
--- the contact height, by the frame of the step).
-local RUN_BOB = { 0, 0.09, 0.2, 0.25, 0.22, 0.15, 0.08, 0.02 }
+-- whips forward, the arms swap with them) and a held split through the flight. Its block rig's limbs are as long as its
+-- torso and hers are half as long again, so the same limb angles gave her a tall, wide leap (coordinator 2026-11-28).
+-- Instead each foot and fist is put where the reference's is, measured in its side view from its torso's centre in
+-- units of its hip-to-head length (D), on her own torso and D, and her knees and elbows bend to reach there: low hips,
+-- the front foot out at ground height, the back foot kicked up level with her hip, the fists out front and up behind.
+-- The left foot is down at frame 0 and the right at 8 (catalogue: left at phase 0, right at 0.5).
+local RUN_N, RUN_TILT, RUN_LEAN = 16, -24, -30 -- frames a cycle; the hips' tilt and the chest's lean on it (her
+-- hip-to-head line then leans 42 degrees on screen, the reference's)
+-- One foot by its own frame, {back, down} from her torso's centre in D (the reference's averaged over both holds):
+-- 0 down on the ground in front; 2 to 8 kicked up behind; 9 tucked under her as it whips through; 10 to 15 out in front.
+local RUN_FOOT_X = { -0.67, -0.2, 0.96, 1, 1.01, 1.01, 1.01, 1, 0.98, 0.2, -0.55, -0.59, -0.62, -0.64, -0.65, -0.66 }
+local RUN_FOOT_Y = { 0.73, 0.73, 0.25, 0.21, 0.2, 0.2, 0.2, 0.21, 0.23, 0.3, 0.67, 0.69, 0.7, 0.71, 0.72, 0.73 }
+-- One fist by the opposite leg's frame (an arm swings forward with the other leg): out in front at chest height through
+-- that leg's reach (10 to 0), up behind at head height through its trail (2 to 8), passing low by her side on the swaps.
+local RUN_HAND_X = { -0.71, 0.4, 1.02, 1.05, 1.05, 1.05, 1.05, 1.05, 1.04, -0.4, -0.68, -0.73, -0.73, -0.73, -0.73, -0.72 }
+local RUN_HAND_Y = { 0.11, 0.12, -0.31, -0.34, -0.34, -0.34, -0.32, -0.22, -0.12, 0.1, 0.13, 0.11, 0.11, 0.11, 0.11, 0.11 }
+-- The root over each step: lowest at the contact, highest just after the push-off (studs, by the frame of the step).
+local RUN_BOB = { 0, 0.05, 0.13, 0.15, 0.13, 0.09, 0.05, 0.01 }
+-- The chest easing up a little toward the end of each flight, as the reference's does (degrees, by the frame of the step).
+local RUN_EASE = { 0, 0, 0, 0, 0, 1, 2.5, 4 }
 -- Which leg is in front: +1 the left (frames 10 to 16), -1 the right (2 to 8), switching on the swaps.
 local RUN_SIDE = { 1, 0, -1, -1, -1, -1, -1, -1, -1, 0, 1, 1, 1, 1, 1, 1 }
 local function frames(tbl, f) -- the table at frame f (fractional, wrapping), straight between frames
@@ -180,48 +180,64 @@ local function frames(tbl, f) -- the table at frame f (fractional, wrapping), st
 	local u = f - math.floor(f)
 	return tbl[i + 1] + (tbl[(i + 1) % RUN_N + 1] - tbl[i + 1]) * u
 end
--- The planted foot: down at frame 0 where the reaching leg puts it, swept back along the ground until 1.5, so at rate 1
--- (16 frames in 0.533 s) it travels with the ground at 12 m/s, the game's sprint.
-local RUN_PLANT = 1.5
-local RUN_SPEED = 12
-local RUN_F = THIGH * math.sin(math.rad(RUN_HIP[1])) + SHIN * math.sin(math.rad(RUN_HIP[1] + RUN_KNEE[1]))
-local RUN_B = RUN_SPEED * (RUN_PLANT / 30) / 0.33693 - RUN_F
-local RUN_Y = reach(RUN_HIP[1], RUN_KNEE[1]) + K.ANKLE -- her root at the contact: the reaching foot just on the ground
+local RUN_PLANT = 1.5 -- the foot planted from frame 0 to here, swept back with the ground
+local RUN_SPEED = 12 -- m/s at rate 1: 16 frames in 0.533 s, the game's sprint
+local SOLE = 0.3 -- her ankle over the sole of her foot (studs): the reference's foot is the end of its leg block
+-- Her torso's centre (between the hip joints and the neck) and her hip-to-head-centre length, for a pose's torso.
+local function torso(pose)
+	local hip = K.scale(K.add(K.fk(pose, "LeftUpperLeg"), K.fk(pose, "RightUpperLeg")), 0.5)
+	local neck, Rh = K.fk(pose, "Head")
+	local head = K.add(neck, K.app(Rh, { 0, 0.5, 0 }))
+	return K.scale(K.add(hip, neck), 0.5), K.len(K.sub(head, hip))
+end
+-- The reference's two steps are not even: its swaps (the smear frames) come 9 frames apart and then 7. Her cycle is
+-- authored even (swaps at 1 and 9) and played through this warp so they land on its frames (1 and 10); RUN_STEP_A = 8
+-- plays it even.
+local RUN_STEP_A = 9
+local function warp(r)
+	local x = (r - 1) % RUN_N -- frames since the left foot's swap
+	if x < RUN_STEP_A then return (1 + x * 8 / RUN_STEP_A) % RUN_N end
+	return (9 + (x - RUN_STEP_A) * 8 / (RUN_N - RUN_STEP_A)) % RUN_N
+end
 local function run(p)
-	local c = p * RUN_N
+	local c = warp(p * RUN_N)
 	local pose = {}
 	local side = frames(RUN_SIDE, c)
 	local yaw = -8 * side
-	local lean = RUN_TILT + RUN_LEAN
 	local step = c % 8
 	local bob = RUN_BOB[math.floor(step) + 1] + (RUN_BOB[(math.floor(step) + 1) % 8 + 1] - RUN_BOB[math.floor(step) + 1]) * (step - math.floor(step))
-	pose.LowerTorso = { RUN_TILT, yaw, -2 * side, 0, RUN_Y + bob, 0 }
+	pose.LowerTorso = { RUN_TILT, yaw, -2 * side, 0, 0, 0 }
+	local ease = RUN_EASE[math.floor(step) + 1] + (RUN_EASE[(math.floor(step) + 1) % 8 + 1] - RUN_EASE[math.floor(step) + 1]) * (step - math.floor(step))
+	pose.UpperTorso = { RUN_LEAN + ease, 1.4 * -yaw, 0 }
+	pose.Head = { -(RUN_TILT + RUN_LEAN) - 14, 0.6 * yaw, 0 }
+	-- Her root: low enough that the foot coming down at frame 0 is on the ground, and bobbing over the step.
+	local T0, D = torso(pose)
+	local y = K.ANKLE - SOLE - (T0[2] - RUN_FOOT_Y[1] * D) + bob
+	pose.LowerTorso[5] = y
+	local T = { T0[1], T0[2] + y, T0[3] }
+	local at = function(lat, x, yy) return { lat, T[2] - yy * D, T[3] + x * D } end
 	for _, leg in { { "Left", c, -1 }, { "Right", (c + 8) % RUN_N, 1 } } do
 		local sd, f = leg[1], leg[2]
-		pose[sd .. "UpperLeg"] = { frames(RUN_HIP, f) - RUN_TILT, -yaw, 3 * leg[3] }
-		pose[sd .. "LowerLeg"] = { frames(RUN_KNEE, f), 0, 0 }
-		pose[sd .. "Foot"] = { frames(RUN_FOOT, f), 0, 0 }
-		-- Through the contact the foot is planted: it sweeps back along the ground under her (HerIK.leg), flat, and the leg
-		-- eases back onto its frames over the half frame after it lifts.
-		if f < RUN_PLANT + 0.5 then
-			local u = math.min(f, RUN_PLANT) / RUN_PLANT
-			local ik = { LowerTorso = pose.LowerTorso }
-			K.leg(ik, sd, { 0.36 * leg[3], K.ANKLE, -(RUN_F - (RUN_F + RUN_B) * u) }, K.euler({ 0, 0, 0 }), { 0.1 * leg[3], 0, -1 })
-			local w = f <= RUN_PLANT and 1 or 1 - (f - RUN_PLANT) / 0.5
-			for _, j in { "UpperLeg", "LowerLeg", "Foot" } do
-				local a, b = pose[sd .. j], ik[sd .. j]
-				pose[sd .. j] = { a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w, a[3] + (b[3] - a[3]) * w }
-			end
+		local foot = at(0.36 * leg[3], frames(RUN_FOOT_X, f), frames(RUN_FOOT_Y, f))
+		foot[2] += SOLE
+		local pitch = f >= 2 and f <= 8.5 and -50 or (f > 8.5 and f < 10 and -30 or 0) -- the toes pointed while it trails
+		-- Through the contact the foot is planted: down where it reached, swept back along the ground with her speed.
+		if f < RUN_PLANT then
+			local z0 = T[3] + RUN_FOOT_X[1] * D
+			foot = { 0.36 * leg[3], K.ANKLE, z0 + RUN_SPEED * (f / 30) / 0.33693 }
+			pitch = 0
 		end
+		-- The knee: forward and up for the leg in front and through the swing, down for the leg kicked up behind.
+		local pole = (f >= 2 and f <= 8.5) and { 0, -1, -0.4 } or { 0, 0.3, -1 }
+		K.leg(pose, sd, foot, K.euler({ pitch, 0, 0 }), pole)
 	end
-	for _, arm in { { "Right", c, -10 }, { "Left", (c + 8) % RUN_N, 10 } } do
+	local Rch = select(2, K.fk(pose, "Chest"))
+	for _, arm in { { "Right", c, 0.62 }, { "Left", (c + 8) % RUN_N, -0.62 } } do
 		local f = arm[2]
-		pose[arm[1] .. "UpperArm"] = { frames(RUN_ARM, f) - lean, 0, arm[3] }
-		pose[arm[1] .. "LowerArm"] = { frames(RUN_ELBOW, f), 0, 0 }
-		pose[arm[1] .. "Hand"] = { -6, arm[1] == "Right" and 6 or -6, 0 }
+		local hand = at(arm[3], frames(RUN_HAND_X, f), frames(RUN_HAND_Y, f))
+		local back = f >= 1.5 and f <= 8.5
+		K.reach(pose, arm[1], hand, Rch, back and { 0, -1, 0.4 } or { 0, -1, 0.6 })
 	end
-	pose.UpperTorso = { RUN_LEAN, 1.4 * -yaw, 0 }
-	pose.Head = { -lean - 12, 0.6 * yaw, 0 }
 	return pose
 end
 L.runPose = run
@@ -283,7 +299,8 @@ end
 L.clips = {
 	Idle = { loop = true, len = IDLE_T, fn = idle },
 	Walk = { loop = true, len = 1.0, step = 1 / 60, fn = function(t) return WALK(t / 1.0) end },
-	Run = { loop = true, len = L.RUN_LEN, step = 1 / 60, fn = function(t) return run(t / L.RUN_LEN) end },
+	-- Pose to pose with every limb solved to its mark: no follow-through lag on any joint (`steady`).
+	Run = { loop = true, len = L.RUN_LEN, step = 1 / 60, steady = true, fn = function(t) return run(t / L.RUN_LEN) end },
 	-- The take-off (the game jumps the moment you press): from a quick dip straight into Air's first pose.
 	Jump = { loop = false, smooth = true, lagK = 0.3, keys = { { 0, absorb(0.35) }, { 0.133, TAKEOFF } } },
 	Air = { loop = false, smooth = true, scrub = true, keys = { { 0, TAKEOFF }, { 0.5, APEX }, { 1.0, REACH } } },

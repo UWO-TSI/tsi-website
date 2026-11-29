@@ -42,37 +42,63 @@ This is the reading of David's page 3 run note: "when extending the leg its slow
 ground the leg goes fast". The 2-frame swap is the ground contact (the planted foot sweeps back fast). The 6-frame hold
 is the flight (the legs extend slowly).
 
-**Poses**, in the world, measured from straight down (+ forward). Pose A is frames 4 to 9: the near (left) leg in front
-and the far (right) arm in front. Pose B is frames 12 to 17, the mirror.
+**Where the limbs end** (corrected 2026-11-28 after the coordinator's silhouette review). The block rig's limbs are
+straight and as long as its torso, while hers are half as long again relative to her torso, so matching limb angles
+gave her a tall, wide leap. What the eye reads is where each foot and fist sits against the body, so that is what is
+measured.
 
-| Part | Start of hold | End of hold |
-|---|---|---|
-| Torso lean | 45 to 50 deg forward (the torso block's proportions; the line from shoulder to hip reads 37) | the same |
-| Front leg (straight) | +45 deg | +33 deg, the foot just over the ground |
-| Back leg (straight) | -70 to -80 deg, nearly level behind | the same |
-| Front arm (straight) | +90 deg, level forward | the same |
-| Back arm (straight) | about -85 deg, level behind and up by the head | the same |
-| Head | upright on the lean, looking ahead | the same |
+- **How:** in the side view, the target's torso centre T (the middle of its torso block), its hip centre (the block's
+  lower end) and its head centre are read off gridded frames (4, 6, 9, 12, 13, 15 and 17, by hand, about 5 px of
+  reading error). D is the hip-to-head-centre length, 153 to 177 px.
+- **Lean:** the hip-to-head line, 31 to 44 degrees from vertical, easing up toward the end of each hold.
+- **The ends**, {back, down} from T in units of D, averaged over both holds:
+
+| End | Position | Angle from T (deg, + forward) | Distance (D) |
+|---|---|---|---|
+| Front foot (the leg block's end) | (-0.67, 0.64) | about 45 | 0.93 |
+| Back foot | (1.05, 0.19) | about -80, level with the hip | 1.1 |
+| Front fist | (-1.0, -0.07) | about 93, chest height | 1.0 |
+| Back fist | (0.71, -0.45) | about -122, up behind by the head | 0.85 |
+
+- **Hips:** 0.55 D off the ground, so the body is compact and low. The holds barely drift; the back fist starts down
+  a frame before each swap.
+- The target's near side looks bigger than its far side (a close camera) and its torso twists, so pose A and pose B
+  differ by up to 0.4 D on the back foot and back fist. Hers uses their average, the same on both steps.
 
 **Height.** The head is highest just after each swap (frames 4 to 5 and 12 to 13) and lowest just before it (frames 0
-to 1, 9 and 16 to 17). It drops about 10 px of 280, about 4% of her height. The hips are low throughout: a 33 to 45
-degree straight front leg reaching the ground puts the hip at about 0.8 of standing hip height.
+to 1, 9 and 16 to 17), about 4% of its height.
 
-**For her (R15, 2.07 m), the run clip:**
-- Run is 16 frames long (0.5333 s). The left foot is down at phase 0, at the start of the swap after pose A's hold, as
-  the catalogue says (left at 0, right at 0.5).
-- Contact covers phase 0 to 0.125 (the 2-frame swap). The planted foot sweeps back along the ground over that time.
-- The game's sprint is 12 u/s. At 12 u/s the 0.533 s cycle covers 6.4 u (3.2 u a step), and the ground passes 0.8 m
-  (2.37 studs) under the foot during the 2-frame contact. So her stride is 12 m/s at rate 1: the clip plays at rate
-  speed / 12, exactly 1 at sprint speed, and the planted foot holds the ground.
-- The poses are the table above. Her knees and elbows bend only a little (the reference's limbs are straight blocks),
-  so the silhouette matches. Built at a 45 degree lean (hips 20, chest 25); a 37 degree lean read upright beside the
-  target's blocks.
-- Her swaps land a frame apart from the target's on alternate steps: the target's two steps run 9 and 7 frames from
-  smear to smear (swap A smears on its first frame, swap B on its second), hers an even 8 and 8. Frame 0 of her cycle
-  lines up with the target's frame 9.
-- The smear cards are a VFX, not part of the clip: built with the dash and hit effects unless David wants them on the
-  run first.
+**For her (R15, 2.07 m), the run clip** (`art/roblox/kit/HerLoco.luau` `run`):
+- Run is 16 frames long (0.5333 s). The left foot is down at phase 0, as the catalogue says.
+- Each foot and fist is placed per frame at the target's position, from her own torso centre in her own D (2.15
+  studs); IK solves her knees and elbows. So her hips drop to about 1.1 studs off the ground, her front knee bends with
+  the foot out low, and her back foot is kicked up level with the hip. Her chest is keyed at 54 degrees (hips 24,
+  chest 30), easing 4 degrees at the end of each hold; on screen her hip-to-head line reads 38 to 41.
+- Contact: the planted foot sweeps back along the ground at 12 m/s for 1.5 frames. The clip plays at speed / 12, so
+  at the game's sprint it is exactly the target's cadence.
+- The swaps follow the target's uneven steps: its smear frames are 10 and 19 (9 frames, then 7). Her cycle is authored
+  even and played through a 9/7 warp (`RUN_STEP_A`), so both swaps land on its frames. Her frame i lines up with
+  target frame i (rendered 7 frames into her cycle).
+- No follow-through lag on any joint (`steady`): it smeared the 2-frame swap and pulled the IK-solved fists off.
+- The smear cards are a VFX, not part of the clip. They come with the dash and hit effects unless David wants them on
+  the run first.
+
+**Self-QA: her ends against the target's, per annotated frame.** Her side render uses the same camera framing, the
+same T and D measure, and real joints (ankle to ball for the foot, the wrist plus 0.1 m for the fist). Each cell is
+target / hers (difference), angle in degrees from T, then distance in D. Re-measure with
+`specs/evidence/movement/measure/` (README there).
+
+| Target frame | Lean target / hers | Front foot | Back foot | Front fist | Back fist |
+|---|---|---|---|---|---|
+| 4 | 43.6 / 40.4 (-3.2) | 38 / 46 (+8), 0.9 / 0.92 D | -72 / -77 (-6), 1.2 / 1.01 D | 89 / 92 (+3), 0.95 / 0.92 D | -121 / -122 (-1), 0.91 / 0.78 D |
+| 6 | 43.6 / 39.9 (-3.7) | 45 / 47 (+3), 0.95 / 0.99 D | -82 / -80 (+1), 1.09 / 1.05 D | 99 / 93 (-7), 0.98 / 0.96 D | -122 / -123 (-1), 0.95 / 0.79 D |
+| 9 | 41.6 / 39.8 (-1.8) | 49 / 48 (-1), 0.98 / 1.04 D | -75 / -79 (-3), 0.79 / 1.02 D | 87 / 93 (+6), 0.95 / 0.94 D | -115 / -112 (+4), 0.95 / 0.73 D |
+| 12 | 42.0 / 40.6 (-1.4) | 46 / 45 (-1), 0.9 / 0.89 D | -79 / -79 (+0), 1.18 / 1.04 D | 91 / 92 (+1), 1.09 / 0.99 D | -128 / -122 (+6), 0.71 / 0.75 D |
+| 13 | 40.8 / 40.6 (-0.2) | 46 / 46 (+0), 0.88 / 0.92 D | -81 / -80 (+1), 1.2 / 1.05 D | 97 / 92 (-4), 1.0 / 1.0 D | -126 / -122 (+4), 0.75 / 0.76 D |
+| 15 | 37.4 / 39.1 (+1.7) | 43 / 47 (+4), 1.03 / 0.95 D | -82 / -80 (+2), 1.13 / 1.06 D | 97 / 93 (-4), 1.12 / 1.0 D | -117 / -122 (-5), 0.82 / 0.76 D |
+| 17 | 30.6 / 37.9 (+7.3) | 40 / 47 (+7), 1.06 / 0.98 D | -78 / -79 (-1), 1.11 / 1.05 D | 89 / 93 (+4), 1.14 / 0.98 D | -107 / -115 (-7), 0.87 / 0.73 D |
+
+The worst difference is 8 degrees. The lean differs most at frame 17, where the target eases up to 31.
 
 ## The fight (frames 81 to 179)
 

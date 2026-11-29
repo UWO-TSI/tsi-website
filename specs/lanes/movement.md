@@ -66,18 +66,21 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 
 ## Status
 
-- **Page 1 on review** (2026-11-28): https://claude.ai/artifact/5W2vz8k66dwMf1GfUvf13i (capabilities db and comments, marks
-  in `approvals`; cards run, game, walk, idle, numbers). Built with `~/Developer/claudebrain-tools/review-page/mkpage.py`
+- **Page 1 on review** (2026-11-28, version 2): https://claude.ai/artifact/5W2vz8k66dwMf1GfUvf13i (capabilities db and
+  comments, marks in `approvals`; cards run, overlay, numbers, game, walk, idle). Built with `~/Developer/claudebrain-tools/review-page/mkpage.py`
   from `specs/evidence/movement/page-1/spec.json` (untracked: `*.json` is gitignored and its clips hold target frames).
   The page and its clips live in scratch only, because the side-by-side clips contain the third-party target.
 - **Spec:** `specs/movement/target-breakdown.md`, the target measured frame by frame (run and fight).
-- **Run** (`art/roblox/kit/HerLoco.luau` `run`): keyed per frame to the target. The cycle is 16 frames (0.533 s): each
-  step is a 2-frame swap (contact) and a 6-frame held split (flight). The lean is 45 degrees (hips 20, chest 25). The
-  front leg goes 46 to 33 degrees; the back leg is at -72, the shin just under level. The arms are at +80 in front and
-  -112 behind. The planted foot is solved by HerIK through frames 0 to 1.5.
-  - The clip is `RUN_N / 30` s long and plays at speed / 12 (ModelBody `STRIDES`), so at the sprint it is 1:1 and the
-    foot holds the ground.
-  - Frame 0 of her cycle lines up with target frame 9.
+- **Run** (`art/roblox/kit/HerLoco.luau` `run`), reworked after the coordinator's silhouette review (2026-11-28; it
+  passed his QA on the second round). Each foot and fist is placed per frame where the target's is, measured from its
+  torso centre in units of its hip-to-head length D, on her own torso and D; IK bends her knees and elbows.
+  - The tables are `RUN_FOOT_*` and `RUN_HAND_*`. The hips are about 1.1 studs off the ground, the chest keyed at 54
+    degrees (her hip-to-head line reads 38 to 41 on screen) and eased 4 degrees at the end of each hold.
+  - The steps follow the target's uneven 9 and 7 frames through `warp` (`RUN_STEP_A = 9`; 8 plays them even).
+  - The clip has no follow-through lag on any joint (`steady`).
+  - The planted foot sweeps with the ground at 12 m/s for 1.5 frames. The clip plays at speed / 12.
+  - Self-QA: the per-frame table in the spec is within 8 degrees on every annotated frame; the overlay is on the page.
+  - The mapping: her frame i lines up with target frame i when rendered 7 frames into her cycle (`START=7`).
 - **Walk:** the draft's planted-foot light jog with these changes:
   - the hips carried higher;
   - beta 0.25, F 1.1, B 1.6, stride 3.6388, so about 4 steps a second at 7.4 u/s;
@@ -86,12 +89,13 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 - **Idle:** unchanged (approved on body-2m page 3).
 - **Game:** `ClipRig.strides` (Character.tsx) plays a gait at speed / stride; ModelBody sets `STRIDES = { Walk: 3.6388,
   Run: 12 }` for her body only. Tested in `clipRig.test.ts`.
-- **Studio** (tethos-kit, place version 35, handed back to the coordinator):
-  - `ReplicatedStorage.HerLoco` is synced: its hash 374272309 matches the repo.
-  - HerIK and HerRig are body-2m's 375919738 versions, which this branch now carries.
-  - BodyAnims is untouched; body-2m's already has `clip.step`.
-  - `ServerStorage.RBX_ANIMSAVES.Movement` holds Run, Walk and Idle. Their pose sums match the local export to 1e-5.
-  - `RBX_ANIMSAVES.Her2m` is untouched; body-2m's next rebuild picks up the new Run and Walk.
+- **Studio** (tethos-kit, place version 37, handed back to the coordinator):
+  - `ReplicatedStorage.HerLoco` is synced: its hash 6202183 matches the repo.
+  - BodyAnims (436870153) and HerIK (4150580) are body-2m's 375919738 versions, which this branch now carries.
+  - `ServerStorage.RBX_ANIMSAVES.Movement` holds Run, Walk and Idle. Their pose sums match the local export.
+  - `RBX_ANIMSAVES.Her2m` is untouched.
+  - The local export rewrites every clip file, but only Run is this lane's. This branch has body-2m's older HerTools
+    and HerFish, so check out every other `studio/her/*.rbxmx` after exporting. Walk only changes its pose order.
 - **Gates:** tsc clean, eslint clean on the changed files, `clipRig.test.ts` 5/5.
 
 ## Source inventory (handoff `source/`)
@@ -119,6 +123,9 @@ ints and floats.
 
 ## Tools and gotchas
 
+- **Measuring against the target:** `specs/evidence/movement/measure/` (README): gridded frames to read points, `tgt.py`
+  (the target's measured ends), Blender keypoints, the per-frame table, the silhouette overlay, the labelled
+  side-by-side. Leaf bones' tails are invented by Blender's glTF import: measure joints only.
 - **Measuring the target:** copy it to scratch. Contact sheets via `tools/sheet.py` (OpenCV and PIL). The ffmpeg build
   has no `drawtext`. Motion energy (the mean absolute difference per frame) finds the beats and loops. Phase
   correlation on background strips shows camera motion. The run is in place: the ground doesn't scroll.
@@ -126,7 +133,7 @@ ints and floats.
   blender lock).
   - Usage: `-- <clips.glb> <action> <out> <frames> side|back`, with env `RATE` for the game's rate (walk at 7.4 u/s is
     `7.4/3.6388`).
-  - The 80 mm side camera from her left matches the target's framing.
+  - The 106 mm side camera from her left, aimed at 0.62 m, matches the target's framing (her D about 170 px).
   - Set 30 fps before the glTF import, or the actions key at 24.
 - **Side by side:** in scratch, `tools/sbs.py target.mp4 <renders> <out.mp4> 0 80 9 16 250 "<label>" [slow]` (offset 9:
   her frame 0 is target frame 9) and `tools/pair.py` for still sheets.

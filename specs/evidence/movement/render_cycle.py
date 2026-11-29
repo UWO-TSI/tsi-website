@@ -54,6 +54,9 @@ p = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
 p.inputs["Base Color"].default_value = (0.16, 0.18, 0.24, 1)
 p.inputs["Roughness"].default_value = 0.9
 floor.data.materials.append(m)
+if os.environ.get("ALPHA"):  # her alone on a transparent ground, for silhouette overlays
+    sc.render.film_transparent = True
+    floor.hide_render = True
 bpy.ops.object.light_add(type="SUN", location=(0, 0, 10))
 sun = bpy.context.object
 sun.data.energy = 3.5
@@ -65,9 +68,9 @@ cam = bpy.data.objects.new("cam", cam_data)
 sc.collection.objects.link(cam)
 sc.camera = cam
 if VIEW == "side":
-    cam_data.lens = 80
-    target = Vector((0, 0, 1.0))
-    cam.location = Vector((7.2, 0, 1.0))
+    cam_data.lens = 106  # her hip-to-head length the same size as the reference's (about 170 px)
+    target = Vector((0, 0, 0.62))
+    cam.location = Vector((7.2, 0, 0.62))
 else:
     cam_data.lens = 35
     target = Vector((0, 0, 1.55))
@@ -78,7 +81,7 @@ cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
 start, end = act.frame_range
 span = end - start
 for i in range(N):
-    t = start + ((i * float(os.environ.get("RATE", 1))) % span if span > 0 else 0)
+    t = start + ((float(os.environ.get("START", 0)) + i * float(os.environ.get("RATE", 1))) % span if span > 0 else 0)
     sc.frame_set(int(t), subframe=t - int(t))
     sc.render.filepath = os.path.join(OUT, f"f_{i:04d}.png")
     bpy.ops.render.render(write_still=True)
