@@ -68,7 +68,7 @@ export const HER_HAIR: Record<string, HairFit> = {
   acc_square_shades: { y: 0.022, scale: 0.78, clear: 0.007 },
   acc_kitty_bow_glasses: { x: 0.008, y: 0.045, scale: 0.6, clear: 0.005 },
   acc_gold_monocle: { x: 0.012, y: 0.01, hug: 0.5, clear: 0.003 },
-  acc_bandage_blindfold: { y: 0.008, hug: 0.45, band: 0.003, widen: 1.15 },
+  acc_bandage_blindfold: { y: 0.01, hug: 0.45, band: 0.003, widen: 1.3 },
   acc_face_bandaids: { hug: 0.3, clear: 0.003, scale: 0.7 },
   acc_wheat_stalk: { y: 0.045 },
 };
