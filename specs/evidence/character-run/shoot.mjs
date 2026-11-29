@@ -397,6 +397,9 @@ const mv5 = (clip, keys, at = [23.5, 48.5, PI], dist = 4.2, h = 1.0, look = 0.9,
   { cam: { rel: true, world: true, dist, off, h, look } }, { wait: 1500 }, { clip },
   { wait: 600 }, { traceOn: true }, { keys }, { wait: 1800 }, { traceOff: true }, { clip: null }] });
 Object.assign(SESSIONS, {
+  "mv5-sprint": mv5("mv5-dash-sprint-stop", [["d+Shift", 700], ["d+Shift+q", 80], ["d+Shift", 450]], [8, 43, PI / 2], 4.0, 1.1, 0.9, PI),
+  "mv5-sprint-a": mv5("mv5-dash-sprint-stop-a", [["a+Shift", 700], ["a+Shift+q", 80], ["a+Shift", 450]], [8, 43, PI / 2], 4.0, 1.1, 0.9, PI),
+  "mv5-roll": { ...mv5("mv5-ledge-roll", [["a+Shift", 2000]], [5, -21, -PI / 2], 6.5, 1.4, 0.6, PI), path: "/lab/move", q: "body=girl" },
   "mv5-cycles": { jpg: true, vp: [960, 600], q: P1, steps: [
     { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
     { cam: { rel: true, dist: 4.6, off: PI / 2, h: 1.2, look: 0.9 } }, { wait: 1500 }, { clip: "mv5-cycles-side" },
@@ -405,11 +408,7 @@ Object.assign(SESSIONS, {
   ] },
   "mv5-walk": mv5("mv5-walk", [["a", 2600]]),
   "mv5-jog": mv5("mv5-jog-start-stop", [["a+Shift", 2200]]),
-  "mv5-sprint": mv5("mv5-dash-sprint-stop", [["w+Shift", 700], ["w+Shift+q", 80], ["w+Shift", 400], ["w+Shift+q", 80], ["w+Shift", 200]], [2, 43, PI / 2], 5.6, 1.2, 0.9, 0),
-  "mv5-sprint-b": mv5("mv5-dash-sprint-stop-b", [["w+Shift", 700], ["w+Shift+q", 80], ["w+Shift", 400], ["w+Shift+q", 80], ["w+Shift", 200]], [2, 43, PI / 2], 5.6, 1.2, 0.9, PI),
   "mv5-jump": mv5("mv5-running-jump", [["a+Shift", 1300], ["a+Shift+Space", 250], ["a+Shift", 1000]], [23.5, 48.5, PI], 5.2, 1.6, 1.3),
-  "mv5-roll": { ...mv5("mv5-ledge-roll", [["s+Shift", 2000]], [5, -21, -PI / 2], 6.5, 1.4, 0.6, PI), path: "/lab/move", q: "body=girl" },
-  "mv5-roll-b": { ...mv5("mv5-ledge-roll-b", [["s+Shift", 2000]], [5, -21, -PI / 2], 6.5, 1.4, 0.6, PI / 2), path: "/lab/move", q: "body=girl" },
 });
 
 // Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the

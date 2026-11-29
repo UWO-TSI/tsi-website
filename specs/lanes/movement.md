@@ -122,10 +122,13 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 
 ## Status
 
-- **Page 3** (2026-11-29, "movement page 3", URL in the coordinator's report; built with `mkpage.py` from scratch
+- **Page 3 published** (2026-11-29, https://claude.ai/artifact/61g2z6ikj2yPcFrRJymCXw, db `approvals` (empty at
+  publish), comments; built with `mkpage.py` from scratch
   `mv/page3/spec.json`, untracked: its clips hold target frames). Cards: sprint-3 (smear strip and side-by-sides),
   walk-3 (the walk speed 7.4 to 1.8 as David's choice), jog-3, numbers-3, startstop-3, game-3, jump-3, roll-3; carried:
-  idle, numbers-2, overlay-2, jump-poses, jump-stills. Coordinator QA passed on the stills. Awaiting David.
+  idle, numbers-2, overlay-2, jump-poses, jump-stills. Coordinator QA passed on the stills; the sprint and roll
+  clips were reshot side on (sprint on the meadow off the plaza line at z 43, roll off the move lab's 1.5 m ledge).
+  Awaiting David.
 - **Studio sync pending** (coordinator: queue body-2m, movement-tech, then this lane). When tethos-kit is handed over:
   HerLoco, HerRaiden, RBX_ANIMSAVES.Movement (Walk, Jog, Run, RunStart, RunStopL, RunStopR, Roll; drop the old Jog
   there). **BodyAnims:** Studio's copy is body-2m's (436870153 at last check). Replace it only if its hash equals this
