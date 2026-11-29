@@ -405,9 +405,11 @@ Object.assign(SESSIONS, {
   ] },
   "mv5-walk": mv5("mv5-walk", [["a", 2600]]),
   "mv5-jog": mv5("mv5-jog-start-stop", [["a+Shift", 2200]]),
-  "mv5-sprint": mv5("mv5-dash-sprint-stop", [["a+Shift", 700], ["a+Shift+q", 80], ["a+Shift", 400], ["a+Shift+q", 80], ["a+Shift", 200]], [23.5, 48.5, PI], 5.6, 1.2, 0.9, PI / 2),
+  "mv5-sprint": mv5("mv5-dash-sprint-stop", [["w+Shift", 700], ["w+Shift+q", 80], ["w+Shift", 400], ["w+Shift+q", 80], ["w+Shift", 200]], [2, 43, PI / 2], 5.6, 1.2, 0.9, 0),
+  "mv5-sprint-b": mv5("mv5-dash-sprint-stop-b", [["w+Shift", 700], ["w+Shift+q", 80], ["w+Shift", 400], ["w+Shift+q", 80], ["w+Shift", 200]], [2, 43, PI / 2], 5.6, 1.2, 0.9, PI),
   "mv5-jump": mv5("mv5-running-jump", [["a+Shift", 1300], ["a+Shift+Space", 250], ["a+Shift", 1000]], [23.5, 48.5, PI], 5.2, 1.6, 1.3),
-  "mv5-roll": { ...mv5("mv5-ledge-roll", [["s+Shift", 2000]], [5, -21, -PI / 2], 6.5, 1.6, 0.6, 0), path: "/lab/move", q: "body=girl" },
+  "mv5-roll": { ...mv5("mv5-ledge-roll", [["s+Shift", 2000]], [5, -21, -PI / 2], 6.5, 1.4, 0.6, PI), path: "/lab/move", q: "body=girl" },
+  "mv5-roll-b": { ...mv5("mv5-ledge-roll-b", [["s+Shift", 2000]], [5, -21, -PI / 2], 6.5, 1.4, 0.6, PI / 2), path: "/lab/move", q: "body=girl" },
 });
 
 // Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the
