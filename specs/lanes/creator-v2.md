@@ -130,6 +130,10 @@ Round 1 offered three new stagings (A close, B full length, C lean then stand), 
 
 - 2026-11-28: the stand-in plan for the mocks is approved. Hair goes rigid on the Head bone, the face is a projected decal, and tinted parts stand in for the outfit, all creator-only with ModelBody untouched. The page says which parts are stand-ins. The real "dress her" API (hair, face and outfit refit to R15) belongs to **body-2m**, as part of its phase 7 (one pipeline for the player and the residents), pulled forward once David picks. Keep the scene on a narrow interface (look in, dressed body out) so the real API slots in.
 
+## Page 3 approved (David, 2026-11-29)
+
+pose-3 approved: every card on page 3 is approved. The posing is done. Waiting: the remodelled clothes from face-hair, then rebake the option tiles on her head and the page 1 open questions (builds, sliders, wet look).
+
 ## Next (after page 3 version 4 marks)
 
 1. Read the mark on pose-3: `ArtifactData list approvals` on https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA.
