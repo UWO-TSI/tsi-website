@@ -15,6 +15,11 @@ David: "rebuild the initial wardrob scene". That is the first-login reflection c
 
 ## Status
 
+- **Page 3 version 4 on review, stopped for David's mark on pose-3 (2026-11-28):** https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA (same URL; `page-3/spec.json` builds it). New card `pose-3` (David's v3 note: "make the head tilt down more slightly so its looking at teh reflection"). Carried with their ids and marks: pose-face-2 (approved), boat, pose-angles, phone, wharf, crossing. Stills: `page-3/r3/` (PNG, untracked), pose-2's and pose-face-2's webps kept in `page-3/r2/`.
+  - The change (bafa9daa2): Head pitch 15 degrees more down on all four keys (KNEEL -6.5, K15 -7.5, K30 -4.5, K45 -7.5). Her face 55 to 58 degrees below level (was 40 to 43), within 10 to 20 degrees of the reflection camera (was 27 to 31). R15's Head joint is the neck, so it takes the whole bend; arms and legs are not under it, so they are unchanged. Every frame, both builds: legs at least 12 cm inside the hull wall, floor within 2 mm, palms at least 0.89 down on the rail within 3 mm, hands within 4 mm over the loop, nothing into the boat, torso seen 20 to 23%. Probe: scratch `head.mjs` (head pitch sweep on keys_girl.json; same idea is quick to redo from `crouch/`).
+  - game/face-hair merged again at 1b4bc72d5 (COLOUR.ensure for Roblox accessories, hat cuts, glasses fit); clean, no creator edits.
+  - Studio: tethos-kit place version 43. CreatorAnims 7439 bytes, djb2 4161588427 both sides (the five edits applied in Studio as plain replacements, verified before writing); CreatorCrouch rebuilt on BodyClips.Her2m, CFrame sum 140.277338 against local 140.277336.
+
 - **Page 3 version 3 on review, stopped for David's marks (2026-11-28):** https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA (same URL; `specs/evidence/creator-v2/page-3/`, `spec.json` builds it with mkpage; capabilities db and comments, marks in `approvals`). Redone cards with new ids: `pose-2`, `pose-face-2`. Approved cards carried with their ids: boat, pose-angles (notes it shows the earlier pose), phone, wharf, crossing. Round 1 images in `page-3/r1/`, round 2 stills in `page-3/r2/` (PNG, untracked; the page's webps are tracked).
 - **The redo** (commits b69dc413b and the page commit):
   - game/face-hair merged at 94a8e49f5 (it merged origin/main and character-run's newer work too; clean). HerDress and herHair untouched. `ReflectionScene` passes `look` (and `before ?? look`) to ModelBody, so her reflection wears the skin, the painted face and the hair. Face-hair's uncommitted COLOUR.ensure change is in ModelBody (theirs): merge game/face-hair again when it lands, no edits needed here.
@@ -125,11 +130,11 @@ Round 1 offered three new stagings (A close, B full length, C lean then stand), 
 
 - 2026-11-28: the stand-in plan for the mocks is approved. Hair goes rigid on the Head bone, the face is a projected decal, and tinted parts stand in for the outfit, all creator-only with ModelBody untouched. The page says which parts are stand-ins. The real "dress her" API (hair, face and outfit refit to R15) belongs to **body-2m**, as part of its phase 7 (one pipeline for the player and the residents), pulled forward once David picks. Keep the scene on a narrow interface (look in, dressed body out) so the real API slots in.
 
-## Next (after page 3 version 3 marks)
+## Next (after page 3 version 4 marks)
 
-1. Read the marks on pose-2 and pose-face-2: `ArtifactData list approvals` on https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA.
+1. Read the mark on pose-3: `ArtifactData list approvals` on https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA.
 2. A pose redo: edit the scores in `art/roblox/kit/local/crouch/solve.mjs`, run it from a scratch copy (README), `build.sh`, shoot, then ask the coordinator for Studio to sync CreatorAnims and CreatorCrouch.
-3. Merge game/face-hair again when its COLOUR.ensure change (hats, glasses) is committed.
+3. Merge game/face-hair again when it moves (merged at 1b4bc72d5).
 4. The crossing's camera shots for the bigger boat (Studio camera keys), if David asks.
 
 ## Next (after page 2 marks, done)
