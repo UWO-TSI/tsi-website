@@ -134,6 +134,8 @@ Round 1 offered three new stagings (A close, B full length, C lean then stand), 
 
 pose-3 approved: every card on page 3 is approved. The posing is done. Waiting: the remodelled clothes from face-hair, then rebake the option tiles on her head and the page 1 open questions (builds, sliders, wet look).
 
+When this lane next runs: merge game/face-hair again (head 5060c4bc1 or later) and use `herHeadParts(look)` from herDress.ts for setHead's parts, in place of `resolveParts(look).filter(p => onHead(p.id))`. It keeps hair under hats (David: hats are worn over the hairstyle) and drops the retired round and square glasses.
+
 ## Next (after page 3 version 4 marks)
 
 1. Read the mark on pose-3: `ArtifactData list approvals` on https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA.
