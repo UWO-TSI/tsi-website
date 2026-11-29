@@ -66,6 +66,11 @@ export class FaceAnimator {
    * the same"). Blinks, talking and a forced face carry on. Residents and other characters keep the clip's face.
    */
   keep = false;
+  /**
+   * The cells a talking mouth steps through besides the look's own (today's: FACE.talk.frames). Her head swaps in its
+   * own (herDress.ts HER_FACE.talk).
+   */
+  talkCells: readonly string[] = FACE.talk.frames;
   private t = 0;
   private nextBlink: number;
   private blinkStart = -1;
@@ -105,7 +110,7 @@ export class FaceAnimator {
     if (cycle !== this.mouthCycle) { this.mouthCycle = cycle; this.mouthNow = null; this.mouthUntil = this.t; this.mouthIndex = 0; }
     if (cycle === "talk") {
       if (this.t >= this.mouthUntil) {
-        const cells = [pose.mouth, ...FACE.talk.frames].filter(m => m !== this.mouthNow);
+        const cells = [pose.mouth, ...this.talkCells].filter(m => m !== this.mouthNow);
         this.mouthNow = cells[Math.floor(this.rand() * cells.length)];
         this.mouthUntil = this.t + (0.7 + 0.6 * this.rand()) / FACE.talk.rate;
       }
@@ -240,11 +245,12 @@ const moved = ([u, w]: [number, number], { up, apart }: Pick<Moved, "up" | "apar
 
 /**
  * A head's own fit, laid over every face it wears (lane face-hair: her 2 m head, herDress.ts herFaceFit): the eyes'
- * and the mouth's size about their anchors, `extrasSize` every accent's, and `mouthUp` canvas units the mouth moves up
- * (down when negative). Today's head has none.
+ * and the mouth's size about their anchors, `extrasSize` every accent's, `mouthUp` and `eyesUp` canvas units the mouth
+ * and the eyes move up (down when negative), `eyesApart` canvas units each eye moves from the centre line. Today's head
+ * has none.
  */
-export interface HeadFaceFit { eyesSize: number; mouthSize: number; extrasSize: number; mouthUp: number }
-const NO_HEAD_FIT: HeadFaceFit = { eyesSize: 1, mouthSize: 1, extrasSize: 1, mouthUp: 0 };
+export interface HeadFaceFit { eyesSize: number; mouthSize: number; extrasSize: number; mouthUp: number; eyesUp: number; eyesApart: number }
+const NO_HEAD_FIT: HeadFaceFit = { eyesSize: 1, mouthSize: 1, extrasSize: 1, mouthUp: 0, eyesUp: 0, eyesApart: 0 };
 
 /** The slots (each extra, right eye, left eye, mouth) for a look showing `pose`, on a head with `head`'s fit. */
 export function faceSlots(look: CharacterLook, pose: FacePose, head: HeadFaceFit = NO_HEAD_FIT): FaceSlot[] {
@@ -256,7 +262,7 @@ export function faceSlots(look: CharacterLook, pose: FacePose, head: HeadFaceFit
   const eye = eyeCells(pose.eyes), eyeCell = eye[pose.eyeFrame] ?? eye.open, lift = faceLift(look);
   return [
     ...EXTRA_ORDER.map(extra),
-    ...eyeSlots(eye, eyeCell, P?.eyes, { up: lift.eyes, apart: lift.eyesApart, size: lift.eyesSize * head.eyesSize }),
+    ...eyeSlots(eye, eyeCell, P?.eyes, { up: lift.eyes + head.eyesUp, apart: lift.eyesApart + head.eyesApart, size: lift.eyesSize * head.eyesSize }),
     slot(mouth.items[pose.mouth] ?? FACE.layers.talk.items[pose.mouth] ?? mouth.items[mouth.default], moved(A.mouth, { up: lift.mouth + head.mouthUp, apart: 0 }), 0, null, P?.mouth, undefined, lift.mouthSize * head.mouthSize),
   ];
 }

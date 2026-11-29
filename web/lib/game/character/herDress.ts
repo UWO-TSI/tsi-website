@@ -4,8 +4,8 @@
  *
  * - Skin: every body part and the head take the look's skin colour, matte (the face material's own light response).
  * - Face: today's painted face (face.ts, faceMaterial.ts) drawn on her own Head_Geo through the face canvas chart
- *   (herFace.ts), so there is no shell and no seam; David's placed face meshes (Face_*) are hidden. It blinks, talks
- *   and takes expressions as today's face does.
+ *   (herFace.ts), so there is no shell and no seam; David's placed face meshes (Face_*) are hidden. It blinks and
+ *   talks; it never swaps to another face (HER_FACE).
  *
  * No React and no loading: the caller hands in the face atlas (and the second page once it arrives).
  */
@@ -36,16 +36,39 @@ function faced(head: THREE.SkinnedMesh, root: THREE.Object3D) {
  * grows toward them, up to `eyes`, and never past `eyeMax` of the canvas across or down (its cell at David's own fit),
  * so a style that is already big (big_shiny, teary, swirl) stays as it is and keeps clear of the other eye and the
  * mouth. A pair drawn as one cell (daze, nervous) is capped by its height alone. `mouthDown`: per mouth, canvas units it
- * sits lower on her head, for the two cells drawn high over their anchor that would touch the grown eyes. Sized by the
- * cells shown (`shown`: the frame's eyes and mouth, an expression's or a talking mouth), David's own fit by the look's.
+ * sits lower on her head: the two cells drawn high over their anchor that would touch the grown eyes, and drool (drawn
+ * wholly under its anchor) up off her short chin. Sized by the
+ * cells shown (`shown`: the frame's eyes and mouth, a talking mouth), David's own fit by the look's.
+ *
+ * Per eye style (David, face-hair page 1 eyes card: "close dots need to be lower, stare needs to be further apart, dot
+ * lash slightly higher, mochi slightly higher, raise all lower eyes slightly higher"): `eyeUp` canvas units up. Each
+ * style whose drawing's middle (its ink's bounding box, at its size on her head, David's own fit included) sits more than
+ * 0.05 below the default eye's is raised by 0.6 of how far it sits below 0.02, at most 0.08 (teary closed is left: its
+ * tears hang below an eye line that is right). Close dots, drawn at brow height, comes down to the line (-0.14, by eye); `eyeApart`:
+ * stare spreads. Fit data per style, so a new head refits them.
+ *
+ * Her face never turns into another face (David, page 1 motion card: "dont use any of these faces"): no expression or
+ * emote swaps their eyes or mouth (every clip shows the look's own face, as a player's always has), and a talking mouth
+ * steps between the look's own and `talk` (David's small open mouth, from his Dizzy face) instead of today's talk cells.
  * Dev: window.__herFaceFit lays over it.
  */
-export const HER_FACE = { eyes: 1.3, eyeMax: 0.36, mouth: 1.1, extras: 1.1, mouthDown: { buck_tooth: 0.14, pill: 0.09 } as Record<string, number> };
+export const HER_FACE = {
+  eyes: 1.3, eyeMax: 0.36, mouth: 1.1, extras: 1.1,
+  mouthDown: { buck_tooth: 0.14, pill: 0.09, drool: -0.07 } as Record<string, number>,
+  eyeUp: {
+    offset: 0.08, tiny_dots: 0.08, big_shiny: 0.075, square_dots: 0.063, mochi: 0.059, doll_lash: 0.056, bean: 0.052,
+    weird_eyes: 0.051, spiral: 0.049, retro_wink: 0.048, tired_lines: 0.038, cat_wide: 0.035, relieved: 0.029,
+    squint_blush: 0.026, squint: 0.024, scribble: 0.022, yellow_eyes: 0.02, close_dots: -0.14,
+  } as Record<string, number>,
+  eyeApart: { stare: 0.04 } as Record<string, number>,
+  talk: ["small_open"] as readonly string[],
+};
 export function herFaceFit(look: Pick<CharacterLook, "eyes" | "mouth">, shown: Pick<CharacterLook, "eyes" | "mouth"> = look): HeadFaceFit {
   const items = FACE.layers.eyes.items, e = items[shown.eyes] ?? items[FACE.layers.eyes.default], [, , w, h] = e.open;
   const own = faceLift(look).eyesSize, across = e.left === null ? 0 : (w / FACE.density) * own, down = (h / FACE.density) * own;
   const eyesSize = THREE.MathUtils.clamp(HER_FACE.eyeMax / Math.max(across, down), 1, HER_FACE.eyes);
-  const fit = { eyesSize, mouthSize: HER_FACE.mouth, extrasSize: HER_FACE.extras, mouthUp: 0 - (HER_FACE.mouthDown[shown.mouth] ?? 0) };
+  const fit = { eyesSize, mouthSize: HER_FACE.mouth, extrasSize: HER_FACE.extras, mouthUp: 0 - (HER_FACE.mouthDown[shown.mouth] ?? 0),
+    eyesUp: HER_FACE.eyeUp[shown.eyes] ?? 0, eyesApart: HER_FACE.eyeApart[shown.eyes] ?? 0 };
   return process.env.NODE_ENV === "development" && typeof window !== "undefined"
     ? { ...fit, ...(window as { __herFaceFit?: Partial<HeadFaceFit> }).__herFaceFit } : fit;
 }
@@ -54,7 +77,7 @@ export class HerDress {
   private readonly head: THREE.SkinnedMesh;
   private readonly skin = new THREE.MeshPhysicalMaterial({ name: "HerSkin", ...MATTE });
   private readonly face: FaceMaterial;
-  private readonly anim = new FaceAnimator();
+  private readonly anim = Object.assign(new FaceAnimator(), { keep: true, talkCells: HER_FACE.talk });
   private look: CharacterLook | null = null;
   private lookKey = "";
   private shown = "";
@@ -72,8 +95,6 @@ export class HerDress {
     });
   }
 
-  /** A player's face keeps its expression through every clip (face.ts FaceAnimator.keep). */
-  set keepFace(on: boolean) { this.anim.keep = on; }
   setAtlas2(tex: THREE.Texture) { this.face.setAtlas2(tex); }
 
   setLook(look: CharacterLook) {
@@ -91,7 +112,8 @@ export class HerDress {
     if (!this.look) return;
     const talking = (motion.talk ?? 0) > 0;
     if (talking) motion.talk = Math.max(0, motion.talk! - dt);
-    const pose = this.anim.update(dt, this.look, clip, talking, motion.face);
+    // Never another face (HER_FACE): no clip's or a forced expression; a forced eye frame or mouth still shows.
+    const pose = this.anim.update(dt, this.look, clip, talking, motion.face && { ...motion.face, expression: undefined });
     const fit = herFaceFit(this.look, pose), key = `${this.lookKey}|${poseKey(pose)}|${fit.eyesSize},${fit.mouthSize},${fit.extrasSize},${fit.mouthUp}`;
     if (key === this.shown) return;
     this.shown = key;

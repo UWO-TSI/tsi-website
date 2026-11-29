@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { chartUv, facedHead, fitChart, headSurface, radiusAt } from "./herFace";
 import { herFaceFit, HER_FACE } from "./herDress";
 import { DEFAULT_LOOK, FACE, faceLift } from "./look";
+import { FaceAnimator } from "./face";
 
 /** A head: a sphere of radius 0.25 about (0, 1.8, 0), its eyes 0.09 either side and a mouth below. */
 const R = 0.25, C = new THREE.Vector3(0, 1.8, 0);
@@ -67,5 +68,24 @@ describe("her face fit", () => {
   it("caps a pair drawn as one cell by its height", () => {
     const look = { ...DEFAULT_LOOK, eyes: "nervous" }, k = herFaceFit(look).eyesSize, [, , , h] = FACE.layers.eyes.items.nervous.open;
     expect(k).toBeCloseTo(Math.min(HER_FACE.eyes, Math.max(1, HER_FACE.eyeMax / ((h / FACE.density) * faceLift(look).eyesSize))), 6);
+  });
+  it("moves the eye styles David marked (page 1): close dots down, stare apart, the low ones up", () => {
+    expect(herFaceFit({ ...DEFAULT_LOOK, eyes: "close_dots" }).eyesUp).toBeLessThan(0);
+    expect(herFaceFit({ ...DEFAULT_LOOK, eyes: "stare" }).eyesApart).toBeGreaterThan(0);
+    for (const eyes of ["mochi", "doll_lash", "offset", "tiny_dots"]) expect(herFaceFit({ ...DEFAULT_LOOK, eyes }).eyesUp).toBeGreaterThan(0);
+    expect(herFaceFit(DEFAULT_LOOK)).toMatchObject({ eyesUp: 0, eyesApart: 0 });
+    for (const v of Object.values(HER_FACE.eyeUp)) expect(Math.abs(v)).toBeLessThanOrEqual(0.15);
+  });
+});
+
+describe("her face in motion (page 1: never another face)", () => {
+  it("talks between the look's own mouth and hers, and keeps the look's face through any clip", () => {
+    let r = 0;
+    const anim = Object.assign(new FaceAnimator(() => (r = (r + 0.37) % 1)), { keep: true, talkCells: HER_FACE.talk });
+    const seen = new Set<string>();
+    for (let i = 0; i < 200; i++) seen.add(anim.update(0.05, DEFAULT_LOOK, "Laugh", true).mouth);
+    expect([...seen].sort()).toEqual([DEFAULT_LOOK.mouth, ...HER_FACE.talk].sort());
+    const still = anim.update(0.05, DEFAULT_LOOK, "Sleep", false);
+    expect([still.eyes, still.mouth]).toEqual([DEFAULT_LOOK.eyes, DEFAULT_LOOK.mouth]);
   });
 });

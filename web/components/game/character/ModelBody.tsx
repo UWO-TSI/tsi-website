@@ -156,7 +156,7 @@ export default function ModelBody({ build, look, motion, walkSpeed, weapon = nul
   if (atlas.flipY) prepareFaceAtlas(atlas); // once per (shared) atlas texture
   // Her rig and its dressing together: HerDress re-materials the rig it is given, so each rig gets its own (a second
   // memo would dress the same rig twice under Strict Mode, the kept dress's materials never shown). The player's face
-  // stays as they set it through every clip (Character keepFace).
+  // stays as they set it through every clip (HerDress: her face never swaps).
   const { rig, dress } = useMemo(() => {
     const s = clone(gltf.scene), bones: THREE.Bone[] = [];
     s.traverse(o => { o.castShadow = true; o.frustumCulled = false; if ((o as THREE.Bone).isBone) bones.push(o as THREE.Bone); });
@@ -164,9 +164,7 @@ export default function ModelBody({ build, look, motion, walkSpeed, weapon = nul
     if (!SEAT.size) measureSeats(gltf.scene, gltf.animations);
     const r = new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
     r.fadeK = FADE_K;
-    const d = new HerDress(s, atlas);
-    d.keepFace = true;
-    return { rig: r, dress: d };
+    return { rig: r, dress: new HerDress(s, atlas) };
   }, [gltf, atlas]);
   useEffect(() => () => dress.dispose(), [dress]);
   useEffect(() => {
