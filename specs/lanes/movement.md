@@ -29,6 +29,33 @@ His page 3 notes on movement (body-2m lane, 2026-11-28) still apply where the ta
 
 ## David's decisions (newest first)
 
+**Page 2 marks (2026-11-29, relayed by the coordinator; marked after page 1 round 2, so they settle the gaits).**
+- raiden-run (redo): "raiden run slowed down should be jog and round 2 sprint should be the sprint speed, except round 2 sprint needs rework with the blur"
+- raiden-walk (redo): "raiden walk is good but make the cahracter chest and head a little less down"
+- raiden-idle (approve): "approved idle". The coordinator's reading: keep the already-approved idle (round 1), not Raiden's.
+- jump-poses, jump-stills: approved.
+- jump-game (redo): "no double jump yet, the roll in ground animation needs to be redone, roll only if falling from higher level, no ground shake when jumping"
+- raiden-jog, raiden-game, raiden-pick, raiden-later, jump-questions: redo, no note (they follow from the above).
+
+**Page 1 round 2 marks (2026-11-29, relayed by the coordinator).**
+- run-2 (redo): "the blur is not matched properly, look at it frame from frame, find the best way to show the blur"
+- game-2 (redo): "why is the jog so awkward, i will give running references for you to copy"
+- jog-2 (redo): "that jog animation is horrendous"
+- walk-2 (redo): "walk slowed and normal strides, i will give reference"
+- stop-2 (approve): "make the animation continuous when sprinting"
+- numbers-2, overlay-2: approved.
+
+**Page 3 brief (coordinator, 2026-11-29).** Jog = Raiden's run slowed, played near its natural rate (about 7.5 m/s at
+rate 1), Shift's speed set so it reads as a jog; drop the round 2 Jog. Walk = Raiden's walk with the chest and head less
+bowed, the walk speed lowered so it plays near a natural rate (its carry is about 1.5 m/s at rate 1); the number and the
+before/after on the page. Sprint = round 2's, the smear reworked frame by frame against the target's smear frames
+(10/11, 18/19) and shown on the swap frames only; keep limbSmear's API (movement-tech calls `trigger`) or say so. Re-fit
+RunStart and RunStop so start, jog, sprint and stop flow with no pop. Jump: double jump off (code kept behind its flag);
+roll only on a fall from a higher level (landing below take-off by more than X, from the terrain's level heights); a
+running jump lands on her feet; redo the roll on her body; no shake on an ordinary landing (big fall only, or none: say
+which). Publish "movement page 3", new card ids, carrying idle, numbers-2, overlay-2, jump-poses, jump-stills. David may
+send running references for the jog and walk.
+
 **Page 2 brief (2026-11-29, relayed by the coordinator).** David pasted the handoff source list and said "read these
 and use these as the bases for the movement reference". Task 1: retarget Raiden's run, walk and idle onto her (his call
 per gait: Raiden base, round 2, or a blend), synced to walk 7.4, jog 12, sprint 16, side by side with round 2 and the
