@@ -3,7 +3,7 @@
 /**
  * /lab/dress: her 2 m body dressed from a look (lane face-hair, lib/game/character/herDress.ts), alone, for close-up
  * stills of every face and hair option. Dev-only via the lab layout.
- *   ?body=girl|boy  ?markers=1 (her model as built)  ?look=<JSON> (its face and head pieces: hair) (parsed like a saved look)  ?cam=front|q3r|q3l|sider|sidel|above|below
+ *   ?body=girl|boy|today (today's character in the same look, to compare)  ?markers=1 (her model as built)  ?look=<JSON> (its face and head pieces: hair) (parsed like a saved look)  ?cam=front|q3r|q3l|sider|sidel|above|below
  * Capture hooks: window.__dressLook(json) swaps the look live, window.__dressCam = { pos, at, fov } frees the camera,
  * window.__dressFace = a face override (face.ts FaceOverride, e.g. { eyeFrame: "closed" }), window.__dressReady is
  * set once she is drawn.
@@ -16,7 +16,7 @@ import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { BASE_URL, FACE_ATLAS_URLS, FACE_ATLAS2_URLS, parseLook, resolveParts, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
 import { gltfsOf } from "@/lib/game/gltfsOf";
-import { BODY_MATERIAL, HAIR } from "@/components/game/character/Character";
+import Character, { BODY_MATERIAL, HAIR, type CharacterMotion } from "@/components/game/character/Character";
 import { loadFacePage, prepareFaceAtlas } from "@/lib/game/character/faceMaterial";
 import { HerDress, onHead, todaysHead } from "@/lib/game/character/herDress";
 import type { FaceOverride } from "@/lib/game/character/face";
@@ -75,6 +75,13 @@ function Camera({ cam }: { cam: string }) {
   return null;
 }
 
+/** Today's character in the same look (?body=today): its own runtime, standing still, the creator's face size. */
+function Today({ look }: { look: CharacterLook }) {
+  const motion = useRef<CharacterMotion>({ speed: 0, yaw: 0, lift: 0, pose: null, play: null });
+  useFrame(() => { (window as DressWindow).__dressReady = true; });
+  return <Character look={look} motion={motion} faceSize={1024} lod={false} keepFace />;
+}
+
 function DressLab() {
   const q = useMemo(() => new URLSearchParams(location.search), []);
   const [look, setLook] = useState(() => { try { return parseLook(JSON.parse(q.get("look") ?? "{}")); } catch { return parseLook({}); } });
@@ -92,7 +99,7 @@ function DressLab() {
       <directionalLight position={[2.0, 4.4, 3.2]} intensity={3.8} color="#ffe0b4" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004}
         shadow-camera-left={-1} shadow-camera-right={1} shadow-camera-top={3} shadow-camera-bottom={-1} />
       <Camera cam={q.get("cam") ?? "front"} />
-      <Suspense fallback={null}><Her build={q.get("body") === "boy" ? "boy" : "girl"} look={look} face={face} /></Suspense>
+      <Suspense fallback={null}>{q.get("body") === "today" ? <Today look={look} /> : <Her build={q.get("body") === "boy" ? "boy" : "girl"} look={look} face={face} />}</Suspense>
     </Canvas>
   </div>;
 }
