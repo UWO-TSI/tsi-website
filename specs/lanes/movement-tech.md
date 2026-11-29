@@ -107,8 +107,32 @@ The coordinator checks before anything goes on a page.
   - the dash set (Dash, DashB, DashL, DashR), 16 frames: snap in over 2, hold through the 0.2 s burst, settle by 16.
     Re-keyed by hand (3d3d107ee) after the first keys put her hips on the floor. Standing, her torso centre sits
     1.52 D over the ankle; a hold wants about 1.0 to 1.3.
-- **In progress:** the slide set and crouch (worker brief C), then shoots, side-by-sides, the page.
+- **Cap** (coordinator's QA): under the lock, sideways and backwards stop at the jog clips (played at speed / the jog's
+  stride); the sprint strafes and back-run were deleted (a sprint stride sideways was a horizontal leap).
+- **Slide set and crouch** (fc5e2bf11): Slide (legs out in front, the trailing right hand flat on the ground behind),
+  SlideIn, SlideInDash, SlideUp, SlideStand, SlideJump, SlideBonk, CrouchIdle, CrouchWalk (stride 0.6 of Walk's).
+- **FlameMagicMoveset by RolfSpeaker** (VFX Akishuru, spawner wxrv) is the base. Its lean is ported (`moveLean`: 10
+  degrees, 0.2 a frame; the side roll always, the forward pitch only under the lock). Its sprint and double jump are
+  recorded in the spec for the movement lane.
+- **Page 1 published:** https://claude.ai/artifact/AsLrRmQ82SwAV25HBZ3f3i (capabilities db and comments, marks in
+  `approvals`; cards dash-set, slide, strafe, lock-camera, crouch). Built with `~/Developer/claudebrain-tools/review-page/mkpage.py`
+  from `<scratch>/mt/page-spec.json`; the page and its clips live in scratch only (the side-by-sides hold
+  third-party frames).
+  - Questions on it: the lock key Y; toggle, hold or automatic with a weapon out; the camera lag numbers; and
+    whether the forward ground dash keeps the sprint (movement lane's groundDash) or plays her forward Dash pose.
+- **Not synced to Studio.** body-2m holds tethos-kit; the coordinator says when it is free.
+- Gates: tsc clean, eslint clean on changed files, vitest movement/character/clipRig 355/355 (RodAura's 3 failures
+  predate this lane).
 
+## Next
+
+1. Wait for David's page 1 marks (the coordinator relays them). Redo cards per his marks; republish as round 2 with
+   new card ids.
+2. Studio sync once tethos-kit is handed over: build HerTech's 19 clips into `RBX_ANIMSAVES.MovementTech`, put the
+   module in `ReplicatedStorage.MovementTech` (zstd + base64 as the movement lane does), and check pose sums against
+   the local export.
+3. When the movement lane changes Walk or Jog again: merge game/movement, re-export (`<scratch>/mt/iter.sh`), and run
+   `<scratch>/mt/luau/check.luau`. The strafes re-derive by themselves.
 
 ## Tools and gotchas
 
