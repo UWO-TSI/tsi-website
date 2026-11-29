@@ -14,7 +14,7 @@ import { calculateCurvedHtmlPosition, pickCurvedSurface } from "@/lib/game/world
 import MoveTargetIndicator from "./MoveTargetIndicator";
 import { newMoveMark, placeMark, settleMark } from "@/lib/game/moveMark";
 import Character, { CHARACTER_HEIGHT, CHARACTER_SCALE, LEAF_URL, type CharacterMotion, type ClipName, type HeldView } from "./character/Character";
-import ModelBody, { DEV_BODY, MODEL_BODY_HEIGHT, MODEL_BODY_RADIUS, modelSeatHeight } from "./character/ModelBody";
+import ModelBody, { DEV_BODY, MODEL_BODY_HEIGHT, MODEL_BODY_JUMP, MODEL_BODY_RADIUS, modelSeatHeight } from "./character/ModelBody";
 import { DEV_BODY_SCALE } from "@/lib/game/devWorldScale";
 import { toolByKey } from "@/lib/game/tools";
 import { itemModel } from "@/lib/game/itemModels";
@@ -46,7 +46,7 @@ import { routePilot, type RouteStep } from "@/lib/game/movement/course";
 import type { AvatarRide } from "@/lib/game/movement/ride";
 import { hudLive } from "@/lib/game/hudStore";
 import { BASE_FOV, EVENT_CLIP, SEAT_FOV, MOVE_JUICE, TAKEOFF, applyFov, liveWind, momentumOf, screenOf, touchStick, useMoveParticles, type MoveJuice, type MoveTelemetry } from "./movement/moveFx";
-import { SPLASH, cooldownWisp, dashBurst, dashReady as dashBack, footprint, footstep, glideFurl, glideOpen, glideRibbon, glideSetDown, groundUnder, landKind, landing, leanStep, mantleGrab, mantleStep, puffRing, rollTumble, scuff, settle, skidKick, skidPush, slideBurst, slidePop, slideTrail, splash, springStep, streak, takeoff, trail, type GroundKind } from "@/lib/game/movement/juice";
+import { LAND, SPLASH, cooldownWisp, dashBurst, dashReady as dashBack, footprint, footstep, glideFurl, glideOpen, glideRibbon, glideSetDown, groundUnder, landKind, landing, leanStep, mantleGrab, mantleStep, puffRing, rollTumble, scuff, settle, skidKick, skidPush, slideBurst, slidePop, slideTrail, splash, springStep, streak, takeoff, trail, type GroundKind } from "@/lib/game/movement/juice";
 
 /**
  * The player on the movement kit (specs/movement.md): keys, the touch stick or
@@ -119,7 +119,11 @@ function groundAt(surface: ((x: number, z: number) => number) | undefined, world
   return groundUnder(surface?.(x, z), WORLD_SNOW.value, world.wet, x, z);
 }
 /** The jump's anticipation: the body stays crouched on the ground this long (seconds) while the sim already rises, then springs after it. */
-const ANTIC = 0.06;
+const ANTIC = DEV_BODY ? 0.1 : 0.06; // her body's deeper wind-up holds a beat longer (page 2 jump)
+/** Her double jump's camera drop (FlameMagicMoveset: CameraOffset 3 studs down, tweened back over 0.5 s, Sine Out). */
+const AIR_JUMP_DIP = 1.0, AIR_JUMP_DIP_T = 0.5;
+/** Her landing shake (booderman529's day4 gravthrust: CameraShaker ShakeOnce(2.85, 25, 0, 0.45)): world units at a heavy landing, and its decay a second (gone in about 0.45 s). */
+const LAND_SHAKE = 0.15, LAND_SHAKE_DECAY = 8.7;
 /** Streaks through a dash, a step apart (s); fainter ones at top speed. */
 const STREAK_EVERY = 0.05, FAST_STREAK_EVERY = 0.12;
 
@@ -215,13 +219,13 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
   const fx = useRef({ sq: 0, sqv: 0, steps: 0, trail: 0, stuck: 0, level: 0, punch: 0, leaf: 0, leafV: 0, bank: 0, pitch: 0, lean: 0, leanV: 0, lastSpeed: 0, sprint: false, sliding: false, slideT: 0, slideBeat: 0, drop: 0, heading: 0,
     mode: "ground", tumbled: false, ribbonT: 0, ribbonK: 0, lead: new THREE.Vector2(), pan: new THREE.Vector2(), rise: new THREE.Vector2(), focus: new THREE.Vector3(x0, 0, z0),
     // Juice timers (specs/movement-feel.md): anticipation, the Air pose, the camera dip, streaks, afterimages, the cooldown wind.
-    antic: 0, anticY: 0, jumped: false, vy0: 6, fallT: 0, dip: 0, dipV: 0, streakT: 0, streakK: 0, ghostT: 0, dashT: 0, cdT: 0, wispT: 0, ready: true, sinceDash: 99, grow: 1, fadeGhost: 0, shoreT: 0, shoreOn: false,
+    ajDip: 0, dust: null as null | { t: number; x: number; y: number; z: number; vx: number; vz: number }, antic: 0, anticY: 0, jumped: false, vy0: 6, fallT: 0, dip: 0, dipV: 0, streakT: 0, streakK: 0, ghostT: 0, dashT: 0, cdT: 0, wispT: 0, ready: true, sinceDash: 99, grow: 1, fadeGhost: 0, shoreT: 0, shoreOn: false,
     /** An air press waiting to be a tap (Air Step) or a hold (the glider): seconds held, or null. */
     airHeld: null as number | null });
   // The glider is a flag on the sim (never in an encounter); the lab's tuning can carry it too.
-  // Her body (dev ?body=) is a wider column (audit a10).
+  // Her body (dev ?body=) is a wider column (audit a10) and jumps her own way (MODEL_BODY_JUMP: floatier, a double jump).
   const kit = useMemo(() => {
-    const t = tuning ?? MOVE_TUNING, body = DEV_BODY ? { ...t, radius: MODEL_BODY_RADIUS } : t;
+    const t = tuning ?? MOVE_TUNING, body = DEV_BODY ? { ...t, radius: MODEL_BODY_RADIUS, ...MODEL_BODY_JUMP } : t;
     return glider ? { ...body, glider: 1 } : body;
   }, [tuning, glider]);
   const leafOwned = !inCombat && kit.glider > 0;
@@ -460,6 +464,18 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
       // sim once you fall (the glider, when owned and allowed).
       const aloftNow = s.state.mode === "air" || s.state.mode === "glide", tapKit = inCombat && combat.rt.v2?.kit.movement?.on === "airJump";
       let airJump = false, airPress = false;
+      // Her body's double jump (out of combat): a tap of Space in the air jumps again; with the leaf owned, a hold past AIR_TAP
+      // still reaches the glider once falling.
+      const tapJump = !inCombat && t.airJumps > 0 && aloftNow;
+      let herAirJump = false;
+      if (tapJump && t.glider > 0) {
+        if (jumpPressed) f.airHeld = 0;
+        if (f.airHeld !== null) {
+          if (!(k[b.jump] || st.jump)) { if (f.airHeld < AIR_TAP) herAirJump = true; f.airHeld = null; }
+          else if ((f.airHeld += dt) >= AIR_TAP && s.state.vy <= 0) { airPress = true; f.airHeld = null; }
+        }
+      } else if (tapJump && jumpPressed) herAirJump = true;
+      if (!inCombat && !aloftNow) f.airHeld = null;
       if (inCombat && combat.rt.v2) {
         if (tapKit) {
           if (jumpPressed && aloftNow) f.airHeld = 0;
@@ -479,7 +495,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
           p.kick = null;
         }
       }
-      const press = tapKit && aloftNow ? airPress : jumpPressed;
+      const press = (tapKit || (tapJump && t.glider > 0)) && aloftNow ? airPress : jumpPressed;
       const piloted = d.pilot && dt > 0 ? d.pilot(s.state, dt) : null;
       if (d.pilot && dt > 0 && !piloted) d.pilot = null;
       const steer = goal ?? cameraRelative(ix, iz, fwdX, fwdZ);
@@ -491,7 +507,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
       const input: MoveInput = piloted ?? (back ? { ...NO_INPUT, x: back.x, z: back.z } : live ? {
         x: steer.x, z: steer.z,
         sprint: !walkOnly && (!!k[b.sprint] || (!keyed && tilt > 0.92)), sneak: (!!crouch && !!k[crouch]) || st.crouch,
-        jump: !walkOnly && (!!k[b.jump] || st.jump) && !airJump, jumpPressed: press && !airJump, dashPressed,
+        jump: !walkOnly && (!!k[b.jump] || st.jump) && !airJump, jumpPressed: press && !airJump, dashPressed, airJump: herAirJump,
       } : { ...NO_INPUT, dashPressed: !frozen && !down && !root && dashPressed });
       if (inCombat) { input.push = push; if (p.aimHold > 0 || Math.hypot(s.state.vx, s.state.vz) < 0.6) s.state.facing = p.facing; } // attacking or standing: the kit turns from your facing (a dash with no stick goes that way)
       // A slide and the glider face the way they go (the slide's legs lead), the lock or not.
@@ -525,6 +541,8 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
 
     // ── Events → clips, particles from our pack by the ground underfoot, sounds, squash (specs/movement-feel.md) ──
     const pool = particles.pool, rain = liveIslandWeather() === "rain";
+    // Her take-off dust waits for the body to leave the ground (day3's jump particle goes off with the launch, after the wind-up).
+    if (f.dust && (f.dust.t -= dt) <= 0) { const d = f.dust; takeoff(pool, groundAt(groundSurface, world, d.x, d.z), d.x, d.y, d.z, d.vx, d.vz, j.takeoff); f.dust = null; }
     for (let i = 0; i < events.length; i++) {
       const e = events[i], clip = EVENT_CLIP[e.kind];
       if (clip && !(e.kind === "dash" && state.mode === "glide")) m.play = clip; // the gust keeps the Glide pose: the leaf stays overhead
@@ -550,8 +568,13 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
         case "jump": case "long": case "dashjump":
           // Anticipation, visual only: the body holds a crouch on the ground for a few frames while the sim rises, then springs.
           if (j.anticipation > 0) { f.antic = ANTIC; f.anticY = e.y; f.sq = -0.14 * j.squash * j.anticipation; f.sqv = 0; } else f.sqv += 4.5 * j.squash;
-          takeoff(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, j.takeoff);
+          if (DEV_BODY && j.anticipation > 0) f.dust = { t: ANTIC, x: e.x, y: e.y, z: e.z, vx: state.vx, vz: state.vz };
+          else takeoff(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, j.takeoff);
           f.jumped = true; f.vy0 = Math.max(2, state.vy); f.fallT = 0; playSFX("jump"); break;
+        case "airjump":
+          // Her double jump: the flip (EVENT_CLIP), a light puff under her feet, the camera dropping and easing back up.
+          takeoff(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, 0.6 * j.takeoff, true);
+          f.jumped = true; f.vy0 = Math.max(2, state.vy); f.fallT = 0; f.ajDip = AIR_JUMP_DIP_T; playSFX("jump", 1.15); break;
         case "glide": m.stop = true; f.leafV += 9; glideOpen(pool, e.x, e.y + GRIP_Y + 0.95, e.z, groundY, j.glide); playSFX("blip2"); break;
         case "furl": {
           // Let go in the air: a couple of leaf bits as it folds (a landing, a ledge or the water has its own).
@@ -569,12 +592,13 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
           if (e.drop < 0.15) break; // a lip too small to feel: no landing at all
           const kind = landKind(e.drop);
           landing(pool, g, kind, e.x, e.y, e.z, state.vx, state.vz, j.landing);
+          if (DEV_BODY && kind !== "tap") shakeCamera(LAND_SHAKE * Math.min(1, e.drop / LAND.heavy), LAND_SHAKE_DECAY);
           if (kind === "tap") { f.sqv -= 1.5 * j.squash; playSFX("footstep", 1.2, 0.5); break; }
           f.sqv -= Math.min(9, 2.5 + e.drop * 2.4) * j.squash;
           if (kind === "heavy") {
             // A big drop: the bigger burst, a little dip of the camera, and the long landing pose when not rolling on.
             f.dipV -= 1.7 * j.camDip;
-            playSFX("footstep", 0.7); playSFX("exit", 1.5, 0.45);
+            playSFX("footstep", 0.7); playSFX("exit", 1.5, DEV_BODY ? 0.8 : 0.45);
             if (e.speed < 3 && !m.play) m.play = "LandHeavy";
           } else {
             playSFX("footstep", 0.95);
@@ -725,7 +749,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
       // In the air the Air pose follows vertical speed (rise, apex tuck, fall, reaching for the ground); a long fall bicycles.
       f.fallT = state.mode === "air" && state.vy < 0 ? f.fallT + dt : 0;
       m.air = airPhase(state.vy, f.vy0, f.jumped);
-      m.move = gliding ? "Glide" : state.mode === "splash" || (state.mode === "air" && f.fallT > 0.6) ? "Fall" : state.mode === "air" ? "Air" : state.mode === "skid" ? "Skid"
+      m.move = gliding ? "Glide" : state.mode === "splash" || (state.mode === "air" && f.fallT > 0.6) ? "Fall" : state.mode === "air" ? (DEV_BODY && state.long ? "AirFast" : "Air") : state.mode === "skid" ? "Skid"
         : state.mode === "slide" ? "Slide" : state.crouch ? (speed > 0.3 ? "CrouchWalk" : "CrouchIdle") : null;
     }
     f.sliding = !sitting && state.mode === "slide";
@@ -800,7 +824,9 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
     f.dip = dip.x; f.dipV = dip.v;
     // Sliding, the camera's focus drops a little with you.
     f.drop = THREE.MathUtils.damp(f.drop, f.sliding ? j.slideDrop : 0, 8, dt);
-    f.focus.set(x + f.lead.x + f.pan.x, f.level + f.dip - f.drop, z + f.lead.y + f.pan.y);
+    f.ajDip = Math.max(0, f.ajDip - dt);
+    const ajDip = f.ajDip > 0 ? -AIR_JUMP_DIP * j.camDip * (1 - Math.sin((Math.PI / 2) * (1 - f.ajDip / AIR_JUMP_DIP_T))) : 0;
+    f.focus.set(x + f.lead.x + f.pan.x, f.level + f.dip - f.drop + ajDip, z + f.lead.y + f.pan.y);
     camTarget?.current.copy(f.focus);
     f.punch *= Math.exp(-6 * dt);
     const fast = THREE.MathUtils.clamp((speed - t.walkSpeed) / Math.max(0.1, topSpeed(t) - t.walkSpeed), 0, 1);

@@ -29,6 +29,15 @@ His page 3 notes on movement (body-2m lane, 2026-11-28) still apply where the ta
 
 ## David's decisions (newest first)
 
+**Page 2 brief (2026-11-29, relayed by the coordinator).** David pasted the handoff source list and said "read these
+and use these as the bases for the movement reference". Task 1: retarget Raiden's run, walk and idle onto her (his call
+per gait: Raiden base, round 2, or a blend), synced to walk 7.4, jog 12, sprint 16, side by side with round 2 and the
+target. Task 2: the jump set from FlameMagicMoveset's double jump and flip, day3's jump particle and day4's landing sound
+and shake, plus his page 3 jump notes. Coordinator answers: (a) on her dev body, FlameMagic's double jump with a
+re-authored flip on a second Space tap, Space held still glides, out of combat's Air Step; whether it is universal or a
+mountain unlock (progression stage 3, `moveUnlocks.ts`) is a question on the jump card. (b) The game's land SFX, louder
+on a heavy landing; day3/day4 numbers onto `shakeCamera` and juice.ts's dust; say day3's emitters are missing.
+
 **Page 1 marks (2026-11-28, relayed by the coordinator).** They change the order: the run and walk are redone first;
 sprint start and stop pause and build on them.
 - run (redo): "lacks the effect of white blur thing between stride, also body too low for this model, make the waist higher, and i need the stride to look like strides its too fast, so maybe when legs extend it slows down a bit"
@@ -86,6 +95,23 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 
 ## Status
 
+- **Page 2 published** (2026-11-29, https://claude.ai/artifact/QDdimeeUWM9g8nvhtvZASp; db `approvals`, comments). Cards:
+  raiden-run, raiden-jog, raiden-walk, raiden-idle, raiden-game, raiden-pick (per gait: Raiden, round 2 or a mix),
+  jump-stills, jump-poses, jump-game, jump-questions (double jump: everyone, mountain unlock or not at all; Shift or
+  double-tap W), raiden-later. Built with `mkpage.py` from scratch `mv/page2/spec.json` (untracked: its clips hold
+  target frames). Awaiting David. Spec: `specs/movement/raiden-and-jump.md` (credits, numbers, checks).
+- **Page 2 code** (head after f50cff667): `HerRaiden.luau` + `RaidenData.luau` (the R6 keys, retargeted; clips
+  RaidenRun, RaidenWalk, RaidenIdle), dev `?bodybase=raiden` in ModelBody (Raiden as her Walk/Jog/Run/Idle at strides
+  1.46/7.5/7.5, smear off). Jump set: sim `airJumps` (0 in the base kit) / `airJumpDelay` 0.25, `MoveInput.airJump`
+  (latched in MoveSim), event `airjump` (kept off the wire: localAvatar, botBrain, protocol.test), no recover stagger after
+  a double jump; ModelBody `MODEL_BODY_JUMP` (the draft's tuning plus airJumps 1); PlayerAvatar tap/hold in the air,
+  `ANTIC` 0.1 on her body, dust after the wind-up, `AIR_JUMP_DIP` 1 m over 0.5 s, `LAND_SHAKE` 0.15 / 8.7; HerLoco
+  `WINDUP`, `AirFast`, `AirFlip` (catalogue entries added: a clip missing from the catalogue counts as a loop and never
+  plays as a one-shot). Not synced to Studio (tethos-kit untouched this round).
+- Gates: tsc clean, eslint clean on changed files, vitest movement/character/net 589 passed; 4 failures predate this
+  work (RodAura x3, look.test art vs web catalogue sync).
+- Worker rounds: DeepSeek Flash, 2 (the web wiring); the retarget, clips, catalogue, recover fix and evidence by the lane.
+
 - **Page 1 round 2 published** (2026-11-28, same URL https://claude.ai/artifact/5W2vz8k66dwMf1GfUvf13i; cards run-2,
   game-2, stop-2, jog-2, walk-2, overlay-2, numbers-2, idle carried). Built with
   `~/Developer/claudebrain-tools/review-page/mkpage.py specs/evidence/movement/page-1/spec-r2.json` (untracked; its clips
@@ -124,10 +150,10 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 
 | File | What it has | Use |
 |---|---|---|
-| RaidenShowcase.rbxl | R6 rig `katlel7meer` with a sword. run 0.475 s (continuous swings of about 100 degrees, one arm back for the sword), walk 0.983 s (a 20 degree stroll), Idle 1.66 s, baked at 60 fps | Reference only: none matches the target's held-pose run, and the walk would slide at 7.4 u/s. |
-| FlameMagicMoveset-2.rbxl | `StarterPack.[Fire Magic Moveset].Dash.DashHandler` with presets forward, back, left and right; DoubleJump, Flip; X.Punching, Hurt1 to 3, Knockback, FollowupPunch; client VFX scripts | The dash and combat steps: reuse the scripts and timing, re-author the animations (their ids don't load). |
-| day3.rbxm | dragonwound skill: a ModuleScript (5.4 KB) and a KeyframeSequence | The jump particle; to read at the jump step. |
-| day4.rbxm | gravthrust skill: a ModuleScript (7.4 KB) and a KeyframeSequence | The landing sound and shake; to read at the jump step. |
+| RaidenShowcase.rbxl | R6 rig `katlel7meer` with a katana. run 0.475 s, walk 0.983 s, Idle 1.661 s (59 fps keys). Also intro 14.98 s, finisher 12.61 s, outro 5.92 s, stealth 4.05 s on the hero, a camera sequence for each (`CameraController.AnimSaves`), and victim rigs: for cutscenes and a combat finisher later | Retargeted for page 2 (`HerRaiden.luau`, `RaidenData.luau`; spec `specs/movement/raiden-and-jump.md`). Synced, the walk needs rate 5.07 at 7.4 and the run 1.6 / 2.13 at 12 / 16. |
+| FlameMagicMoveset-2.rbxl (RolfSpeaker; VFX Akishuru, spawner wxrv) | `StarterPack.[Fire Magic Moveset].Dash.DashHandler` with presets forward, back, left and right; DoubleJump (0.25 s after Freefall, once, CameraOffset -3 studs eased back 0.5 s Sine Out); Sprint (double tap W, WalkSpeed 30); no flip logic (V.Flip is an unused id); X.Punching, Hurt1 to 3, Knockback, FollowupPunch; client VFX scripts; CameraShaker (EZ Camera Shake) | Double jump ported (page 2). The dash and strafe-lean are lane movement-tech's; combat later: reuse the scripts and timing, re-author the animations (their ids don't load). |
+| day3.rbxm | booderman529's dragonwound: the `jump` Part is emitted at HRP -2.25 as the launch starts (0.4 s in); its emitters are NOT in the file (they live in the creator's day1.rbxl) | Timing ported: her take-off dust waits for the wind-up. |
+| day4.rbxm | booderman529's gravthrust: `floorland` on Landed (Roblox id only), `ShakeOnce(2.85, 25, 0, 0.45)` | Ported: her landing shake; the game's land SFX, louder when heavy. |
 
 They're read without Studio by `rbx.py` in scratch, a small parser for the Roblox binary format (zstd chunks through
 the `zstd` CLI). Recreate it if scratch is cleared: INST, PROP and PRNT chunks, with interleaved and zigzag-encoded
@@ -135,6 +161,10 @@ ints and floats.
 
 ## Next
 
+0. **David's marks on page 2** (the coordinator relays them): per gait Raiden / round 2 / mix, the double jump's reach
+   (everyone, mountain unlock via `moveUnlocks.ts`, or none), the sprint key. Then sync the chosen clips to Studio
+   (ask for tethos-kit; RBX_ANIMSAVES.Movement only) and drop whichever side he doesn't pick (HerRaiden or the round 2
+   gaits, the `?bodybase` switch, the 1.8 MB of Raiden rbxmx).
 1. **David's marks on page 1 round 2** (the coordinator relays them). Redo cards as marked.
 2. **Re-fit sprint start and stop to the new gaits** (paused since 19725b629): RunStart now hands into the Jog
    (Shift from standing reaches 12) and RunStopL/R brake from the jog (12) or the sprint (16). Their code reads page 1's
@@ -147,6 +177,15 @@ ints and floats.
 
 ## Tools and gotchas
 
+- **Page 2 tools (scratch `mv/`):** `rd/rbx2.py` (rbx.py plus rotation ids, refs, Vector3), `rd/dump.py` (R6 keys to
+  `RaidenData.luau`), `rd/scripts.py` (every script's source), `rd/emit.py` (emitters, sounds, sequences decoded),
+  `rd/qa.luau` and `rd/pop.luau` (slip, seam, pops, misses against the kit via `local/run.sh`), `tools/panes.py`
+  (labelled side-by-side panes, `;`-separated specs, the target looped), `p2/game/strip.py` and `cand.py` (contact
+  strips of an in-game clip). Sessions `mv4-*` in shoot.mjs; `""` in a keys list is a pause; the trace prints y in the
+  air. Jump shots: camera `off: PI / 2` (the -PI/2 side runs into houses), dist 6, h 2.2 to 2.4, so the whole arc stays
+  in frame; a double-jump tap needs Space held about 0.32 s first or the cut jump lands before 0.25 s.
+- **topY tracks the apex** (sim.ts line ~645): every running jump lands with drop = its height, so it rolls at speed
+  (rollDrop 1.2 < jumpHeight). That is today's behaviour, not page 2's.
 - **Measuring against the target:** `specs/evidence/movement/measure/` (README): gridded frames to read points, `tgt.py`
   (the target's measured ends), Blender keypoints, the per-frame table, the silhouette overlay, the labelled
   side-by-side. Leaf bones' tails are invented by Blender's glTF import: measure joints only.

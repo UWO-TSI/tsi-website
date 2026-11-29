@@ -612,6 +612,37 @@ local function absorb(depth)
 	return both(legs(34 * depth, -50 * depth, 16 * depth, 30 * depth, -46 * depth, 16 * depth, "planted", -12 * depth, 9 * depth),
 		arms(26 * depth, -8 + 10 * depth, 30 + 10 * depth, 4))
 end
+-- The jump's wind-up (lane movement page 2, David's page 3 mark: "more exaggerated jump with deeper windup"; the draft's,
+-- body2m-movement-draft eefe04aaa): a deep crouch (both knees well bent), chest down over them, arms swung right back.
+local WINDUP = both(legs(62, -92, 30, 56, -86, 30, "planted", -26, 16), arms(-38, -10, 24, -10))
+-- Two poses mixed joint by joint (w 0 is a, 1 is b).
+local function mix(a, b, w)
+	local p = {}
+	for k, va in pairs(a) do
+		local vb = b[k] or va
+		local v = {}
+		for i = 1, math.max(#va, #vb) do v[i] = (va[i] or 0) + ((vb[i] or 0) - (va[i] or 0)) * w end
+		p[k] = v
+	end
+	for k, vb in pairs(b) do if not p[k] then p[k] = vb end end
+	return p
+end
+-- The double jump's flip (FlameMagicMoveset's double jump, re-authored: its animation ids don't load): from the take-off
+-- stretch she tucks tight, knees to chest and hands on her shins, and turns one full forward flip about her middle
+-- (0.45 studs over her hips), opening into Air's reach as she comes round. 0.5 s; the spin eases in and out.
+local TUCK = both(legs(112, -138, 22, 104, -132, 22, 0, -24, -18), arms(70, 12, 96, 10))
+local FLIP_LEN, FLIP_MID = 0.5, 0.45
+local function flip(t)
+	local u = t / FLIP_LEN
+	local spin = smoothstep(0.04, 0.86, u)
+	local tuck = math.sin(math.pi * math.clamp((u - 0.02) / 0.9, 0, 1))
+	local p = u < 0.5 and mix(TAKEOFF, TUCK, tuck) or mix(APEX, TUCK, tuck)
+	local pitch = -360 * spin
+	local c = { 0, FLIP_MID, 0 }
+	local at = K.sub(c, K.app(K.euler({ pitch, 0, 0 }), c))
+	p.LowerTorso = { pitch, 0, 0, at[1], at[2], at[3] }
+	return p
+end
 
 L.clips = {
 	Idle = { loop = true, len = IDLE_T, fn = idle },
@@ -624,7 +655,22 @@ L.clips = {
 	Skid = { loop = true, len = 0.4, step = 1 / 60, steady = true, fn = skid },
 	RunStart = { loop = false, len = L.START_LEN, step = 1 / 60, steady = true, lagK = 0, fn = start },
 	-- The take-off (the game jumps the moment you press): from a quick dip straight into Air's first pose.
-	Jump = { loop = false, smooth = true, lagK = 0.3, keys = { { 0, absorb(0.35) }, { 0.133, TAKEOFF } } },
+	-- The take-off (page 3 mark: "more exaggerated jump with deeper windup"): from a deep crouch, arms swung back, chest
+	-- over the knees, springing into Air's first pose (the game holds the crouch a beat on the ground: its anticipation).
+	Jump = { loop = false, smooth = true, lagK = 0.3, keys = { { 0, WINDUP }, { 0.133, TAKEOFF } } },
+	-- Jumping at a sprint (page 3 mark: "when running really fast and jumping high theres a jump animation where the
+	-- character has their hands up and waves a bit to show that theyre juping high and going fast"; the draft's): her arms
+	-- thrown up in a V, the hands waving, her legs split in a running leap, leaning into it, looking up and ahead.
+	AirFast = { loop = true, len = 0.8, fn = function(t)
+		local p = t / 0.8
+		local wv, b = wave(2, p), wave(1, p)
+		return both(legs(48 + 4 * b, -70, 18, -22 - 4 * b, -40, -30, 0, -8, 14), {
+			RightUpperArm = { 150 + 6 * wv, -4, -32 + 4 * b }, LeftUpperArm = { 150 - 6 * wv, 4, 32 - 4 * b },
+			RightLowerArm = { 22, 0, 22 * wv }, LeftLowerArm = { 22, 0, 22 * wv },
+			RightHand = { -10, 6, 14 * wave(2, p, -0.08) }, LeftHand = { -10, -6, 14 * wave(2, p, -0.08) },
+		})
+	end },
+	AirFlip = { loop = false, len = FLIP_LEN, step = 1 / 60, steady = true, lagK = 0, fn = flip },
 	Air = { loop = false, smooth = true, scrub = true, keys = { { 0, TAKEOFF }, { 0.5, APEX }, { 1.0, REACH } } },
 	-- A long fall: reaching down, the arms up and out treading the air, the legs paddling slowly.
 	Fall = { loop = true, len = 0.6, fn = function(t)

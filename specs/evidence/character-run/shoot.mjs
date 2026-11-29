@@ -383,6 +383,33 @@ Object.assign(SESSIONS, {
   "mv3-dash": mv3Run("mv3-dash-sprint-stop", [["a+Shift", 200], ["a+Shift+q", 80], ["a+Shift", 420], ["a+Shift+q", 80]], 3.4),
 });
 
+// Lane movement page 2: Raiden's retargeted gaits played by the game (?bodybase=raiden: RaidenWalk as her Walk,
+// RaidenRun as her Jog and Run, at their own ground speeds), and her jump set (the wind-up, the double jump's flip, the
+// sprint's hands-up leap, the landing), each one clip a page load on the side camera that follows her, the double jump
+// also on the follow camera (its camera drop and the landing shake are the follow camera's).
+const mv4 = (clip, keys, q = P1, dist = 4.2, h = 1.0, look = 0.9, off = -PI / 2) => ({ jpg: true, vp: [960, 600], q, steps: [...MV3_RUN,
+  { cam: { rel: true, world: true, dist, off, h, look } }, { wait: 1500 }, { clip },
+  { wait: 600 }, { traceOn: true }, { keys }, { wait: 1600 }, { traceOff: true }, { clip: null }] });
+const RAIDEN = `${P1}&bodybase=raiden`;
+Object.assign(SESSIONS, {
+  "mv4-raiden-cycles": { jpg: true, vp: [960, 600], q: RAIDEN, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: 4.6, off: PI / 2, h: 1.2, look: 0.9 } }, { wait: 1500 }, { clip: "mv4-raiden-cycles-side" },
+    { wait: 800 }, { force: { speed: 7.4 } }, { wait: 2200 }, { force: { speed: 12 } }, { wait: 2200 }, { force: { speed: 16 } }, { wait: 2200 },
+    { force: null }, { wait: 1200 }, { clip: null },
+  ] },
+  "mv4-raiden-walk": mv4("mv4-raiden-walk", [["a", 2200]], RAIDEN),
+  "mv4-raiden-jog": mv4("mv4-raiden-jog", [["a+Shift", 1600]], RAIDEN),
+  "mv4-raiden-sprint": mv4("mv4-raiden-sprint", [["a+Shift", 200], ["a+Shift+q", 80], ["a+Shift", 420], ["a+Shift+q", 80]], RAIDEN, 3.4),
+  "mv4-jump": mv4("mv4-jump", [["Space", 250], ["", 1500], ["a", 400], ["a+Space", 250], ["a", 700]], P1, 6.0, 2.2, 1.9, PI / 2),
+  "mv4-double": mv4("mv4-double", [["Space", 320], ["", 30], ["Space", 90], ["", 1800], ["a", 300], ["a+Space", 320], ["a", 30], ["a+Space", 90], ["a", 700]], P1, 6.0, 2.4, 2.1, PI / 2),
+  "mv4-sprint-jump": mv4("mv4-sprint-jump", [["a+Shift", 300], ["a+Shift+q", 80], ["a+Shift", 120], ["a+Shift+Space", 250], ["a+Shift", 700]], P1, 6.0, 2.2, 1.8, PI / 2),
+  "mv4-double-follow": { jpg: true, vp: [960, 600], q: P1, steps: [...MV3_RUN, { cam: null }, { orbit: { yaw: 0, zoom: 0.6 } }, { wait: 1500 },
+    { clip: "mv4-double-follow" }, { wait: 600 }, { traceOn: true },
+    { keys: [["Space", 320], ["", 30], ["Space", 90], ["", 2000], ["a", 300], ["a+Space", 320], ["a", 30], ["a+Space", 90], ["a", 900]] },
+    { wait: 1500 }, { traceOff: true }, { clip: null }] },
+});
+
 // Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the
 // wait, the yank, the reel, the catch held up), then an epic catch (the trophy: both arms up, the fish floating over
 // her head, the tag above it) on the follow camera.
@@ -495,13 +522,14 @@ for (const name of want) {
     else if ("wait" in st) await page.waitForTimeout(st.wait);
     else if ("shot" in st) { await page.screenshot({ path: `${OUT}/${st.shot}.${S.jpg ? "jpg" : "png"}`, ...(S.jpg ? { quality: 82 } : {}) }); console.log(`${OUT}/${st.shot}`); }
     else if ("keys" in st) for (const [k, ms] of st.keys) {
+      if (!k) { await page.waitForTimeout(ms); continue; } // "" is a pause between presses
       const ks = k.split("+"); for (const x of ks) await page.keyboard.down(x); await page.waitForTimeout(ms); for (const x of ks.reverse()) await page.keyboard.up(x);
     }
     else if ("clip" in st) st.clip ? await startClip(st.clip) : await stopClip();
     else if ("tripGo" in st) await page.evaluate(([a, b]) => window.__trip.start(a, b), st.tripGo);
     else if ("stamina" in st) await page.evaluate(v => { window.__move.sim.current.state.stamina = v; }, st.stamina);
     // Her motion sampled every 50 ms between traceOn and traceOff (speed, the sprint flag, an authored start or stop, stamina).
-    else if ("traceOn" in st) await page.evaluate(() => { const t = window.__trace = []; window.__traceFace = true; window.__traceId = setInterval(() => { const m = window.__body, s = window.__move.sim.current.state; t.push(`${m.speed.toFixed(1)}${m.sprint ? "S" : ""}${m.authored ? "A" : ""}${s.winded ? "W" : ""}${s.mode === "ground" ? "" : ":" + s.mode}@${s.x.toFixed(1)},${s.z.toFixed(1)}${window.__traceFace ? ` f${Math.round(s.facing * 57.3)} c${Math.round(window.__orbit.orbit.view.yaw * 57.3)}` : ""}`); }, 50); });
+    else if ("traceOn" in st) await page.evaluate(() => { const t = window.__trace = []; window.__traceFace = true; window.__traceId = setInterval(() => { const m = window.__body, s = window.__move.sim.current.state; t.push(`${m.speed.toFixed(1)}${m.sprint ? "S" : ""}${m.authored ? "A" : ""}${s.winded ? "W" : ""}${s.mode === "ground" ? "" : ":" + s.mode}@${s.x.toFixed(1)},${s.z.toFixed(1)}${s.mode === "ground" ? "" : ",y" + s.y.toFixed(2)}${window.__traceFace ? ` f${Math.round(s.facing * 57.3)} c${Math.round(window.__orbit.orbit.view.yaw * 57.3)}` : ""}`); }, 50); });
     else if ("traceOff" in st) console.log(`[${name}] trace`, await page.evaluate(() => { clearInterval(window.__traceId); return window.__trace.join(" "); }));
     else if ("fish" in st) {
       // One real cast (site-island-clip/island-film.mjs): the reel bot holds while the fish is ahead of the window.
