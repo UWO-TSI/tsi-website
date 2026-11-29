@@ -88,6 +88,9 @@ export interface CatalogPart {
   /** A garment (clothing-v2): its bit in the body skin's `_BODYCUT` marks: a look wearing it draws none of the skin it
    * covers in every clip (art/characters/hidden_cut.py bodycut). Every design on one universal mesh shares it. */
   bodyCut?: number;
+  /** Taken out of the game (David, face-hair page 3: the round and square glasses): never offered, and her body never
+   * wears it. Its id and members' rows stay (gems are never lost). */
+  retired?: boolean;
   /** TSI members only (David, 2026-10-27, the TSI zip hoodie: "free in the default character creation but only for tsi
    * members, unobtainable for non"): free to a member, never priced, sold or given; a non-member never sees or wears it
    * (membersOnly, forMember; the server refuses to save it on a non-member's look, app/api/profile). */
@@ -382,15 +385,16 @@ export function wear(look: CharacterLook, slot: PartSlot, id: string | null): Ch
   return next;
 }
 
-/** Every part a look wears, in draw order. */
-export function wornParts(look: CharacterLook): CatalogPart[] {
+/** Every part a look wears, in draw order. `hatsOverHair` (her 2 m body, herDress.ts herHeadParts): a hat or hood
+ * is worn over the hairstyle, which it cuts, instead of hiding it. */
+export function wornParts(look: CharacterLook, hatsOverHair = false): CatalogPart[] {
   const ids = [look.bangs, look.back, look.onepiece ?? look.top, look.onepiece ? null : look.bottom, look.shoes, ...Object.values(look.acc)];
   // An event costume comes off when its tradition ends (it stays in the saved look for next year).
   let parts = ids.filter((id): id is string => !!id && eventPartOpen(id)).map(id => PART_BY_ID.get(id)!).filter(Boolean);
   // A full hairstyle (head fit) is the whole hair: no bangs with it.
   if (parts.some(p => p.slot === "back" && p.full)) parts = parts.filter(p => p.slot !== "bangs");
   // Hats and hoods hide the back hair (they carry their own tuck, ruling 20).
-  return parts.some(p => p.hidesBackHair) ? parts.filter(p => p.slot !== "back") : parts;
+  return !hatsOverHair && parts.some(p => p.hidesBackHair) ? parts.filter(p => p.slot !== "back") : parts;
 }
 
 export interface ResolvedPart { id: string; url: string; /** Its LOD 1 GLB. */ lod: string; /** Its LOD 2 GLB (a whole hairstyle's own; else its LOD 1). */ lod2: string; tints: Record<string, string>;
@@ -426,8 +430,8 @@ function hairShifts(look: CharacterLook, part: CatalogPart): { a: HairShift; b: 
   return { a: a && hex ? hairShift(a, hex) : NO_SHIFT, b: b && look.hairAccent !== undefined ? hairShift(b, PALETTE.hair[look.hairAccent]) : NO_SHIFT };
 }
 /** Parts with their GLB URL and one sRGB hex per tinted material. */
-export function resolveParts(look: CharacterLook): ResolvedPart[] {
-  return wornParts(look).map(part => {
+export function resolveParts(look: CharacterLook, hatsOverHair = false): ResolvedPart[] {
+  return wornParts(look, hatsOverHair).map(part => {
     const tints: Record<string, string> = {};
     let first = true;
     for (const m of part.materials) {
@@ -504,7 +508,7 @@ export const priceOf = (key: string | undefined): Batch2Price | null => (key ? B
  */
 export const offered = (id: string): boolean => {
   const p = PART_BY_ID.get(id);
-  if (p) return !!p.members || !p.key || priceOf(p.key) !== null;   // a members-only part (the TSI zip hoodie) is never priced:
+  if (p) return !p.retired && (!!p.members || !p.key || priceOf(p.key) !== null);   // a members-only part (the TSI zip hoodie) is never priced:
   // offered free, to members alone (creatorCategories shownOptions `member`, forMember, the profile route)
   return !Object.entries(FACE.faces ?? {}).some(([key, f]) => priceOf(key) === null && (f.eyes === id || f.mouth === id || f.extras.includes(id)));
 };

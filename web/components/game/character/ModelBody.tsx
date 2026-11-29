@@ -15,10 +15,10 @@ import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/character/clips";
 import { toolByKey } from "@/lib/game/tools";
-import { BASE_URL, FACE_ATLAS_URLS, FACE_ATLAS2_URLS, resolveParts, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
+import { BASE_URL, FACE_ATLAS_URLS, FACE_ATLAS2_URLS, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
 import { gltfsOf } from "@/lib/game/gltfsOf";
 import { loadFacePage, prepareFaceAtlas } from "@/lib/game/character/faceMaterial";
-import { HerDress, onHead, todaysHead } from "@/lib/game/character/herDress";
+import { HerDress, herHeadParts, todaysHead } from "@/lib/game/character/herDress";
 import { BODY_MATERIAL, CHARACTER_SCALE, ClipRig, COLOUR, HAIR, HeldGear, type HeldView, type WeaponView } from "./Character";
 
 export const MODEL_BODY_HEIGHT = 2.07;
@@ -170,7 +170,7 @@ export default function ModelBody({ build, look, motion, walkSpeed, weapon = nul
   useEffect(() => () => dress.dispose(), [dress]);
   // Her hair (head pieces), carried from today's head in the base GLB; while a new style loads, the last look stays.
   const shown = useDeferredValue(look);
-  const headParts = useMemo(() => resolveParts(shown).filter(p => onHead(p.id)), [shown]);
+  const headParts = useMemo(() => herHeadParts(shown), [shown]);
   const headGlbs = gltfsOf([BASE_URL, ...headParts.map(p => p.url)]);
   useEffect(() => (headParts.some(p => p.map) ? HAIR.wear(false) : undefined), [headParts]);
   useEffect(() => { if (headParts.some(p => p.colour)) COLOUR.ensure(); }, [headParts]);   // a Roblox accessory's own texture

@@ -45,6 +45,16 @@ Face and hair on her 2 m body come before the reflection creator. The creator-v2
 
 ## David's decisions
 
+Page 3 marks (2026-11-28, relayed by the coordinator), verbatim:
+- Approved: close-dots, glasses-hair-a, glasses-hair-b, hats-long, hats-volume, woven.
+- hats-buns: approve, "some of the bangs are slightly cut off near the top".
+- hat-hides-hair (redo): "no i want the hat with the hair style, it can overlap, to the hat hair cut logic thing so the top doesnt pop out but the bangs still show"
+- hats-short (redo): "the hands you provided should be cut, and the fin one should show the hair"
+- glasses (redo): "glasses too big, some are going through the facem, remoive 1 and 2 glasses"
+- glasses-today (redo): no note.
+- face-pieces (redo): "bandage not on face, grass not in mouth, monacle in falce, kitty glasses too big, bandage not on face properly"
+- Coordinator's reading: drop hidesBackHair for her (the hat is worn with the chosen hairstyle; the cut keeps the crown from popping through while the bangs and length show below the brim; overlap is fine), for the sun hat, cap, straw hat, witch hat and bear hood across all 34 styles; the cut stops above the fringe (fixes the buns' bangs). hats-short: "hands" = hats, the hair under them is cut so it doesn't poke out, the "fin" hat (bear hood, Finn the Human) shows the hair. Glasses scaled down to her face, every frame and arm clear of the face surface (checked numerically against her head mesh). Remove glasses 1 and 2 (round, square) from what she can wear and what the creator offers, keeping catalogue ids and DB rows; report whether any member owns them. Bandage on the face surface, grass stalk in her mouth at the mouth anchor, monocle in her eye socket on the face, kitty glasses scaled down. Republish page 3 at the same URL with new card ids for the redone cards.
+
 Page 1 round 2 and page 2 marks (2026-11-28, relayed by the coordinator), verbatim:
 - Page 1: every card approved, including angles, eyes-2, eyes-all-2, mouths-2, mouths-all-2 and motion-2.
   - eyes-2: approve, "close dots too close" (close_dots' two dots spread further apart, toward a normal eye spacing, keeping the style).

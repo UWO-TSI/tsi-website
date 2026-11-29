@@ -29,7 +29,8 @@ let lastLook = null;
 for (const s of plan.shots) {
   const look = JSON.stringify(s.look ?? {});
   const hf = JSON.stringify(s.hairFit ?? plan.hairFit ?? null);
-  if (look + hf !== lastLook) { await page.evaluate(j => { window.__herHair = JSON.parse(j); }, hf); await page.evaluate(j => window.__dressLook(j), look); lastLook = look + hf; await page.waitForFunction(() => window.__dressReady, null, { timeout: 60000 }); await sleep(s.wait ?? 400); }
+  if (look + hf !== lastLook) { await page.evaluate(j => { window.__herHair = JSON.parse(j); }, hf); await page.evaluate(j => window.__dressLook(j), look); lastLook = look + hf; await page.waitForFunction(() => window.__dressReady, null, { timeout: 60000 }); await sleep(s.wait ?? 400);
+    const clr = await page.evaluate(() => window.__herClear); if (clr && Object.keys(clr).length) console.log("clear", s.name, JSON.stringify(clr)); }
   await page.evaluate(([c, f, k]) => { window.__dressCam = c; window.__dressFace = f; window.__herFaceFit = k; }, [camOf(s.cam), s.face ?? { eyeFrame: "open" }, s.fit ?? plan.fit ?? null]);
   await sleep(250);
   await page.screenshot({ path: `${OUT}/${s.name}.png` });

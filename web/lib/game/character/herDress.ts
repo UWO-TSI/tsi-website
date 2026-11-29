@@ -15,11 +15,11 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { FACE, faceLift, PALETTE, PART_BY_ID, type CatalogPart, type CharacterLook, type ResolvedPart } from "./look";
+import { FACE, faceLift, PALETTE, PART_BY_ID, resolveParts, type CatalogPart, type CharacterLook, type ResolvedPart } from "./look";
 import { FaceAnimator, faceSlots, poseKey, type FaceOverride, type HeadFaceFit } from "./face";
 import { createFaceMaterial, MATTE, type FaceMaterial } from "./faceMaterial";
 import { facedHead, headSurface, latLon, type HeadSurface } from "./herFace";
-import { carryGeometry, headTransfer, type HairFit, type HeadTransfer } from "./herHair";
+import { carryGeometry, tuckUnderHat, hatShell, headTransfer, type HairFit, type HatShell, type HeadTransfer } from "./herHair";
 import { mergeLook, skinnedPrimitives } from "./rig";
 import { SKULL } from "./skull";
 
@@ -51,20 +51,39 @@ export const HER_HAIR: Record<string, HairFit> = {
   hair_curly_pigtails: { back: 0.1, out: 0.06 },
   hair_braided_pigtails: { back: 0.04 },
   hair_buns_braid: { out: 0.06 },
-  // Glasses (face-hair page 3): carried, they sat about 4 to 5 cm under her eyes (as on today's head, under its eyes).
-  // Each comes up until its lenses frame her eyes (a half rim's under them, the shades over them, the droopy kitty pair
-  // low, as drawn; the monocle in onto her eye), and those whose arms ran through her ears pitch back-up (`tilt`) until
-  // the arms rest on top of them, `y` taking back the lenses' drop.
-  acc_glasses_round: { y: 0.062, tilt: 0.1 },
-  acc_glasses_square: { y: 0.067, tilt: 0.1 },
-  acc_thin_glasses: { y: 0.077, tilt: 0.16 },
-  acc_half_rim_glasses: { y: 0.052, tilt: 0.1 },
-  acc_half_rim_glasses_silver: { y: 0.052, tilt: 0.1 },
-  acc_gold_rimless_shades: { y: 0.052, tilt: 0.1 },
-  acc_square_shades: { y: 0.05 },
-  acc_kitty_bow_glasses: { y: 0.04 },
-  acc_gold_monocle: { x: 0.012, y: 0.01 },
+  // Glasses and face pieces (face-hair page 3). Carried, the glasses sat 4 to 5 cm under her eyes: `y` lifts each until
+  // its lenses frame her eyes (a half rim's under them, the shades over them, the droopy kitty pair low, as drawn), and
+  // those whose arms ran through her ears pitch back-up (`tilt`) until the arms rest on top of them. Round 2 (David:
+  // "glasses too big, some are going through the face"): each front shrinks (`scale`) and every frame and arm stands at
+  // least `clear` off her head; the bandages lie on her face (`hug`), the stalk sits in her mouth.
+  acc_thin_glasses: { y: 0.077, tilt: 0.16, scale: 0.75, clear: 0.006 },
+  acc_half_rim_glasses: { y: 0.052, tilt: 0.1, scale: 0.85, clear: 0.005 },
+  acc_half_rim_glasses_silver: { y: 0.052, tilt: 0.1, scale: 0.85, clear: 0.005 },
+  acc_gold_rimless_shades: { y: 0.052, tilt: 0.1, scale: 0.85, clear: 0.005 },
+  acc_square_shades: { y: 0.05, scale: 0.78, clear: 0.007 },
+  acc_kitty_bow_glasses: { y: 0.04, scale: 0.65, clear: 0.005 },
+  acc_gold_monocle: { x: 0.012, y: 0.01, hug: 0.5, clear: 0.003 },
+  acc_bandage_blindfold: { hug: 0.6, clear: 0.004 },
+  acc_face_bandaids: { hug: 0.3, clear: 0.002 },
+  acc_wheat_stalk: { y: 0.045 },
 };
+/** A hat that closes over the hair (catalogue hatCut) or used to hide it (hidesBackHair: the sun hat, cap, straw and witch hats, the bear hood). */
+const covers = (c: CatalogPart | undefined) => !!c && (c.hatCut !== undefined || c.hidesBackHair);
+/** A carried hat's inner surface, once per transfer and hat (its id and fits). */
+const SHELLS = new WeakMap<HeadTransfer, Map<string, HatShell>>();
+function shellOf(t: HeadTransfer, key: string, g: THREE.BufferGeometry) {
+  let m = SHELLS.get(t);
+  if (!m) SHELLS.set(t, m = new Map());
+  let s = m.get(key);
+  if (!s) m.set(key, s = hatShell(g, t.dst.centre, 61, 120));
+  return s;
+}
+/**
+ * The head pieces her body wears for a look (pass these to setHead, and load their GLBs): a hat or hood over the chosen
+ * hairstyle instead of in place of it (look.ts wornParts hatsOverHair), and never a retired part (the round and square
+ * glasses, David page 3).
+ */
+export const herHeadParts = (look: CharacterLook) => resolveParts(look, true).filter(p => onHead(p.id) && !PART_BY_ID.get(p.id)?.retired);
 /** A piece's fit; dev: window.__herHair ({ [part id]: HairFit }) lays over it, read when the look's head pieces are set. */
 const hairFit = (id: string): HairFit | undefined => process.env.NODE_ENV === "development" && typeof window !== "undefined"
   ? { ...HER_HAIR[id], ...(window as { __herHair?: Record<string, HairFit> }).__herHair?.[id] } : HER_HAIR[id];
@@ -197,13 +216,22 @@ export class HerDress {
     if (this.hair) { this.hair.removeFromParent(); this.hair.geometry.dispose(); this.hair = null; }
     if (!worn.length) return;
     const t = transfer(today, this.surface, this.eyeLat);
-    // A covering hat leaves out the hair under its crown, as on today's body (Character.tsx lookPieces, rig.ts cutIndex).
-    const hat = worn.map(({ p }) => PART_BY_ID.get(p.id)).find(c => c?.hatCut !== undefined);
-    const pieces = worn.map(({ p, scene }) => {
-      const bones = skinnedPrimitives(scene)[0].skeleton.bones;
-      const cuts = hat && PART_BY_ID.get(p.id)?.full ? [{ name: "_HATCUT", bit: hat.hatCut! }] : [];
-      return carryGeometry(mergeLook([{ root: scene, tints: p.tints, map: p.map, fit: p.fit, cuts }], bones), t, hairFit(p.id), this.chin);
+    // A covering hat (or the hood) is worn over the hairstyle (herHeadParts) without its own tuck of hair, and tucks in
+    // the hair at or beyond its inner surface (herHair.ts tuckUnderHat): the crown never pops through, the bangs and the
+    // length below the brim show (David, page 3).
+    const carried = worn.map(({ p, scene }) => {
+      const bones = skinnedPrimitives(scene)[0].skeleton.bones, c = PART_BY_ID.get(p.id);
+      const keep = c?.hidesBackHair ? (m: string) => m !== "M_Hair" : undefined;
+      return { p, c, g: carryGeometry(mergeLook([{ root: scene, tints: p.tints, map: p.map, fit: p.fit, keep }], bones), t, hairFit(p.id), this.chin) };
     });
+    const hat = carried.find(({ c }) => covers(c));
+    if (hat) {
+      const shell = shellOf(t, `${hat.p.id}|${hat.p.fit}|${JSON.stringify(hairFit(hat.p.id) ?? null)}`, hat.g);
+      for (const { c, g } of carried) if (c?.full) tuckUnderHat(g, shell);
+    }
+    if (process.env.NODE_ENV === "development" && typeof window !== "undefined")
+      (window as { __herClear?: Record<string, number> }).__herClear = Object.fromEntries(carried.filter(({ c }) => c?.group === "face").map(({ p, g }) => [p.id, this.clearance(g)]));
+    const pieces = carried.map(({ g }) => g);
     const geometry = pieces.length === 1 ? pieces[0] : mergeGeometries(pieces, false)!;
     const mesh = this.hair = new THREE.Mesh(geometry, material);
     mesh.castShadow = true;
@@ -213,6 +241,21 @@ export class HerDress {
     mesh.matrixAutoUpdate = false;
     mesh.matrix.copy(skeleton.boneInverses[bone]).multiply(this.head.bindMatrix);
     skeleton.bones[bone].add(mesh);
+  }
+
+  /** Dev: a piece's least height over her head mesh (metres; negative: inside it), ray by ray from the head's centre. */
+  private clearance(g: THREE.BufferGeometry) {
+    const mesh = new THREE.Mesh(this.head.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    const ray = new THREE.Raycaster(), pos = g.getAttribute("position"), p = new THREE.Vector3(), c = this.surface.centre;
+    let min = Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i);
+      const len = p.distanceTo(c);
+      ray.set(c, p.clone().sub(c).normalize());
+      const hits = ray.intersectObject(mesh, false);
+      if (hits.length) min = Math.min(min, len - hits[hits.length - 1].distance);
+    }
+    return Math.round(min * 10000) / 10000;
   }
 
   setLook(look: CharacterLook) {

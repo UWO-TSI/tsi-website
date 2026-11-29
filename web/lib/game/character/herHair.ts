@@ -60,11 +60,11 @@ export function fitPoint(p: THREE.Vector3, fit: HairFit, chin: number, centre?: 
   return p;
 }
 
-/** One point of today's head space carried to hers (`out`). */
-export function carryPoint(t: HeadTransfer, p: THREE.Vector3, out = new THREE.Vector3()) {
+/** One point of today's head space carried to hers (`out`); `hug` scales its height over the head (1 keeps it). */
+export function carryPoint(t: HeadTransfer, p: THREE.Vector3, out = new THREE.Vector3(), hug = 1) {
   const { src, dst, k } = t, len = p.distanceTo(src.centre);
   const { lat, lon } = latLon(src, p), lat2 = remapLat(t, lat);
-  const r = k * len + radiusAt(dst, Math.max(lat2, remapLat(t, LOW)), lon) - k * radiusAt(src, Math.max(lat, LOW), lon);
+  const r = radiusAt(dst, Math.max(lat2, remapLat(t, LOW)), lon) + hug * k * (len - radiusAt(src, Math.max(lat, LOW), lon));
   return out.set(Math.cos(lat2) * Math.sin(lon), Math.sin(lat2), Math.cos(lat2) * Math.cos(lon)).multiplyScalar(r).add(dst.centre);
 }
 
@@ -76,7 +76,14 @@ export function carryPoint(t: HeadTransfer, p: THREE.Vector3, out = new THREE.Ve
  */
 export interface HairFit { x?: number; y?: number; z?: number; back?: number; out?: number;
   /** Radians the piece pitches back-up about her head's centre, before the move: glasses' arms rise over her ears. */
-  tilt?: number }
+  tilt?: number;
+  /** Glasses: the front's size (across and up) about its middle, easing back from the hinges to none at her head's centre plane, so
+   * the lenses shrink while the arms still reach her ears. */
+  scale?: number;
+  /** How much of its height over today's head it keeps over hers (1 all, 0 none): a bandage laid onto her face. */
+  hug?: number;
+  /** The least it stands off her head's surface (metres), after the fit: anything nearer is pushed straight out. */
+  clear?: number }
 const FLARE = 0.18;
 
 /**
@@ -86,8 +93,27 @@ const FLARE = 0.18;
  */
 export function carryGeometry(g: THREE.BufferGeometry, t: HeadTransfer, fit: HairFit = {}, chin = -Infinity) {
   const out = g.clone(), pos = out.getAttribute("position") as THREE.BufferAttribute, p = new THREE.Vector3();
+  const c = t.dst.centre;
   for (let i = 0; i < pos.count; i++) {
-    fitPoint(carryPoint(t, p.fromBufferAttribute(pos, i), p), fit, chin, t.dst.centre);
+    carryPoint(t, p.fromBufferAttribute(pos, i), p, fit.hug ?? 1);
+    pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  if (fit.scale && fit.scale !== 1) {
+    // about the front's middle (centred across, its height's middle): full over the front and the hinges, none at the centre plane
+    out.computeBoundingBox();
+    const b = out.boundingBox!, my = (b.min.y + b.max.y) / 2, front = b.max.z, k = fit.scale;
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i);
+      const w = 1 + (k - 1) * THREE.MathUtils.smoothstep(p.z, c.z, Math.min(front - 0.03, c.z + 0.07));
+      pos.setXYZ(i, c.x + (p.x - c.x) * w, my + (p.y - my) * w, p.z);
+    }
+  }
+  for (let i = 0; i < pos.count; i++) {
+    fitPoint(p.fromBufferAttribute(pos, i), fit, chin, c);
+    if (fit.clear !== undefined) {
+      const { lat, lon } = latLon(t.dst, p), min = radiusAt(t.dst, lat, lon) + fit.clear, len = p.distanceTo(c);
+      if (len < min) p.sub(c).multiplyScalar(min / len).add(c);
+    }
     pos.setXYZ(i, p.x, p.y, p.z);
   }
   pos.needsUpdate = true;
@@ -95,4 +121,53 @@ export function carryGeometry(g: THREE.BufferGeometry, t: HeadTransfer, fit: Hai
   if (fit.tilt && n) out.setAttribute("normal", n.clone().applyNormalMatrix(new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationX(fit.tilt))));
   out.computeBoundingSphere();
   return out;
+}
+
+/**
+ * A covering hat's inner surface round her head's centre (`c`): along each ray the nearest hit, Infinity where the ray
+ * misses the hat (under a brim's edge, through a visor's open top, the face opening of a hood). `rows` x `cols` rays.
+ */
+export interface HatShell { centre: THREE.Vector3; rows: number; cols: number; r: Float32Array }
+export function hatShell(g: THREE.BufferGeometry, c: THREE.Vector3, rows = 91, cols = 180): HatShell {
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const ray = new THREE.Raycaster(), d = new THREE.Vector3(), r = new Float32Array(rows * cols).fill(Infinity);
+  g.computeBoundingSphere();
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+    const lat = -Math.PI / 2 + (Math.PI * i) / (rows - 1), lon = -Math.PI + (2 * Math.PI * j) / cols;
+    ray.set(c, d.set(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)));
+    const hit = ray.intersectObject(mesh, false)[0];
+    if (hit) r[i * cols + j] = hit.distance;
+  }
+  // one ray of grace round every edge (a brim's, a hood's opening): a strand just past the edge, out beyond the hat, is cut too
+  const out = new Float32Array(r);
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    const ii = i + a;
+    if (ii >= 0 && ii < rows) out[i * cols + j] = Math.min(out[i * cols + j], r[ii * cols + ((j + b + cols) % cols)]);
+  }
+  return { centre: c.clone(), rows, cols, r: out };
+}
+/** The shell's radius along a point's ray (the nearest ray of the grid). */
+export function shellAt(s: HatShell, p: THREE.Vector3) {
+  const x = p.x - s.centre.x, y = p.y - s.centre.y, z = p.z - s.centre.z;
+  const lat = Math.atan2(y, Math.hypot(x, z)), lon = Math.atan2(x, z);
+  const i = Math.round(((lat + Math.PI / 2) / Math.PI) * (s.rows - 1)), j = ((Math.round(((lon + Math.PI) / (2 * Math.PI)) * s.cols) % s.cols) + s.cols) % s.cols;
+  return s.r[i * s.cols + j];
+}
+/**
+ * The hair a covering hat wins over (David, page 3: "the hat with the hair style, it can overlap ... so the top doesnt pop
+ * out but the bangs still show"): every vertex at or beyond the hat's inner surface along its ray is drawn in to just
+ * inside it (`margin`), so nothing pokes through the crown and no strand is cut through (a low-poly style's big
+ * triangles would leave shards); hair under a brim, below the band or out of a hood's face opening has no hat on its
+ * ray, or the hat far beyond it, and stays where it is. In place.
+ */
+export function tuckUnderHat(hair: THREE.BufferGeometry, shell: HatShell, margin = 0.004) {
+  const pos = hair.getAttribute("position") as THREE.BufferAttribute, p = new THREE.Vector3(), c = shell.centre;
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    const len = p.distanceTo(c), max = shellAt(shell, p) - margin;
+    if (len > max) { p.sub(c).multiplyScalar(Math.max(max, 0) / len).add(c); pos.setXYZ(i, p.x, p.y, p.z); }
+  }
+  pos.needsUpdate = true;
+  hair.computeBoundingSphere();
+  return hair;
 }
