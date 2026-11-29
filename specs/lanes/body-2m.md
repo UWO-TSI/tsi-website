@@ -91,6 +91,17 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 - Phase 2: her collision column 0.26 (`MoveTuning.radius`, `MODEL_BODY_RADIUS`, sim test), the stamina arc on her height (`HudBars` `ARC_BODY`; not verified on screen: the onboarding tour hides the bars signed out). Seat lifts were phase 1. a7 rail and a8 counters wait for David's references; a13 throw and a14 radii (both optional, 1.2x) are asked on page 2.
 - Main is red on its own: 3 `RodAura.test.ts` failures arrive with the rod-touchup merge (5221df56a), the same on a clean origin/main.
 
+## Page 6 marks (David, 2026-11-28, relayed by the coordinator)
+
+- Approved: after, catch, tools.
+- cast (redo): "the body movement for reeling in should lean back more, and be more intense, like it would lean back, if losing line, it would lean forward and try to reel it back in"
+- hands (redo): "when picking up, hand should hold infront of you, head turns, checks what is picked up then put in bag and stand up."
+- net (redo): "slower less intense, look online for reference, should wave it across"
+- pickaxe (redo): "pickaxe is backwards and goes through the head and body, the digging animation is still incorrect, look online for videos or things yuo can take as reference"
+- shovel (redo): "shovel is backwards and goes through the head and body, the digging animation is still incorrect, look online for videos or things yuo can take as reference"
+- tag-trophy (redo): "throwing the line should throw further and the line should fly a bit, the timing of raising the fish should be the same as card reveal, so it should be raised a bit later"
+- Coordinator: look online for motion references for net, pickaxe and shovel (key poses and timings into this file with links; never commit third-party video or frames). Fix the grip orientation first (head away from her, blade into the ground), check no clipping through head or torso in any frame (her-pops, her-fk, per-frame clearance). Reel: lean back hard under tension, forward and reel to recover when losing line (check how the reel minigame exposes it). tag-trophy: longer cast with line flight, fish raise retimed to the card reveal. Send stills to the coordinator before publishing; publish as page 6 round 2 at the same URL with new ids (cast-2, hands-2, net-2, pickaxe-2, shovel-2, tag-trophy-2), carrying the approved ones. Studio: ask before taking it (place version 37 at hand-off), hand back with version and hash check.
+
 ## Page 1 marks (David, 2026-11-28)
 
 - Approved: poses, one-shots, hand sockets, interiors, stand-ins, the converter.
