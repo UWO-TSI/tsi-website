@@ -30,6 +30,7 @@ import { DESIGN_U, materialName, mergeLook, refCache, skinnedPrimitives, type Pi
 import type { WeaponGrip, WeaponKind } from "@/lib/game/combat/contract";
 import { tagLookClasses } from "@/lib/game/modelMaterials";
 import { heldTemplate } from "@/lib/game/character/heldMesh";
+import { heldScale } from "@/lib/game/tools";
 import { addContact } from "../ContactShadows";
 import { addGrassBender } from "@/lib/game/grassBenders";
 import { frameStats } from "@/lib/game/perf/frameStats";
@@ -37,6 +38,7 @@ import { createHairAtlas } from "@/lib/game/character/hairAtlas";
 import { MOVE_TUNING } from "@/lib/game/movement/sim";
 import FishingRig from "./FishingRig";
 import LanternGlow, { LANTERN_URL } from "./LanternGlow";
+import RodAura, { rodFxUrl } from "./RodAura";
 
 export type { CharacterMotion, ClipName } from "@/lib/game/character/clips";
 /** v6 is 1.045 m tall; at 1.3 a character stands ~1.36 world units, a little over one tile (ACNH). */
@@ -48,7 +50,7 @@ const CONTACT = { cx: 0, cz: 0, rx: 0.4, rz: 0.34, height: CHARACTER_HEIGHT, str
 type Gltf = { scene: THREE.Object3D; animations: THREE.AnimationClip[] };
 // Double-sided: clothes, hoods and capes are open shells whose insides show (hair and hats are closed solids, whose
 // tucked undersides stay behind the head). The shadow pass keeps back faces only, as for a front-sided material.
-const BODY_MATERIAL = new THREE.MeshPhysicalMaterial({ name: "CharacterBody", vertexColors: true, ...MATTE, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+export const BODY_MATERIAL = new THREE.MeshPhysicalMaterial({ name: "CharacterBody", vertexColors: true, ...MATTE, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
 /**
  * Mapped hairstyles, round 2 (David, 2026-10-17: "you really messed up the hair"): one shared atlas of every hairstyle's
  * own source texture (art/characters/hair/import_hair.py natural_map), drawn as Roblox draws it: its colours, its strands,
@@ -58,7 +60,7 @@ const BODY_MATERIAL = new THREE.MeshPhysicalMaterial({ name: "CharacterBody", ve
  * linear), the world's half-size copy (HAIR_MAPS_URLS) unless a creator-sized face asks for the full one, which goes
  * again with the last such face (lib/game/character/hairAtlas.ts); until then a white texel (the under-cap's tint alone).
  */
-const HAIR = createHairAtlas();
+export const HAIR = createHairAtlas();
 const HAIR_ATLAS = HAIR.uniform;
 /**
  * Wardrobe batch 2: the fixed-colour atlas (art/characters/colour_atlas.py). David's Roblox accessories and #22's hat keep
@@ -236,6 +238,8 @@ function lookPieces(look: CharacterLook, parts: ResolvedPart[], base: THREE.Obje
       design: p.design === null ? null : { use: designUse(p.design), materials: DESIGNS.materials } }))];
 }
 
+/** A clip only some bodies have, and what the others play for it (her body's Trophy; today's holds the catch up). */
+const STAND_IN: Partial<Record<ClipName, ClipName>> = { Trophy: "HoldUp" };
 /**
  * A character's clips and what it holds, shared by today's body (Puppet) and the model body (ModelBody.tsx): the mixer
  * driven by the clip state machine (clips.ts), the arm hold and the upper-body one-shot laid over it, held items in the
@@ -246,6 +250,16 @@ export class ClipRig {
   private readonly clips: Map<string, THREE.AnimationClip>;
   /** What a verb clip plays until the verb library has loaded (the legacy attack clip for the weapon in hand). */
   fallback: ClipName = "AttackMelee";
+  /**
+   * Eased crossfades (her body, ModelBody; David 2026-11-28: "transition between movements should feed sooth"): each
+   * change blends over its crossfade time this many times as long, on a smoothstep, from whatever was showing, the
+   * weights summing to one. Null: three's linear crossFadeTo (today's body).
+   */
+  fadeK: number | null = null;
+  /** Eased crossfades: the clips fading out (each from its weight at the change), and the fade's clock and length. */
+  private fading: { a: THREE.AnimationAction; w0: number }[] = [];
+  private fadeT = 0;
+  private fadeD = 0;
   private action: THREE.AnimationAction | null = null;
   private clip: ClipName | null = null;
   private oneShot: ClipName | null = null;
@@ -279,7 +293,7 @@ export class ClipRig {
     if (this.clip && this.action && this.action.getClip() !== this.clipFor(this.clip)) this.play(this.clip);
   }
   /** A clip, or for a verb not loaded yet the fallback attack clip. */
-  private clipFor(name: ClipName) { return this.clips.get(name) ?? (verbInfo(name) && !name.startsWith("HoldIdle_") ? this.clips.get(this.fallback) : undefined); }
+  private clipFor(name: ClipName) { return this.clips.get(name) ?? (STAND_IN[name] && this.clips.get(STAND_IN[name])) ?? (verbInfo(name) && !name.startsWith("HoldIdle_") ? this.clips.get(this.fallback) : undefined); }
   /** The clip showing now (a held item picks its grip and whether it shows from it). */
   get current() { return this.clip; }
 
@@ -358,9 +372,34 @@ export class ClipRig {
     if (phase !== null) next.time = phase * clip.duration;
     next.clampWhenFinished = !loop;
     next.setEffectiveWeight(1).play();
-    if (this.action && this.action !== next) this.action.crossFadeTo(next, crossfade(this.clip, name), false);
+    if (this.action && this.action !== next) {
+      if (this.fadeK === null) this.action.crossFadeTo(next, crossfade(this.clip, name), false);
+      else this.easeTo(next, crossfade(this.clip, name) * this.fadeK);
+    }
     this.action = next;
     this.clip = name;
+  }
+
+  /** Eased crossfades: everything showing fades out from where it is, `next` comes in from nothing. */
+  private easeTo(next: THREE.AnimationAction, d: number) {
+    const s = this.fadeD > 0 ? THREE.MathUtils.smoothstep(this.fadeT / this.fadeD, 0, 1) : 1;
+    const out = [...this.fading.map(f => ({ a: f.a, w0: f.w0 * (1 - s) })), { a: this.action!, w0: s }];
+    this.fading = [];
+    for (const f of out) {
+      if (f.a === next) continue;
+      if (f.w0 > 1e-3) this.fading.push(f);
+      else f.a.stop();
+    }
+    this.fadeT = 0; this.fadeD = d;
+    next.setEffectiveWeight(0);
+  }
+  private easeStep(delta: number) {
+    if (this.fadeK === null || !this.action) return;
+    this.fadeT = Math.min(this.fadeD, this.fadeT + delta);
+    const s = this.fadeD > 0 ? THREE.MathUtils.smoothstep(this.fadeT / this.fadeD, 0, 1) : 1;
+    this.action.setEffectiveWeight(s);
+    for (const f of this.fading) f.a.setEffectiveWeight(f.w0 * (1 - s));
+    if (s >= 1) { for (const f of this.fading) f.a.stop(); this.fading.length = 0; }
   }
 
   /** This frame's clip (one-shot > move > pose > locomotion), the mixer stepped, the hold and the upper body laid over it; returns the clip shown. */
@@ -392,6 +431,7 @@ export class ClipRig {
     if (motion.beat != null && want === motion.pose && !changed && isLoop(want)) action.setEffectiveTimeScale(beatRate(action.time, motion.beat, length, delta));
     // Walk and Run count each foot's contact as the playhead passes it (footsteps come from the feet, not a timer).
     const contacts = changed ? undefined : CLIP_BY_NAME.get(want)?.contacts, before = action.time / length;
+    this.easeStep(delta);
     this.mixer.update(delta);
     frameStats.mixers++;
     this.hold(delta, want, motion.hold ?? null);
@@ -409,6 +449,7 @@ export class ClipRig {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     this.action = null; this.clip = null; this.oneShot = null; this.upperClip = null;
+    this.fading.length = 0; this.fadeD = 0;
   }
 }
 
@@ -780,10 +821,10 @@ const gripAt = new THREE.Vector3();
  * the head whatever the wrist does), sized by `motion.leaf` from the grip, so it grows out of the hand as it opens and
  * lifts a little as it pops past full size.
  */
-function HeldLeaf({ puppet, motion, scale, remote }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; scale: number; remote: boolean }) {
-  const { scene } = useGLTF(LEAF_URL);
+function HeldLeaf({ puppet, motion, scale, remote, url = LEAF_URL }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; scale: number; remote: boolean; url?: string }) {
+  const { scene } = useGLTF(url);
   // One mesh (heldMesh.ts). Yours casts its sun shadow; another player's casts none (specs/perf/effects-cost.md).
-  const model = useMemo(() => tagLookClasses(heldTemplate(scene, LEAF_URL).clone(true), LEAF_URL), [scene]);
+  const model = useMemo(() => tagLookClasses(heldTemplate(scene, url).clone(true), url), [scene, url]);
   useEffect(() => leafCasts(model, !remote), [model, remote]);
   useFrame(() => placeLeaf(model, puppet.sockets.R, motion.current?.leaf ?? 0, scale));
   return <primitive object={model} />;
@@ -840,7 +881,7 @@ const USE_GRIPS: Partial<Record<ClipName, Partial<Record<HoldKind, [number, numb
 const HOLD_OVER = new Set<ClipName>(["Idle", "Walk", "Run", "CrouchIdle", "CrouchWalk", "Jump", "Air", "Fall", "Land", "LandHeavy", "Skid", "Dash", "LookAround"]);
 /** Clips the item is put away for: seats, the glide (the leaf takes the hand), slides, rolls and climbs, defeat. */
 const HELD_HIDDEN = new Set<ClipName>(["Sit", "Study", "Stretch", "Sleep", "Glide", "Slide", "SlideIn", "SlideInDash", "SlideUp", "SlideJump", "SlideStand", "SlideBonk",
-  "Mantle", "Roll", "DodgeRoll", "Defeat", "HoldUp"]);
+  "Mantle", "Roll", "DodgeRoll", "Defeat", "HoldUp", "Trophy"]);
 /** Seconds to pop out (with a little overshoot) and to shrink back into the hand. */
 const HELD_IN = 0.22, HELD_OUT = 0.12;
 const holdQ = new THREE.Quaternion(), heldQ = new THREE.Quaternion(), heldE = new THREE.Euler();
@@ -857,7 +898,7 @@ function fitted(scene: THREE.Object3D, url: string, size: number) {
   return outer;
 }
 
-function HeldItem({ puppet, motion, view: { url, hold, fit }, remote }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; view: HeldView; remote: boolean }) {
+function HeldItem({ puppet, motion, view: { url, hold, fit }, remote, body, gear }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; view: HeldView; remote: boolean; body?: number; gear?: number }) {
   const { scene } = useGLTF(url);
   // One mesh per look class (heldMesh.ts): a rod, a net, a shovel is one draw, shared by every copy.
   const model = useMemo(() => {
@@ -866,7 +907,9 @@ function HeldItem({ puppet, motion, view: { url, hold, fit }, remote }: { puppet
     return m;
   }, [scene, url, hold, fit]);
   const casters = useMemo(() => meshesOf(model), [model]);
-  const grip = HELD_GRIPS[hold];
+  const fxUrl = hold === "rod" ? rodFxUrl(model) : null;
+  // A rod drawn bigger in the hand (rods.ts ROD_SCALE) keeps its grip: the hold's scale times the rod's own.
+  const grip = useMemo(() => { const g = HELD_GRIPS[hold], k = heldScale(url); return k === 1 ? g : { ...g, scale: (g.scale ?? 1) * k }; }, [hold, url]);
   const age = useRef(0);
   useEffect(() => {
     age.current = 0;
@@ -882,8 +925,10 @@ function HeldItem({ puppet, motion, view: { url, hold, fit }, remote }: { puppet
   // until remote casts are sent (specs/multiplayer.md follow-up): their rod shows alone, as it always has.
   // The Lighthouse rod is a lantern in anyone's hand (LanternGlow).
   return <>
-    {hold === "rod" && !remote && <FishingRig motion={motion} rod={model} hands={puppet.sockets} />}
+    {hold === "rod" && !remote && <FishingRig motion={motion} rod={model} hands={puppet.sockets} body={body} gear={gear} />}
     {url === LANTERN_URL && <LanternGlow rod={model} root={puppet.root} clip={puppet} />}
+    {/* A rare or epic rod's glow, aura and idle animation (RodAura), named by its own GLB. */}
+    {fxUrl && <Suspense fallback={null}><RodAura rod={model} url={fxUrl} /></Suspense>}
   </>;
 }
 /** Module scope (the react compiler forbids writing through hook values): pop out, hide where put away, ease to the use grip. */
@@ -996,13 +1041,18 @@ export default function Character({ look, motion, walkSpeed = MOVE_TUNING.walkSp
   </group>;
 }
 /** What a character holds, in its rig's sockets: the weapon, the wheel's tool or snack, the leaf while it glides. */
-export function HeldGear({ rig, motion, weapon, held, leaf, scale, remote }: { rig: ClipRig; motion: RefObject<CharacterMotion>; weapon: WeaponView | null; held: HeldView | null; leaf: boolean; scale: number; remote: boolean }) {
+/**
+ * `body` and `gear` (the holder's height, what it holds against today's size) reach the fishing, and `leafUrl` and
+ * `leafScale` are the glider leaf's model and size (over `scale`); today's body leaves them out.
+ */
+export function HeldGear({ rig, motion, weapon, held, leaf, scale, remote, body, gear, leafUrl, leafScale }: {
+  rig: ClipRig; motion: RefObject<CharacterMotion>; weapon: WeaponView | null; held: HeldView | null; leaf: boolean; scale: number; remote: boolean; body?: number; gear?: number; leafUrl?: string; leafScale?: number }) {
   return <>
     {weapon && <HeldWeapon puppet={rig} motion={motion} weapon={weapon} remote={remote} />}
     {/* Its own boundary: taking out a tool never suspends the scene while its model loads. */}
-    {held && <Suspense fallback={null}><HeldItem key={`${held.hold}:${held.url}`} puppet={rig} motion={motion} view={held} remote={remote} /></Suspense>}
+    {held && <Suspense fallback={null}><HeldItem key={`${held.hold}:${held.url}`} puppet={rig} motion={motion} view={held} remote={remote} body={body} gear={gear} /></Suspense>}
     {/* Its own boundary: crafting the glider mid-session must not suspend the scene while the leaf loads. */}
-    {leaf && <Suspense fallback={null}><HeldLeaf puppet={rig} motion={motion} scale={scale} remote={remote} /></Suspense>}
+    {leaf && <Suspense fallback={null}><HeldLeaf puppet={rig} motion={motion} scale={leafScale ?? scale} remote={remote} url={leafUrl} /></Suspense>}
   </>;
 }
 /** The look's LOD 1 parts (art/characters/build_lod.py), merged once per look and shared like the full one. */

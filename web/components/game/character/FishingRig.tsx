@@ -14,7 +14,7 @@
  * world's wind as it floats, tight and humming while a fish pulls, twanging slack when one gets away; a thin ribbon
  * kept about a pixel wide at any distance. The landing is announced for the local player (tsi:fish-splash, after
  * the frame: the overlay starts the wait on it). A catch comes out of the water at the bobber in a crown and flies to
- * the angler: held up in both hands at the chin, side on to the camera (the cast's showOff, Hold up my catch), or
+ * the angler: held up in both hands at the chin, side on to the camera (the cast's showOff, Hold up my catch), floating over the head between raised hands for an epic or better one (trophy), or
  * turning over its head; when its card closes it is tucked away into the bag. The species' model loads while the
  * fish is on the line. When the cast ends the bobber comes home to the tip (the state's owner clears the cast after
  * HOME_S).
@@ -33,14 +33,14 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three-stdlib";
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { CharacterMotion } from "@/lib/game/character/clips";
-import { HOME_S, bobberOnWater, flightAt, flightTime, releaseAfter, type BobberPose, type FishingState } from "@/lib/game/fishingRig";
+import { FLOAT, HOME_S, bobberOnWater, flightAt, flightTime, releaseAfter, type BobberPose, type FishingState } from "@/lib/game/fishingRig";
 import { LINE_POINTS, lineCurve, lineTarget, type LineLook } from "@/lib/game/fishingLine";
 import { readFishingLine } from "@/lib/game/fishingPrefs";
 import { rodTip } from "@/lib/game/rodTip";
 import { bobberBobs, bobberLands, bobberNibbled, fishBites, fishFlees, fishLeaps, reelWake } from "@/lib/game/fx/fishingFx";
 import type { ParticlePool } from "@/lib/game/fx/particles";
 import { tagLookClasses } from "@/lib/game/modelMaterials";
-import { RAW_TURN_X } from "@/lib/game/fishing";
+import { FISH, RAW_TURN_X, heldCatchLength } from "@/lib/game/fishing";
 import { heldTemplate } from "@/lib/game/character/heldMesh";
 import { LABEL_PRIORITY, worldLabels } from "@/lib/game/labelLayout";
 import { liveWind, useMoveParticles } from "../movement/moveFx";
@@ -48,12 +48,12 @@ import { popBang } from "./hookBang";
 
 export const BOBBER_URL = "/assets/game/tools/bobber.glb";
 useGLTF.preload(BOBBER_URL);
-/** Where the "!" sits over the avatar's head (character space). */
-const BANG_Y = 2.1;
+/** Where the "!" sits over the avatar's head: this far over the top of a body (BANG_Y on today's 1.36 m one). */
+const BANG_OVER = 2.1 - 1.36;
 /** A faint ring as it floats, this often (s); rings in the reel's wake no closer than this (s) and this far (u) apart. */
 const BOB_EVERY = 1.7, WAKE_EVERY = 0.14, WAKE_STEP = 0.05;
 /** The bobber's eye, where the line is tied (build_bobber.py `line_eye`, in its own space). */
-const EYE = new THREE.Vector3(0, 0.118, 0);
+const EYE = new THREE.Vector3(0, 0.0826, 0);
 /** How far the bobber hangs below the tip while you wind up (u), and the line's width on screen (drawing-buffer pixels). */
 const DANGLE = 0.34, LINE_PX = 1.2;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -64,8 +64,8 @@ const CATCH_FLY_S = 0.45, TUCK_S = 0.32;
  * so this lays the length across the hands (x), the back up, the flank to the camera.
  */
 const HOLD = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0)));
-/** A catch's length in the world by its size: small fish read small, the giants big, all of them holdable. */
-const catchLength = (cm: number | null) => Math.min(1.1, Math.max(0.5, 0.45 + 0.05 * Math.sqrt(cm ?? 30)));
+/** Each species' rarity by its model (the world's model URL), for the held size (heldCatchLength). */
+const RARITY_BY_MODEL = new Map(FISH.map(f => [f.model, f.rarity]));
 
 interface Rig {
   bobber: THREE.Object3D; line: THREE.Mesh; linePos: THREE.BufferAttribute; lineNormal: THREE.BufferAttribute; curve: Float32Array;
@@ -87,6 +87,8 @@ interface Rig {
   fishOut: boolean;
   /** The bite's "!" (mountBang), once mounted. */
   bang: HTMLDivElement | null;
+  /** The angler's height (m) and the bobber's size against today's (its eye, its dangle and how it rides, with it). */
+  body: number; eyeAt: THREE.Vector3; dangleLen: number; ride: number;
 }
 
 // The fish ship packed (scripts/pack-glbs.mjs): drei's own meshopt decoder (three-stdlib's, as useGLTF sets it), not a second copy.
@@ -132,7 +134,9 @@ function makeLine() {
   return { line, pos, nor };
 }
 
-export default function FishingRig({ motion, rod, hands }: { motion: RefObject<CharacterMotion>; rod: THREE.Object3D; hands: { R: THREE.Object3D; L: THREE.Object3D } }) {
+/** `body` is the angler's height and `gear` the size of what it holds against today's (ModelBody grows both). */
+export default function FishingRig({ motion, rod, hands, body = 1.36, gear = 1 }: {
+  motion: RefObject<CharacterMotion>; rod: THREE.Object3D; hands: { R: THREE.Object3D; L: THREE.Object3D }; body?: number; gear?: number }) {
   const scene = useThree(s => s.scene);
   const box = useThree(s => s.gl.domElement.parentElement);
   const { scene: model } = useGLTF(BOBBER_URL);
@@ -143,6 +147,7 @@ export default function FishingRig({ motion, rod, hands }: { motion: RefObject<C
     // One mesh, no sun shadow: a float on the water a few centimetres across.
     const bobber = tagLookClasses(heldTemplate(model, BOBBER_URL).clone(true), BOBBER_URL);
     bobber.name = "Bobber";
+    bobber.scale.setScalar(gear);
     bobber.traverse(o => { o.castShadow = false; });
     bobber.visible = false;
     const { line, pos, nor } = makeLine();
@@ -154,8 +159,9 @@ export default function FishingRig({ motion, rod, hands }: { motion: RefObject<C
       look: { sag: 0.02, sway: 0, wave: 0, hum: 0 }, want: { sag: 0.02, sway: 0, wave: 0, hum: 0 },
       axis: new THREE.Vector3(), lean: new THREE.Quaternion(), wobble: new THREE.Quaternion(), euler: new THREE.Euler(),
       fish: Object.assign(new THREE.Group(), { name: "Catch", visible: false }), fishUrl: null, fishModel: null, fishLength: 1,
-      fishFrom: new THREE.Vector3(), fishTo: new THREE.Vector3(), fishQ: new THREE.Quaternion(), fishOut: false, bang: null };
-  }, [model]);
+      fishFrom: new THREE.Vector3(), fishTo: new THREE.Vector3(), fishQ: new THREE.Quaternion(), fishOut: false, bang: null,
+      body, eyeAt: EYE.clone().multiplyScalar(gear), dangleLen: DANGLE * gear, ride: FLOAT * (gear - 1) };
+  }, [model, body, gear]);
   // The bite's "!": one element in the canvas's box, placed by the label layout over this avatar's head while it shows.
   useEffect(() => (box ? mountBang(rig, box, headRef) : undefined), [rig, box]);
   useEffect(() => {
@@ -171,7 +177,7 @@ export default function FishingRig({ motion, rod, hands }: { motion: RefObject<C
     step(rig, motion.current, rod, tipLocal, rig.bang, particles.pool, state.camera, state.gl.domElement.height, Math.min(dt, 0.1), now);
     showCatch(rig, motion.current, hands, headRef.current, now);
   });
-  return <group ref={headRef} position={[0, BANG_Y, 0]} />;
+  return <group ref={headRef} position={[0, body + BANG_OVER, 0]} />;
 }
 
 /**
@@ -215,7 +221,7 @@ function step(r: Rig, m: Readonly<CharacterMotion> | null, rod: THREE.Object3D, 
   r.tip.copy(tipLocal).applyMatrix4(rod.matrixWorld);
   if (f !== r.cast) {
     r.cast = f; r.phase = ""; r.nibble = f.nibbleAt; r.nibbles = 0; r.released = false; r.landed = false;
-    r.dangle.set(r.tip.x, r.tip.y - DANGLE, r.tip.z); r.danglePrev.copy(r.dangle); r.at.copy(r.dangle).sub(EYE);
+    r.dangle.set(r.tip.x, r.tip.y - r.dangleLen, r.tip.z); r.danglePrev.copy(r.dangle); r.at.copy(r.dangle).sub(r.eyeAt);
   }
   r.last.copy(r.at);
   const t = (now - f.since) / 1000;
@@ -252,7 +258,7 @@ function step(r: Rig, m: Readonly<CharacterMotion> | null, rod: THREE.Object3D, 
       flying = true;
     } else {
       if (!r.landed) land(r, f, pool);
-      bobberOnWater(f, t, now, r.pose);
+      bobberOnWater(f, t, now, r.pose); r.pose.y += r.ride;
       floatTilt(f, t, now); lean = TILT.lean; wx = TILT.wx; wz = TILT.wz;
     }
     r.at.set(r.pose.x, r.pose.y, r.pose.z);
@@ -266,7 +272,7 @@ function step(r: Rig, m: Readonly<CharacterMotion> | null, rod: THREE.Object3D, 
     shown = r.released && k < 1;
   } else {
     if (!r.landed) land(r, f, pool); // joined mid-cast (or the swing was skipped): it is on the water
-    bobberOnWater(f, t, now, r.pose);
+    bobberOnWater(f, t, now, r.pose); r.pose.y += r.ride;
     // Never a pop between beats: ease to the pose (the plunge is quick).
     const k = 1 - Math.exp(-(f.phase === "bite" ? 30 : 14) * dt);
     r.at.x += (r.pose.x - r.at.x) * k; r.at.y += (r.pose.y - r.at.y) * k; r.at.z += (r.pose.z - r.at.z) * k;
@@ -304,7 +310,7 @@ function step(r: Rig, m: Readonly<CharacterMotion> | null, rod: THREE.Object3D, 
   // The line, from the tip to the bobber's eye while the bobber is out.
   r.line.visible = lineOn && shown;
   if (r.line.visible) {
-    r.eye.copy(EYE).applyQuaternion(r.bobber.quaternion).add(r.at);
+    r.eye.copy(r.eyeAt).applyQuaternion(r.bobber.quaternion).add(r.at);
     lineTarget(f.phase, f.tension, now - f.nibbleAt < 420, f.snapped, r.want);
     if (flying) r.want.sag = 0.07; // paying out behind the bobber as it flies
     const k = 1 - Math.exp(-8 * dt);
@@ -326,6 +332,7 @@ function floatTilt(f: FishingState, t: number, now: number) {
 }
 
 const handR = new THREE.Vector3(), handL = new THREE.Vector3(), facing = new THREE.Quaternion(), head = new THREE.Vector3();
+const rock = new THREE.Quaternion();
 /**
  * The catch (module scope, see step): its model loads while it's on the line; once landed it flies from the water to
  * the angler's hands (held up, side on) or over the head (turning), and when its card closes it is tucked away.
@@ -357,8 +364,14 @@ function showCatch(r: Rig, m: Readonly<CharacterMotion> | null, hands: { R: THRE
   if (landed && !r.fishOut) { r.fishOut = true; r.fishFrom.copy(r.at).setY(f.waterY); }
   headGroup.getWorldQuaternion(facing);
   headGroup.getWorldPosition(head);
-  const len = catchLength(f.catchCm), scale = len / r.fishLength;
-  if (f.showOff) {
+  const len = heldCatchLength(f.catchCm, RARITY_BY_MODEL.get(r.fishUrl ?? ""), r.body), scale = len / r.fishLength;
+  if (f.trophy) {
+    // A trophy (epic and up): floating over the head between the raised hands, flank to the camera, rocking and
+    // bobbing slowly.
+    r.fishTo.copy(head);
+    r.fishTo.y += -0.1 + Math.sin(t * 2.2) * 0.05;
+    r.fishQ.copy(facing).multiply(HOLD).premultiply(rock.setFromAxisAngle(UP, Math.sin(t * 1.3) * 0.25));
+  } else if (f.showOff) {
     // Between the hands at the chin, a little out in front, laid across them with its flank to the camera.
     hands.R.getWorldPosition(handR); hands.L.getWorldPosition(handL);
     r.fishTo.addVectors(handR, handL).multiplyScalar(0.5);
@@ -396,9 +409,9 @@ function hang(r: Rig, dt: number) {
   d.x += vx; d.y += vy - 9.8 * dt * dt; d.z += vz;
   pull.subVectors(d, r.tip);
   const len = pull.length();
-  if (len > DANGLE) d.copy(r.tip).addScaledVector(pull, DANGLE / len);
+  if (len > r.dangleLen) d.copy(r.tip).addScaledVector(pull, r.dangleLen / len);
   // Its eye is the dangle point; the body hangs below it, along the line.
-  r.at.copy(d).addScaledVector(pull, EYE.y / Math.max(len, 1e-6));
+  r.at.copy(d).addScaledVector(pull, r.eyeAt.y / Math.max(len, 1e-6));
 }
 
 const p0 = new THREE.Vector3(), tan = new THREE.Vector3(), toCam = new THREE.Vector3(), side = new THREE.Vector3(), camAt = new THREE.Vector3();

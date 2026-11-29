@@ -5,20 +5,37 @@
  * today's whole clip set through the same state machine (ClipRig: poses, one-shots, holds, the upper body) and holds
  * what today's body holds in its sockets (retarget-r15.mjs carries them over). Its clips are today's retargeted
  * (stand-ins) with the Studio-authored ones laid over them by name (roblox-anim.mjs). Dev only (the GLB comes through
- * the dev-only /api/lab/r15 route); no outfits, hair or painted face yet.
+ * the dev-only /api/lab/r15 route). Dressed from the look by HerDress (lib/game/character/herDress.ts: skin, the painted
+ * face and the hair so far; outfits to come, lane face-hair).
  */
 import { useGLTF } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useFrame, useLoader } from "@react-three/fiber";
+import { useDeferredValue, useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/character/clips";
 import { toolByKey } from "@/lib/game/tools";
-import { CHARACTER_SCALE, ClipRig, HeldGear, type HeldView, type WeaponView } from "./Character";
+import { BASE_URL, FACE_ATLAS_URLS, FACE_ATLAS2_URLS, resolveParts, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
+import { gltfsOf } from "@/lib/game/gltfsOf";
+import { loadFacePage, prepareFaceAtlas } from "@/lib/game/character/faceMaterial";
+import { HerDress, onHead, todaysHead } from "@/lib/game/character/herDress";
+import { BODY_MATERIAL, CHARACTER_SCALE, ClipRig, HAIR, HeldGear, type HeldView, type WeaponView } from "./Character";
 
 export const MODEL_BODY_HEIGHT = 2.07;
-/** What she holds is today's size in the world for now (phase 3 of lane body-2m grows it 1.3 to 1.5x). */
-const SOCKET_SCALE = CHARACTER_SCALE;
+/** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
+export const MODEL_BODY_RADIUS = 0.26;
+/**
+ * What she holds against today's size in the world (lane body-2m phase 3, audit item 4: 1.3 to 1.5x; David 2026-11-28:
+ * "the fishing rod and tools need to be bigger in the avatars hand"; page 2: "even bigger by 10%", so 1.54): the rod (with its own ROD_SCALE), net, shovel,
+ * pickaxe, weapon and leaf through her sockets, and the bobber with them. Dev ?bodygrow=<k> tries another size.
+ */
+const HELD_GROW = (process.env.NODE_ENV === "development" && typeof location !== "undefined" && Number(new URLSearchParams(location.search).get("bodygrow"))) || 1.54;
+const SOCKET_SCALE = CHARACTER_SCALE * HELD_GROW;
+/** The leaf stays at the size page 2 approved (1.4x); only the tools grew. */
+const LEAF_SCALE = CHARACTER_SCALE * 1.4;
+/** Her glider leaf (David 2026-11-28: "the leaf needs to be bigger and remodeled"; reference sheet B,
+ * art/props-enemies/build_leaf_glider_b.py), held overhead in the Glide clip. */
+const LEAF_B_URL = "/assets/game/props/leaf-glider-b.glb";
 
 /** Dev (David, 2026-11-15): the player wears his own body model; ?body=girl for the girl, ?body=old for today's character. */
 function devBody(): "boy" | "girl" | null {
@@ -28,13 +45,14 @@ function devBody(): "boy" | "girl" | null {
 }
 export const DEV_BODY = devBody();
 /**
- * Dev evidence hooks (lane body-2m): ?bodyheld=<tool key> puts that tool in her hand and ?bodyleaf=1 gives her the leaf;
+ * Dev evidence hooks (lane body-2m): ?bodyheld=<tool key> puts that tool in her hand and ?bodyleaf=1 gives her the leaf
+ * (?bodyleafold=1: today's leaf, scaled up, to compare);
  * window.__body is her motion (set `play` for a one-shot) and window.__bodyForce is laid over it every frame (a pose,
  * a move, the leaf's size).
  */
 const DEV_HELD = (() => {
   const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null, t = toolByKey(q?.get("bodyheld"));
-  return { held: t ? { url: t.model, hold: t.kind } as HeldView : null, leaf: q?.get("bodyleaf") === "1" };
+  return { held: t ? { url: t.model, hold: t.kind } as HeldView : null, leaf: q?.get("bodyleaf") === "1", oldLeaf: q?.get("bodyleafold") === "1" };
 })();
 type DevWindow = { __body?: CharacterMotion; __bodyForce?: Partial<CharacterMotion> };
 
@@ -62,16 +80,107 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
   m.stopAllAction();
 }
 
-export default function ModelBody({ build, motion, walkSpeed, weapon = null, held = null, leaf = false }: {
-  build: "boy" | "girl"; motion: RefObject<CharacterMotion>; walkSpeed: number; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
+/** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
+const FADE_K = 1.6;
+/** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */
+const SETTLE = 0.6, SETTLE_RATE = 8;
+/** Follow-through springs (stiffness, damping: a little under critical, so they overshoot once and settle). */
+const SPRING_K = 90, SPRING_C = 11;
+/** Her root as drawn, eased, and the follow-through springs: the chest's lean and bank, the head's look into a turn. */
+type Spring = { x: number; v: number };
+interface Ease {
+  ready: boolean; seated: boolean; settle: number; lift: number; yaw: number; ox: number; oz: number; px: number; pz: number;
+  yawPrev: number; speedPrev: number; lean: Spring; bank: Spring; tilt: Spring; look: Spring; chest: THREE.Quaternion; head: THREE.Quaternion; bones: THREE.Object3D[] | null;
+}
+const newEase = (): Ease => ({ ready: false, seated: false, settle: 0, lift: 0, yaw: 0, ox: 0, oz: 0, px: 0, pz: 0, yawPrev: 0, speedPrev: 0,
+  lean: { x: 0, v: 0 }, bank: { x: 0, v: 0 }, tilt: { x: 0, v: 0 }, look: { x: 0, v: 0 }, chest: new THREE.Quaternion(), head: new THREE.Quaternion(), bones: null });
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const at = new THREE.Vector3();
+/**
+ * Module scope (the react compiler forbids writing through hook values). The game puts her on a seat (and off it) in
+ * one frame, its lift and facing with her; she is drawn from where she was, easing there over SETTLE.
+ */
+function placeBody(e: Ease, g: THREE.Group, m: CharacterMotion, dt: number) {
+  const seated = !!m.pose && SEAT_CLIPS.has(m.pose);
+  g.parent!.getWorldPosition(at);
+  if (!e.ready) Object.assign(e, { ready: true, lift: m.lift, yaw: m.yaw });
+  else if (seated !== e.seated && Math.hypot(e.px - at.x, e.pz - at.z) < 3) {
+    e.ox += e.px - at.x; e.oz += e.pz - at.z; e.settle = SETTLE;
+  }
+  e.seated = seated; e.px = at.x; e.pz = at.z;
+  const k = 1 - Math.exp(-SETTLE_RATE * dt);
+  e.settle = Math.max(0, e.settle - dt);
+  e.ox -= e.ox * k; e.oz -= e.oz * k;
+  if (e.settle > 0) { e.lift += (m.lift - e.lift) * k; e.yaw += wrap(m.yaw - e.yaw) * k; }
+  else { e.lift = m.lift; e.yaw = m.yaw; }
+  g.position.set(e.ox, e.lift, e.oz);
+  g.rotation.y = e.yaw;
+}
+function spring(s: Spring, to: number, dt: number) {
+  s.v += (SPRING_K * (to - s.x) - SPRING_C * s.v) * dt;
+  s.x += s.v * dt;
+  return s.x;
+}
+/**
+ * Follow-through laid over the clip (after the mixer): the chest lags a start and carries on over a stop, banks into a
+ * turn, and the head looks into it; all spring back as she settles. Turning on the move (page 2 walk note, David
+ * 2026-11-28: "slight refinement for turning"), her whole body leans into the curve from the feet as well, the chest a
+ * little more, so she rounds it instead of pivoting upright. Off in a seat. The last frame's offsets come off
+ * first, so a bone no clip keys never drifts.
+ */
+const followBones = (e: Ease, root: THREE.Object3D) => e.bones ??= [root.getObjectByName("Chest")!, root.getObjectByName("Head")!];
+function unFollow(e: Ease, root: THREE.Object3D) {
+  const [chest, head] = followBones(e, root);
+  if (!chest || !head) return;
+  chest.quaternion.copy(e.chest); head.quaternion.copy(e.head);
+}
+function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: number) {
+  const [chest, head] = followBones(e, root);
+  if (!chest || !head) return;
+  e.chest.copy(chest.quaternion); e.head.copy(head.quaternion);
+  if (dt <= 0) return;
+  const turn = wrap(m.yaw - e.yawPrev) / dt, accel = (m.speed - e.speedPrev) / dt, free = !e.seated && !m.pose;
+  e.yawPrev = m.yaw; e.speedPrev = m.speed;
+  const clamp = THREE.MathUtils.clamp;
+  const lean = spring(e.lean, free ? clamp(-accel * 0.008, -0.1, 0.1) : 0, dt);
+  const bank = spring(e.bank, free ? clamp(-turn * m.speed * 0.008, -0.07, 0.07) : 0, dt);
+  root.rotation.z = spring(e.tilt, free ? clamp(-turn * m.speed * 0.006, -0.07, 0.07) : 0, dt);
+  const look = spring(e.look, free ? clamp(turn * 0.07, -0.28, 0.28) : 0, dt);
+  chest.rotateX(lean).rotateZ(bank);
+  head.rotateY(look);
+}
+
+export default function ModelBody({ build, look, motion, walkSpeed, weapon = null, held = null, leaf = false }: {
+  build: "boy" | "girl"; look: CharacterLook; motion: RefObject<CharacterMotion>; walkSpeed: number; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
   const gltf = useGLTF(`/api/lab/r15/r15_dl_${build}_g15_h115_clips.glb`);
-  const rig = useMemo(() => {
+  const atlas = useLoader(THREE.TextureLoader, FACE_ATLAS_URLS.world);
+  if (atlas.flipY) prepareFaceAtlas(atlas); // once per (shared) atlas texture
+  // Her rig and its dressing together: HerDress re-materials the rig it is given, so each rig gets its own (a second
+  // memo would dress the same rig twice under Strict Mode, the kept dress's materials never shown). The player's face
+  // stays as they set it through every clip (HerDress: her face never swaps).
+  const { rig, dress } = useMemo(() => {
     const s = clone(gltf.scene), bones: THREE.Bone[] = [];
     s.traverse(o => { o.castShadow = true; o.frustumCulled = false; if ((o as THREE.Bone).isBone) bones.push(o as THREE.Bone); });
     const socket = (name: string) => { const o = s.getObjectByName(name)!; o.scale.setScalar(SOCKET_SCALE); return o; };
     if (!SEAT.size) measureSeats(gltf.scene, gltf.animations);
-    return new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
-  }, [gltf]);
+    const r = new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
+    r.fadeK = FADE_K;
+    return { rig: r, dress: new HerDress(s, atlas) };
+  }, [gltf, atlas]);
+  useEffect(() => () => dress.dispose(), [dress]);
+  // Her hair (head pieces), carried from today's head in the base GLB; while a new style loads, the last look stays.
+  const shown = useDeferredValue(look);
+  const headParts = useMemo(() => resolveParts(shown).filter(p => onHead(p.id)), [shown]);
+  const headGlbs = gltfsOf([BASE_URL, ...headParts.map(p => p.url)]);
+  useEffect(() => (headParts.some(p => p.map) ? HAIR.wear(false) : undefined), [headParts]);
+  useEffect(() => dress.setHead(headParts, headGlbs.slice(1).map(g => g.scene), todaysHead(headGlbs[0].scene), BODY_MATERIAL), [dress, headParts, headGlbs]);
+  useEffect(() => {
+    dress.setLook(look);
+    let live = true;
+    if (usesFacePage2(look)) loadFacePage(FACE_ATLAS2_URLS.world).then(t => { if (live) dress.setAtlas2(t); }, () => {});
+    return () => { live = false; };
+  }, [dress, look]);
+  const ease = useRef<Ease>(newEase());
   useEffect(() => () => rig.stop(), [rig]);
   const group = useRef<THREE.Group>(null);
   // Before the default frame work (-1), as today's body: what reads this frame's pose (the rod's tip) sees it.
@@ -81,12 +190,15 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     const w = window as DevWindow;
     w.__body = m;
     if (w.__bodyForce) Object.assign(m, w.__bodyForce);
-    g.rotation.y = m.yaw;
-    g.position.y = m.lift;
-    rig.animate(Math.min(dt, 0.1) * (m.rate ?? 1), m, walkSpeed);
+    const e = ease.current, step = Math.min(dt, 0.1);
+    placeBody(e, g, m, step);
+    unFollow(e, rig.root);
+    const clip = rig.animate(step * (m.rate ?? 1), m, walkSpeed);
+    followThrough(e, rig.root, m, step);
+    dress.update(step, clip, m);
   }, -1);
   return <group ref={group}>
     <primitive object={rig.root} />
-    <HeldGear rig={rig} motion={motion} weapon={weapon} held={held ?? DEV_HELD.held} leaf={leaf || DEV_HELD.leaf} scale={SOCKET_SCALE} remote={false} />
+    <HeldGear rig={rig} motion={motion} weapon={weapon} held={held ?? DEV_HELD.held} leaf={leaf || DEV_HELD.leaf} scale={SOCKET_SCALE} remote={false} body={MODEL_BODY_HEIGHT} gear={HELD_GROW} leafUrl={DEV_HELD.oldLeaf ? undefined : LEAF_B_URL} leafScale={LEAF_SCALE} />
   </group>;
 }

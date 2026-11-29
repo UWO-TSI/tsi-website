@@ -20,8 +20,8 @@ type VillageClip = "Idle" | "Walk" | "Run" | "Sit" | "Study" | "Sleep" | "Fish" 
   | "LookAround" | "StretchUp" | "Chat"
   // Holding things (specs/game-ui.md §2): arm poses laid over locomotion (Character.tsx), and eating a held snack.
   | "HoldRod" | "HoldTool" | "HoldFront" | "Eat"
-  // The rod moment (specs/polish/fishing.md): the wind-up posed by the cast's power, the swing, the yank on the bite, the reel, the catch held up.
-  | "CastWindup" | "CastSwing" | "HookYank" | "Reel" | "HoldUp"
+  // The rod moment (specs/polish/fishing.md): the wind-up posed by the cast's power, the swing, the yank on the bite, the reel, the catch held up, and an epic one held overhead (Trophy).
+  | "CastWindup" | "CastSwing" | "HookYank" | "Reel" | "HoldUp" | "Trophy"
   // Foraging and crafting (specs/polish/forage-craft-museum.md): picking something off the ground, shaking a tree,
   // striking a rock with the shovel, hammering at the workbench. Their contacts are the catalogue's `hits`.
   | "Pickup" | "Shake" | "Strike" | "Craft"
@@ -113,7 +113,7 @@ const FAMILY: Record<VillageClip, Family> = {
   Sit: "seat", Study: "seat", Stretch: "seat", Sleep: "seat", SitGround: "seat", SitWarm: "seat",
   Fish: "act", FishHold: "act", Forage: "act", Dig: "act", Net: "act", Wave: "act", Cheer: "act", Laugh: "act", Sad: "act", Dance: "act", Trace: "act",
   LookAround: "act", StretchUp: "act", Chat: "act", Eat: "act", Pickup: "act", Shake: "act", Strike: "act", Craft: "act",
-  CastWindup: "act", CastSwing: "act", HookYank: "act", Reel: "act", HoldUp: "act",
+  CastWindup: "act", CastSwing: "act", HookYank: "act", Reel: "act", HoldUp: "act", Trophy: "act",
   Clap: "act", Bow: "act", Shrug: "act", DanceBounce: "act", DanceSpin: "act", DanceShuffle: "act", DanceSway: "act", DanceWiggle: "act",
   DanceFlail: "act", DanceRobot: "act", DanceSprinkler: "act", DanceStomp: "act", SushiSlice: "act", SushiShape: "act", SushiServe: "act",
   HoldRod: "loco", HoldTool: "loco", HoldFront: "loco",
@@ -153,7 +153,7 @@ const FADES: Readonly<Record<string, number>> = {
   "Idle>CrouchIdle": 0.18, "CrouchIdle>Idle": 0.18, "Walk>CrouchWalk": 0.14, "CrouchWalk>Walk": 0.14, "Run>CrouchWalk": 0.12,
   "CrouchIdle>CrouchWalk": 0.12, "CrouchWalk>CrouchIdle": 0.15, "Idle>CrouchWalk": 0.15, "CrouchWalk>Idle": 0.15, "Walk>CrouchIdle": 0.15, "CrouchIdle>Walk": 0.15,
   // The rod moment: the swing leaves the wind-up at once, the yank cuts into the wait; the catch is lifted, an escape slumps.
-  "CastWindup>CastSwing": 0.06, "FishHold>HookYank": 0.05, "Reel>HookYank": 0.05, "Reel>HoldUp": 0.3, "Reel>Cheer": 0.14, "HoldUp>Cheer": 0.2,
+  "CastWindup>CastSwing": 0.06, "FishHold>HookYank": 0.05, "Reel>HookYank": 0.05, "Reel>HoldUp": 0.3, "Reel>Cheer": 0.14, "HoldUp>Cheer": 0.2, "Reel>Trophy": 0.3, "Trophy>Cheer": 0.2,
   "Reel>Sad": 0.2, "FishHold>Sad": 0.2, "CastSwing>Sad": 0.2,
 };
 export function crossfade(from: ClipName | null, to: ClipName): number {

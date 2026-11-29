@@ -43,12 +43,15 @@ The player's model body (`web/components/game/character/ModelBody.tsx`, dev `?bo
 ```
 cd web && for b in girl boy; do f=../art/characters/r15/out/r15_dl_${b}_g15_h115_clips.glb
   node scripts/retarget-r15.mjs --rig ../art/characters/r15/out/r15_dl_${b}_g15_h115.glb --out $f   # stand-ins + Socket_R_Hand, Socket_L_Hand, Socket_Back
-  node scripts/roblox-anim.mjs ../art/characters/r15/studio/her --rig $f --out $f --hip 2.93         # the Studio clips
+  node scripts/roblox-anim.mjs ../art/characters/r15/studio/her --rig $f --out $f --hip 2.95         # the Studio clips
+  node scripts/roblox-anim.mjs ../art/characters/r15/studio/creator --rig $f --out $f --hip 2.93     # creator-v2's (CreatorCrouch)
 done
 ```
 
-- The Studio clips are `art/roblox/kit/BodyAnims.luau` (in Studio: `ReplicatedStorage.BodyAnims`, built onto `Workspace.BodyClips.Her`, saved in `ServerStorage.RBX_ANIMSAVES.Her`). `BodyAnims.toXml(seq)` writes the .rbxmx that sits in `studio/her/`.
-- `--hip 2.93`: the kit's preview rig (a copy of its imported R15) has its hip 2.93 studs up; root moves scale to her hip by that.
+- The Studio clips are `art/roblox/kit/BodyAnims.luau` with `HerLoco.luau` (in Studio: `ReplicatedStorage.BodyAnims` and `HerLoco`, built onto her own body `Workspace.BodyClips.Her2m`, saved in `ServerStorage.RBX_ANIMSAVES.Her2m`; page 1 and 2's on the kit's stand-in `Her` and `RBX_ANIMSAVES.Her`). Her body went into Studio from `export_studio_dl.py` (`out/r15_dl_girl_g15_h115.fbx`, private Model asset 84560028669724). `HerPreview.luau` is the playtest harness (camera, play, jump). `BodyAnims.toXml(seq)` writes the .rbxmx that sits in `studio/her/`.
+- Each roblox-anim pass reads the file and lays its folder's clips over it by name, so keep both passes: dropping `studio/creator` drops creator-v2's CreatorCrouch.
+- The body-2m clips are resampled in Studio with follow-through and breath (`M.resample`). Getting them out without pasting base64: `art/roblox/kit/local/export.sh` runs the same module locally under `luau` (`brew install luau`) with a few mocks and writes `studio/her/*.rbxmx`; check the key count, pose count and summed CFrame components it prints for each clip against the same sums taken in Studio.
+- `--hip 2.95`: her Studio body's hip is 2.9546 studs up (0.33693 m a stud); root moves scale to her hip by that. The page 1 clips were keyed on the kit's rig (2.93): under 1% apart. creator-v2's pass keeps 2.93 (their rig).
 
 
 ## The in-world harness (dev only)

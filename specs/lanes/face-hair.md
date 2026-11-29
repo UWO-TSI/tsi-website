@@ -1,0 +1,93 @@
+# Lane: face-hair
+
+Branch `game/face-hair`, cut from `game/character-run` at a803f64be. Worktree `.claude/worktrees/face-hair`. Agent type: uwotsi-lane.
+
+## Why (David, 2026-11-28, wardrobe page 2 https://claude.ai/artifact/CSJnDfAgaQppyWRpMotm18)
+
+Scene, crouch and face cards, verbatim: "what the fuck did you do to the characters face, you need to do it properly before showing to me, the pose needs to be natural, character holding the edge of the boat, less of the body showing and leaning out, we need to redo face placements and hair placements before reflection creator, have reflection creator just be the posing of the character and start a new branch for face placements and hair placement"
+
+Shirts card: "delete all the clothes we have they nolonger fit the new model, we need to remodel the clothes"
+
+Face and hair on her 2 m body come before the reflection creator. The creator-v2 lane now does the posing only.
+
+## Scope
+
+1. **Face placement on her head.** Her body is in `ModelBody.tsx`: 2.07 m, R15, with the head at 1.15x as a stand-in.
+   - Every face option (eyes, mouth, brows, accents) sits right on her head from every angle.
+   - No seam, no missing parts, nothing smeared or stretched.
+2. **Hair placement on her head.**
+   - Every hair option fits her head: no clipping into the scalp or face, the fringe clears the eyes, and it is sized for the 1.15 head.
+   - Hats and glasses come after hair.
+3. **Clothes.**
+   - Delete the old clothes, then remodel them for her body. The remodel uses the asset pipeline: a style sheet, ElevenLabs references, a blueprint per garment, and /delegate.
+   - Commit the deletion on this branch, but **don't merge it to main until the remodelled set replaces it.** The Puppet is still the live default body.
+   - Members own clothes bought with gems, which are never lost: keep the catalogue ids and DB rows. Only the meshes go.
+4. **One module** with a "look in, dressed body out" API, so creator-v2 and the residents (body-2m phase 7) can slot it in.
+
+## Rules
+
+- **Self-QA before David sees anything.** Take close-up stills of every face and hair option: front, three-quarter, side, and in the reflection framing. Nothing goes on a page until you would ship it.
+- **The head stand-in.** David's head reference is still pending. Build for the 1.15 stand-in, and keep the fit data per option so a new head can be refitted.
+- **Order:** face, then hair, then clothes, with a review page for each step (review-page tools: `~/Developer/claudebrain-tools/review-page`).
+- **Disk:** the disk was full on 2026-11-28. Keep big outputs out of git, and delete scratch renders once they are on a page.
+
+## Status
+
+- **Page 1 (the face) on review, stopped for David's marks:** https://claude.ai/artifact/HtS1NY67LVc9bmqKSAHPQS (`specs/evidence/face-hair/page-1/`: `spec.json` and the card webps; capabilities db and comments, marks in `approvals`, empty at publish). Cards: angles, reflection, size, eyes, mouths, accents, faces, motion, skins, boy, world.
+- **The module** ("look in, dressed body out"): `web/lib/game/character/herDress.ts` `HerDress(root, atlas)`, then `setLook(look)` and `update(dt, clip, motion)` each frame. One per drawn rig: it re-materials the rig it is given, so build it in the same memo as the rig (Strict Mode runs memos twice; a second memo dressed the same rig twice and showed the unused dress's white materials).
+  - Skin: every part and the head take the look's skin colour (MATTE physical, as the face).
+  - Face: today's painted face (face.ts slots, faceMaterial.ts shader) on her own `Head_Geo`, no shell, no seam. David's `Face_*` meshes hidden. Blink, talk, expressions as today; `keepFace` for players.
+- **The chart** (`web/lib/game/character/herFace.ts`): the v7 head's arc-length face chart (`art/characters/base/head_shape.py` face_chart) measured on her mesh: a radius grid round the head's bbox centre (rays, outermost hit), U and W integrated along parallels and meridians, one scale for both. The scale puts today's eye anchors exactly on David's eye markers; his mouth marker then lands at W 0.889 (girl) / 0.922 (boy) against the anchor's 0.904 (about 5 mm), his brows at 0.444 against 0.474. Triangles wrapping round the back get an off-canvas UV. About 0.8 s per head geometry, cached per source geometry.
+- **Her fit** (`HER_FACE`, `herFaceFit`; face.ts `HeadFaceFit` laid over David's per-face FIT): eyes grow up to 1.3x toward the size of his own eye meshes, capped at 0.36 canvas across or down (a one-cell pair by height only), so big styles stay at 1.0; mouth 1.1x, accents 1.1x; `mouthDown` per mouth (buck_tooth 0.14, pill 0.09: cells drawn high over their anchor). Sized by the cells shown (an expression's or talking mouth). Today's character is unchanged (default `NO_HEAD_FIT`).
+- **Wired:** `ModelBody` takes `look` (PlayerAvatar and interiorShared pass it) and dresses her with the world atlas (512). Seen in the world (card "world").
+- Gates: tsc clean; eslint clean on changed files; vitest `lib/game/character` + `components/game/character` 263 pass, 3 fail (the known `RodAura.test.ts` failures from main, see body-2m lane file). `herFace.test.ts` 8 tests (chart on a sphere, back triangles off-canvas, the fit's cap, pair, mouth drop).
+- Not done yet: brows layer (face_v7 `brows`) is not drawn by faceSlots today, on any head; left as is. creator-v2 has not slotted the module in.
+
+## David's decisions
+
+Page 1 marks (2026-11-28, relayed by the coordinator), verbatim:
+- Approved: reflection, accents, faces, boy, world.
+- size: approve, "1.3" (HER_FACE.eyes stays 1.3, capped as shipped).
+- skins: approve, "keep skin 8 for darkest".
+- eyes (redo): "close dots need to be lower, stare needs to be further apart, dot lash slightly higher, mochi slightly higher, raise all lower eyes slightly higher"
+- mouths (redo): "make sire some aretn cut off like drumstick is cut off" (make sure none are cut off; drumstick is)
+- motion (redo): "dont use any of these faces"
+- angles: unmarked.
+- Coordinator: do the redos as per-option fit data so a head refit still works; self-QA every eye and mouth front, 3/4 and side; send the coordinator the stills before republishing page 1 at the same spec path (approved cards carried, redone ones marked). Hair (page 2) starts after the redo is on the page.
+
+## Page 1 redo (round 2, on the page since 2026-11-28, waiting for David's marks)
+
+- **Eyes:** per-style fit data in `HER_FACE.eyeUp` / `eyeApart` (face.ts `HeadFaceFit.eyesUp`, `eyesApart`). Low styles raised by 0.6 of their drop below the default's eye line (measured: the ink's bounding-box middle at its size on her head, David's own FIT included), at most 0.08; teary_closed left (its tears pull the measure). close_dots -0.14 (to the line, by eye), stare 0.04 apart. Mochi and doll lash come up through the same rule (0.059, 0.056).
+- **Mouths cut off:** the atlas had them cut, not the head. `face_set_305.py` drew each part only on the face canvas [0, 1]; now an eye or mouth reaches up to `REACH` 0.2 past it (accents keep the old clamp: their anchor is their centre, and they were approved). Rebuilt with `build_face.py` (Blender headless): page 2 grew 3648 to 4096 px; 76 cells pixel-identical (checked old against new on each anchor), page 1 byte-identical, anchors unchanged. Grown: drumstick, drool, open_smile, long_drool, tired_drool, jagged_shout; eyes cat_wide, big_shiny, teary_closed, doll_lash, nervous, sleepy, chill (left). Synced to web by hand (sync-character-assets.mjs's face steps: copy the PNG and JSON, cwebp lossless the 512). look.test.ts's canvas-bounds test now allows REACH. This changes today's character's atlas too (the same cells, now whole). drool also sits 0.07 higher on her head (`mouthDown` -0.07): drawn wholly under its anchor, it ran off her chin.
+- **Motion:** her face never swaps to another face: `HerDress` runs its FaceAnimator with `keep` (no clip expressions or emote mouths, for the residents too) and strips a forced `expression`; talking steps between the look's own mouth and `HER_FACE.talk` = small_open (David's, from his approved Dizzy face) instead of today's T1 to T4 (`FaceAnimator.talkCells`, default today's). Blink kept on styles that have blink frames (asked on the card).
+- Stills: `specs/evidence/face-hair/page-1/r2/` (sheet_eye, sheet_mouth: every style front, 3/4 at 42 deg, side at 80 deg; eye_marked, mouth_cut: the marked ones; sheet_motion: rest, talk, half, closed on three looks).
+
+- Republished at the same URL (version 2) after the coordinator checked the stills. Redone cards have new ids (`eyes-2`, `eyes-all-2`, `mouths-2`, `mouths-all-2`, `motion-2`), so David marks them fresh. The approved cards are carried with their ids and marks; round 1's card images are in `page-1/r1/`. The motion card asks whether the blink should go ("no blink" in the note). The mouths card says today's character has the 13 cells whole too.
+- square_dots and tiny_dots draw one dot lower than the other: that's David's art (checked against `face/source/david/_previews/eyes.png`), left as is (coordinator's check).
+
+## Hair (page 2, round 1: on review, stopped for David's marks)
+
+- **Page 2:** https://claude.ai/artifact/GXcnEC6ffK34kNLQiTmr4H (`specs/evidence/face-hair/page-2/`, `spec.json` builds it from `r1/`; capabilities db and comments, marks in `approvals`, empty at publish). Cards: styles-a, styles-b, styles-c, headwear (the five hair-list styles with headwear built in, labelled as this step, not the hats step), fringe (before and after the eye-line remap), long (with the question: hair motion later, yes or no), backlight, reflection, world.
+- Coordinator check, vkei and emo_layers backs looking see-through: compared on today's character in the same look (`/lab/dress?body=today`). It's the sky lighting white and silver hair from behind; the strands are solid. Her bare back shows below the hair, where today's character wears its tee. Said so on the backlight card.
+
+- `web/lib/game/character/herHair.ts`: every head piece is fitted to today's skull (V8_Head in the base GLB, skull.json centre) and skinned 100% to Head (all 34 checked). Each vertex keeps its direction from the head centre and its height over the scalp, measured on both heads with `headSurface`. It lands on her head scaled by `k` (mean radius ratio, about 1.07). Latitudes are remapped so today's eye line (-14.1 deg, from its face-shell UVs) lands on hers (-7.5 girl, -3.7 boy), which lifts the fringes clear of her eyes. Below LOW (-35 deg) the heads' difference is held, so long hair hangs whole. Normals kept.
+- `HerDress.setHead(parts, scenes, todaysHead(base.scene), BODY_MATERIAL)`: merges each head piece as today's body does (rig.ts mergeLook: tints, hair map, David's FIT), carries it, adds `HER_HAIR` (per style), and hangs it rigid on her Head bone (boneInverse x bindMatrix). `onHead`: catalogue `skull` and slot back/bangs or group head/face. So hats and glasses already ride along, but have not been QA'd (the next step).
+- `HER_HAIR` (herHair.ts `HairFit`: x, y, z, and below-chin `back`/`out` easing over FLARE 0.18 m): long_scruffy {back .04, out .06}, curly_pigtails {back .1, out .06}, braided_pigtails {back .04}, buns_braid {out .06}. These are the least that clears her torso and upper arms in the rest pose on both builds. They were found by a probe that counts carried vertices inside her parts (a 2-of-3 ray parity vote; R15 parts are open at the joints): `/private/tmp/claude-501/fhp/clip_probe.mjs` (scratch; it needs herFace.ts and herHair.ts copied with `.ts` imports). Known: boy curly_pigtails rests about 1 cm into the tops of his shoulders (22 of 3,794 vertices).
+- Exports added: `Character.tsx` `BODY_MATERIAL`, `HAIR`. ModelBody wears the hair (world atlas, useDeferredValue while a style loads). `/lab/dress` shows head pieces from `?look=`.
+- Stills: `specs/evidence/face-hair/page-2/r1/`: hair_a, hair_b, hair_c (all 34: front, 3/4, side, back, above, reflection mirrored), clear (the four long styles, full length), world (her as the player).
+- Tests: herHair.test.ts (scale and scalp height, eye-line remap, below-chin easing). Character lib 235 pass; tsc and eslint clean.
+
+## Next
+
+1. Fold in David's marks on eyes-2, mouths-2 and motion-2 when relayed (and the blink answer: no blink means `canBlink` off for her, in HerDress).
+2. Fold in David's page 2 marks when relayed, and his answer on hair motion (the long card). Then hats and glasses: they already go through the same carry (`onHead`). Next is QA every hat and glasses option (and the hair under a hat: `_HATCUT`, `hidesBackHair`), self-QA stills, then page 3. Then the clothes. Earlier plan, done in round 1: audit the hair parts (today's v7 Puppet-skinned meshes, `catalog.hair`, mapped hair atlas `hairAtlas.ts`, rig.ts `mergeLook`, Character.tsx `lookPieces`), then fit each style to her head. Plan: carry each vertex from the v7 head to hers radially (direction from the head centre, distance out from the v7 head's surface scaled to hers, using `herFace.ts` `headSurface` on both heads), rigid on her Head bone, plus per-style fit data (the head refits when David's head arrives). The fringe must clear the eyes; long hair must clear her shoulders and back. Self-QA every style front, three-quarter, side, back, above, and the reflection framing, on `/lab/dress`.
+3. Then hats and glasses, then the clothes (deletion commit not merged; remodel through the asset pipeline).
+
+## Tools and gotchas
+
+- `/lab/dress?body=girl|boy|today[&markers=1]` (dev; `today` renders today's character in the same look, to compare): her body dressed from a look, alone. Hooks: `window.__dressLook(json)`, `__dressCam {pos, at, fov}`, `__dressFace` (FaceOverride), `__herFaceFit` (lays over the fit), `__dressReady`. `?markers=1`: her model as built with David's face meshes.
+- Stills: `LANE=game/face-hair withlock.sh devserver specs/evidence/face-hair/run.sh <plan.json> <out>` (dev server on 3194, `shoot.mjs`: one page load, a list of shots `{name, look, cam, face, fit}`). `run.sh --sh <script.sh>` runs a script from the repo root against the same server (several plans in one lock).
+- In-world: body-2m's `specs/evidence/character-run/run.sh <out> face-girl` (port 3491) shoots her as the player.
+- Her GLBs and David's models are untracked: copied (APFS clone, `cp -c`) from `../character-run/art/characters/r15/{out,models}`. `web/node_modules` was missing in this worktree: cloned the same way from character-run.
+- Contact sheets were built with PIL (`magick montage` has no font here).
+- Page: `python3 ~/Developer/claudebrain-tools/review-page/mkpage.py specs/evidence/face-hair/page-1/spec.json` (its image paths pointed at scratch renders, now deleted: rebuild from the committed webps if needed).

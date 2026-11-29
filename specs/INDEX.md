@@ -12,6 +12,7 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 `lane-rules.md` | Rules for every coordinator lane | live
 `terrain-law.md` | ACNH grid law for terrain, water, cliffs, placement | live
 `design-bible.md` | The one canon for UI, art and models (UI and Models set 2026-10-28; Art in progress) | canon
+`vfx-library.md` | The VFX library: auras (energy, sun glint, pulse) and effects (water, electricity, embers, petals, gather, lightning and more) on any holder, their rules (no circle or ring glows) | live
 `design-principles.md` | Project vision and design principles, partly superseded | reference
 `launch/v1-launch.md` | v1 launch run sheet: freeze Oct 24, launch Oct 31 (row 317) | stale: no launch date (2026-10-27)
 `v1-drop.md` | v1 Arrival (Halloween) plan, scope, lane split | stale: superseded by row 318 and v1-gameplay
@@ -27,7 +28,7 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 ## World, terrain, lore
 `island-core.md` | Milestone 1 island core, look transfer | reference
 `island-painter.md` | Hand-painted village map tool and data | retired with the village
-`lore.md` | Tethos Island lore canon | live
+`lore.md` | Story canon: the Answer, the veil, the Keepers who escaped by forgetting, Wren the fisherman, the fork (rewritten 2026-11-26) | live
 `seasonal-events.md` | Four repeating club-goal seasonal events | reference
 `seasonal-palettes.md` | Monthly palette and content cadence | reference
 `terrain-blending.md` | Natural terrain blending inside the grid | reference
@@ -77,11 +78,12 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 ## Arrival, onboarding, progression
 `hq-onboarding.md` | HQ onboarding after Bram's tour, row 312 | live
 `launch-routing.md` | New island becomes the member game route | reference
-`oracle-identity.md` | Oracle quiz, family, display names | reference
+`oracle-identity.md` | Oracle quiz, family, display names | superseded: the class now comes from the vision minigame (`progression.md`)
 `polish/arrival-wharf.md` | Arrival, wharf and home island polish | reference
 `polish/hud-first-login.md` | HUD frame and first login | reference
-`progression-systems.md` | Main quest, club goals, journal, letters | reference
-`ux-oracle-v2.md` | Oracle quiz as card-game NPC encounter | reference
+`progression.md` | The progression road: arrival, village, mountain obby, Oracle vision and class, forest, cooking, cave, ship crossing (row 345) | live
+`progression-systems.md` | Club goals, journal, letters (its four-chapter main quest is replaced by `progression.md`) | reference
+`ux-oracle-v2.md` | Oracle quiz as card-game NPC encounter | superseded: the class now comes from the vision minigame (`progression.md`)
 
 ## Interiors and study
 `cafe-polish.md` | Cafe polish, rows 268-269 | reference
@@ -99,6 +101,7 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 `llm-npc-system.md` | LLM-driven NPC design | reference
 `peaceful-loop.md` | Fishing, bugs, foraging, journal, museum | reference
 `polish/fishing.md` | Fishing polish | reference
+`fish-list.md` | Every fish: water, season, odds per rod, purposes, materials, new fish, modelling | draft for David (fish-list r1)
 `polish/forage-craft-museum.md` | Foraging, crafting, museum, shop polish | reference
 `polish/living-village.md` | Living village polish | reference
 `polish/reachability.md` | Reachability, resident talk, companion | reference

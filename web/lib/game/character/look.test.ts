@@ -96,9 +96,10 @@ describe("character catalogue", () => {
       expect(x + w <= W && y + h <= H, id).toBe(true);
       if (!w) continue;   // an empty cell
       if (page) {
-        // David's faces sit where they sat on their own heads: placed at the anchor, the cell lies on the face canvas
-        const u0 = au - ax / FACE.density, w0 = aw - ay / FACE.density;
-        expect(u0 >= -1e-3 && w0 >= -1e-3 && u0 + w / FACE.density <= 1.001 && w0 + h / FACE.density <= 1.001, id).toBe(true);
+        // David's faces sit where they sat on their own heads: placed at the anchor, the cell lies on the face canvas, an
+        // eye or mouth reaching at most 0.2 past it (face_set_305.py REACH: face-hair page 1, none cut off)
+        const u0 = au - ax / FACE.density, w0 = aw - ay / FACE.density, r = 0.2 + 1e-3;
+        expect(u0 >= -r && w0 >= -r && u0 + w / FACE.density <= 1 + r && w0 + h / FACE.density <= 1 + r, id).toBe(true);
       } else {
         // drawn round its anchor, a cell lands on the face canvas (the shut eye frames sit a little under the eye centre)
         expect(Math.abs(ax - w / 2) < w && Math.abs(ay - h / 2) < h, id).toBe(true);

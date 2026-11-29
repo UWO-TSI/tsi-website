@@ -1179,3 +1179,14 @@ describe("stamina (gentle: the HUD's stamina bar)", () => {
     expect(s.winded).toBe(false);
   });
 });
+
+describe("the body's column (lane body-2m a10: her hips and arms are wider than the old body's)", () => {
+  // A wall (a building) from x >= 3.
+  const walled: MoveWorld = { top: x => (x >= 3 ? 4 : 0), wet: () => false };
+  const into = (t: MoveTuning) => drive(createMoveState(0, 0, walled), walled, 2, () => ({ x: 1, z: 0 }), undefined, t).x;
+  it("stops its radius short of a wall: 0.2 for today's body, 0.26 for hers", () => {
+    expect(3 - into(T)).toBeCloseTo(0.2, 1);
+    expect(3 - into({ ...T, radius: 0.26 })).toBeCloseTo(0.26, 1);
+    expect(into({ ...T, radius: 0.26 })).toBeLessThan(into(T));
+  });
+});

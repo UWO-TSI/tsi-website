@@ -7,17 +7,21 @@
  * useCatchCard). The applicant island keeps its own (components/recruit/FishingOverlay.tsx), on the same rules.
  *
  * Calm while you fish, juicy at the big moments: the hook (the black chip springs in and tugs; the "!" over you and
- * its sound are the world's), the catch (the fish leaps out of the track in a burst, the card lands with a spring),
- * and a rare fish (its card's edge flares and throws sparks in its rarity). Values move, never jump.
+ * its sound are the world's), the catch (the fish leaps out of the track in a burst, the catch tag pops up over you),
+ * and a rare fish (its tag's edge flares and throws sparks in its rarity). Values move, never jump.
  */
 import { useEffect, useRef } from "react";
+import { addAfterEffect } from "@react-three/fiber";
 import { Fish, FishOff, Waves } from "lucide-react";
-import { CatchCard, CatchTag, LineGauge, PowerMeter, ReelPanel, ReelTags, ReelTrack, StatusChip, confettiBurst, reelStyles, sparkBurst, splash, type ChipTone } from "@/components/gui/flat/reel";
+import { CatchBubble, CatchTag, LineGauge, PowerMeter, ReelPanel, ReelTags, ReelTrack, StatusChip, confettiBurst, reelStyles, sparkBurst, splash, type ChipTone } from "@/components/gui/flat/reel";
+import { CHARACTER_HEIGHT } from "@/components/game/character/Character";
+import { DEV_BODY, MODEL_BODY_HEIGHT } from "@/components/game/character/ModelBody";
+import { projectCurved, type ScreenPoint } from "@/components/game/net/projection";
 import { AudioManager } from "@/lib/game/audio";
 import { BOSS, BOSS_CALL } from "@/lib/game/fishingReel";
-import { CAST, RARITY_META, START_PROGRESS, fishOdds, iconFor, type FishDef } from "@/lib/game/fishing";
+import { CAST, RARITY_META, START_PROGRESS, fishOdds, iconFor, isTrophy, type FishDef } from "@/lib/game/fishing";
 import { FISHING_HINTS, type CastDevice, type FishingHeldInput } from "@/lib/game/fishingInput";
-import { oneLinerFor } from "@/lib/game/peaceful";
+import { hudLive } from "@/lib/game/hudStore";
 import type { RodEffects, RodTier } from "@/lib/game/rods";
 import { useCastMeter } from "@/lib/game/useCastMeter";
 import { useCatchCard } from "@/lib/game/useCatchCard";
@@ -31,6 +35,23 @@ const RARE = new Set(["rare", "epic", "legendary", "divine"]);
 const QUARTERS = [0.25, 0.5, 0.75] as const;
 /** The meter's line: its tip is the water accent here, not gold (the applicant's overlay keeps FISHING_HINTS' gold tip). */
 const CHARGE: Record<CastDevice, string> = { key: "Hold E, let go at the tip", mouse: "Hold the click, let go at the tip", touch: "Keep holding, lift at the tip" };
+/** Where the catch tag points (m above the player's feet): over the head and the fish held up there. */
+const TAG_ABOVE = (DEV_BODY ? MODEL_BODY_HEIGHT : CHARACTER_HEIGHT) + 0.35;
+/** Over a trophy (epic and up) the fish floats above the head, so the tag goes over it. */
+const TROPHY_TAG_ABOVE = (DEV_BODY ? MODEL_BODY_HEIGHT : CHARACTER_HEIGHT) + 1.15;
+/** Places the catch tag over the player every frame, after the frame is drawn (as HudBars places the stamina arc). */
+function useOverPlayer(el: React.RefObject<HTMLDivElement | null>, above: number) {
+  useEffect(() => {
+    const at: ScreenPoint = { x: 0, y: 0, depth: 0 };
+    return addAfterEffect(() => {
+      const tag = el.current, cam = hudLive.camera, p = hudLive.at;
+      if (!tag || !cam || !projectCurved(p.x, p.y + above, p.z, cam, 1, 1, at)) return;
+      tag.style.setProperty("--x", at.x.toFixed(4));
+      tag.style.setProperty("--y", at.y.toFixed(4));
+    });
+  }, [el, above]);
+}
+
 /**
  * A new species' card (David 2026-10-29: "if new, have slight suspense and confetti, and suspense based off rarity"):
  * how long the silhouette builds before it develops (ms), and how many bursts of confetti follow. A repeat has neither.
@@ -43,9 +64,12 @@ const SUSPENSE: Record<FishDef["rarity"], { build: number; confetti: number }> =
 export default function MemberFishing({ onActiveChange, rod }: { onActiveChange?: (active: boolean) => void; rod?: RodTier }) {
   const s = useFishingSession({ onActiveChange, rod });
   const { phase, fish, device } = s;
+  const tagRef = useRef<HTMLDivElement>(null);
+  const above = fish && isTrophy(fish.rarity) ? TROPHY_TAG_ABOVE : TAG_ABOVE;
+  useOverPlayer(tagRef, above);
   if (phase === "idle") return null;
   if (phase === "revealing" && fish) {
-    return <div className={m.card}>
+    return <div ref={tagRef} className={m.tag}>
       <MemberCatchCard fish={fish} sizeCm={s.caughtSize} recipe={s.learned} together={s.buddy} isNew={s.wasNew} newRecord={s.newRecord} delay={s.revealDelay} onDone={s.cancel} />
     </div>;
   }
@@ -198,18 +222,18 @@ function MemberReel({ fish, known, onDone, initialInput, rig, help, boss, raidId
   );
 }
 
-/** The catch card: the fish on its white stage, developing from a silhouette on a first catch; a rare one throws sparks. */
+/** The catch tag: the fish's name developing from "???" on a first catch; a rare one throws sparks. */
 export function MemberCatchCard({ fish, sizeCm, recipe, together = null, isNew, newRecord, delay, onDone }: {
   fish: FishDef; sizeCm: number | null; recipe: string | null; together?: string | null; isNew: boolean; newRecord: boolean; delay: number; onDone: () => void;
 }) {
-  const cardRef = useRef<HTMLDivElement>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
   const rare = RARE.has(fish.rarity);
   const odds = isNew ? fishOdds(fish) : null;
   const suspense = isNew ? SUSPENSE[fish.rarity] : null;
   const { developed, next } = useCatchCard({ fish, isNew, delay, suspense: suspense?.build, onDone, onDevelop: () => {
-    const stage = cardRef.current?.firstElementChild?.getBoundingClientRect();
-    if (!stage) return;
-    const x = stage.left + stage.width / 2, y = stage.top + stage.height / 2;
+    const box = bubbleRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const x = box.left + box.width / 2, y = box.top + box.height / 2;
     if (rare) sparkBurst(x, y, [`var(--ui-rarity-${fish.rarity})`, "var(--ui-water-deep)", "var(--ui-card)"], fish.rarity === "rare" ? 10 : 18);
     if (suspense) confettiBurst(x, y, [`--ui-rarity-${fish.rarity}`, "--ui-water-deep", "--ui-water-line"], suspense.confetti);
   } });
@@ -221,14 +245,12 @@ export function MemberCatchCard({ fish, sizeCm, recipe, together = null, isNew, 
     return () => ticks.forEach(t => window.clearTimeout(t));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const line = oneLinerFor(fish.key);
-  // The card waits for the world's beat (the catch out of the water) before it lands.
+  // The catch tag waits for the world's beat (the catch out of the water) before it pops up.
   return <div style={{ ["--arrive-delay" as string]: `${delay}ms` }}>
-    <CatchCard cardRef={cardRef} picture={iconFor(fish)} name={developed ? fish.name : "???"} developed={developed} build={suspense?.build} rarity={fish.rarity} rarityLabel={RARITY_META[fish.rarity].label} rare={rare}
+    <CatchBubble bubbleRef={bubbleRef} name={developed ? fish.name : "???"} developed={developed} build={suspense?.build} rarity={fish.rarity} rarityLabel={RARITY_META[fish.rarity].label} rare={rare}
       label={developed ? `You caught ${fish.label}` : "A catch"}
       tags={<>{isNew && <CatchTag>New</CatchTag>}{!isNew && newRecord && <CatchTag>New record</CatchTag>}{together && <CatchTag>Fished with {together}</CatchTag>}</>}
       facts={<>{sizeCm !== null && <span>{sizeCm} cm</span>}{odds !== null && <span className={reelStyles.quiet}>1 in {odds}</span>}</>}
-      line={line ? `“${line}”` : null}
       note={recipe ? <p className={reelStyles.line}>You learned a recipe: {recipe}</p> : null}
       action={{ label: developed ? "Continue" : "Show me", onClick: next }} />
   </div>;

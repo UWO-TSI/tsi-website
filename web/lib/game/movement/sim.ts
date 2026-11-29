@@ -14,7 +14,7 @@
  * splash from the air that puts you back where you last stood (swimming is a
  * later unlock, row 245). With `glider` on (the leaf glider, specs/glider.md)
  * a fresh Space press while falling opens a slow, steerable glide that always
- * sets you down softly. The body is a 0.2-radius column sampled at nine
+ * sets you down softly. The body is a column (`radius`, 0.2) sampled at nine
  * points, the walker's clearance probes, and no step ends with more of it
  * inside something than it started with, so nothing can leave it stuck.
  *
@@ -47,6 +47,7 @@ export interface MoveWorld {
 
 /** Every feel value, in world units (1 tile) and seconds; /lab/move tunes them live. */
 export const MOVE_TUNING = {
+  radius: 0.2, // the body's column; her 2 m body is 0.26 (lane body-2m a10: hips 0.48 m wide, shoulders and arms 0.64)
   walkSpeed: 7.4, // today's walk (refinement 2026-07-22)
   sneakSpeed: 2.2, // today's C: 0.3 × walk
   sprintSpeed: 12,
@@ -172,8 +173,17 @@ export interface MoveState {
 
 export const STEP = 1 / 120;
 /** Body radius; below `AIR_STEP` a rise is stepped onto in the air, above it up to `grabReach` it is a ledge to mantle. */
-const R = 0.2, D = R * Math.SQRT1_2, SUBSTEP = 0.1, AIR_STEP = 0.2, SNAP_DOWN = 0.25;
-const PROBES: readonly (readonly [number, number])[] = [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R], [D, D], [D, -D], [-D, D], [-D, -D]];
+const SUBSTEP = 0.1, AIR_STEP = 0.2, SNAP_DOWN = 0.25;
+/** The column's nine probe points for a radius (`MoveTuning.radius`), made once per radius. */
+const probeSets = new Map<number, readonly (readonly [number, number])[]>();
+function probes(r: number) {
+  let p = probeSets.get(r);
+  if (!p) {
+    const d = r * Math.SQRT1_2;
+    probeSets.set(r, p = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [d, d], [d, -d], [-d, d], [-d, -d]]);
+  }
+  return p;
+}
 
 export function createMoveState(x: number, z: number, world: MoveWorld, facing = 0): MoveState {
   // Started off released land (a teleport, an old spot behind a barrier, out on an islet), or inside a solid (a post or a
@@ -209,7 +219,7 @@ function inside(w: MoveWorld, x: number, z: number, y: number, foot: boolean, t:
 /** How many probes are in something, or `limit + 1` as soon as that many are. */
 function overlap(w: MoveWorld, x: number, z: number, y: number, foot: boolean, t: MoveTuning, limit = 9) {
   let n = 0;
-  for (const [dx, dz] of PROBES) if (inside(w, x + dx, z + dz, y, foot, t) && ++n > limit) break;
+  for (const [dx, dz] of probes(t.radius)) if (inside(w, x + dx, z + dz, y, foot, t) && ++n > limit) break;
   return n;
 }
 
@@ -297,7 +307,7 @@ function endSlide(s: MoveState, t: MoveTuning, kind: "stand" | "bonk") {
 function depenetrate(s: MoveState, w: MoveWorld, t: MoveTuning, dt: number) {
   const foot = onFoot(s);
   let px = 0, pz = 0;
-  for (const [dx, dz] of PROBES) if ((dx || dz) && inside(w, s.x + dx, s.z + dz, s.y, foot, t)) { px -= dx; pz -= dz; }
+  for (const [dx, dz] of probes(t.radius)) if ((dx || dz) && inside(w, s.x + dx, s.z + dz, s.y, foot, t)) { px -= dx; pz -= dz; }
   const len = hypot(px, pz);
   if (len < 1e-6) return;
   const k = Math.min(2.4 * dt, 0.05) / len, x = s.x + px * k, z = s.z + pz * k;
@@ -372,7 +382,7 @@ function land(s: MoveState, t: MoveTuning, input: MoveInput, y: number, steep = 
 
 /** A ledge in reach along (dx, dz): its top above the step and within `grabReach` of the feet, with room to stand. Returns where the body ends up. */
 function ledge(s: MoveState, w: MoveWorld, t: MoveTuning, dx: number, dz: number): [number, number, number] | null {
-  const ax = s.x + dx * (R + 0.12), az = s.z + dz * (R + 0.12);
+  const R = t.radius, ax = s.x + dx * (R + 0.12), az = s.z + dz * (R + 0.12);
   if (w.wet(ax, az)) return null;
   const top = w.top(ax, az), rise = top - s.y;
   if (!(rise > AIR_STEP && rise <= t.grabReach)) return null;
@@ -605,7 +615,7 @@ export function stepMove(prev: MoveState, input: MoveInput, dt: number, w: MoveW
   // Into the sea on foot (world audit item 21): water stays a wall, but the push is answered: `shore` counts up while it's
   // held (the avatar braces and ripples at its toes; state, not an event, so the wire protocol is unchanged). A graze along
   // the waterline keeps going and isn't one.
-  const pushX = s.dashT > 0 ? s.dashX : ix, pushZ = s.dashT > 0 ? s.dashZ : iz, ahead = R + 0.1;
+  const pushX = s.dashT > 0 ? s.dashX : ix, pushZ = s.dashT > 0 ? s.dashZ : iz, ahead = t.radius + 0.1;
   const atSea = s.mode === "ground" && (steering || s.dashT > 0) && (prev.shore > 0 || ((hitX || hitZ) && hypot(s.vx, s.vz) < before * 0.5))
     && w.wet(s.x + pushX * ahead, s.z + pushZ * ahead) && w.top(s.x + pushX * ahead, s.z + pushZ * ahead) <= s.y + t.stepUp;
   s.shore = atSea ? s.shore + dt : 0;

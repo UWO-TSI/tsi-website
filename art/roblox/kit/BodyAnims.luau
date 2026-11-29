@@ -80,28 +80,37 @@ local function wave(fore)
 	return { RightUpperArm = { 12, 0, 100 }, RightLowerArm = { 0, 0, fore }, RightHand = { 0, 0, fore * 0.15 }, UpperTorso = { 0, 0, -3 }, Head = { 4, 0, 0 } }
 end
 
--- Hanging under the leaf: the right hand up on the stem, the left arm out for balance, legs dangling with a slow kick.
-local function glide(s)
+-- Hanging under the leaf (page 1 redo, David 2026-11-28: "the posing and micro movements should make it feel more
+-- natural"): the right hand up on the stem, the body a slow pendulum under it (the hips lead, the chest and head
+-- follow), breathing, the left arm out for balance making small corrections, the legs trailing back with an easy
+-- alternating flutter, toes pointed, and the head looking ahead and about. `t` in seconds over the 4 s loop.
+local GLIDE_T = 4
+local function glide(t)
+	local function w(cycles, phase) return math.sin(2 * math.pi * (cycles * t / GLIDE_T + phase)) end
+	local sway, breath = w(1, 0), w(2, 0.1)
 	return {
-		UpperTorso = { 4, 0, 2 * s }, Head = { 8, 0, 0 },
-		RightUpperArm = { 0, 0, 168 }, RightLowerArm = { 0, 0, 6 },
-		LeftUpperArm = { 20, 0, -78 + 4 * s }, LeftLowerArm = { 12, 0, 0 },
-		LeftUpperLeg = { 14 + 9 * s, 0, -4 }, RightUpperLeg = { 14 - 9 * s, 0, 4 },
-		LeftLowerLeg = { -30 + 10 * s, 0, 0 }, RightLowerLeg = { -30 - 10 * s, 0, 0 },
-		LeftFoot = { 25, 0, 0 }, RightFoot = { 25, 0, 0 },
+		LowerTorso = { -6 + 1.5 * w(2, 0.35), 2 * w(1, 0.25), 3.5 * sway },
+		UpperTorso = { 3 + 1.4 * breath, 0, -1.8 * w(1, -0.07) },
+		Head = { -5 + 1.2 * w(2, 0.3), 7 * w(1, 0.55) + 2 * w(3, 0.1), -2 * w(1, -0.14) },
+		RightUpperArm = { 2 * w(1, 0.25), 0, 166 - 2 * sway }, RightLowerArm = { 0, 0, 8 + 1.5 * breath }, RightHand = { 0, 0, 3 * sway },
+		LeftUpperArm = { 16 + 4 * w(1, 0.1) + 1.5 * w(3, 0.4), 0, -74 + 5 * sway + 2.5 * w(3, 0.2) },
+		LeftLowerArm = { 16 + 6 * w(1, 0.02), 0, 0 }, LeftHand = { 0, 0, -6 * w(1, -0.05) },
+		LeftUpperLeg = { -12 + 7 * w(2, 0), 0, -4 + 1.5 * sway }, RightUpperLeg = { -9 + 7 * w(2, 0.5), 0, 4 + 1.5 * sway },
+		LeftLowerLeg = { -30 - 9 * w(2, -0.08), 0, 0 }, RightLowerLeg = { -34 - 9 * w(2, 0.42), 0, 0 },
+		LeftFoot = { 30 + 5 * w(2, -0.16), 0, 0 }, RightFoot = { 30 + 5 * w(2, 0.34), 0, 0 },
 	}
 end
 
 -- Clips: keys are {time, pose, style}; style is the easing from that key to the next (CubicV2 InOut unless named).
 M.clips = {
-	Sit = { loop = true, keys = {
+	Sit = { loop = true, breath = 1.2, keys = {
 		{ 0, SEATED },
 		{ 0.5, with(SEATED, { UpperTorso = { -1.5, 0, 0 }, Head = { -2, 3, 0 }, LeftLowerLeg = { -80, 0, 0 }, RightLowerLeg = { -92, 0, 0 } }) },
 		{ 1.0, with(SEATED, { UpperTorso = { 1, 0, 0 } }) },
 		{ 1.5, with(SEATED, { UpperTorso = { -1.5, 0, 0 }, Head = { -2, -3, 0 }, LeftLowerLeg = { -92, 0, 0 }, RightLowerLeg = { -80, 0, 0 } }) },
 		{ 2.0, SEATED },
 	} },
-	Study = { loop = true, keys = (function()
+	Study = { loop = true, breath = 1.0, keys = (function()
 		local keys = {}
 		for i = 0, 8 do
 			local t, w = i * 0.25, (i % 2 == 0) and 1 or -1
@@ -114,12 +123,12 @@ M.clips = {
 		keys[#keys][2] = keys[1][2]
 		return keys
 	end)() },
-	Sleep = { loop = true, keys = {
+	Sleep = { loop = true, breath = 1.6, keys = {
 		{ 0, SLEEP },
 		{ 1.5, with(SLEEP, { UpperTorso = { -2, 0, 0 }, Head = { -6, 20, 0 }, LeftUpperArm = { 28, -75, 0 }, RightUpperArm = { 28, 75, 0 } }) },
 		{ 3.0, SLEEP },
 	} },
-	SitWarm = { loop = true, keys = {
+	SitWarm = { loop = true, breath = 1.2, keys = {
 		{ 0, WARM },
 		{ 0.9, with(WARM, { UpperTorso = { -11.5, 0, 0 }, Head = { -8, 4, 0 } }) },
 		{ 1.5, with(WARM, { LeftHand = { -55, 30, 0 }, RightHand = { -55, -30, 0 }, LeftUpperArm = { 64, 0, 4 }, RightUpperArm = { 64, 0, -4 } }) },
@@ -133,7 +142,11 @@ M.clips = {
 		{ 1.0, stomp(nil, 1) }, { 1.25, stomp("Right", 0) }, { 1.5, stomp(nil, 1) }, { 1.75, stomp("Left", 0) },
 		{ 2.0, stomp(nil, 1) },
 	} },
-	Glide = { loop = true, keys = { { 0, glide(0) }, { 0.5, glide(1) }, { 1.0, glide(0) }, { 1.5, glide(-1) }, { 2.0, glide(0) } } },
+	Glide = { loop = true, keys = (function()
+		local keys = {}
+		for i = 0, 16 do table.insert(keys, { i * GLIDE_T / 16, glide(i * GLIDE_T / 16) }) end
+		return keys
+	end)() },
 }
 -- The wave rises, swings three times and comes back down to the rest pose (ends neutral, like today's Wave).
 local REST = { RightUpperArm = { 0, 0, 0 }, RightLowerArm = { 0, 0, 0 }, RightHand = { 0, 0, 0 }, UpperTorso = { 0, 0, 0 }, Head = { 0, 0, 0 } }
@@ -141,6 +154,14 @@ M.clips.Wave = { loop = false, keys = {
 	{ 0, REST, "CubicV2Out" }, { 0.29, wave(70) }, { 0.46, wave(35) }, { 0.63, wave(85) }, { 0.8, wave(35) },
 	{ 0.97, wave(85) }, { 1.14, wave(35) }, { 1.31, wave(70) }, { 1.6, REST },
 } }
+
+-- Her locomotion (page 3): HerLoco's curves and smooth keys.
+local Loco = require(script.Parent.HerLoco)
+for name, clip in pairs(Loco.clips) do M.clips[name] = clip end
+-- Her fishing (page 4): HerFish, the rod moments re-posed on her with the hand solved to the rod's aim.
+for name, clip in pairs(require(script.Parent.HerFish).clips) do M.clips[name] = clip end
+-- Her holds and tools (page 5): HerTools, each tool's beat with the hand solved to its grip.
+for name, clip in pairs(require(script.Parent.HerTools).clips) do M.clips[name] = clip end
 
 local function addPose(keyframe, path, r, style)
 	local parent = keyframe
@@ -156,8 +177,90 @@ local function addPose(keyframe, path, r, style)
 	end
 	parent.Weight = 1
 	parent.CFrame = CFrame.new(r[4] or 0, r[5] or 0, r[6] or 0) * CFrame.Angles(math.rad(r[1]), math.rad(r[2]), math.rad(r[3]))
-	parent.EasingStyle = Enum.PoseEasingStyle.CubicV2
+	parent.EasingStyle = style == "Linear" and Enum.PoseEasingStyle.Linear or Enum.PoseEasingStyle.CubicV2
 	parent.EasingDirection = style == "CubicV2Out" and Enum.PoseEasingDirection.Out or Enum.PoseEasingDirection.InOut
+end
+
+-- Fluid motion (page 1 note, David 2026-11-28: "pose choices are good but needs to be more fluid and natural"): a
+-- clip's keys are sampled every STEP s with follow-through, each joint trailing the one it hangs from by LAG s (the
+-- forearm after the upper arm, the hand after it, the head after the chest, the shin and foot after the thigh), and a
+-- looping pose breathes (`breath` degrees on the chest, one breath over the loop, the head easing against it). The
+-- samples are keyed Linear: the easing is in the samples.
+local STEP = 0.1
+local LAG = {
+	UpperTorso = 0.03, Head = 0.07, LeftLowerArm = 0.05, RightLowerArm = 0.05, LeftHand = 0.1, RightHand = 0.1,
+	LeftLowerLeg = 0.04, RightLowerLeg = 0.04, LeftFoot = 0.08, RightFoot = 0.08,
+}
+local MAX_LAG = 0.1
+local ZERO = { 0, 0, 0, 0, 0, 0 }
+local function ease(u, style)
+	if style == "CubicV2Out" then return u ^ 3 end -- a pose's Out is the slow start (roblox-anim.mjs)
+	return u < 0.5 and 4 * u ^ 3 or 1 - (-2 * u + 2) ^ 3 / 2
+end
+-- One joint at time t: a curve clip's own pose; a smooth clip's keys joined by one smooth curve through them (no stop at
+-- each key, HerLoco.curve); otherwise between the keys round it, eased by the earlier key's style.
+local curve = Loco.curve
+local function lenOf(clip) return clip.len or clip.keys[#clip.keys][1] end
+local function at(clip, joint, t)
+	if clip.fn then return clip.fn(t)[joint] or ZERO end
+	local keys = clip.keys
+	if clip.smooth then
+		clip.tracks = clip.tracks or {}
+		local tr = clip.tracks[joint]
+		if not tr then
+			tr = {}
+			local per = clip.loop and lenOf(clip) or 1 -- a loop's curve runs over its phase
+			for k = 1, 6 do
+				tr[k] = {}
+				for _, key in ipairs(keys) do table.insert(tr[k], { key[1] / per, (key[2][joint] or ZERO)[k] or 0 }) end
+				if clip.loop then table.remove(tr[k]) end -- a loop's last key is its first
+			end
+			clip.tracks[joint] = tr
+		end
+		local out = {}
+		for k = 1, 6 do out[k] = curve(tr[k], clip.loop and t / lenOf(clip) or t, clip.loop) end
+		return out
+	end
+	if t <= keys[1][1] then return keys[1][2][joint] or ZERO end
+	for i = 1, #keys - 1 do
+		local a, b = keys[i], keys[i + 1]
+		if t <= b[1] then
+			local u = ease((t - a[1]) / (b[1] - a[1]), a[3])
+			local p, q, out = a[2][joint] or ZERO, b[2][joint] or ZERO, {}
+			for k = 1, 6 do out[k] = (p[k] or 0) + ((q[k] or 0) - (p[k] or 0)) * u end
+			return out
+		end
+	end
+	return keys[#keys][2][joint] or ZERO
+end
+local LEGS = { LeftUpperLeg = true, RightUpperLeg = true, LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true }
+-- A held tool's clip (`steady`): the chain to the right hand takes no lag, so the hand solved for the tool's aim at each
+-- beat (HerFish.aim) is where it is at that beat.
+local STEADY = { UpperTorso = true, RightUpperArm = true, RightLowerArm = true, RightHand = true }
+-- The clip resampled: {time, pose} every STEP (a curve clip every 1/30 s), each joint at t - its lag (looping round, or
+-- held at the ends). A gait's legs take no lag (each foot is placed from its thigh and knee at the same moment) and a
+-- quick clip's lags shrink with it (`lagK`).
+function M.resample(clip, joints)
+	local len = lenOf(clip)
+	local step = (clip.fn or clip.smooth) and 1 / 30 or STEP
+	local span = (clip.loop or clip.scrub) and len or len + MAX_LAG * (clip.lagK or 1) -- a scrubbed clip has no tail
+	local out = {}
+	for i = 0, math.floor(span / step + 0.5) do
+		local t, pose = math.min(span, i * step), {}
+		for joint in pairs(joints) do
+			local lt = t - (((clip.fn and clip.loop and LEGS[joint]) or (clip.steady and STEADY[joint])) and 0 or (LAG[joint] or 0) * (clip.lagK or 1))
+			lt = clip.loop and lt % len or math.clamp(lt, 0, len)
+			pose[joint] = at(clip, joint, lt)
+		end
+		if clip.breath then
+			local b = math.sin(2 * math.pi * t / len)
+			local c, h = pose.UpperTorso or ZERO, pose.Head or ZERO
+			pose.UpperTorso = { c[1] + clip.breath * b, c[2], c[3], c[4], c[5], c[6] }
+			pose.Head = { h[1] - 0.5 * clip.breath * math.sin(2 * math.pi * (t - 0.15) / len), h[2], h[3], h[4], h[5], h[6] }
+		end
+		table.insert(out, { t, pose, "Linear" })
+	end
+	return out
 end
 
 -- Every joint any key touches is keyed on every key (rest where a key leaves it out), so blends are clean.
@@ -167,18 +270,20 @@ function M.build(rig)
 	local out = {}
 	for name, clip in pairs(M.clips) do
 		local joints = {}
-		for _, key in ipairs(clip.keys) do
+		for _, key in ipairs(clip.keys or { { 0, clip.fn(0) } }) do
 			for joint in pairs(key[2]) do joints[joint] = true end
 		end
+		if clip.breath then joints.UpperTorso = true; joints.Head = true end
+		local keys = M.resample(clip, joints)
 		local ks = Instance.new("KeyframeSequence")
 		ks.Name = name
 		ks.Loop = clip.loop
 		ks.Priority = Enum.AnimationPriority.Action
-		for i, key in ipairs(clip.keys) do
+		for _, key in ipairs(keys) do
 			local kf = Instance.new("Keyframe")
 			kf.Time = key[1]
 			kf.Parent = ks
-			local style = clip.keys[i][3]
+			local style = key[3]
 			for joint in pairs(joints) do
 				if paths[joint] then addPose(kf, paths[joint], key[2][joint] or { 0, 0, 0 }, style) end
 			end

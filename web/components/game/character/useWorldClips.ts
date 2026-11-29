@@ -6,7 +6,7 @@ import { CLIP_BY_NAME } from "@/lib/game/character/look";
 import { getPeacefulTarget } from "@/lib/game/peacefulNear";
 import { HOME_S, castBeat, live, newCast, throwCast, type FishingState } from "@/lib/game/fishingRig";
 import { readHoldUpCatch } from "@/lib/game/fishingPrefs";
-import type { HookTier } from "@/lib/game/fishing";
+import { FISH, isTrophy, type HookTier } from "@/lib/game/fishing";
 import { SEAT_CLIPS, isLoop, type CharacterMotion, type ClipName } from "@/lib/game/character/clips";
 
 /**
@@ -19,6 +19,7 @@ import { SEAT_CLIPS, isLoop, type CharacterMotion, type ClipName } from "@/lib/g
  *     tsi:fish-hooked {model}     → HookYank, then Reel (cranking faster while the reel is held); the catch's model ready
  *     tsi:fish-caught {…}         → turn to the camera and hold it up (HoldUp) while its card is up, Cheer when it
  *                                   closes; with Hold up my catch off (fishingPrefs.ts) Cheer now, the fish over your head
+ *                                   (an epic or better catch: Trophy, both arms up, the fish floating over the head)
  *     tsi:fish-escaped {hooked}   → Sad
  *     tsi:fish-end                → the bobber comes home and the cast is over
  *   tsi:peaceful-act → the target's own clip (a tree's Shake, a Pickup off the ground, a rock's Strike), else Net at a
@@ -29,9 +30,10 @@ import { SEAT_CLIPS, isLoop, type CharacterMotion, type ClipName } from "@/lib/g
  */
 const ACT_CLIP = { bug: "Net", dig: "Dig", mine: "Strike", forage: "Forage" } as const;
 /** The held poses a cast leaves you in; the cast's end lets them go. */
-const FISHING_POSES = new Set<ClipName>(["CastWindup", "FishHold", "Reel", "HoldUp"]);
+const FISHING_POSES = new Set<ClipName>(["CastWindup", "FishHold", "Reel", "HoldUp", "Trophy"]);
 /** How long the turn to the camera takes when you show off a catch (s). */
 const SHOW_TURN_S = 0.38;
+const RARITY_OF = new Map(FISH.map(f => [f.model, f.rarity]));
 export function useWorldClips(motion: RefObject<CharacterMotion>, face: (x: number, z: number) => void) {
   const camera = useThree(s => s.camera);
   /** The turn to the camera to show off a catch: from and to (yaw), and when it began (ms; -1 none). */
@@ -69,13 +71,14 @@ export function useWorldClips(motion: RefObject<CharacterMotion>, face: (x: numb
         const d = (e as CustomEvent<{ model?: string; raw?: boolean; sizeCm?: number | null; boss?: boolean }>).detail, f = cast();
         // A boss catch (legendary, divine) is far too big to hold: it crashes down in the water (BossCreature) and you cheer.
         const showOff = readHoldUpCatch() && !d?.boss;
+        const trophy = showOff && isTrophy(RARITY_OF.get(d?.model ?? f?.catchModel ?? ""));
         if (f) {
           castBeat(f, "landed", performance.now());
-          f.catchModel = d?.boss ? null : d?.model ?? f.catchModel; f.catchRaw = d?.raw ?? f.catchRaw; f.catchCm = d?.sizeCm ?? null; f.showOff = showOff;
+          f.catchModel = d?.boss ? null : d?.model ?? f.catchModel; f.catchRaw = d?.raw ?? f.catchRaw; f.catchCm = d?.sizeCm ?? null; f.showOff = showOff; f.trophy = trophy;
           // Animal Crossing's beat: turn to the camera to show it off (it comes out of the water into your hands).
           if (showOff) turn.current = { from: motion.current.yaw, to: Math.atan2(camera.position.x - f.fromX, camera.position.z - f.fromZ), at: performance.now() };
         }
-        set(showOff ? { play: null, pose: "HoldUp" } : { play: "Cheer", pose: null });
+        set(showOff ? { play: null, pose: trophy ? "Trophy" : "HoldUp" } : { play: "Cheer", pose: null });
       },
       "tsi:fish-escaped": e => {
         const f = cast();

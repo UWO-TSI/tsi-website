@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import * as THREE from "three";
+import { headSurface } from "./herFace";
+import { carryPoint, fitPoint, headTransfer, remapLat } from "./herHair";
+
+/** Two heads: spheres of radius 0.2 at (0, 0.78, 0) (today's) and 0.25 at (0, 1.8, 0) (hers). */
+const sphere = (r: number, y: number) => headSurface(new THREE.SphereGeometry(r, 48, 32).translate(0, y, 0), new THREE.Vector3(0, y, 0), 31, 60);
+const src = sphere(0.2, 0.78), dst = sphere(0.25, 1.8);
+
+describe("hair carried onto her head", () => {
+  it("scales by the heads' size and keeps a strand's height over the scalp", () => {
+    const t = headTransfer(src, dst, -0.25, -0.13);
+    expect(t.k).toBeCloseTo(1.25, 2);
+    // straight up: on today's scalp, then 2 cm over it
+    expect(carryPoint(t, new THREE.Vector3(0, 0.98, 0)).y).toBeCloseTo(2.05, 2);
+    expect(carryPoint(t, new THREE.Vector3(0, 1.0, 0)).y).toBeCloseTo(2.05 + 0.02 * 1.25, 2);
+  });
+  it("puts today's eye line on hers and keeps the crown and the base", () => {
+    const t = { srcEye: -0.25, dstEye: -0.13 };
+    expect(remapLat(t, -0.25)).toBeCloseTo(-0.13, 6);
+    expect(remapLat(t, Math.PI / 2)).toBeCloseTo(Math.PI / 2, 6);
+    expect(remapLat(t, -Math.PI / 2)).toBeCloseTo(-Math.PI / 2, 6);
+    expect(remapLat(t, 0)).toBeGreaterThan(0);
+  });
+  it("eases long hair back and out only below the chin", () => {
+    const fit = { back: 0.1, out: 0.06 };
+    expect(fitPoint(new THREE.Vector3(0.2, 1.6, -0.1), fit, 1.53).toArray()).toEqual([0.2, 1.6, -0.1]);
+    const low = fitPoint(new THREE.Vector3(0.2, 1.0, -0.1), fit, 1.53);
+    expect(low.z).toBeCloseTo(-0.2, 6);
+    expect(low.x).toBeCloseTo(0.26, 6);
+  });
+});
