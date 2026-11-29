@@ -53,6 +53,35 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 
 ## Status
 
+- **Page 6 round 4 on review** (2026-11-29): same URL, https://claude.ai/artifact/WzzzMBZhZzmXTB9XhNr4sP (version 4;
+  `specs/evidence/body-2m/page-6/spec-r4.json` (untracked), sheets and stills in `page-6/r4/`, clips `page/clips/pg64-*`;
+  cards shovel-4, pickaxe-4, hands-4, with net-3, cast-2, tag-trophy-2, catch, after, tools carried as approved).
+  Coordinator QA'd the sheets before publishing. Code at ff88bed72 (and the lane-file commit after it).
+  - **Studio sync pending.** No Studio was connected (list_roblox_studios empty); the coordinator gives this lane the
+    first slot when tethos-kit is back (place version 45 at the time). To do: set `ReplicatedStorage.HerTools` to the
+    repo's `art/roblox/kit/HerTools.luau` (hash 477574092, `(a*31+byte) % 1000000007` over the source; zstd+base64
+    payload made with `zstd -19 -q -c HerTools.luau | base64`), rebuild Dig, DigAgain, DigEnd, Strike, StrikeAgain,
+    StrikeEnd, Pickup, Forage into `RBX_ANIMSAVES.Her2m` only (fresh clones of the modules), compare the sums with
+    `export.sh`'s (`--SUM` lines), save, and hand back the version and the hashes.
+  - **Chains** (round 3 marks): every work clip ends in her working stance and the chain clips start there.
+    `HerTools.track(list, from)` may start and end on beats (no raw pose) and takes the hand memo the previous clip
+    ended with (returned second), so the joins are exact; a beat's opts `fresh` solves the left fist with no memo
+    (Strike's contact), so a strike off the shoulder and one from the stance end alike. DIG_REST (blade low ahead of her
+    left foot), STRIKE_REST (pick held low over the rock). DigAgain/StrikeAgain reuse the work beats from the set (0.72)
+    and the charge (0.38) on, so the contact lands at the same 1.092 s / 0.874 s; DigEnd 0.8 s, StrikeEnd 0.75 s.
+    `ClipRig` `CHAINS` (her body only, when the rig has the clips): a repeat asked mid-work is queued and plays when the
+    work clip reaches its end; with none queued the End clip plays (on the move: straight into the walk with the hold);
+    a repeat asked in the End clip's first `CHAIN_CATCH` 0.2 s goes back to work. Catalogue (both copies) and
+    `clips.ts` (type, FAMILY, FADES 0.03 at the joins) have the four clips. Seams (her-pops --seam) all 0.0 deg. In game
+    (shoot `watch`, deg per 1/60 s): dig chain max 28 (the walk-in), strike chain 64 to 69 only at the contacts.
+    Queued repeats: VillageLife times a contact from the tap, so a repeat queued mid-dig lands its world contact early
+    (the same node can't be acted on twice, so it only matters for a second node within reach).
+  - **Head still** (Pickup, Forage): the chest and head keyed the same from the palm's arrival to its leaving for the
+    bag (`looking(t0, t1)`: five keys, flat between t0+0.06 and t1-0.06), so the smooth curve is flat. Head turn over
+    the look: clip file mean 0.4 deg/s (max 5.2 at the edges), in game Pickup mean 0.42 max 5.0, Forage mean 0.38 max 2.9
+    (was mean 67, max 114). Forage's sniff at her nose taken out. Runtime follow-through springs were not needed.
+  - Worker rounds: 1 /delegate round (game wiring, tests, shoot sessions), brain-reviewed and approved first round;
+    DeepSeek cost not reported by ds-worker.
 - **Page 6 round 3 on review** (2026-11-29): same URL, https://claude.ai/artifact/WzzzMBZhZzmXTB9XhNr4sP (version 3;
   `specs/evidence/body-2m/page-6/spec-r3.json` (untracked), stills and sheets in `page-6/r3/`, clips `page/clips/pg63-*`;
   cards shovel-3, pickaxe-3, net-3, hands-3, with cast-2, tag-trophy-2, catch, after, tools carried as approved).
@@ -315,14 +344,23 @@ LandHeavy end neutral).
 
 ## Next
 
-1. Page 6 round 3 is on review: fold in its marks when relayed (cards shovel-3, pickaxe-3, net-3, hands-3).
-2. Then group 4, emotes (Cheer and Sad included), in a new `art/roblox/kit/HerEmotes.luau` merged into BodyAnims the
+1. Studio sync pending (Status above): when the coordinator says tethos-kit is back, sync HerTools, rebuild the 8 clips
+   in Her2m, save, report the version and hashes.
+2. Page 6 round 4 is on review: fold in its marks when relayed (cards shovel-4, pickaxe-4, hands-4).
+3. Then group 4, emotes (Cheer and Sad included), in a new `art/roblox/kit/HerEmotes.luau` merged into BodyAnims the
    way HerTools is (and wrapped in `local/export.sh`/`mods.sh`), smooth keys or curves, ending neutral where the
    catalogue says so; sync to Studio (ask the coordinator first), compare hashes and sums, save.
-3. Then the groups above in order, a page each. Phase 4 (camera) and the later phases after. The boat model and the
+4. Then the groups above in order, a page each. Phase 4 (camera) and the later phases after. The boat model and the
    player's dressing are creator-v2's.
 
 ## Tools and gotchas
+
+- Round 4: `run.sh` `cd`s into `web/`, so give it an absolute out-dir (a relative one lands under `web/specs/...`).
+  Shoot sessions `pg64-dig|strike` (three taps queued just before each stance, then the put-away and a walk off) and
+  `pg64-Pickup|Forage` with steps `head`/`headEnd: [ms, ms]` (her head's world turn in deg/s between two times after
+  the act). The raw videos need trimming and a crop round her (she is small in frame): ffmpeg `-ss/-to` and
+  `crop=iw*0.46:ih*0.8:...`. mkpage copies clips into `page/clips`; a carried card whose clip is already there must
+  point at a copy elsewhere (it refuses to copy a file onto itself).
 
 - Round 3 tools: `node scripts/her-pops.mjs --seam A B [Hold]` (the join where B follows A; a loop side is swept every
   0.25 s with the hold over its right arm). Shoot sessions `pg63-dig|strike|net|Pickup|Forage` with steps `tapTo`
