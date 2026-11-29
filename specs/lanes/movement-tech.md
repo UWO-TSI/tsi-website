@@ -120,7 +120,12 @@ The coordinator checks before anything goes on a page.
   third-party frames).
   - Questions on it: the lock key Y; toggle, hold or automatic with a weapon out; the camera lag numbers; and
     whether the forward ground dash keeps the sprint (movement lane's groundDash) or plays her forward Dash pose.
-- **Not synced to Studio.** body-2m holds tethos-kit; the coordinator says when it is free.
+- **Studio** (tethos-kit, place version 45, handed back): `ReplicatedStorage.MovementTech.HerTech` (hash 858220368)
+  and `ServerStorage.RBX_ANIMSAVES.MovementTech` (the 19 clips). Built from this branch's HerRig (347927768), HerIK
+  (4150580) and BodyAnims (186026074), with Studio's HerLoco (484666174, equal to the branch's), in a temporary
+  `MovementTech._build` folder that was then removed. Key and pose counts match the local export on all 19, and the
+  sums agree to within 1e-5. HerTech in MovementTech requires HerIK and HerLoco beside it, so require a build copy, not
+  that one. Nothing else in the place was touched.
 - Gates: tsc clean, eslint clean on changed files, vitest movement/character/clipRig 355/355 (RodAura's 3 failures
   predate this lane).
 
@@ -128,9 +133,7 @@ The coordinator checks before anything goes on a page.
 
 1. Wait for David's page 1 marks (the coordinator relays them). Redo cards per his marks; republish as round 2 with
    new card ids.
-2. Studio sync once tethos-kit is handed over: build HerTech's 19 clips into `RBX_ANIMSAVES.MovementTech`, put the
-   module in `ReplicatedStorage.MovementTech` (zstd + base64 as the movement lane does), and check pose sums against
-   the local export.
+2. After any clip change, re-sync the same way (ask the coordinator for tethos-kit first).
 3. When the movement lane changes Walk or Jog again: merge game/movement, re-export (`<scratch>/mt/iter.sh`), and run
    `<scratch>/mt/luau/check.luau`. The strafes re-derive by themselves.
 
