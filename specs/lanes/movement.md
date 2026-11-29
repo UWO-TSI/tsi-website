@@ -91,7 +91,7 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
   comments, marks in `approvals`; cards run, overlay, numbers, game, walk, idle). Built with `~/Developer/claudebrain-tools/review-page/mkpage.py`
   from `specs/evidence/movement/page-1/spec.json` (untracked: `*.json` is gitignored and its clips hold target frames).
   The page and its clips live in scratch only, because the side-by-side clips contain the third-party target.
-- **Sprint start and stop: built and self-checked, paused before a page** (David's page 1 marks came first). Not on a
+- **Sprint start and stop: built and self-checked, paused before a page** (commit 19725b629; David's page 1 marks came first). Not on a
   page, not synced to Studio, not seen by the coordinator. What exists (worker-built, brain-reviewed, 1 worker round):
   - The blend check: from Idle she faded to Walk (0.32 s), jogged it 0.72 s, then faded to Run at 9.25 u/s (0.24 s
     between two very different poses); on release the speed falls under Run in 1 frame, so she trotted a slowing Walk
