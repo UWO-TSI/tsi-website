@@ -162,6 +162,8 @@ for name, clip in pairs(Loco.clips) do M.clips[name] = clip end
 for name, clip in pairs(require(script.Parent.HerFish).clips) do M.clips[name] = clip end
 -- Her holds and tools (page 5): HerTools, each tool's beat with the hand solved to its grip.
 for name, clip in pairs(require(script.Parent.HerTools).clips) do M.clips[name] = clip end
+-- Raiden's run, walk and idle on her (lane movement, page 2): HerRaiden, the R6 keys retargeted.
+for name, clip in pairs(require(script.Parent.HerRaiden).clips) do M.clips[name] = clip end
 
 local function addPose(keyframe, path, r, style)
 	local parent = keyframe

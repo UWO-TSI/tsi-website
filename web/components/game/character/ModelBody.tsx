@@ -21,6 +21,12 @@ export const MODEL_BODY_HEIGHT = 2.07;
 /** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
 export const MODEL_BODY_RADIUS = 0.26;
 /**
+ * Her jump (lane movement page 2; David's page 3 mark: "longer airtime and hover in air longer before landing"): higher,
+ * slower to the top, a longer float at the apex while the button is held, a gentler fall, and FlameMagicMoveset's double
+ * jump. Laid over the movement tuning for her body only (PlayerAvatar), as her collision column is.
+ */
+export const MODEL_BODY_JUMP = { jumpHeight: 1.45, jumpApexTime: 0.36, fallGravity: 1.15, apexHangSpeed: 2.6, apexHangGravity: 0.3, airJumps: 1 } as const;
+/**
  * What she holds against today's size in the world (lane body-2m phase 3, audit item 4: 1.3 to 1.5x; David 2026-11-28:
  * "the fishing rod and tools need to be bigger in the avatars hand"; page 2: "even bigger by 10%", so 1.54): the rod (with its own ROD_SCALE), net, shovel,
  * pickaxe, weapon and leaf through her sockets, and the bobber with them. Dev ?bodygrow=<k> tries another size.
@@ -51,6 +57,18 @@ const DEV_HELD = (() => {
   return { held: t ? { url: t.model, hold: t.kind } as HeldView : null, leaf: q?.get("bodyleaf") === "1", oldLeaf: q?.get("bodyleafold") === "1" };
 })();
 type DevWindow = { __body?: CharacterMotion; __bodyForce?: Partial<CharacterMotion> };
+/**
+ * Dev (lane movement page 2): ?bodybase=raiden plays Raiden's run, walk and idle retargeted onto her (HerRaiden.luau) as
+ * her gaits, RaidenWalk as Walk and RaidenRun as Jog and Run, at their own ground speeds (m/s at rate 1), for David to
+ * judge them in the game against round 2.
+ */
+const RAIDEN_BASE = process.env.NODE_ENV === "development" && typeof location !== "undefined" && new URLSearchParams(location.search).get("bodybase") === "raiden";
+const RAIDEN_STRIDES = { Walk: 1.46, Jog: 7.5, Run: 7.5 } as const;
+function raidenGaits(clips: THREE.AnimationClip[]) {
+  const by = new Map(clips.map(c => [c.name, c]));
+  const as = (from: string, name: string) => { const c = by.get(from)!.clone(); c.name = name; return c; };
+  return [...clips.filter(c => !["Walk", "Jog", "Run", "Idle"].includes(c.name)), as("RaidenWalk", "Walk"), as("RaidenRun", "Jog"), as("RaidenRun", "Run"), as("RaidenIdle", "Idle")];
+}
 
 /**
  * Where each seat clip puts her seat above her feet (m): the lowest point of her hips and thighs (her back, lying) in
@@ -165,9 +183,9 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     s.traverse(o => { o.castShadow = true; o.frustumCulled = false; if ((o as THREE.Bone).isBone) bones.push(o as THREE.Bone); });
     const socket = (name: string) => { const o = s.getObjectByName(name)!; o.scale.setScalar(SOCKET_SCALE); return o; };
     if (!SEAT.size) measureSeats(gltf.scene, gltf.animations);
-    const r = new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
+    const r = new ClipRig(s, RAIDEN_BASE ? raidenGaits(gltf.animations) : gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
     r.fadeK = FADE_K;
-    r.strides = STRIDES;
+    r.strides = RAIDEN_BASE ? RAIDEN_STRIDES : STRIDES;
     const smear = new LimbSmear(s);
     return { r, smear };
   }, [gltf]);
@@ -187,7 +205,7 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     groundDash(m);
     body.r.animate(step * (m.rate ?? 1), m, walkSpeed);
     // The streak on the sprint's swaps only once the sprint carries the pose (not while a jog blends into it).
-    body.smear.update(step * (m.rate ?? 1), THREE.MathUtils.smoothstep(body.r.weightOf("Run"), 0.5, 1));
+    body.smear.update(step * (m.rate ?? 1), RAIDEN_BASE ? 0 : THREE.MathUtils.smoothstep(body.r.weightOf("Run"), 0.5, 1)); // Raiden's base has no streak
     followThrough(e, body.r.root, m, step, body.r.current);
   }, -1);
   return <group ref={group}>

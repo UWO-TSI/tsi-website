@@ -1066,6 +1066,19 @@
    "scrub": true
   },
   {
+   "name": "AirFast",
+   "length": 0.8,
+   "loop": true,
+   "frames": 24
+  },
+  {
+   "name": "AirFlip",
+   "length": 0.5,
+   "loop": false,
+   "frames": 15,
+   "endsNeutral": false
+  },
+  {
    "name": "Jump",
    "length": 0.133,
    "loop": false,

@@ -548,7 +548,7 @@ export class Bot {
 
   private onEvent(e: MoveEvent, t: number) {
     const s = this.s, clip = EVENT_CLIP[e.kind];
-    if (e.kind !== "recover") this.journal(EV[e.kind], e.kind === "land" || e.kind === "roll" || e.kind === "splash" || e.kind === "mantle" ? e.drop : 0, t);
+    if (e.kind !== "recover" && e.kind !== "airjump") this.journal(EV[e.kind], e.kind === "land" || e.kind === "roll" || e.kind === "splash" || e.kind === "mantle" ? e.drop : 0, t);
     if (clip && !(e.kind === "dash" && s.mode === "glide")) this.journal(EV.play, clip, t);
     switch (e.kind) {
       case "jump": case "long": case "dashjump": case "hop": case "slidejump":

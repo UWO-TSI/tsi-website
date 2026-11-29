@@ -75,6 +75,42 @@ describe("the jump", () => {
   });
 });
 
+describe("the double jump (FlameMagicMoveset)", () => {
+  const twice = { ...T, airJumps: 1 };
+  /** Jump at 0, tap in the air at each of `taps` (seconds); the events and the highest point. */
+  const run = (t: MoveTuning, taps: number[], seconds = 1.6) => {
+    const events: string[] = [];
+    let top = 0;
+    drive(createMoveState(0, 0, flat), flat, seconds, time => ({ jumpPressed: at(time, 0), jump: time < 0.45, airJump: taps.some(w => at(time, w)) }),
+      s => { events.push(...kinds(s.events)); top = Math.max(top, s.y); }, t);
+    return { events, top };
+  };
+  it("is off in the base kit", () => {
+    expect(run(T, [0.3]).events).not.toContain("airjump");
+  });
+  it("waits a moment after leaving the ground", () => {
+    expect(run(twice, [0.1]).events).not.toContain("airjump");
+    expect(run(twice, [0.3]).events).toContain("airjump");
+  });
+  it("goes higher than one jump, once per airtime", () => {
+    const one = run(twice, []), two = run(twice, [0.3, 0.5]);
+    expect(two.events.filter(k => k === "airjump")).toHaveLength(1);
+    expect(two.top).toBeGreaterThan(one.top + 0.5);
+  });
+  it("lands on its feet: no stagger, however high it went", () => {
+    const { events } = run({ ...twice, jumpHeight: 1.45, jumpApexTime: 0.36 }, [0.3]);
+    expect(events).toContain("airjump");
+    expect(events).toContain("land");
+    expect(events).not.toContain("recover");
+  });
+  it("comes back after landing", () => {
+    const events: string[] = [];
+    drive(createMoveState(0, 0, flat), flat, 3, time => ({ jumpPressed: at(time, 0) || at(time, 1.5), jump: time < 0.45 || (time >= 1.5 && time < 1.95), airJump: at(time, 0.3) || at(time, 1.8) }),
+      s => events.push(...kinds(s.events)), twice);
+    expect(events.filter(k => k === "airjump")).toHaveLength(2);
+  });
+});
+
 describe("the bunny-hop (row 249)", () => {
   const TAKEOFF = new Set(["jump", "hop", "long", "dashjump"]);
   /** Sprint up to speed, then press Space and hold it for `release` seconds. */

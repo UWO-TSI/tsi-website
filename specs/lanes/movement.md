@@ -29,6 +29,15 @@ His page 3 notes on movement (body-2m lane, 2026-11-28) still apply where the ta
 
 ## David's decisions (newest first)
 
+**Page 2 brief (2026-11-29, relayed by the coordinator).** David pasted the handoff source list and said "read these
+and use these as the bases for the movement reference". Task 1: retarget Raiden's run, walk and idle onto her (his call
+per gait: Raiden base, round 2, or a blend), synced to walk 7.4, jog 12, sprint 16, side by side with round 2 and the
+target. Task 2: the jump set from FlameMagicMoveset's double jump and flip, day3's jump particle and day4's landing sound
+and shake, plus his page 3 jump notes. Coordinator answers: (a) on her dev body, FlameMagic's double jump with a
+re-authored flip on a second Space tap, Space held still glides, out of combat's Air Step; whether it is universal or a
+mountain unlock (progression stage 3, `moveUnlocks.ts`) is a question on the jump card. (b) The game's land SFX, louder
+on a heavy landing; day3/day4 numbers onto `shakeCamera` and juice.ts's dust; say day3's emitters are missing.
+
 **Page 1 marks (2026-11-28, relayed by the coordinator).** They change the order: the run and walk are redone first;
 sprint start and stop pause and build on them.
 - run (redo): "lacks the effect of white blur thing between stride, also body too low for this model, make the waist higher, and i need the stride to look like strides its too fast, so maybe when legs extend it slows down a bit"
@@ -124,10 +133,10 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 
 | File | What it has | Use |
 |---|---|---|
-| RaidenShowcase.rbxl | R6 rig `katlel7meer` with a sword. run 0.475 s (continuous swings of about 100 degrees, one arm back for the sword), walk 0.983 s (a 20 degree stroll), Idle 1.66 s, baked at 60 fps | Reference only: none matches the target's held-pose run, and the walk would slide at 7.4 u/s. |
-| FlameMagicMoveset-2.rbxl | `StarterPack.[Fire Magic Moveset].Dash.DashHandler` with presets forward, back, left and right; DoubleJump, Flip; X.Punching, Hurt1 to 3, Knockback, FollowupPunch; client VFX scripts | The dash and combat steps: reuse the scripts and timing, re-author the animations (their ids don't load). |
-| day3.rbxm | dragonwound skill: a ModuleScript (5.4 KB) and a KeyframeSequence | The jump particle; to read at the jump step. |
-| day4.rbxm | gravthrust skill: a ModuleScript (7.4 KB) and a KeyframeSequence | The landing sound and shake; to read at the jump step. |
+| RaidenShowcase.rbxl | R6 rig `katlel7meer` with a katana. run 0.475 s, walk 0.983 s, Idle 1.661 s (59 fps keys). Also intro 14.98 s, finisher 12.61 s, outro 5.92 s, stealth 4.05 s on the hero, a camera sequence for each (`CameraController.AnimSaves`), and victim rigs: for cutscenes and a combat finisher later | Retargeted for page 2 (`HerRaiden.luau`, `RaidenData.luau`; spec `specs/movement/raiden-and-jump.md`). Synced, the walk needs rate 5.07 at 7.4 and the run 1.6 / 2.13 at 12 / 16. |
+| FlameMagicMoveset-2.rbxl (RolfSpeaker; VFX Akishuru, spawner wxrv) | `StarterPack.[Fire Magic Moveset].Dash.DashHandler` with presets forward, back, left and right; DoubleJump (0.25 s after Freefall, once, CameraOffset -3 studs eased back 0.5 s Sine Out); Sprint (double tap W, WalkSpeed 30); no flip logic (V.Flip is an unused id); X.Punching, Hurt1 to 3, Knockback, FollowupPunch; client VFX scripts; CameraShaker (EZ Camera Shake) | Double jump ported (page 2). The dash and strafe-lean are lane movement-tech's; combat later: reuse the scripts and timing, re-author the animations (their ids don't load). |
+| day3.rbxm | booderman529's dragonwound: the `jump` Part is emitted at HRP -2.25 as the launch starts (0.4 s in); its emitters are NOT in the file (they live in the creator's day1.rbxl) | Timing ported: her take-off dust waits for the wind-up. |
+| day4.rbxm | booderman529's gravthrust: `floorland` on Landed (Roblox id only), `ShakeOnce(2.85, 25, 0, 0.45)` | Ported: her landing shake; the game's land SFX, louder when heavy. |
 
 They're read without Studio by `rbx.py` in scratch, a small parser for the Roblox binary format (zstd chunks through
 the `zstd` CLI). Recreate it if scratch is cleared: INST, PROP and PRNT chunks, with interleaved and zigzag-encoded
