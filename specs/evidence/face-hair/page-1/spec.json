@@ -1,16 +1,86 @@
-{"out": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1", "file": "index.html",
- "title": "Her Face, Round 1",
- "lede": "The face redone on your 2 m body, before any hair or clothes. Every eye, mouth and accent in the creator is painted straight onto her own head, with no shell and no seam. It's placed by the face markers in your model: the eyes sit on your eye markers, and the mouth lands within a few millimetres of your mouth marker with no stretching. Round 2 stretched the face to fit. This round measures the canvas along the curve of her head, the way today's head does, so every feature keeps its shape from every angle. Her head is still the 1.15 stand-in. When your head reference comes, the face refits from its markers automatically. These are close-up stills with no hair yet, under the game's sun and sky colours. Mark each card approve or redo and add a note.",
+{
+ "out": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1",
+ "file": "index.html",
+ "title": "Her Face, Round 2",
+ "lede": "Your page 1 marks, done. Redone first: the eyes you named and every low eye moved, no mouth or eye cut off any more, and her face no longer swaps to the old expression faces. Each change is stored per style, so it refits when your head reference comes. Below them are the cards you approved, as they were. Angles was unmarked, so it's still open. Mark the three redone cards approve or redo and add a note.",
  "items": [
-  {"id": "angles", "label": "The default face from every angle", "facts": "The front, both three-quarters, both sides, from above, from below and from the back. Nothing smears round the sides, and nothing is drawn on the back of the head. The ears and the facets under the chin belong to the stand-in head.", "img": "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/fh/ang_girl_def.jpg"},
-  {"id": "reflection", "label": "In the reflection framing", "facts": "How the face reads in the creator: seen in the water from the creator's face camera, so mirrored and from a little below. Shown with three looks (the default, a smiling face, big shiny eyes). The creator-v2 lane is redoing her pose at the boat, so these angles are close to the final shot but not the scene itself.", "img": "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/fh/refl_girl.jpg"},
-  {"id": "size", "label": "Eye size: grown toward your own eyes", "facts": "Left: your model's own face meshes. Middle: today's eyes at today's size on her head, which read small next to yours. Right: what this round ships. Each eye style grows by up to 1.3x toward your eye size, but never past a set size, so styles that are already big (big shiny, teary, swirl) stay as they are and never crowd the other eye or the mouth. The mouth is 1.1x. If you want them bigger or smaller, it's one number.", "img": "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/fh/size.jpg"},
-  {"id": "eyes", "label": "All 35 eye styles", "facts": "Each eye style from the front and three-quarter, on the default mouth. The paired styles (daze, nervous) draw as one piece across the face.", "img": "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/fh/sheet_eye.jpg"},
-  {"id": "mouths", "label": "All 36 mouths", "facts": "Each mouth from the front and three-quarter, on the default eyes. Two mouths from your set are drawn high in their cells (buck tooth and pill). On her head they touched the bigger eyes, so they sit lower on her head only. Today's character is unchanged.", "img": "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/fh/sheet_mouth.jpg"},
-  {"id": "accents", "label": "All 11 accents", "facts": "Blush, blush band, freckles, mole, nose blush, nose shade, pink nose, rosy cheeks, soft blush, stitches and the sweat drop, each on the default face.", "img": "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/fh/sheet_extra.jpg"},
-  {"id": "faces", "label": "Your 12 whole faces", "facts": "The whole faces from your set, each with its own eye, mouth and accents, from her right, the front and her left. Your size fits for each face still apply.", "img": "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/fh/sheet_face.jpg"},
-  {"id": "motion", "label": "Blink, expressions and talking", "facts": "The blink frames (open, half, closed), the five expressions the clips use (happy, surprised, sad, angry, sleepy) and the four talking mouths. They run as they do today: blinks every 2 to 6 seconds, and the mouth cycles while she talks.", "img": "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/fh/anim.jpg"},
-  {"id": "skins", "label": "Every skin tone", "facts": "The ten skins you can pick, with her whole body tinted to match the face. On the two darkest skins the eyes get today's soft light rim so they still read.", "img": "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/fh/skins.jpg"},
-  {"id": "boy", "label": "His body too", "facts": "The same face on the boy build of your model, which the game uses by default in dev. His markers are a little higher on the head, and the face follows them. Shown with the smiling face from every angle.", "img": "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/fh/ang_boy_f22.jpg"},
-  {"id": "world", "label": "In the game", "facts": "Her as the player on the island plaza (the dev body switch). Front close-up, three-quarter, full length and the normal play camera. This is a random signed-out look with a dark skin tone. In the world the face uses the smaller atlas, as today's characters do.", "img": "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/fh/world.jpg"}
- ]}
+  {
+   "id": "eyes-2",
+   "label": "Eyes, redone: the ones you named",
+   "facts": "Close dots moved down onto the eye line. Stare is further apart. Mochi and doll lash are slightly higher. Every eye style that sat below the default eye line came up by most of the gap, never more than about 3 cm: offset, tiny dots, square dots, big shiny, bean, spiral, retro wink, weird eyes, and a few smaller ones a little. Teary closed stays where it was: its tears hang low, but its eye line is right. Square dots and tiny dots have one dot a little lower than the other. That's how you drew them on your own heads, so I left it. Front, three-quarter and side.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1/r2/eye_marked.jpg"
+  },
+  {
+   "id": "eyes-all-2",
+   "label": "All 35 eye styles, round 2",
+   "facts": "Every eye style from the front, three-quarter and side, on the default mouth.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1/r2/sheet_eye.jpg"
+  },
+  {
+   "id": "mouths-2",
+   "label": "Mouths, redone: none cut off",
+   "facts": "The cut wasn't her head. When your faces were packed into the face texture, anything past the edge of the face area was trimmed, so drumstick, drool, open smile, long drool, tired drool and jagged shout lost their lower part. Seven eyes lost an edge the same way: cat wide, big shiny, teary closed, doll lash, nervous, sleepy and chill. They're rebuilt whole now. Every other face part is pixel for pixel unchanged. Today's character uses the same texture, so these 13 parts are now whole on it too. Drool also sits a little higher on her head, because it ran off her short chin.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1/r2/mouth_cut.jpg"
+  },
+  {
+   "id": "mouths-all-2",
+   "label": "All 36 mouths, round 2",
+   "facts": "Every mouth from the front, three-quarter and side, on the default eyes.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1/r2/sheet_mouth.jpg"
+  },
+  {
+   "id": "motion-2",
+   "label": "Motion, redone: her face never changes to another",
+   "facts": "No animation swaps her face any more. The old happy, surprised, sad, angry and sleepy faces are gone, and so are the four old talking mouths. Her own eyes and mouth stay through every clip, for players and residents alike. When she talks, the mouth steps between her own mouth and the small open mouth from your Dizzy face, which you approved on the faces card. Shown on three looks: at rest, talking, blink half, blink closed. Question: should the blink go too? Today it closes her own eyes every 2 to 6 seconds, but only on eye styles drawn with a closed frame (the F eyes). Your 12 faces don't have one, so they never blink. Say 'no blink' in the note to drop it.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1/r2/sheet_motion.jpg"
+  },
+  {
+   "id": "angles",
+   "label": "The default face from every angle",
+   "facts": "The front, both three-quarters, both sides, from above, from below and from the back. Nothing smears round the sides, and nothing is drawn on the back of the head. The ears and the facets under the chin belong to the stand-in head.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1/r1/angles.webp"
+  },
+  {
+   "id": "reflection",
+   "label": "In the reflection framing (approved)",
+   "facts": "How the face reads in the creator: seen in the water from the creator's face camera, so mirrored and from a little below. Shown with three looks (the default, a smiling face, big shiny eyes). The creator-v2 lane is redoing her pose at the boat, so these angles are close to the final shot but not the scene itself.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1/r1/reflection.webp"
+  },
+  {
+   "id": "size",
+   "label": "Eye size: grown toward your own eyes (approved)",
+   "facts": "Left: your model's own face meshes. Middle: today's eyes at today's size on her head, which read small next to yours. Right: what this round ships. Each eye style grows by up to 1.3x toward your eye size, but never past a set size, so styles that are already big (big shiny, teary, swirl) stay as they are and never crowd the other eye or the mouth. The mouth is 1.1x. If you want them bigger or smaller, it's one number.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1/r1/size.webp"
+  },
+  {
+   "id": "accents",
+   "label": "All 11 accents (approved)",
+   "facts": "Blush, blush band, freckles, mole, nose blush, nose shade, pink nose, rosy cheeks, soft blush, stitches and the sweat drop, each on the default face.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1/r1/accents.webp"
+  },
+  {
+   "id": "faces",
+   "label": "Your 12 whole faces (approved)",
+   "facts": "The whole faces from your set, each with its own eye, mouth and accents, from her right, the front and her left. Your size fits for each face still apply.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1/r1/faces.webp"
+  },
+  {
+   "id": "skins",
+   "label": "Every skin tone (approved)",
+   "facts": "The ten skins you can pick, with her whole body tinted to match the face. On the two darkest skins the eyes get today's soft light rim so they still read.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1/r1/skins.webp"
+  },
+  {
+   "id": "boy",
+   "label": "His body too (approved)",
+   "facts": "The same face on the boy build of your model, which the game uses by default in dev. His markers are a little higher on the head, and the face follows them. Shown with the smiling face from every angle.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1/r1/boy.webp"
+  },
+  {
+   "id": "world",
+   "label": "In the game (approved)",
+   "facts": "Her as the player on the island plaza (the dev body switch). Front close-up, three-quarter, full length and the normal play camera. This is a random signed-out look with a dark skin tone. In the world the face uses the smaller atlas, as today's characters do.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-1/r1/world.webp"
+  }
+ ]
+}
