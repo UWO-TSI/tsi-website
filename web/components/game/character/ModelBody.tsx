@@ -152,7 +152,7 @@ function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: nu
 }
 
 /** How far over her right hand's grip point a thing in her open palm rests (world units). */
-const PALM_UP = 0.07;
+const PALM_UP = 0.09;
 /** Module scope (the react compiler): her right palm into forageLift's `palm` for a thing she holds up to look at. */
 function palmAt(hand: THREE.Object3D) {
   hand.getWorldPosition(at);

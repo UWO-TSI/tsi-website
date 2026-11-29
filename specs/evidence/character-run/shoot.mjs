@@ -389,6 +389,31 @@ Object.assign(SESSIONS, {
   "pg62-epic": fish62("epic", "fish_king_salmon", null, null),
 });
 
+// Page 6 round 3: the joins. Each tool walked in side on (a tracking camera), tapped three times in a row the way play
+// does it (tsi:emote, as a click on the tool), and walked out; the net tapped four times (the sweep and the swing down
+// in turn); a real pickup and a real forage (the find rests in her palm), filmed side on.
+const tap = (clip, n, every, shot) => Array.from({ length: n }, (_, k) => [{ event: ["tsi:emote", { clip }] },
+  ...(shot ? [{ wait: shot[0] }, { shot: `${shot[1]}-${k + 1}` }, { wait: every - shot[0] }] : [{ wait: every }])]).flat();
+const chain63 = (tag, held, clip, n, every, hit) => ({ jpg: true, q: `${P1}&bodyheld=${held}`, steps: [
+  { teleport: [20.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 0.6 } }, { wait: 3000 }, { hud: false },
+  { cam: { rel: true, dist: 5.2, off: 0.9, h: 1.9, look: 1.05 } }, { wait: 600 },
+  { clip: `pg63-${tag}` }, { wait: 400 }, { watch: true }, { tapTo: [4, 0] }, { wait: 1150 },
+  ...tap(clip, n, every),
+  { tapTo: [5, 0] }, { wait: 1600 }, { watchEnd: true }, { wait: 8000 }, { clip: null },
+] });
+const gather63 = kind => ({ jpg: true, catch: "evidence", q: P1, steps: [
+  { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 3000 }, { hud: false },
+  { gather: kind }, { wait: 1500 }, { cam: { rel: true, dist: 3.8, off: 0.9, h: 1.2, look: 0.45 } }, { wait: 800 },
+  { clip: `pg63-${kind}` }, { wait: 600 }, { act: true }, { wait: 1700 }, { shot: `pg63-${kind}-look` }, { wait: 300 }, { shot: `pg63-${kind}-look2` }, { wait: 3800 }, { clip: null },
+] });
+Object.assign(SESSIONS, {
+  "pg63-dig": chain63("dig", "shovel-basic", "Dig", 3, 2700, 1100),
+  "pg63-strike": chain63("strike", "pickaxe-basic", "Strike", 3, 2000, 880),
+  "pg63-net": chain63("net", "net-basic", "Net", 4, 1900, 870),
+  "pg63-Pickup": gather63("Pickup"),
+  "pg63-Forage": gather63("Forage"),
+});
+
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });
 for (const name of want) {
   const S = SESSIONS[name];
@@ -407,6 +432,7 @@ for (const name of want) {
       if (req.method() === "GET") return route.fulfill(got({ collections: [] }));
       if (body.action === "cast") return route.fulfill(got({ ok: true, catch: { item_key: S.catch, size_cm: 31, roll: "evidence" } }));
       if (body.action === "land") return route.fulfill(got({ ok: true, catch: { item_key: S.catch, size_cm: 31, total_collected: 1, new_record: false } }));
+      if (body.action === "harvest") return route.fulfill(got({ ok: true, catch: { item_key: "evidence", size_cm: 4, total_collected: 2, new_record: false } }));
       return route.fulfill({ status: 401, body: "{}" });
     });
     await page.route("**/api/collections/bag", route => route.fulfill({ status: 401, body: "{}" }));
@@ -473,6 +499,42 @@ for (const name of want) {
       const ks = k.split("+"); for (const x of ks) await page.keyboard.down(x); await page.waitForTimeout(ms); for (const x of ks.reverse()) await page.keyboard.up(x);
     }
     else if ("clip" in st) st.clip ? await startClip(st.clip) : await stopClip();
+    else if ("gather" in st) console.log(`[${name}] gather`, await page.evaluate(kind => {
+      // The nearest thing of this kind to gather (VillageLife's dev __forage), stood 1.1 from, facing it.
+      const s = window.__move.sim.current.state, list = [...(window.__forage?.values() ?? [])].filter(t => t.clip === kind);
+      list.sort((a, b) => Math.hypot(a.at[0] - s.x, a.at[1] - s.z) - Math.hypot(b.at[0] - s.x, b.at[1] - s.z));
+      const t = list[0]; if (!t) return "none";
+      window.__gather = t.id;
+      window.__move.teleport(t.at[0] - 1.1, t.at[1], Math.PI / 2);
+      return `${t.id} ${t.label} at ${t.at.map(v => v.toFixed(1))}`;
+    }, st.gather));
+    else if ("watch" in st) await page.evaluate(() => {
+      // Her bones' world turns every rendered frame (the pop check in the game itself): the fastest turn of each, as
+      // degrees per 1/60 s (so a slow frame doesn't read as a pop), and when (ms from the start of the watch), until watchEnd.
+      const st = window.__orbit.three(), b = st.scene.getObjectByName("player-body"), Q = st.camera.quaternion.constructor;
+      const names = ["UpperTorso", "Head", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightLowerLeg", "LeftLowerLeg"];
+      const bones = names.map(n => b.getObjectByName(n)).filter(Boolean), prev = bones.map(() => []), t0 = performance.now();
+      const w = window.__watch = { on: true, worst: {}, frames: 0, dts: [] };
+      let last = t0;
+      const step = now => {
+        if (!w.on) return;
+        w.frames++; w.dts.push(now - last); last = now;
+        // Over the last three frames (a single frame's clock jitters against the game's own delta).
+        bones.forEach((bn, i) => {
+          const q = bn.getWorldQuaternion(new Q()), h = prev[i], p = h.length === 3 ? h[0] : null;
+          h.push({ q, now }); if (h.length > 3) h.shift();
+          if (p) { const a = 2 * Math.acos(Math.min(1, Math.abs(p.q.dot(q)))) * 180 / Math.PI * (1000 / 60) / Math.max(1, now - p.now);
+            if (!w.worst[bn.name] || a > w.worst[bn.name][0]) w.worst[bn.name] = [a, Math.round(now - t0)]; }
+        });
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    else if ("watchEnd" in st) console.log(`[${name}] watch`, await page.evaluate(() => { const w = window.__watch; w.on = false;
+      const dt = w.dts.slice(1).sort((a, b) => a - b), med = dt[dt.length >> 1];
+      return `${w.frames} frames, median ${med.toFixed(1)} ms; fastest turn (deg per 1/60 s @ ms): ` + Object.entries(w.worst).map(([k, [a, t]]) => `${k} ${a.toFixed(0)}@${t}`).join(", "); }));
+    else if ("tapTo" in st) await page.evaluate(([dx, dz]) => { const s = window.__move.sim.current.state; window.__move.tapTo(s.x + dx, s.z + dz); }, st.tapTo);
+    else if ("act" in st) await page.evaluate(() => window.dispatchEvent(new CustomEvent("tsi:peaceful-act", { detail: { id: window.__gather } })));
     else if ("tripGo" in st) await page.evaluate(([a, b]) => window.__trip.start(a, b), st.tripGo);
     else if ("stamina" in st) await page.evaluate(v => { window.__move.sim.current.state.stamina = v; }, st.stamina);
     else if ("fish" in st) {

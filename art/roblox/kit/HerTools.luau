@@ -14,6 +14,7 @@
 local Loco = require(script.Parent.HerLoco)
 local Fish = require(script.Parent.HerFish)
 local K = require(script.Parent.HerIK)
+local RIG = require(script.Parent.HerRig)
 local aim, stance = Fish.aim, Fish.stance
 local T = {}
 local G = K.ground
@@ -218,9 +219,11 @@ local STRIKE = track({
 
 -- The net (her body: 1.8 s, hit 0.48: across the bug at 0.86 s; page 6 mark: "slower less intense, look online for
 -- reference, should wave it across"): as a sweep net is used, both hands on the handle (the left at its end), the hoop
--- swung across in front of her in one easy arc from her right to her left, its opening leading, her body turning with
--- it; then the flip (the hoop turned over so the bag hangs over the rim and the bug can't get out), and the net held up
--- to look in.
+-- swung across in front of her in one arc from her right to her left, its opening leading, her body turning with it;
+-- then the flip (the hoop turned over so the bag hangs over the rim and the bug can't get out), and the net held up to
+-- look in. Round 2 mark: "looks good, have a vericle one too, start slow and go fast": the wind-up eases out to her
+-- right and cocks there a breath (0 to 0.66 s), then the hoop snaps across through the bug (about 590 deg/s through the
+-- contact) and slows into the follow-through.
 local function hoop(phi, rise) -- the net's way: `phi` degrees round her (0 ahead, + her right), rising `rise`
 	local a = math.rad(phi)
 	return K.unit({ math.sin(a), rise, -math.cos(a) })
@@ -231,16 +234,45 @@ local function gripAround(phi, y) local a = math.rad(phi * 0.55); return { 0.25 
 local NET_CARRY = with(N, Loco.clips.HoldTool.fn(0))
 local NP = { pole = { 1, -0.6, 0.2 }, poleL = { -1, -0.4, 0.4 } }
 local function nb(t, b, phi, y, rise, face, at) return { t, b, "netHold", at or gripAround(phi, y), hoop(phi, rise), -0.45, { pole = NP.pole, poleL = NP.poleL, face = face or sweepFace(phi) } } end
+-- The flip (the hoop turned over, coming back to the front) and the net held up to look in: both swings end so.
+local FLIP = nb(1.32, B(0.12, 8, -0.02, { 0, 6, 0 }, { -10, -6, 0 }, -0.3, 0.3), -22, -0.05, 0.3, { 0, 1, 0.2 }, { -0.05, 0.05, -1.8 })
+local LOOK = nb(1.54, B(0.06, 2, 0, { 2, 2, 0 }, { -4, 0, 0 }, -0.3, 0.3), -6, 0.3, 1.1, { 0, 0.2, 1 }, { 0.15, 0.45, -1.75 })
 local NET = track({
 	{ 0, NET_CARRY },
-	nb(0.36, B(0.12, -16, 0.04, { 2, -14, 0 }, { -10, 18, 0 }, -0.3, 0.3), 80, -0.15, 0.15),
-	nb(0.58, B(0.16, -12, 0.03, { 0, -10, 0 }, { -12, 12, 0 }, -0.3, 0.3), 58, -0.25, 0.05),
+	-- Wound out to her right (slowly), and cocked there a breath.
+	nb(0.42, B(0.12, -16, 0.04, { 2, -14, 0 }, { -10, 18, 0 }, -0.3, 0.3), 80, -0.15, 0.15),
+	nb(0.66, B(0.13, -19, 0.045, { 3, -16, 0 }, { -10, 20, 0 }, -0.3, 0.3), 90, -0.12, 0.17),
+	-- Then fast: across through the bug, her body uncoiling.
+	nb(0.78, B(0.17, -9, 0.03, { 0, -8, 0 }, { -12, 10, 0 }, -0.3, 0.3), 50, -0.28, 0.05),
 	nb(0.864, B(0.22, 2, 0, { -6, 0, 0 }, { -14, 0, 0 }, -0.3, 0.3, -2), 0, -0.4, -0.05),
-	nb(1.08, B(0.18, 16, -0.03, { -2, 12, 0 }, { -12, -12, 0 }, -0.3, 0.3), -52, -0.25, 0.05),
-	-- The flip: the hoop turned over, coming back to the front.
-	nb(1.3, B(0.12, 8, -0.02, { 0, 6, 0 }, { -10, -6, 0 }, -0.3, 0.3), -22, -0.05, 0.3, { 0, 1, 0.2 }, { -0.05, 0.05, -1.8 }),
-	-- Held up to look in.
-	nb(1.52, B(0.06, 2, 0, { 2, 2, 0 }, { -4, 0, 0 }, -0.3, 0.3), -6, 0.3, 1.1, { 0, 0.2, 1 }, { 0.15, 0.45, -1.75 }),
+	nb(0.95, B(0.2, 13, -0.025, { -3, 10, 0 }, { -12, -10, 0 }, -0.3, 0.3), -50, -0.27, 0.04),
+	-- The follow-through, slowing.
+	nb(1.1, B(0.17, 18, -0.03, { -2, 14, 0 }, { -12, -14, 0 }, -0.3, 0.3), -64, -0.2, 0.08),
+	FLIP,
+	LOOK,
+	{ 1.8, NET_CARRY },
+})
+
+-- The net swung down (NetDown, her body: 1.8 s, the same contact as the sweep; round 2 mark: "have a vericle one too,
+-- start slow and go fast"): raised slowly overhead in both hands, cocked back a breath, then brought down fast over
+-- the top onto the ground in front of her, her body folding with it, its opening leading; held pressed over the bug a
+-- moment, then the same flip and look as the sweep. The game takes the two swings in turn (useWorldClips `netSwing`).
+local function nd(t, b, at, dir) return { t, b, "netHold", at, K.unit(dir), -0.45, { pole = NP.pole, poleL = NP.poleL, face = lead(dir) } } end
+local NETDOWN = track({
+	{ 0, NET_CARRY },
+	-- Up overhead (slowly), her chest lifting, her eyes on the spot ahead.
+	nd(0.5, B(0.02, -4, 0.02, { 6, -4, 0 }, { 4, 4, 0 }, -0.3, 0.3, 2), { 0.45, 2.05, -0.9 }, { 0.12, 0.95, 0.28 }),
+	-- The top: a breath, the net leaning back over her.
+	nd(0.68, B(0, -6, 0.03, { 10, -6, 0 }, { 6, 6, 0 }, -0.3, 0.3, 4, -0.04), { 0.42, 2.3, -0.65 }, { 0.08, 0.86, 0.5 }),
+	-- Down (fast): over the top and onto the ground in front.
+	nd(0.8, B(0.25, -2, 0.01, { -12, -2, 0 }, { -14, 2, 0 }, -0.3, 0.3, -4, 0.08), { 0.38, 1.25, -1.5 }, { 0.05, 0.6, -0.8 }),
+	nd(0.864, B(0.55, 0, 0, { -30, 0, 0 }, { -22, 0, 0 }, -0.3, 0.3, -8, 0.2), { 0.3, -1.22, -1.55 }, { 0.03, -0.47, -0.88 }),
+	-- Pressed down over it (the hoop stops on the ground, a small give), a small wiggle.
+	nd(0.9, B(0.57, 1, 0, { -31, 1, 0 }, { -23, 0, 0 }, -0.3, 0.3, -8, 0.21), { 0.31, -1.2, -1.55 }, { 0.04, -0.45, -0.89 }),
+	nd(0.98, B(0.58, 2, 0, { -31, 2, 0 }, { -24, 0, 0 }, -0.3, 0.3, -8, 0.22), { 0.32, -1.18, -1.55 }, { 0.06, -0.44, -0.9 }),
+	nd(1.12, B(0.56, -2, 0, { -30, -2, 0 }, { -22, 0, 0 }, -0.3, 0.3, -8, 0.2), { 0.28, -1.15, -1.55 }, { 0, -0.43, -0.9 }),
+	FLIP,
+	LOOK,
 	{ 1.8, NET_CARRY },
 })
 
@@ -260,34 +292,68 @@ end
 -- Coming up from the knees: a crouch over both feet.
 local RISE = body(0.75, 2, 0, { -16, 2, 0 }, { -10, 0, 0 }, -0.2, 0.15, -8)
 RISE.RightUpperArm, RISE.RightLowerArm, RISE.LeftUpperArm, RISE.LeftLowerArm = { 30, 0, -12 }, { 70, 0, 0 }, { 24, 0, 14 }, { 40, 0, 0 }
+-- Her right hand open, palm up, at `at` with its fingers along `fingers` (round 2 mark: "look at it palm up"): what she
+-- picked up rests on it while she looks (VillageLife holds it at her palm, forageLift `palm`). The palm is the hand's
+-- -X side, so its +X goes down; `pole` is the elbow's way.
+local function palmUp(at, fingers, pole)
+	local function turn(f)
+		local y = K.scale(K.unit(f), -1)
+		local down = { 0, -1, 0 }
+		local x = K.unit(K.sub(down, K.scale(y, y[1] * down[1] + y[2] * down[2] + y[3] * down[3])))
+		local z = { x[2] * y[3] - x[3] * y[2], x[3] * y[1] - x[1] * y[3], x[1] * y[2] - x[2] * y[1] }
+		return { x[1], y[1], z[1], x[2], y[2], z[2], x[3], y[3], z[3] }
+	end
+	return function(p)
+		pole = pole or { 0.9, -0.6, 0.2 }
+		K.reach(p, "Right", at, turn(fingers), pole)
+		-- The hand in line with the forearm, half way (the palm tips toward her eyes as she looks, the wrist not cocked
+		-- back): solved again with the fingers between the asked way and the forearm's.
+		local elbow = K.fk(p, "RightLowerArm")
+		K.reach(p, "Right", at, turn(K.add(K.unit(fingers), K.unit(K.sub(at, elbow)))), pole)
+		-- A palm turned up is a forearm turned (supinated), not a wrist wrung round: the twist moves out of the wrist into
+		-- the forearm's roll about its own length (the wrist stays where it is), up to 100 degrees of it.
+		local u, la, h = K.unit(RIG.offset.RightHand), K.euler(p.RightLowerArm), K.euler(p.RightHand)
+		local best, bestA = 0, math.huge
+		for a = -100, 100, 5 do
+			local w = K.mul(K.about(u, -math.rad(a)), h)
+			local turn = math.acos(math.clamp((w[1] + w[5] + w[9] - 1) / 2, -1, 1))
+			if turn < bestA then best, bestA = a, turn end
+		end
+		p.RightLowerArm = K.angles(K.mul(la, K.about(u, math.rad(best))))
+		p.RightHand = K.angles(K.mul(K.about(u, -math.rad(best)), h))
+	end
+end
 -- Her bag (a satchel at her right hip, behind): where the hand puts what she found.
 local BAG = { 0.74, -1.42, 0.12 }
 
 -- Picking something up (her body: 2.8 s, hit 0.40: the grasp at 1.12 s; page 6 mark: "when picking up, hand should hold
--- infront of you, head turns, checks what is picked up then put in bag and stand up"): down onto her knee, slowly;
--- reaching to the ground; the grasp; the hand up in front of her, her head tilting round to look at it while the hand
--- turns it over; into the bag at her hip; and up.
+-- infront of you, head turns, checks what is picked up then put in bag and stand up"; round 2: "look at it palm up"):
+-- down onto her knee, slowly; reaching to the ground; the grasp; her hand up in front of her chest and opened palm up,
+-- the find resting on it, her head bowed and tilting one way and the other to look at it while the palm rocks a little;
+-- into the bag at her hip; and up.
+local PALM = { 0.3, -0.55, -2.0 }
+local function palmAt(d) return K.add(PALM, d or { 0, 0, 0 }) end
 local PICKUP = {
 	{ 0, N },
 	{ 0.6, kneel(-34, { -18, 0, 0 }, { 0.3, G + 0.7, -1.2 }, { 0, -1, -0.4 }) },
 	{ 0.92, kneel(-40, { -22, 0, 0 }, { 0.28, G + 0.45, -1.2 }, { 0, -1, -0.3 }) },
 	{ 1.12, kneel(-40, { -22, 0, 0 }, { 0.28, G + 0.42, -1.2 }, { 0, -1, -0.3 }) },
-	{ 1.42, kneel(-12, { -22, 4, 0 }, { 0.42, -0.72, -1.7 }, { -0.2, 0.3, -1 }) },
-	{ 1.7, kneel(-10, { -18, 20, 12 }, { 0.38, -0.62, -1.74 }, { -0.4, 0.6, -0.8 }) },
-	{ 1.98, kneel(-10, { -16, -8, -8 }, { 0.44, -0.66, -1.72 }, { 0.2, 0.1, -1 }) },
+	{ 1.42, kneel(-14, { -26, -4, 0 }, palmAt({ 0.04, -0.1, 0.04 }), { 0, -1, -0.3 }, palmUp(palmAt({ 0.04, -0.1, 0.04 }), { -0.15, 0.05, -1 })) },
+	{ 1.7, kneel(-10, { -26, -10, 10 }, palmAt(), { 0, -1, -0.3 }, palmUp(palmAt(), { -0.3, 0.1, -1 })) },
+	{ 1.98, kneel(-10, { -24, 6, -8 }, palmAt({ 0.02, 0.02, 0 }), { 0, -1, -0.3 }, palmUp(palmAt({ 0.02, 0.02, 0 }), { -0.05, 0.02, -1 })) },
 	{ 2.25, kneel(-6, { -12, 10, 0 }, BAG, { 0, -1, 0.2 }) },
 	{ 2.5, RISE },
 	{ 2.8, N },
 }
--- Foraging (her body: 2.8 s, hit 0.45: the pluck at 1.26 s): the same, with a small tug, and a sniff of the flower
--- before it goes in the bag.
+-- Foraging (her body: 2.8 s, hit 0.45: the pluck at 1.26 s): the same, with a small tug, the flower looked at on her
+-- open palm, and the palm raised to her face for a sniff before it goes in the bag.
 local FORAGE = {
 	{ 0, N },
 	{ 0.62, kneel(-34, { -18, 0, 0 }, { 0.3, G + 0.7, -1.2 }, { 0, -1, -0.4 }) },
 	{ 1.0, kneel(-40, { -22, 0, 0 }, { 0.28, G + 0.45, -1.25 }, { 0, -1, -0.3 }) },
 	{ 1.26, kneel(-38, { -20, 0, 0 }, { 0.28, G + 0.66, -1.22 }, { 0, -1, -0.3 }) },
-	{ 1.55, kneel(-8, { -26, 8, 6 }, { 0.3, -0.3, -1.72 }, { 0, 0.4, -1 }) },
-	{ 1.85, kneel(-6, { -12, -4, 8 }, { 0.1, 0.3, -1.15 }, { 0, 0.4, -1 }) },
+	{ 1.55, kneel(-10, { -26, -8, 8 }, palmAt(), { 0, -1, -0.3 }, palmUp(palmAt(), { -0.25, 0.08, -1 })) },
+	{ 1.85, kneel(-6, { -10, -4, 6 }, { 0.12, 0.42, -1.12 }, { 0, -1, -0.3 }, palmUp({ 0.12, 0.42, -1.12 }, { -0.55, 0.1, -0.8 })) },
 	{ 2.25, kneel(-6, { -12, 10, 0 }, BAG, { 0, -1, 0.2 }) },
 	{ 2.5, RISE },
 	{ 2.8, N },
@@ -361,6 +427,7 @@ T.clips = {
 	HoldShoulder = { loop = true, len = 2, fn = shoulder },
 	Dig = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = DIG },
 	Net = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = NET },
+	NetDown = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = NETDOWN },
 	Strike = { loop = false, smooth = true, steady = true, step = 1 / 60, keys = STRIKE },
 	Craft = { loop = false, smooth = true, steady = true, keys = CRAFT },
 	Pickup = { loop = false, smooth = true, steady = true, keys = PICKUP },

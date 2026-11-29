@@ -375,6 +375,8 @@ export default function VillageLife({ nodes, bugNodes, moment, member, player, g
       : sp!.sub === "flower" || sp!.sub === "mushroom" ? "Forage" : "Pickup";
     return [n.id, { id: n.id, kind: toolOf(sp!) === "shovel" ? "dig" : toolOf(sp!) === "pickaxe" ? "mine" : "forage", distance: 0, at: drop ? [drop.rest.x, drop.rest.z] : [n.x, n.z], label, clip } satisfies PeacefulTarget];
   })), [forage, lyingByNode]);
+  // Dev evidence hook (lane body-2m shoots): what can be gathered now, by node, to film a real pickup.
+  useEffect(() => { if (process.env.NODE_ENV === "development") (window as { __forage?: typeof forageTargets }).__forage = forageTargets; }, [forageTargets]);
   // The fruit in the trees: every fruiting crown this hour, less the one that fell (lying there, or taken).
   const hanging = useMemo<HangingFruit[]>(() => rolled.flatMap(({ n, sp, out }) => {
     const tree = n.canopy && n.tree && sp?.category === "fruit" ? fruitTree(n.tree, ground(n.tree.x, n.tree.z), treeModels) : null;

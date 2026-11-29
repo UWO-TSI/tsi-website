@@ -53,6 +53,38 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 
 ## Status
 
+- **Page 6 round 3 on review** (2026-11-29): same URL, https://claude.ai/artifact/WzzzMBZhZzmXTB9XhNr4sP (version 3;
+  `specs/evidence/body-2m/page-6/spec-r3.json` (untracked), stills and sheets in `page-6/r3/`, clips `page/clips/pg63-*`;
+  cards shovel-3, pickaxe-3, net-3, hands-3, with cast-2, tag-trophy-2, catch, after, tools carried as approved).
+  Coordinator QA'd the stills and sheets before publishing. Studio saved as place version 44 (HerTools 874857663; HerRig
+  190495405, HerIK 488297982, HerFish 491405750, BodyAnims 436870153 and the movement lane's HerLoco 484666174
+  untouched; Her2m 39 clips: Net, Pickup, Forage replaced, NetDown added, sums match the local export).
+  - **Stringing** (shovel and pickaxe, approved with "make sure stringing the animation looks good"): the clips already
+    joined exactly (Dig to Dig, Strike to Strike 0.1 deg); the fault was in `ClipRig`. The tool carry (HoldShoulder,
+    HoldTool) was a slerp laid over the mixed pose with its own fast fade, so during the crossfade into or out of a tool
+    one-shot the arm dipped about 45 deg toward the idle's hanging arm; and a tap mid-clip `reset()` the same action
+    (a 60 deg jump). Now, on her body (`fadeK` set), `holdMixed` lays the hold per clip in the mix (each clip at its
+    crossfade weight: a HOLD_OVER clip with the hold over its arm, a one-shot with its own arm), and a clip asked for
+    while it still shows eases into a twin action (`clip.clone()`). Tests in `clipRig.test.ts` (they fail without it).
+    In game (shoot `watch`, degrees per 1/60 s over three frames): dig chain max 28, net 31 at its snap, strike only at
+    its deliberate swing (63 to 68; the clip's own 57).
+  - **Net**: the sweep kept and retimed (wound out slowly 0 to 0.66 s, then about 590 deg/s through the bug, slowing
+    into the follow-through); **NetDown** new (raised overhead slowly, cocked a breath at 0.68, slammed onto the ground
+    at the same contact 0.864 s, pressed with a small wiggle, the same flip and look). Same length and contact as Net,
+    so VillageLife's timing holds. **The game alternates them** (`useWorldClips` `netSwing`: Net, NetDown, Net ...) for
+    every net swing (a bug, a whiff, a critter catch); chosen over random so the same swing never plays twice in a row.
+    Today's body plays Net for NetDown (`STAND_IN`). The hoop meets the ground at the contact (lowest point 0.00 to
+    0.15 studs over the floor while pressed).
+  - **Pickup and Forage palm up**: `HerTools` `palmUp(at, fingers)` (the palm is the right hand's -X side; measured
+    palm normal y 0.97 to 1.0 through 1.42 to 1.98 s); the supination goes into the forearm's roll about its own length
+    (wrist twist 153 down to about 45 deg) and the hand is solved half way into line with the forearm. PALM at
+    (0.3, -0.55, -2.0) standing-root studs. Forage: the flower on her palm at 1.55, the palm to her nose at 1.85.
+  - **The find rests on her palm** (her body only): `forageLift` `palm` (ModelBody writes her right hand socket + 0.09
+    every frame) and a Lift's `follow` and `hold`; VillageLife holds a pickup or pick there until `bodyBag` (2.25 s
+    into the clip), then it shrinks into the bag and the card follows. Dev hook `window.__forage` (VillageLife) lists
+    what can be gathered, for real pickups on film.
+  - Worker rounds: 1 /delegate round (NetDown wiring and the palm lift), brain-reviewed; I mirrored the catalogue into
+    `art/characters/character_catalog.json` (look.test needs both equal). DeepSeek cost not reported by ds-worker.
 - **Page 6 round 2 on review** (2026-11-28): same URL, https://claude.ai/artifact/WzzzMBZhZzmXTB9XhNr4sP (version 2;
   `specs/evidence/body-2m/page-6/spec-r2.json` (untracked, like spec.json), stills in `page-6/r2/`, clips
   `page/clips/pg62-*`; cards shovel-2, pickaxe-2, net-2, hands-2, cast-2, tag-trophy-2, with the approved catch, after,
@@ -115,6 +147,19 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 - Leaf B: `art/props-enemies/build_leaf_glider_b.py` -> `leaf-glider-b.glb` (418 tris, veins as a 256 px texture), sheet B (`specs/evidence/body-2m/leaf-ref/`). Worker-built in 3 /delegate rounds; I centred the blade over her fist (`C.x` 0). Her body only; `?bodyleafold=1` shows today's leaf scaled up.
 - Phase 2: her collision column 0.26 (`MoveTuning.radius`, `MODEL_BODY_RADIUS`, sim test), the stamina arc on her height (`HudBars` `ARC_BODY`; not verified on screen: the onboarding tour hides the bars signed out). Seat lifts were phase 1. a7 rail and a8 counters wait for David's references; a13 throw and a14 radii (both optional, 1.2x) are asked on page 2.
 - Main is red on its own: 3 `RodAura.test.ts` failures arrive with the rod-touchup merge (5221df56a), the same on a clean origin/main.
+
+## Page 6 round 2 marks (David, 2026-11-28, relayed by the coordinator)
+
+- Approved: cast-2, tag-trophy-2 (and the earlier catch, after, tools).
+- shovel-2: approved, "make sure stringing the animation looks good".
+- pickaxe-2: approved, "make sure stringing the animation looks good".
+- hands-2 (redo): "look at it palm up".
+- net-2 (redo): "looks good, have a vericle one too, start slow and go fast".
+- Coordinator: "stringing" is the chain (repeated digs or strikes, and the hand-off from walking into the dig and back
+  out): seamless joins, checked with her-pops at the seams, shown as 3 digs and 3 strikes in game. Pickup: held palm up
+  in front of her while she looks (Forage too); the rest of the pickup kept. Net: keep the sweep, add an overhead to
+  ground swing, both slow in and fast through the catch; decide how the game picks between them. Republish page 6 at
+  the same URL with shovel-3, pickaxe-3, hands-3, net-3, carrying the approved cards. Studio was at place version 43.
 
 ## Page 6 marks (David, 2026-11-28, relayed by the coordinator)
 
@@ -256,8 +301,7 @@ LandHeavy end neutral).
 
 ## Next
 
-1. Page 6 round 2 is on review: fold in its marks when relayed (cards shovel-2, pickaxe-2, net-2, hands-2, cast-2,
-   tag-trophy-2).
+1. Page 6 round 3 is on review: fold in its marks when relayed (cards shovel-3, pickaxe-3, net-3, hands-3).
 2. Then group 4, emotes (Cheer and Sad included), in a new `art/roblox/kit/HerEmotes.luau` merged into BodyAnims the
    way HerTools is (and wrapped in `local/export.sh`/`mods.sh`), smooth keys or curves, ending neutral where the
    catalogue says so; sync to Studio (ask the coordinator first), compare hashes and sums, save.
@@ -265,6 +309,22 @@ LandHeavy end neutral).
    player's dressing are creator-v2's.
 
 ## Tools and gotchas
+
+- Round 3 tools: `node scripts/her-pops.mjs --seam A B [Hold]` (the join where B follows A; a loop side is swept every
+  0.25 s with the hold over its right arm). Shoot sessions `pg63-dig|strike|net|Pickup|Forage` with steps `tapTo`
+  (walk straight there as a tap does; keys circle her because the follow camera turns them), `watch`/`watchEnd` (her
+  bones' fastest turn in the game itself), `gather` and `act` (a real pickup via `window.__forage`). The `track` camera
+  doesn't follow her heading here: use `rel` (off 0.9 is her front-right). Video windows drift up to 7 s early on a
+  slow load: give a long tail (`wait: 8000`) and trim the head by an index strip. No screenshots inside a watched chain
+  (they stall frames); take stills from the video.
+- Studio transfer of a whole module: `zstd -19 -c | base64` locally, then `EncodingService:DecompressBuffer(
+  Base64Decode(buffer.fromstring(b64)), Enum.CompressionAlgorithm.Zstd)` in `execute_luau`, compare the hash before
+  setting `Source` (HerTools: 30 KB to 12.7 KB). Rebuild clips from clones of the modules in a temp folder (require
+  caches), `BodyAnims.build(workspace.BodyClips.Her2m)`, replace only your clips, destroy the folder.
+- Artifact publishes take sources only under the session's working directory or scratchpad: stage the page there.
+- Judging a clip off line: `her-tool.mjs <clip> <glb> <grip> --dump f.json` and a painter's-algorithm render of the
+  dump (numpy + PIL, one row per view yaw; written as scratch, not kept). A small item glb (`items/apple.glb`, grip
+  0,0,0) stands in for the hand's contents.
 
 - Local loop without Studio (page 6 round 2): `zsh art/roblox/kit/local/export.sh` then `node scripts/roblox-anim.mjs
   ../art/characters/r15/studio/her --rig $f --out $f --hip 2.95` (about 2 s), then `her-tool.mjs --dump` and a scratch
