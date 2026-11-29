@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { GRIPS, GRIP_HAND, VERBS, airPhase, brakeFoot, combatClip, contactCrossed, crossfade, gripFor, holdIdle, holdLayer, isLoop, layerTrack, layerWeight, locomotion, matchPhase, resolveClip, seatLift, startFromWalk, startSpeed, stopFrom, tempo, verbClip, verbInfo, type ClipName, type CombatView } from "./clips";
+import { GRIPS, GRIP_HAND, VERBS, airPhase, brakeFoot, combatClip, contactCrossed, crossfade, gripFor, holdIdle, holdLayer, isLoop, layerTrack, layerWeight, locomotion, matchPhase, resolveClip, seatLift, startSpeed, stopFrom, tempo, verbClip, verbInfo, type ClipName, type CombatView } from "./clips";
 import { CLIPS, CLIP_BY_NAME, VERBS_URL, VERB_CLIPS } from "./look";
 import { createMoveState, stepMove, NO_INPUT, STEP, MOVE_TUNING } from "@/lib/game/movement/sim";
 
@@ -226,17 +226,11 @@ describe("her sprint start and stop timing (lane movement)", () => {
       if (i % 12 === 0) expect(Math.abs(Math.hypot(s.vx, s.vz) - startSpeed(i * STEP))).toBeLessThan(0.15);
     }
   });
-  it("picks a walk up on the step with the same foot down", () => {
-    expect(startFromWalk(0)).toBeCloseTo(6 / 30);
-    expect(startFromWalk(0.25)).toBeCloseTo(9.5 / 30);
-    expect(startFromWalk(0.5)).toBeCloseTo(13 / 30);
-    expect(startFromWalk(0.99)).toBeCloseTo(19.86 / 30, 2);
-  });
-  it("picks a stop up where the authored glide-out has her speed, and brakes on the foot in front", () => {
+  it("picks a stop up where the authored glide-out has her speed, and brakes on the foot nearest its contact", () => {
     expect(stopFrom(12)).toBe(0);
     expect(stopFrom(12 * Math.exp(-7.5 * 0.1))).toBeCloseTo(0.1);
     expect(stopFrom(1)).toBe(0.2);
-    expect(brakeFoot(0.7)).toBe("RunStopL");
+    expect(brakeFoot(0.7)).toBe("RunStopR");
     expect(brakeFoot(0.03)).toBe("RunStopL");
     expect(brakeFoot(0.3)).toBe("RunStopR");
   });

@@ -25,7 +25,7 @@ import { quality } from "@/lib/game/perf/governor";
 import { FaceAnimator, faceSlots, poseKey } from "@/lib/game/character/face";
 import { createFaceMaterial, loadFacePage, MATTE, prepareFaceAtlas, type FaceMaterial } from "@/lib/game/character/faceMaterial";
 import { isVbClip } from "@/lib/game/volleyball/clips";
-import { ATTACK_CLIP, WEAPON_HAND, brakeFoot, contactCrossed, contactsOf, crossfade, holdLayer, isLoop, layerTrack, layerWeight, matchPhase, resolveClip, startFromWalk, startRate, stopFrom, tempo, verbInfo, type CharacterMotion, type ClipName, type Layer } from "@/lib/game/character/clips";
+import { ATTACK_CLIP, WEAPON_HAND, brakeFoot, contactCrossed, contactsOf, crossfade, holdLayer, isLoop, layerTrack, layerWeight, matchPhase, resolveClip, startRate, stopFrom, tempo, verbInfo, type CharacterMotion, type ClipName, type HerGaits, type Layer } from "@/lib/game/character/clips";
 import { DESIGN_U, materialName, mergeLook, refCache, skinnedPrimitives, type PieceCut } from "@/lib/game/character/rig";
 import type { WeaponGrip, WeaponKind } from "@/lib/game/combat/contract";
 import { tagLookClasses } from "@/lib/game/modelMaterials";
@@ -262,6 +262,8 @@ export class ClipRig {
    * speed"). Null: clips.ts tempo (today's body).
    */
   strides: Partial<Record<ClipName, number>> | null = null;
+  /** Her gait speeds (ModelBody): three gaits by speed, the start built to her jog and the stop authored from it. Null: today's two gaits. */
+  gaits: HerGaits | null = null;
   /** Her sprint start or stop playing (ModelBody; today's body has neither clip, so it blends as before), and the speed a frame ago. */
   private transit: ClipName | null = null;
   private lastSpeed = 0;
@@ -419,10 +421,10 @@ export class ClipRig {
   }
 
   /**
-   * Her sprint start and stop, over locomotion (lane movement): RunStart when the sprint is held from standing or a
-   * walk, until it ends (its last frame is Run's first), the sprint is let go or she stops; RunStopL or RunStopR (the
-   * foot in front brakes) when the run is let go, the speed falling faster than any bleed (30 u/s²), until she has
-   * stopped or speeds up again. `at`: where a clip starting now starts, or null.
+   * Her sprint start and stop, over locomotion (lane movement): RunStart when the sprint is held from standing (not a
+   * walk), until it ends (its last frame is Jog's first), the sprint is let go or she stops; RunStopL or RunStopR (the
+   * foot at its contact brakes) when the run or the jog is let go, the speed falling faster than any bleed (30 u/s²),
+   * until she has stopped or speeds up again. `at`: where a clip starting now starts, or null.
    */
   private transition(want: ClipName, m: CharacterMotion, delta: number): { clip: ClipName; at: number | null } {
     const accel = delta > 0 ? (m.speed - this.lastSpeed) / delta : 0;
@@ -432,13 +434,13 @@ export class ClipRig {
     if (this.transit && this.transit !== "RunStart" && (!loco || want === "Idle" || accel > 0)) this.transit = null;
     if (loco && !this.transit && a) {
       const phase = a.time / a.getClip().duration;
-      if (m.sprint && want !== "Idle" && (this.clip === "Idle" || this.clip === "Walk") && this.clips.has("RunStart")) {
+      if (m.sprint && want !== "Idle" && this.clip === "Idle" && this.clips.has("RunStart")) {
         this.transit = "RunStart";
-        return { clip: "RunStart", at: this.clip === "Walk" ? startFromWalk(phase) : 0 };
+        return { clip: "RunStart", at: 0 };
       }
-      if (this.clip === "Run" && accel < -30 && this.clips.has("RunStopL")) {
+      if ((this.clip === "Run" || this.clip === "Jog") && accel < -30 && this.clips.has("RunStopL")) {
         this.transit = brakeFoot(phase);
-        return { clip: this.transit, at: stopFrom(m.speed) };
+        return { clip: this.transit, at: stopFrom(m.speed, this.gaits?.jog) };
       }
     }
     return { clip: this.transit ?? want, at: null };
@@ -455,7 +457,7 @@ export class ClipRig {
     motion.playRate = undefined;
     if (motion.speed >= 0.08) motion.pose = null;
     if (this.oneShot && this.clip === this.oneShot && !restart && this.action && this.action.time >= this.action.getClip().duration - 1e-3) this.oneShot = null;
-    const next = this.transition(resolveClip({ speed: motion.speed, walkSpeed, pose: motion.pose ?? null, oneShot: this.oneShot, move: motion.move, current: this.clip, jog: this.clips.has("Jog") }), motion, delta), want = next.clip;
+    const next = this.transition(resolveClip({ speed: motion.speed, walkSpeed, pose: motion.pose ?? null, oneShot: this.oneShot, move: motion.move, current: this.clip, gaits: this.clips.has("Jog") ? this.gaits : null }), motion, delta), want = next.clip;
     const changed = want !== this.clip || restart;
     if (changed) this.play(want, next.at);
     const action = this.action!, length = action.getClip().duration;
@@ -468,7 +470,7 @@ export class ClipRig {
     } else if (motion.freeze !== undefined && want === motion.pose) {
       action.setEffectiveTimeScale(0);                 // the avatar bench: a pose held still at one phase
       action.time = Math.min(1, Math.max(0, motion.freeze)) * length * 0.999;
-    } else action.setEffectiveTimeScale(want === this.oneShot ? this.oneShotRate : want === "RunStart" ? startRate(motion.speed, action.time) : want === motion.pose && motion.poseRate ? motion.poseRate : this.strides?.[want] ? Math.max(0.2, motion.speed / this.strides[want]!) : tempo(want, motion.speed, walkSpeed));
+    } else action.setEffectiveTimeScale(want === this.oneShot ? this.oneShotRate : want === "RunStart" ? startRate(motion.speed, action.time, this.gaits ? { ...MOVE_TUNING, walkSpeed: this.gaits.walk, sprintSpeed: this.gaits.jog } : MOVE_TUNING) : want === motion.pose && motion.poseRate ? motion.poseRate : this.strides?.[want] ? Math.max(0.2, motion.speed / this.strides[want]!) : tempo(want, motion.speed, walkSpeed));
     // Dancing in a group: the loop eases onto the shared beat (each keeping their own move).
     if (motion.beat != null && want === motion.pose && !changed && isLoop(want)) action.setEffectiveTimeScale(beatRate(action.time, motion.beat, length, delta));
     // Walk and Run count each foot's contact as the playhead passes it (footsteps come from the feet, not a timer).
