@@ -341,6 +341,28 @@ Object.assign(SESSIONS, {
   ] },
 });
 
+// Lane movement-tech: her dash set, slide and strafes, played by the game on the clear 20 m stretch from (23.5, 48.5)
+// toward -z. The strafe lock is toggled with Y (her facing follows the camera). Each run on the follow camera (as you
+// play) and on a fixed three-quarter that follows her (`world`), traced.
+const MT_CAM = { rel: true, world: true, dist: 5.2, off: -PI * 0.7, h: 1.6, look: 0.8 };
+const mtRun = (tag, at, keys, settle = 1500) => [
+  { teleport: at }, { orbit: { yaw: at[2], zoom: 1 } }, { wait: settle },
+  ...[["follow", null], ["fixed", MT_CAM]].flatMap(([v, cam]) => [
+    { teleport: at }, { cam }, { orbit: { yaw: at[2], zoom: 1 } }, { wait: 1200 }, { clip: `mt-${tag}-${v}` }, { wait: 400 },
+    { traceOn: true }, { keys }, { wait: 1300 }, { traceOff: true }, { clip: null },
+  ]),
+];
+Object.assign(SESSIONS, {
+  "mt-dash": { jpg: true, q: P1, steps: [{ wait: 2500 }, { hud: false }, { keys: [["y", 60]] },
+    ...mtRun("dash", [23.5, 47, PI], [["q", 60], ["w", 700], ["s+q", 120], ["w", 700], ["a+q", 120], ["w", 700], ["d+q", 120]])] },
+  "mt-slide": { jpg: true, q: P1, steps: [{ wait: 2500 }, { hud: false },
+    ...mtRun("slide", [23.5, 48.5, PI], [["w+Shift", 1300], ["w+Shift+Control", 1200], ["w+Shift", 500]]),
+    ...mtRun("dashslide", [23.5, 48.5, PI], [["w+Shift", 700], ["w+q", 80], ["w+Control", 1800]])] },
+  "mt-strafe": { jpg: true, q: P1, steps: [{ wait: 2500 }, { hud: false }, { keys: [["y", 60]] },
+    ...mtRun("strafe", [23.5, 47, -PI / 2], [["d", 1400], ["a", 1400], ["d+Shift", 1100]]),
+    ...mtRun("back", [23.5, 47, 0], [["s", 1300], ["s+Shift", 900]])] },
+});
+
 // Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the
 // wait, the yank, the reel, the catch held up), then an epic catch (the trophy: both arms up, the fish floating over
 // her head, the tag above it) on the follow camera.

@@ -133,3 +133,36 @@ describe("ClipRig sprint start and stop (her body, lane movement)", () => {
     expect(r.current).toBe("Walk");
   });
 });
+
+describe("ClipRig strafe lock (lane movement-tech)", () => {
+  /** Her strafing rig: each clip holds the bone at its own x, so the one playing is the one shown. */
+  function strafeRig(withStrafeR = true) {
+    const root = new THREE.Object3D(), bone = new THREE.Bone(), sock = new THREE.Object3D();
+    bone.name = "Chest";
+    root.add(bone);
+    const clip = (name: string, x: number) => new THREE.AnimationClip(name, 1, [new THREE.NumberKeyframeTrack("Chest.position[x]", [0, 1], [x, x])]);
+    const clips = [clip("Idle", 0), clip("Walk", 1), clip("StrafeL", 2), clip("WalkBack", 3), clip("Dash", 4)];
+    if (withStrafeR) clips.push(clip("DashR", 5));
+    return { r: new ClipRig(root, clips, [bone], { R: sock, L: sock, Back: sock }), bone };
+  }
+  it("plays the clip for her travel against her facing, where her body has it", () => {
+    const { r } = strafeRig();
+    expect(r.animate(0.1, { speed: 3, yaw: 0, heading: Math.PI / 2, strafe: true, lift: 0, pose: null }, 7.4)).toBe("StrafeL");
+  });
+  it("keeps today's clip when the lock is off", () => {
+    const { r } = strafeRig();
+    expect(r.animate(0.1, { speed: 3, yaw: 0, heading: Math.PI / 2, strafe: false, lift: 0, pose: null }, 7.4)).toBe("Walk");
+  });
+  it("back-pedals with her own clip", () => {
+    const { r } = strafeRig();
+    expect(r.animate(0.1, { speed: 3, yaw: 0, heading: Math.PI, strafe: true, lift: 0, pose: null }, 7.4)).toBe("WalkBack");
+  });
+  it("falls back to the clip itself where her body has no strafe one", () => {
+    const { r } = strafeRig(false);
+    expect(r.animate(0.1, { speed: 3, yaw: 0, heading: -Math.PI / 2, strafe: true, lift: 0, pose: null }, 7.4)).toBe("Walk");
+  });
+  it("plays the dash's directional clip", () => {
+    const { r } = strafeRig();
+    expect(r.animate(0.1, { speed: 3, yaw: 0, heading: -Math.PI / 2, strafe: true, lift: 0, pose: null, play: "Dash" }, 7.4)).toBe("DashR");
+  });
+});

@@ -62,7 +62,7 @@ Our dash is instant (no wind-up) and shorter than every reference, so the clips 
 - **Back:** the hips low and back, the chest forward over the knees braced against the travel, the feet skimming in front, the arms forward.
 - **Left and right (mirrors):** #24's lunge: tilted about 45 degrees into the travel, the lead leg reaching out, the trailing leg tucked, the lead arm up and out, the other across.
 - Which plays: the dash direction against her drawn facing. Within 45 degrees of it, forward; past 135, back; between, left or right. Outside a facing lock this is always forward (the sim turns her to the dash).
-- The white smear streak: the same effect the movement lane adds at the run's swaps, on the dash's frames 1 to 8.
+- The white smear streak: the movement lane's `limbSmear.ts` (one instance per body, shared with the run's swaps), triggered for the burst (0.2 s, along the dash direction, at the dash speed).
 
 ### Slide: legs in front, one hand back on the ground
 
@@ -80,13 +80,21 @@ Our dash is instant (no wind-up) and shorter than every reference, so the clips 
 - Played at speed / stride, feet planted (the movement lane's `strides`).
 - Which plays: the same 45 / 135 degree sectors as the dash, on her travel against her drawn facing, with a little hysteresis so a diagonal does not flicker.
 
-### When she strafes (a question for David)
+- How they are made: from the gait clips themselves, so they follow the movement lane's run and walk redo. Each frame of Walk or Run is posed, its feet's ground path is turned 90 degrees about her torso (sideways), the hips turn 60 degrees into the travel and the chest and head turn back to face forward; the legs are re-solved to the turned feet, so the planted foot still holds. The back-pedal is the gait played backwards in time (a planted foot then moves forward under her), the chest brought up from the run's lean to upright, the legs re-solved. Turning and reversing keep the foot's path length, so each plays at speed / the same stride as its gait.
 
-The default this lane builds: she strafes whenever her facing is locked. Today that is only combat's hold (above). Outside combat, A/D keep turning her as today. A held weapon outside combat, or mouse-look, could also lock her facing to the camera (a shift-lock), but that is a new mode: it goes on the page as a question, not built.
+### When she strafes: the strafe lock (coordinator, 2026-11-28)
+
+A shift-lock style mode, general movement anywhere:
+- **On:** her facing follows the camera's yaw; W/A/S/D already move relative to the camera; she strafes, back-pedals and dashes left, right and back.
+- **Toggle key:** Y, a new movement action "Strafe lock" in `keys.ts`, remappable in Settings like the rest. Every left-hand key is taken (W A S D Q E R F G C Z X V T, Shift, Tab, Ctrl, 1 to 5); Y is the nearest free one to the left hand.
+- **Automatic:** also on during combat's aim hold (0.6 s after an attack or ability), facing the aim.
+- **Touch:** a "Lock" toggle button beside Slide, Dash and Jump.
+- **The sim:** `MoveInput.face` (a yaw): when set, her facing eases to it instead of to her travel, and a dash keeps it.
+- **For David on the page:** confirm the key, and pick: a toggle (built), hold to lock, or automatic whenever a weapon is out.
 
 ### The strafe camera (numbers to confirm on the page)
 
-While she strafes (facing locked and travelling more than 45 degrees off her facing):
+While the strafe lock is on (by the key, or combat's hold):
 - the auto-follow holds: the camera never swings round her;
 - the focus's lead along her velocity becomes a lag on its sideways part: the focus trails her by 0.12 s of her sideways speed, at most 1.0 u, damped at 5/s, so at a walk she slides about 0.9 u across the frame the way she moves and re-centres in about 0.5 s when she stops; the forward part keeps today's lead;
 - the camera stays behind her shoulder line: its yaw is the player's (mouse-look in the ruins), unchanged.

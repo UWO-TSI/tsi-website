@@ -39,6 +39,7 @@ import { WEAPONS } from "@/lib/game/combat/data";
 import { shakeCamera } from "@/lib/game/cameraJuice";
 import { STUCK_TIME, advanceMove, clearSpot, createMoveSim, createMoveState, interpolated, topSpeed, towards, MOVE_TUNING, NO_INPUT, type MoveEvent, type MoveInput, type MoveSim, type MoveState, type MoveTuning, type MoveWorld } from "@/lib/game/movement/sim";
 import { crouchKey, useKeyboardLocked, useMoveKeys } from "@/lib/game/movement/keys";
+import { strafeLock, strafeFocus, toggleStrafeLock, LAG_RATE } from "@/lib/game/movement/strafe";
 import { easeFacing } from "@/lib/game/locomotion";
 import { stepBack } from "@/lib/game/residentTalk";
 import { routePilot, type RouteStep } from "@/lib/game/movement/course";
@@ -253,6 +254,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
         if (e.repeat) return;
         if (k === b.jump) presses.current.jump = true;
         if (k === b.dash) presses.current.dash = true;
+        if (k === b.lock) toggleStrafeLock();
         if (walk.includes(k)) target.current = null;
       },
     });
@@ -484,12 +486,17 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
       // The step back out of someone's face as a talk opens: it walks you even while the talk holds you still.
       const back = backOff.current && performance.now() < backOff.current.until ? towards(s.state, backOff.current.x, backOff.current.z, t) : null;
       if (!back) backOff.current = null;
+      const lockOn = strafeLock.on || (inCombat && p.aimHold > 0);
+      const faceYaw = inCombat && p.aimHold > 0 ? p.facing : Math.atan2(fwdX, fwdZ);
       const input: MoveInput = piloted ?? (back ? { ...NO_INPUT, x: back.x, z: back.z } : live ? {
         x: steer.x, z: steer.z,
         sprint: !walkOnly && (!!k[b.sprint] || (!keyed && tilt > 0.92)), sneak: (!!crouch && !!k[crouch]) || st.crouch,
         jump: !walkOnly && (!!k[b.jump] || st.jump) && !airJump, jumpPressed: press && !airJump, dashPressed,
       } : { ...NO_INPUT, dashPressed: !frozen && !down && !root && dashPressed });
       if (inCombat) { input.push = push; if (p.aimHold > 0 || Math.hypot(s.state.vx, s.state.vz) < 0.6) s.state.facing = p.facing; } // attacking or standing: the kit turns from your facing (a dash with no stick goes that way)
+      // A slide and the glider face the way they go (the slide's legs lead), the lock or not.
+      if (lockOn && live && s.state.mode !== "slide" && s.state.mode !== "glide") input.face = faceYaw;
+      strafeLock.active = lockOn && live;
       events = advanceMove(s, input, dt, world, t);
       f.sprint = input.sprint && !s.state.winded && (input.x !== 0 || input.z !== 0);
       hudLive.stamina = s.state.stamina; hudLive.winded = s.state.winded;
@@ -708,9 +715,10 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
     hudLive.at.x = rx; hudLive.at.y = sitting ? groundY : y; hudLive.at.z = rz; // the HUD's stamina arc stands beside it
 
     // Character: yaw, lift above the ground under it, the movement state clip; a seat holds its clip.
-    if (sitting) Object.assign(m, { speed: 0, yaw: sitting.yaw, lift: sitting.lift, pose: sitting.clip, move: null, sprint: false });
+    if (sitting) { strafeLock.active = false; Object.assign(m, { speed: 0, yaw: sitting.yaw, lift: sitting.lift, pose: sitting.clip, move: null, sprint: false, strafe: false }); }
     else {
       m.yaw = state.facing;
+      m.strafe = strafeLock.active; m.heading = speed > 0.3 ? Math.atan2(state.vx, state.vz) : state.facing;
       m.lift = (drawnY - groundY) / sy;
       m.speed = state.mode === "ground" ? Math.hypot(state.vx + (push?.x ?? 0), state.vz + (push?.z ?? 0)) : 0;
       m.sprint = f.sprint && state.mode === "ground";
@@ -769,7 +777,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
       const next = combatClip(view, combatPrev.current ?? view, !!combat.rt.casting, WEAPONS[p.weapon].kind);
       combatPrev.current = view;
       // A slide faces the way it goes like a run (its legs lead), not the aim.
-      if (p.alive && dt > 0) p.facing = combatFacing(p, { x, z }, state.facing, state.mode === "ground" || state.mode === "slide" ? speed : 0, dt);
+      if (p.alive && dt > 0) p.facing = combatFacing(p, { x, z }, state.facing, state.mode === "ground" || state.mode === "slide" ? (strafeLock.active ? Math.max(speed, 1) : speed) : 0, dt);
       m.yaw = p.facing;
       m.pose = combat.rt.casting?.free ? null : next.pose; // a v2 shape is traced on the move (no Trace pose)
       if (next.play && !(verbAsked && next.play.startsWith("Attack"))) m.play = next.play; // the verb is the cast's clip, not the weapon's attack
@@ -781,8 +789,11 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
     f.level = gliding ? THREE.MathUtils.damp(f.level, Math.min(f.level, Math.max(groundY, y - 1.5)), 3, dt)
       : THREE.MathUtils.damp(f.level, !sitting && state.mode === "mantle" ? state.to[1] : grounded ? y : Math.min(f.level, y), 8, dt);
     const lead = Math.min(1.5, speed * j.camLead), dir = speed > 0.1 ? lead / speed : 0;
-    f.lead.x = THREE.MathUtils.damp(f.lead.x, state.vx * dir, 3, dt);
-    f.lead.y = THREE.MathUtils.damp(f.lead.y, state.vz * dir, 3, dt);
+    // The strafe lock: her sideways move lags in the frame (she slides across it and re-centres), her forward move leads as usual.
+    const [lx, lz] = strafeLock.active ? strafeFocus(state.vx, state.vz, state.facing, lead) : [state.vx * dir, state.vz * dir];
+    const leadRate = strafeLock.active ? LAG_RATE : 3;
+    f.lead.x = THREE.MathUtils.damp(f.lead.x, lx, leadRate, dt);
+    f.lead.y = THREE.MathUtils.damp(f.lead.y, lz, leadRate, dt);
     f.pan.multiplyScalar(Math.exp(-5 * dt));
     // A heavy landing dips the camera a touch and springs it back.
     const dip = springStep(f.dip, f.dipV, 0, 180, 18, dt);

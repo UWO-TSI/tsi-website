@@ -1190,3 +1190,24 @@ describe("the body's column (lane body-2m a10: her hips and arms are wider than 
     expect(into({ ...T, radius: 0.26 })).toBeLessThan(into(T));
   });
 });
+
+describe("the strafe lock (input.face)", () => {
+  it("holds her facing to the yaw while she travels across it", () => {
+    const s = drive(createMoveState(0, 0, flat), flat, 1, () => ({ x: 1, z: 0, face: 0 }));
+    expect(s.x).toBeGreaterThan(3);
+    expect(Math.abs(s.facing)).toBeLessThan(0.01);
+  });
+  it("turns her to the locked yaw with no stick", () => {
+    const s = drive(createMoveState(0, 0, flat), flat, 0.5, () => ({ face: Math.PI / 2 }));
+    expect(Math.abs(s.facing - Math.PI / 2)).toBeLessThan(0.01);
+  });
+  it("a dash with a stick keeps the locked facing and goes the stick's way", () => {
+    const s = stepMove(createMoveState(0, 0, flat), { ...NO_INPUT, x: -1, z: 0, dashPressed: true, face: 0 }, STEP, flat);
+    expect(Math.abs(s.facing)).toBeLessThan(0.01);
+    expect(s.dashX).toBe(-1);
+  });
+  it("without the lock, a dash turns her to its way (today's behaviour)", () => {
+    const s = stepMove(createMoveState(0, 0, flat), { ...NO_INPUT, x: -1, z: 0, dashPressed: true }, STEP, flat);
+    expect(Math.abs(s.facing + Math.PI / 2)).toBeLessThan(0.01);
+  });
+});

@@ -37,6 +37,7 @@ import { treeParts } from "./NatureModels";
 import AmbientFauna, { type FaunaProps } from "./AmbientFauna";
 import WeatherGround from "./WeatherGround";
 import { autoFollow, capture, DEFAULT_PITCH, orbit, ORBIT_DISTANCE, orbitOffset, seated, stepOrbit, turnOffset, wrapAngle } from "@/lib/game/orbitCamera";
+import { strafeLock } from "@/lib/game/movement/strafe";
 import { SEAT_TILT_DOWN } from "@/lib/game/sushiBar";
 import { CROWN_REACH, CUT_FLOOR, CUT_RADIUS, CUTOUT, CUTOUT_CROWN, CUTOUT_VIEW, canopyAround, groundBlocks, lineBlocked, type Occluder } from "@/lib/game/occluders";
 import { bendViewPoint } from "@/lib/game/worldProjection";
@@ -269,7 +270,8 @@ export function useFollowCamera(focus: React.RefObject<THREE.Vector3>, zoom: num
       rig.last.copy(p);
     }
     const free = capture.state !== "cursor" && capture.state !== "menu" && !(scene?.aim && capture.state === "captured");
-    autoFollow(dt, rig.vx, rig.vz, free && b.overview === 0);
+    // The strafe lock holds the yaw: the camera never swings round her.
+    autoFollow(dt, rig.vx, rig.vz, free && b.overview === 0 && !strafeLock.active);
     const v = stepOrbit(dt, orbitKeys), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
     rig.ahead = THREE.MathUtils.damp(rig.ahead, scene?.aim && capture.state === "captured" ? AIM_AHEAD : LOOK_AHEAD, 6, dt);
     // The shake is across the screen and up; at yaw 0 that is world x, as before.

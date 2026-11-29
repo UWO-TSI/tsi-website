@@ -15,6 +15,7 @@ import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/character/clips";
 import { toolByKey } from "@/lib/game/tools";
 import { CHARACTER_SCALE, ClipRig, HeldGear, type HeldView, type WeaponView } from "./Character";
+import { LimbSmear } from "./limbSmear";
 
 export const MODEL_BODY_HEIGHT = 2.07;
 /** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
@@ -78,8 +79,9 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
 /**
  * Her gaits' ground speed at rate 1 (m/s): art/roblox/kit/HerLoco.luau `L.stride` (feet planted, no sliding). The run
  * is 1:1 to David's reference at the sprint: 16 frames (0.533 s) a cycle at 12 m/s (specs/movement/target-breakdown.md).
+ * The strafe gaits are their gait turned or reversed (art/roblox/kit/HerTech.luau): the same stride.
  */
-const STRIDES = { Walk: 3.6388, Run: 12 } as const;
+const STRIDES = { Walk: 3.6388, Run: 12, StrafeL: 3.6388, StrafeR: 3.6388, WalkBack: 3.6388, StrafeRunL: 12, StrafeRunR: 12, RunBack: 12 } as const;
 /** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
 const FADE_K = 1.6;
 /** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */
@@ -96,6 +98,7 @@ const newEase = (): Ease => ({ ready: false, seated: false, settle: 0, lift: 0, 
   lean: { x: 0, v: 0 }, bank: { x: 0, v: 0 }, tilt: { x: 0, v: 0 }, look: { x: 0, v: 0 }, chest: new THREE.Quaternion(), head: new THREE.Quaternion(), bones: null });
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const at = new THREE.Vector3();
+const dashDir = new THREE.Vector3();
 /**
  * Module scope (the react compiler forbids writing through hook values). The game puts her on a seat (and off it) in
  * one frame, its lift and facing with her; she is drawn from where she was, easing there over SETTLE.
@@ -166,7 +169,8 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     return r;
   }, [gltf]);
   const ease = useRef<Ease>(newEase());
-  useEffect(() => () => rig.stop(), [rig]);
+  const smear = useMemo(() => new LimbSmear(rig.root), [rig]);
+  useEffect(() => () => { rig.stop(); smear.dispose(); }, [rig, smear]);
   const group = useRef<THREE.Group>(null);
   // Before the default frame work (-1), as today's body: what reads this frame's pose (the rod's tip) sees it.
   useFrame((_, dt) => {
@@ -178,7 +182,10 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     const e = ease.current, step = Math.min(dt, 0.1);
     placeBody(e, g, m, step);
     unFollow(e, rig.root);
+    const dashed = m.play === "Dash";
     rig.animate(step * (m.rate ?? 1), m, walkSpeed);
+    if (dashed) smear.trigger(0.2, dashDir.set(Math.sin(m.heading ?? m.yaw), 0, Math.cos(m.heading ?? m.yaw)), 18);
+    smear.update(step, 0);
     followThrough(e, rig.root, m, step, rig.current);
   }, -1);
   return <group ref={group}>

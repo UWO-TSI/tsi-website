@@ -138,9 +138,10 @@ export interface MoveEvent { kind: MoveEventKind; x: number; y: number; z: numbe
 /**
  * World-space intent. `x`/`z` has length ≤ 1 (a stick can walk slower); `*Pressed` are edges since the last step.
  * `sneak` is the crouch/slide key held. `push` is velocity from outside the kit (a knockback, an ability's dash),
- * moved through the same collision.
+ * moved through the same collision. `face` locks the facing to that yaw (the strafe lock): she turns to it, not to her
+ * travel, and a dash keeps it.
  */
-export interface MoveInput { x: number; z: number; sprint: boolean; sneak: boolean; jump: boolean; jumpPressed: boolean; dashPressed: boolean; push?: { x: number; z: number } }
+export interface MoveInput { x: number; z: number; sprint: boolean; sneak: boolean; jump: boolean; jumpPressed: boolean; dashPressed: boolean; push?: { x: number; z: number }; face?: number }
 export const NO_INPUT: MoveInput = { x: 0, z: 0, sprint: false, sneak: false, jump: false, jumpPressed: false, dashPressed: false };
 
 export interface MoveState {
@@ -489,11 +490,11 @@ export function stepMove(prev: MoveState, input: MoveInput, dt: number, w: MoveW
   if (input.dashPressed && !s.winded && s.mode !== "recover" && s.dashCd <= 0 && (!aloft || s.airDashes < t.airDashes)) {
     spend(s, t.staminaDash);
     // The stick's way (camera-relative), or the way you face; the burst eases out to dashExit of itself, or to the speed you came in with.
-    const [dx, dz] = steering ? [ix, iz] : [Math.sin(s.facing), Math.cos(s.facing)], entry = Math.max(0, s.vx * dx + s.vz * dz);
+    const [dx, dz] = steering ? [ix, iz] : input.face !== undefined ? [Math.sin(input.face), Math.cos(input.face)] : [Math.sin(s.facing), Math.cos(s.facing)], entry = Math.max(0, s.vx * dx + s.vz * dz);
     if (s.mode === "air") { s.airDashes++; s.vy = t.airDashLift; s.topY = s.y; }
     else if (s.mode === "glide") s.airDashes++;
     else setMode(s, "ground");
-    s.dashX = dx; s.dashZ = dz; s.facing = Math.atan2(dx, dz);
+    s.dashX = dx; s.dashZ = dz; if (input.face === undefined) s.facing = Math.atan2(dx, dz);
     s.dashSpeed = Math.max(t.dashSpeed, entry);
     s.dashEnd = Math.min(s.dashSpeed, Math.max(s.dashSpeed * t.dashExit, entry));
     s.dashT = t.dashTime; s.dashCd = t.dashCooldown; s.hops = 0; s.slid = false; s.keep = 0;
@@ -652,8 +653,8 @@ export function stepMove(prev: MoveState, input: MoveInput, dt: number, w: MoveW
   // Emptied while gliding: the leaf folds (you drop, as letting go of Space does).
   if (s.winded && s.mode === "glide") { setMode(s, "air"); s.cut = true; s.topY = s.y; s.airMax = hypot(s.vx, s.vz); }
 
-  // Facing: the way you travel, or the stick when turning on the spot.
-  const fx = hypot(s.vx, s.vz) > 0.3 && s.mode !== "skid" ? Math.atan2(s.vx, s.vz) : steering ? Math.atan2(ix, iz) : s.facing;
+  // Facing: the locked yaw, else the way you travel, or the stick when turning on the spot.
+  const fx = input.face !== undefined ? input.face : hypot(s.vx, s.vz) > 0.3 && s.mode !== "skid" ? Math.atan2(s.vx, s.vz) : steering ? Math.atan2(ix, iz) : s.facing;
   s.facing += angleTo(s.facing, fx) * (1 - Math.exp(-14 * dt));
   return s;
 }
