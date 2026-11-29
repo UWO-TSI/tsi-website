@@ -95,6 +95,23 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 
 ## Status
 
+- **Page 2 published** (2026-11-29, https://claude.ai/artifact/QDdimeeUWM9g8nvhtvZASp; db `approvals`, comments). Cards:
+  raiden-run, raiden-jog, raiden-walk, raiden-idle, raiden-game, raiden-pick (per gait: Raiden, round 2 or a mix),
+  jump-stills, jump-poses, jump-game, jump-questions (double jump: everyone, mountain unlock or not at all; Shift or
+  double-tap W), raiden-later. Built with `mkpage.py` from scratch `mv/page2/spec.json` (untracked: its clips hold
+  target frames). Awaiting David. Spec: `specs/movement/raiden-and-jump.md` (credits, numbers, checks).
+- **Page 2 code** (head after f50cff667): `HerRaiden.luau` + `RaidenData.luau` (the R6 keys, retargeted; clips
+  RaidenRun, RaidenWalk, RaidenIdle), dev `?bodybase=raiden` in ModelBody (Raiden as her Walk/Jog/Run/Idle at strides
+  1.46/7.5/7.5, smear off). Jump set: sim `airJumps` (0 in the base kit) / `airJumpDelay` 0.25, `MoveInput.airJump`
+  (latched in MoveSim), event `airjump` (kept off the wire: localAvatar, botBrain, protocol.test), no recover stagger after
+  a double jump; ModelBody `MODEL_BODY_JUMP` (the draft's tuning plus airJumps 1); PlayerAvatar tap/hold in the air,
+  `ANTIC` 0.1 on her body, dust after the wind-up, `AIR_JUMP_DIP` 1 m over 0.5 s, `LAND_SHAKE` 0.15 / 8.7; HerLoco
+  `WINDUP`, `AirFast`, `AirFlip` (catalogue entries added: a clip missing from the catalogue counts as a loop and never
+  plays as a one-shot). Not synced to Studio (tethos-kit untouched this round).
+- Gates: tsc clean, eslint clean on changed files, vitest movement/character/net 589 passed; 4 failures predate this
+  work (RodAura x3, look.test art vs web catalogue sync).
+- Worker rounds: DeepSeek Flash, 2 (the web wiring); the retarget, clips, catalogue, recover fix and evidence by the lane.
+
 - **Page 1 round 2 published** (2026-11-28, same URL https://claude.ai/artifact/5W2vz8k66dwMf1GfUvf13i; cards run-2,
   game-2, stop-2, jog-2, walk-2, overlay-2, numbers-2, idle carried). Built with
   `~/Developer/claudebrain-tools/review-page/mkpage.py specs/evidence/movement/page-1/spec-r2.json` (untracked; its clips
@@ -144,6 +161,10 @@ ints and floats.
 
 ## Next
 
+0. **David's marks on page 2** (the coordinator relays them): per gait Raiden / round 2 / mix, the double jump's reach
+   (everyone, mountain unlock via `moveUnlocks.ts`, or none), the sprint key. Then sync the chosen clips to Studio
+   (ask for tethos-kit; RBX_ANIMSAVES.Movement only) and drop whichever side he doesn't pick (HerRaiden or the round 2
+   gaits, the `?bodybase` switch, the 1.8 MB of Raiden rbxmx).
 1. **David's marks on page 1 round 2** (the coordinator relays them). Redo cards as marked.
 2. **Re-fit sprint start and stop to the new gaits** (paused since 19725b629): RunStart now hands into the Jog
    (Shift from standing reaches 12) and RunStopL/R brake from the jog (12) or the sprint (16). Their code reads page 1's
@@ -156,6 +177,15 @@ ints and floats.
 
 ## Tools and gotchas
 
+- **Page 2 tools (scratch `mv/`):** `rd/rbx2.py` (rbx.py plus rotation ids, refs, Vector3), `rd/dump.py` (R6 keys to
+  `RaidenData.luau`), `rd/scripts.py` (every script's source), `rd/emit.py` (emitters, sounds, sequences decoded),
+  `rd/qa.luau` and `rd/pop.luau` (slip, seam, pops, misses against the kit via `local/run.sh`), `tools/panes.py`
+  (labelled side-by-side panes, `;`-separated specs, the target looped), `p2/game/strip.py` and `cand.py` (contact
+  strips of an in-game clip). Sessions `mv4-*` in shoot.mjs; `""` in a keys list is a pause; the trace prints y in the
+  air. Jump shots: camera `off: PI / 2` (the -PI/2 side runs into houses), dist 6, h 2.2 to 2.4, so the whole arc stays
+  in frame; a double-jump tap needs Space held about 0.32 s first or the cut jump lands before 0.25 s.
+- **topY tracks the apex** (sim.ts line ~645): every running jump lands with drop = its height, so it rolls at speed
+  (rollDrop 1.2 < jumpHeight). That is today's behaviour, not page 2's.
 - **Measuring against the target:** `specs/evidence/movement/measure/` (README): gridded frames to read points, `tgt.py`
   (the target's measured ends), Blender keypoints, the per-frame table, the silhouette overlay, the labelled
   side-by-side. Leaf bones' tails are invented by Blender's glTF import: measure joints only.

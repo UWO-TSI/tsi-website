@@ -121,6 +121,7 @@ particle would go through the asset pipeline.
 - New tuning `airJumps` (0 in the base kit: today's game is unchanged) and `airJumpDelay` 0.25.
 - A press with `MoveInput.airJump` in the air, after the delay and before the count runs out, jumps again on the jump's
   arc and keeps the speed (event `airjump`). The count resets wherever the air dash's does.
+- A double jump lands on its feet: never the stagger (`recover`) however high it went; a roll at speed still happens.
 - Tests: `sim.test.ts`, "the double jump".
 
 **Her tuning (`ModelBody.tsx` `MODEL_BODY_JUMP`):**
