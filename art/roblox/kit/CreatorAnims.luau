@@ -19,10 +19,10 @@ end
 -- showing maybe 25% of upper body"): both shins on the floor at the boat's Kneel point, leaning out from the hips with her
 -- belly against the rail, both hands flat on the rail's top (palms down, fingers toward the water, about shoulder width
 -- either side of her), elbows bent back at her sides, head and upper chest out over the water, her face to the water.
--- Solved against both her builds' rigs and the boat's hull mesh (lane creator-v2, scratch fk2/solve.mjs): legs at least
--- 14 cm inside the hull's inside wall, shins and toes on the floor within 2 mm, palms at least 0.95 down and on the rail
--- within 4 mm, about 23% of her torso past the rail as the reflection camera sees it. K15, K30, K45: the loop's breath and
--- head turns, each arm re-solved per key so her hands stay put (within 3 mm over every frame).
+-- Solved against both her builds' rigs and the boat's hull mesh (art/roblox/kit/local/crouch): legs at least 12 cm
+-- inside the hull's inside wall, shins and toes on the floor within 2 mm, palms at least 0.89 down and on the rail within
+-- 3 mm, about 22% of her torso's front past the rail as the reflection camera sees it. K15, K30, K45: the loop's breath
+-- and head turns, each arm re-solved per key so her hands stay put (within 4 mm over every frame).
 local KNEEL = {
 	LowerTorso = { -17.9, 0, 0, 0, -0.99, -0.12 },
 	RightUpperLeg = { 17.6, 0, -19.5 }, RightLowerLeg = { -83.6, 0, 0 }, RightFoot = { 78.4, 0, 0 },

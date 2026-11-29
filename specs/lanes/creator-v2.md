@@ -15,6 +15,18 @@ David: "rebuild the initial wardrob scene". That is the first-login reflection c
 
 ## Status
 
+- **Page 3 version 3 on review, stopped for David's marks (2026-11-28):** https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA (same URL; `specs/evidence/creator-v2/page-3/`, `spec.json` builds it with mkpage; capabilities db and comments, marks in `approvals`). Redone cards with new ids: `pose-2`, `pose-face-2`. Approved cards carried with their ids: boat, pose-angles (notes it shows the earlier pose), phone, wharf, crossing. Round 1 images in `page-3/r1/`, round 2 stills in `page-3/r2/` (PNG, untracked; the page's webps are tracked).
+- **The redo** (commits b69dc413b and the page commit):
+  - game/face-hair merged at 94a8e49f5 (it merged origin/main and character-run's newer work too; clean). HerDress and herHair untouched. `ReflectionScene` passes `look` (and `before ?? look`) to ModelBody, so her reflection wears the skin, the painted face and the hair. Face-hair's uncommitted COLOUR.ensure change is in ModelBody (theirs): merge game/face-hair again when it lands, no edits needed here.
+  - CreatorCrouch re-solved against both rigs and the boat's hull mesh: `art/roblox/kit/local/crouch/` (README; `solve.mjs both`, `build.sh`, `check.mjs`). Every frame (181 at 30 fps) on both builds: legs at least 12 cm inside the hull's inside wall, shins and toes on the floor within 2 mm, palms at least 0.89 down on the rail's top within 3 mm, fingers draped over the outer edge, hands move at most 4 mm over the loop (arms re-solved per key), no other part into the boat, 21 to 23% of her torso's front seen by the mirror camera (her head and arms counted as occluders).
+  - The reflection camera's `over` elevation 1.14 to 1.11 (HER_SET and CreatorAnims M.camera).
+  - She rides the boat's roll and pitch (ReflectionScene drawReflection, her path only).
+  - The clip files: character-run's latest clips (HoldShoulder, Trophy) plus CreatorCrouch, both builds, in `art/characters/r15/out/` (untracked).
+  - `creator.sh` mocks HerLoco, HerFish and HerTools (BodyAnims requires them since the merge). `/lab/creator?look=<JSON>` and shoot.mjs `LOOKS` env added.
+  - Studio synced: tethos-kit place version 39. CreatorAnims 7219 bytes, djb2 1667765215 both sides; RBX_ANIMSAVES.Creator.CreatorCrouch rebuilt on Workspace.BodyClips.Her2m, CFrame sum 140.230975 against local 140.230974. Version 38 was an intermediate save (new module, old clip).
+  - Gates: full tsc clean, eslint clean on changed files, vitest arrival, wharf, boatTrip, herHair, herFace: 16 files, 122 tests pass.
+  - Known (on the cards): from below, the mitten hands can still read a little like paws at the rail's edge; black hair looks teal in the water (the water shader blends the reflection with the sea's deep colour, unchanged from today).
+
 - **Page 3 (version 2, pose fixed after the coordinator's review) on review, stopped for David's marks:** https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA (`specs/evidence/creator-v2/page-3/`; capabilities db and comments, marks in `approvals`, empty at publish). Cards: boat, pose, pose-face, pose-angles, phone, wharf, crossing.
 - **Posing only** (page 2): the creator shows her plain model body. CreatorBody and dressHer were deleted (commit da1ee9eb4). Face, hair and clothes belong to lane face-hair (`HerDress` on `game/face-hair`); don't pull it in until David approves it.
 - **The bigger boat** (sheet A):
@@ -108,12 +120,12 @@ Round 1 offered three new stagings (A close, B full length, C lean then stand), 
 
 - 2026-11-28: the stand-in plan for the mocks is approved. Hair goes rigid on the Head bone, the face is a projected decal, and tinted parts stand in for the outfit, all creator-only with ModelBody untouched. The page says which parts are stand-ins. The real "dress her" API (hair, face and outfit refit to R15) belongs to **body-2m**, as part of its phase 7 (one pipeline for the player and the residents), pulled forward once David picks. Keep the scene on a narrow interface (look in, dressed body out) so the real API slots in.
 
-## Next (after page 3 marks)
+## Next (after page 3 version 3 marks)
 
-1. Read the marks: `ArtifactData list approvals` on https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA.
-2. A Studio slot through the coordinator: sync CreatorAnims (the pose and the `face` key) into Studio, and save the place.
-3. The crossing's camera shots for the bigger boat (Studio camera keys), if David marks them.
-4. When face-hair's HerDress is approved: put it behind CreatorBody's old seam (look in, dressed body out) in ReflectionScene.
+1. Read the marks on pose-2 and pose-face-2: `ArtifactData list approvals` on https://claude.ai/artifact/BVyrdnBdF1hpsjrYRBx9CA.
+2. A pose redo: edit the scores in `art/roblox/kit/local/crouch/solve.mjs`, run it from a scratch copy (README), `build.sh`, shoot, then ask the coordinator for Studio to sync CreatorAnims and CreatorCrouch.
+3. Merge game/face-hair again when its COLOUR.ensure change (hats, glasses) is committed.
+4. The crossing's camera shots for the bigger boat (Studio camera keys), if David asks.
 
 ## Next (after page 2 marks, done)
 
