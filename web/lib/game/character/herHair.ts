@@ -94,6 +94,8 @@ export interface HairFit { x?: number; y?: number; z?: number; back?: number; ou
   band?: number;
   /** A band's layers each widened up and down about its own middle by this much (1 none), closing the gaps between them. */
   widen?: number;
+  /** A band's solid backing under its strips: from the first to the second (radians over her eye line), herDress.ts backing. */
+  backing?: [number, number];
   /** The least it stands off her head's surface (metres), after the fit: anything nearer is pushed straight out. */
   clear?: number }
 const FLARE = 0.18;

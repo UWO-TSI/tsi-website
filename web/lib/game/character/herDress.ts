@@ -68,7 +68,7 @@ export const HER_HAIR: Record<string, HairFit> = {
   acc_square_shades: { y: 0.022, scale: 0.78, clear: 0.007 },
   acc_kitty_bow_glasses: { x: 0.008, y: 0.045, scale: 0.6, clear: 0.005 },
   acc_gold_monocle: { x: 0.012, y: 0.01, hug: 0.5, clear: 0.003 },
-  acc_bandage_blindfold: { y: 0.01, hug: 0.45, band: 0.003, widen: 1.3 },
+  acc_bandage_blindfold: { y: 0.01, hug: 0.45, band: 0.003, widen: 1.3, backing: [0.36, -0.3] },
   acc_face_bandaids: { hug: 0.3, clear: 0.003, scale: 0.7 },
   acc_wheat_stalk: { y: 0.045 },
 };
@@ -83,8 +83,8 @@ function shellOf(t: HeadTransfer, key: string, g: THREE.BufferGeometry) {
   if (!s) m.set(key, s = hatShell(g, t.dst.centre, 61, 120));
   return s;
 }
-/** How far each layer of a band (HairFit.band) lies over the one under it (metres). */
-const LAYER = 0.0008;
+/** How far each layer of a band (HairFit.band) lies over the one under it, and its backing under the first (metres). */
+const LAYER = 0.0008, BACKING = 0.0005;
 /**
  * Each vertex's layer in a piece: its connected sheets (vertices joined by position), the biggest (most triangles; then
  * the higher) 0, so a band's main wraps lie under its scraps and pin whatever the fit.
@@ -250,8 +250,8 @@ export class HerDress {
     const carried = worn.map(({ p, scene }) => {
       const bones = skinnedPrimitives(scene)[0].skeleton.bones, c = PART_BY_ID.get(p.id);
       const keep = c?.hidesBackHair ? (m: string) => m !== "M_Hair" : undefined;
-      const fit = hairFit(p.id), g = carryGeometry(mergeLook([{ root: scene, tints: p.tints, map: p.map, fit: p.fit, keep }], bones), t, fit, this.chin);
-      if (fit?.hug !== undefined) this.conform(g, fit.clear ?? 0, fit);
+      const fit = hairFit(p.id), g0 = carryGeometry(mergeLook([{ root: scene, tints: p.tints, map: p.map, fit: p.fit, keep }], bones), t, fit, this.chin);
+      const g = fit?.hug !== undefined ? this.conform(g0, fit.clear ?? 0, fit) : g0;
       return { p, c, g };
     });
     const hat = carried.find(({ c }) => covers(c));
@@ -289,7 +289,7 @@ export class HerDress {
    * height over the carry's surface and is set that far, at least `clear`, over her real skin along its ray, so no strip
    * stands off her cheek or jaw.
    */
-  private conform(g: THREE.BufferGeometry, clear: number, { band, widen = 1 }: Pick<HairFit, "band" | "widen"> = {}) {
+  private conform(g: THREE.BufferGeometry, clear: number, { band, widen = 1, backing }: Pick<HairFit, "band" | "widen" | "backing"> = {}) {
     const pos = g.getAttribute("position") as THREE.BufferAttribute, p = new THREE.Vector3(), c = this.surface.centre;
     const height = (i: number) => { p.fromBufferAttribute(pos, i); const { lat, lon } = latLon(this.surface, p); return p.distanceTo(c) - radiusAt(this.surface, lat, lon); };
     // A band (David, page 3: "bandage make it wrap the head properly"): each layer, innermost first, at one height over her skin.
@@ -310,6 +310,37 @@ export class HerDress {
     pos.needsUpdate = true;
     if (n) n.needsUpdate = true;
     g.computeBoundingSphere();
+    return layer && backing ? mergeGeometries([g, this.backing(g, layer, backing, band! - BACKING)], false)! : g;
+  }
+  /**
+   * A solid band under a band's torn strips, so no skin shows through them (David, page 3: "make it wrap the head
+   * properly"): a closed ring round her head from `top` to `bottom` (radians over her eye line), laid `h` over her skin.
+   * Every vertex takes the attributes of one of the main wrap's vertices (its uv and colour: the cloth's own).
+   */
+  private backing(g: THREE.BufferGeometry, layer: number[], [top, bottom]: [number, number], h: number) {
+    const c = this.surface.centre, COLS = 240, ROWS = 20, count = COLS * (ROWS + 1);
+    // the main wrap's typical texel: its vertex nearest the median of its uvs (an edge vertex can sit on another colour)
+    const uv = g.getAttribute("uv"), main = [...layer.keys()].filter(i => layer[i] === 0), mid = (f: (i: number) => number) => main.map(f).sort((x, y) => x - y)[main.length >> 1];
+    const mu = mid(i => uv.getX(i)), mv = mid(i => uv.getY(i));
+    const src = main.reduce((best, i) => Math.hypot(uv.getX(i) - mu, uv.getY(i) - mv) < Math.hypot(uv.getX(best) - mu, uv.getY(best) - mv) ? i : best, main[0]);
+    const out = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(g.attributes) as [string, THREE.BufferAttribute][]) {
+      const b = new THREE.BufferAttribute(new (a.array.constructor as new (n: number) => THREE.TypedArray)(count * a.itemSize), a.itemSize, a.normalized);
+      for (let i = 0; i < count; i++) for (let k = 0; k < a.itemSize; k++) b.setComponent(i, k, a.getComponent(src, k));
+      out.setAttribute(name, b);
+    }
+    const P = out.getAttribute("position"), N = out.getAttribute("normal"), p = new THREE.Vector3(), d = new THREE.Vector3(), index: number[] = [];
+    for (let r = 0; r <= ROWS; r++) for (let j = 0; j < COLS; j++) {
+      const lat = this.eyeLat + top + ((bottom - top) * r) / ROWS, lon = -Math.PI + (2 * Math.PI * j) / COLS;
+      d.set(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon));
+      const skin = this.skinAt(p.copy(c).add(d)) ?? radiusAt(this.surface, lat, lon);
+      p.copy(c).addScaledVector(d, skin + h);
+      P.setXYZ(r * COLS + j, p.x, p.y, p.z);
+      N?.setXYZ(r * COLS + j, d.x, d.y, d.z);
+      if (r < ROWS) { const a = r * COLS + j, b = r * COLS + ((j + 1) % COLS); index.push(a, a + COLS, b, b, a + COLS, b + COLS); }
+    }
+    out.setIndex(index);
+    return g.index ? out : out.toNonIndexed();
   }
   /** Dev: a piece's least and greatest height over her head mesh (metres; negative: inside it), ray by ray from its centre. */
   private clearance(g: THREE.BufferGeometry) {
