@@ -29,6 +29,12 @@ His page 3 notes on movement (body-2m lane, 2026-11-28) still apply where the ta
 
 ## David's decisions (newest first)
 
+**Page 6 marks (2026-12-04, https://claude.ai/artifact/EAiSWzhx35yzReQmF1C342, relayed by the coordinator).** Page 6
+approved. sprint-6: "only 2 and 4 is good, keep and make that as the proper animation now, remove 1 and 3". Clips 2 and
+4 were s6-full-quarter and s6-full-realtime (the raised top speed), 1 and 3 the base ones: the full smear plays in
+normal play now (the top-speed gate removed), the pre-frame and the page 6 timing kept. **The lane's movement work is
+fully approved.**
+
 **Page 5 marks (2026-12-04, https://claude.ai/artifact/KKzmDfK78hJvTa6GU4AJVD, relayed by the coordinator).** Everything
 approved except sprint-5 (redo): "ok looks goot, its just the placement of the dash blur frame is not timed well, its a
 little late, fix that then were good to go". Coordinator: move the smear (pre-frame and full frame) earlier so it lands
@@ -175,6 +181,11 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 
 ## Status
 
+- **Fully approved** (David, page 6, 2026-12-04). Head after this commit (see `git log`): the full smear frame plays on
+  every swap in play. Removed: `BASE_TOP_SPEED`, `SMEAR_FULL_SPEED`, `update`'s `speed` and `topSpeed` arguments, dev
+  `window.__smearTop`. **For the movement-tech merge:** `LimbSmear.update(dt, weight, phase?)` (the third argument is
+  now the sprint clip's phase; page 5/6's speed and topSpeed are gone), `LimbSmear.stage`, `ClipRig.phaseOf(name)` in
+  `Character.tsx`. Gates: tsc, eslint clean; vitest limbSmear and gaits 14/14.
 - **Page 6 published** (2026-12-04, https://claude.ai/artifact/EAiSWzhx35yzReQmF1C342, db `approvals` (empty at
   publish), comments; built with `mkpage.py` from scratch `mv/p6/page6/spec.py`, page 5's cards merged in, clips copied
   server side). New: sprint-6 (the smear timed on the swing: pose-aligned before/after strip, quarter-time, real-time and
@@ -368,14 +379,15 @@ ints and floats.
 
 ## Next
 
-0. David's marks on page 6 (the coordinator relays them). Still open for him: the full smear frame in base play (one
-   constant, `SMEAR_FULL_SPEED = 0`); the obby's step heights against the 1.3 m jump and the 2.5 m grab.
+0. The coordinator merges game/movement (mind movement-tech's limbSmear.ts and body-push's cda9cac2c ghost removal).
+   Still open for David: the obby's step heights against the 1.3 m jump and the 2.5 m grab.
 1. Studio sync when tethos-kit is handed over (see Status; mind BodyAnims): HerLoco (GAIT walk 1.92, jog 5.65, the new
    Roll), and RBX_ANIMSAVES.Movement RunStart, RunStopL, RunStopR, Roll.
 2. Then the M1 combo against the fight numbers in `target-breakdown.md`, hit reactions and hit-stop.
 
 ## Tools and gotchas
 
+- Sessions `mv7-smear-*` and `mv8-*` still set `window.__smearTop`, which nothing reads since the gate went.
 - **Page 6 tools (scratch `mv/p6/`, `mv/p5/ang.luau`):** `ang.luau` (the limbs' fastest world turn through the
   sprint at 240 Hz: the whip peaks), sessions `mv8-smear-base|full` (quarter time, logs `__smearLog`), `mv8-dash`;
   `strip6.py` tried to label tiles from the log, but the recorded video's clock drifts from the page clock by a few

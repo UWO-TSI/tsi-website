@@ -18,19 +18,18 @@
  * ur max speed goes up, you can unlock the 4th blur animation at top speed"): a swap now plays two frames, as the
  * target's 9 then 10 (18 then 19). First the pre-frame for `SMEAR.hold`: her limbs stay drawn and each moving one
  * carries a fringe of the target's teeth along its trailing edge (frames 9 and 18). Then the full smear frame above for
- * `SMEAR.hold`, but only once her top speed (`update`'s `topSpeed`, today `BASE_TOP_SPEED`) and her ground speed both reach
- * `SMEAR_FULL_SPEED`: base play shows the pre-frame and the fringes. Every piece takes her colours: a limb's pieces the
+ * `SMEAR.hold`: every swap in play (page 6 mark: "only 2 and 4 is good, keep and make that as the proper animation now";
+ * page 5 had gated it behind a top speed above today's). Every piece takes her colours: a limb's pieces the
  * colour of the mesh on its upper part (thigh, upper arm) nearer the hip or shoulder and of its lower part (shin,
  * forearm) further out, read from their materials each frame, so a skin tone or clothes carry into the smear.
  *
- * Two ways in: `update(dt, weight, speed)` every frame, gated by `weight` (her body passes the sprint clip's blend weight); and
+ * Two ways in: `update(dt, weight, phase)` every frame, gated by `weight` (her body passes the sprint clip's blend weight); and
  * `trigger(duration, dir, speed)` for a move that should streak whatever its limbs do (a dash): for `duration` s every
  * limb trails the procedural white crescents of page 3, fading out, back along `dir` (world, any length) as if the body
  * moved that way at `speed` m/s. Neither changes for callers (lane movement-tech's dash calls `trigger`; the dash keeps
  * the procedural streak).
  */
 import * as THREE from "three";
-import { MOVE_TUNING } from "@/lib/game/movement/sim";
 
 /**
  * span: seconds a dash's crescents cover; samples: points along each crescent;
@@ -39,13 +38,6 @@ import { MOVE_TUNING } from "@/lib/game/movement/sim";
  * how far a crescent bows out from the limb's root joint, over its chord; reach: the longest a crescent runs (m).
  */
 export const SMEAR = { span: 0.07, samples: 10, slow: 5, fast: 10, hold: 0.04, stretch: 1.1, bow: 0.3, reach: 0.8 } as const;
-/** Her top speed today: the sim's flat-ground ceiling. A future agility stat raises her top speed (`update`'s `topSpeed`) past it. */
-export const BASE_TOP_SPEED = MOVE_TUNING.momentumCeiling;
-/**
- * The full smear frame (the 4th blur) needs her top speed and her ground speed at this (m/s), above `BASE_TOP_SPEED`, so
- * base play never shows it. Set it to 0 to show it in base play again.
- */
-export const SMEAR_FULL_SPEED = 19;
 /** Crescents per limb: at these points along its chain (0 its root joint, 1 the middle, 2 the end, 3 the tip). */
 const STRANDS = [0.6, 1.25, 1.9, 2.7] as const;
 /** A crescent's half-width (m) at its thickest, legs and arms; it tapers to a point at both ends. */
@@ -331,12 +323,10 @@ vCorner = corner; vRing = ring; vColB = colB;`);
   }
 
   /**
-   * Sample the limbs now and redraw; `weight` gates the smear and the fringes (the sprint clip's blend weight). `speed` is
-   * her ground speed and `topSpeed` her top speed (m/s): the full smear frame shows once both reach `SMEAR_FULL_SPEED`.
-   * `phase` is the sprint clip's (0 to 1, -1 for none): with it a swap plays on the clip's frames round `SWAP_PEAKS`,
+   * Sample the limbs now and redraw; `weight` gates the smear and the fringes (the sprint clip's blend weight). `phase` is the sprint clip's (0 to 1, -1 for none): with it a swap plays on the clip's frames round `SWAP_PEAKS`,
    * without it (another clip) when a limb tip passes `SMEAR.fast`.
    */
-  update(dt: number, weight: number, speed = 0, topSpeed = BASE_TOP_SPEED, phase = -1) {
+  update(dt: number, weight: number, phase = -1) {
     // React's dev double mount disposes it once and keeps the same instance: three uploads its buffers again on the next draw.
     if (!this.mesh.parent) this.root.add(this.mesh);
     if (!this.sprite.parent) this.root.add(this.sprite);
@@ -360,7 +350,7 @@ vCorner = corner; vRing = ring; vColB = colB;`);
       while (h.length > 2 && h[1].t < this.time - SMEAR.span * 1.5) h.shift();
       fastest = Math.max(fastest, limb.speed);
     }
-    // A swap: the pre-frame, then the smear frame at her top speed. On the sprint clip's frames when its phase is given;
+    // A swap: the pre-frame, then the smear frame. On the sprint clip's frames when its phase is given;
     // else once a whip crosses `fast`, and again only after every limb has slowed.
     if (fastest < SMEAR.slow) this.armed = true;
     let pre: boolean, swapping: boolean;
@@ -377,7 +367,7 @@ vCorner = corner; vRing = ring; vColB = colB;`);
       swapping = this.swap > 0;
     }
     this.swapping = swapping;
-    const full = !pre && swapping && Math.min(topSpeed, speed) >= SMEAR_FULL_SPEED;
+    const full = !pre && swapping;
     this.stage = pre ? "pre" : full ? "full" : "";
     this.show(full);
     const pos = this.geo.getAttribute("position") as THREE.BufferAttribute, dirA = this.geo.getAttribute("dir") as THREE.BufferAttribute;

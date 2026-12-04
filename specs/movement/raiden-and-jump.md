@@ -400,3 +400,8 @@ Now, given the sprint clip's phase (`ClipRig.phaseOf("Run")`), a swap plays on t
 from `SMEAR_LEAD` (1) + 1.2 frames before each peak in `SWAP_PEAKS`, the full frame for the 1.2 frames from 1 frame
 before it, so the full frame covers the peak and the pre-frame sits on the split before the whip, as the target's 9 and
 10. Without a phase (another caller) it still fires on a fast tip. Strip: `specs/evidence/movement/page-6/sprint6_timing.jpg`.
+
+**Page 6 marks (approved):** sprint-6 "only 2 and 4 is good, keep and make that as the proper animation now, remove 1
+and 3" (2 and 4 were the raised top speed's clips, 1 and 3 normal play's). The top-speed gate is gone
+(`BASE_TOP_SPEED`, `SMEAR_FULL_SPEED`, `update`'s `speed` and `topSpeed`, dev `__smearTop`): every swap in play shows
+the pre-frame, then the full smear frame, on the page 6 timing.

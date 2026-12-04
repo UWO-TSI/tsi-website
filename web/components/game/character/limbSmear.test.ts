@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { BASE_TOP_SPEED, LimbSmear, PRE_LIFT, SMEAR, SMEAR_FULL_SPEED, SMEAR_LEAD, SWAP_PEAKS } from "./limbSmear";
+import { LimbSmear, PRE_LIFT, SMEAR, SMEAR_LEAD, SWAP_PEAKS } from "./limbSmear";
 
 /** A root with one arm chain (LeftUpperArm, LeftLowerArm, LeftHand parented in a line, 0.3 apart on -y) and nothing else. */
 function armRoot() {
@@ -73,10 +73,10 @@ describe("LimbSmear (her sprint's smear frame, lane movement)", () => {
     for (let i = 0; i < 30; i++) smear.update(1 / 60, 0);
     expect(m.visible).toBe(false);
   });
-  /** An arm whipped once (a swap), then `seconds` more of whipping, at her ground speed `speed`. */
-  const whip = (smear: LimbSmear, upper: THREE.Object3D, speed: number, seconds: number, top = speed) => {
-    smear.update(1 / 60, 1, speed, top);
-    for (let t = 0; t < seconds; t += 1 / 60) { upper.rotation.x += 0.4; smear.update(1 / 60, 1, speed, top); }
+  /** An arm whipped once (a swap), then `seconds` more of whipping. */
+  const whip = (smear: LimbSmear, upper: THREE.Object3D, seconds: number) => {
+    smear.update(1 / 60, 1);
+    for (let t = 0; t < seconds; t += 1 / 60) { upper.rotation.x += 0.4; smear.update(1 / 60, 1); }
   };
   const armWithTorso = () => {
     const r = armRoot();
@@ -85,53 +85,35 @@ describe("LimbSmear (her sprint's smear frame, lane movement)", () => {
     r.root.add(limb, torso);
     return { ...r, limb, torso };
   };
-  it("at her base top speed a swap shows the pre-frame and the fringes, never the full smear frame (the 4th blur)", () => {
-    expect(SMEAR_FULL_SPEED).toBeGreaterThan(BASE_TOP_SPEED);
+  it("on a swap in play shows the pre-frame, then one smear frame, then back (page 6: no top-speed gate)", () => {
     const { root, upper, flip, alphas, limb, torso } = armWithTorso();
     const own = torso.material;
     const smear = new LimbSmear(root);
-    smear.update(1 / 60, 1, BASE_TOP_SPEED);
-    upper.rotation.x += 0.4; smear.update(1 / 60, 1, BASE_TOP_SPEED);
-    expect(alphas(flip()).max).toBeGreaterThan(0.9); // the pre-frame: the fringe in full, the limb drawn
-    for (let t = 0; t < 3 * SMEAR.hold; t += 1 / 60) {
-      upper.rotation.x += 0.4; smear.update(1 / 60, 1, BASE_TOP_SPEED + 4); // downhill past the cap: still locked
-      expect(limb.visible).toBe(true);
-      expect(torso.material).toBe(own);
-    }
-  });
-  it("with her top speed raised, at that speed a swap shows the pre-frame, then one smear frame, then back", () => {
-    const { root, upper, flip, alphas, limb, torso } = armWithTorso();
-    const own = torso.material;
-    const smear = new LimbSmear(root);
-    const top = SMEAR_FULL_SPEED + 3;
-    smear.update(1 / 60, 1, SMEAR_FULL_SPEED, top);
-    upper.rotation.x += 0.4; smear.update(1 / 60, 1, SMEAR_FULL_SPEED, top);
-    expect(limb.visible).toBe(true); // the pre-frame first
-    for (let t = 1 / 60; t < SMEAR.hold + 1 / 60; t += 1 / 60) { upper.rotation.x += 0.4; smear.update(1 / 60, 1, SMEAR_FULL_SPEED, top); }
+    smear.update(1 / 60, 1);
+    upper.rotation.x += 0.4; smear.update(1 / 60, 1);
+    expect(smear.stage).toBe("pre");
+    expect(limb.visible).toBe(true); // the pre-frame first: the limb drawn, its fringe in full
+    expect(alphas(flip()).max).toBeGreaterThan(0.9);
+    for (let t = 1 / 60; t < SMEAR.hold + 1 / 60; t += 1 / 60) { upper.rotation.x += 0.4; smear.update(1 / 60, 1); }
+    expect(smear.stage).toBe("full");
     expect(limb.visible).toBe(false); // the smear frame
     expect(alphas(flip()).max).toBeGreaterThan(0.5);
-    whip(smear, upper, SMEAR_FULL_SPEED, SMEAR.hold, top);
+    whip(smear, upper, SMEAR.hold);
     expect(limb.visible).toBe(true); // still whipping: a fringe, not a second smear frame
     expect(torso.material).toBe(own);
   });
   it("on the sprint clip's frames, leads each whip's peak: the pre-frame, then the full frame from SMEAR_LEAD before it (page 6)", () => {
-    const stages = (top: number) => {
-      const { root } = armRoot();
-      const smear = new LimbSmear(root), out: Record<string, string> = {};
-      for (let f = 0; f < 20; f += 0.05) { smear.update(1 / 600, 1, SMEAR_FULL_SPEED, top, f / 20); out[f.toFixed(2)] = smear.stage; }
-      return out;
-    };
+    const { root } = armRoot();
+    const smear = new LimbSmear(root), stage: Record<string, string> = {};
+    for (let f = 0; f < 20; f += 0.05) { smear.update(1 / 600, 1, f / 20); stage[f.toFixed(2)] = smear.stage; }
     const win = SMEAR.hold * 30;
     for (const pk of SWAP_PEAKS) {
       const at = (d: number) => ((((pk - SMEAR_LEAD + d) % 20) + 20) % 20).toFixed(2);
-      const raised = stages(SMEAR_FULL_SPEED), base = stages(BASE_TOP_SPEED);
-      expect(raised[at(-win + 0.1)]).toBe("pre");
-      expect(raised[at(0.1)]).toBe("full"); // the full frame covers the peak
-      expect(raised[at(SMEAR_LEAD)]).toBe("full");
-      expect(raised[at(win + 0.1)]).toBe("");
-      expect(raised[at(-win - 0.1)]).toBe("");
-      expect(base[at(-win + 0.1)]).toBe("pre");
-      expect(base[at(0.1)]).toBe(""); // no full frame at her base top speed
+      expect(stage[at(-win - 0.1)]).toBe("");
+      expect(stage[at(-win + 0.1)]).toBe("pre");
+      expect(stage[at(0.1)]).toBe("full"); // the full frame covers the peak
+      expect(stage[at(SMEAR_LEAD)]).toBe("full");
+      expect(stage[at(win + 0.1)]).toBe("");
     }
   });
   it("draws each piece in the limb's own colours: its upper part's and its lower part's (a skin tone, a sleeve)", () => {
@@ -159,7 +141,7 @@ describe("LimbSmear (her sprint's smear frame, lane movement)", () => {
     const hair = new THREE.Mesh(new THREE.BufferGeometry(), hairMat); bone.add(hair);
     root.add(torso, head, bone);
     const smear = new LimbSmear(root);
-    whip(smear, upper, SMEAR_FULL_SPEED, SMEAR.hold + 1 / 60); // past the pre-frame, into the smear frame
+    whip(smear, upper, SMEAR.hold + 1 / 60); // past the pre-frame, into the smear frame
     expect(torso.material).toBe(skin); expect(head.material).toBe(skin); expect(hair.material).toBe(hairMat);
     expect(torso.visible && head.visible && hair.visible).toBe(true);
   });

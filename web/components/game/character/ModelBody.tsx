@@ -15,7 +15,7 @@ import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/character/clips";
 import { toolByKey } from "@/lib/game/tools";
 import { CHARACTER_SCALE, ClipRig, HeldGear, type HeldView, type WeaponView } from "./Character";
-import { BASE_TOP_SPEED, LimbSmear } from "./limbSmear";
+import { LimbSmear } from "./limbSmear";
 
 export const MODEL_BODY_HEIGHT = 2.07;
 /** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
@@ -81,14 +81,13 @@ export const DEV_BODY = devBody();
  * Dev evidence hooks (lane body-2m): ?bodyheld=<tool key> puts that tool in her hand and ?bodyleaf=1 gives her the leaf
  * (?bodyleafold=1: today's leaf, scaled up, to compare);
  * window.__body is her motion (set `play` for a one-shot), window.__bodyClip the clip she shows, and window.__bodyForce
- * is laid over it every frame (a pose, a move, the leaf's size); window.__smearTop raises her top speed for the smear
- * (LimbSmear.update's topSpeed) and window.__bodyRoot is her rig (to recolour her for shots).
+ * is laid over it every frame (a pose, a move, the leaf's size); window.__bodyRoot is her rig (to recolour her for shots).
  */
 const DEV_HELD = (() => {
   const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null, t = toolByKey(q?.get("bodyheld"));
   return { held: t ? { url: t.model, hold: t.kind } as HeldView : null, leaf: q?.get("bodyleaf") === "1", oldLeaf: q?.get("bodyleafold") === "1" };
 })();
-type DevWindow = { __body?: CharacterMotion; __bodyForce?: Partial<CharacterMotion>; __bodyClip?: string | null; __smearTop?: number; __bodyRoot?: THREE.Object3D; __smearLog?: { stage: string; f30: number; t: number }[] };
+type DevWindow = { __body?: CharacterMotion; __bodyForce?: Partial<CharacterMotion>; __bodyClip?: string | null; __bodyRoot?: THREE.Object3D; __smearLog?: { stage: string; f30: number; t: number }[] };
 
 /**
  * Where each seat clip puts her seat above her feet (m): the lowest point of her hips and thighs (her back, lying) in
@@ -227,8 +226,7 @@ export default function ModelBody({ build, motion, weapon = null, held = null, l
     groundDash(m);
     w.__bodyClip = body.r.animate(step * (m.rate ?? 1), m, MODEL_BODY_GAIT.walkSpeed);
     // The streak on the sprint's swaps only once the sprint carries the pose (not while a jog blends into it).
-    // Her top speed (the full smear frame's gate): BASE_TOP_SPEED until an agility stat raises it (dev: __smearTop).
-    body.smear.update(step * (m.rate ?? 1), THREE.MathUtils.smoothstep(body.r.weightOf("Run"), 0.5, 1), m.speed, w.__smearTop ?? BASE_TOP_SPEED, body.r.phaseOf("Run"));
+    body.smear.update(step * (m.rate ?? 1), THREE.MathUtils.smoothstep(body.r.weightOf("Run"), 0.5, 1), body.r.phaseOf("Run"));
     // Dev: each swap stage as it starts, where the sprint clip is then (its 30 fps frame) and her clock.
     if (w.__smearLog && body.smear.stage !== w.__smearLog.at(-1)?.stage) w.__smearLog.push({ stage: body.smear.stage, f30: +(body.r.phaseOf("Run") * 20).toFixed(2), t: Math.round(performance.now()) });
     followThrough(e, body.r.root, m, step, body.r.current);
