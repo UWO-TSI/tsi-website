@@ -795,11 +795,10 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
     applyFov(camera, sitting?.hide ? SEAT_FOV : BASE_FOV + j.fovKick * fast + f.punch, Math.min(rawDelta, 0.1));
 
     if (telemetry) Object.assign(telemetry.current, { x, y, z, speed, mode: state.mode, hops: state.hops, dashReady, long: state.long, momentum: momentumOf(state, speed, t.walkSpeed, t.sprintSpeed), slideJump: state.slideJump });
-    const last = reported.current;
-    if (!last || Math.abs(last.x - x) + Math.abs(last.y - y) + Math.abs(last.z - z) > 1e-4) {
-      (reported.current ??= new THREE.Vector3()).set(x, y, z);
-      player?.current.set(x, y, z);
-    }
+    // Every frame, standing still too: a spawn writes the ref at height 0 (villageSpawn), and the occluder cut, the water
+    // and the critters read your feet from it.
+    (reported.current ??= new THREE.Vector3()).set(x, y, z);
+    player?.current.set(x, y, z);
     // Where you are and which way you face, for a ride that starts from here (the boat trip's walk to the boat).
     if (ride) { ride.x = x; ride.y = y; ride.z = z; ride.yaw = sitting ? sitting.yaw : state.facing; }
   }, -4);
