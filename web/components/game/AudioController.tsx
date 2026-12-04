@@ -5,6 +5,8 @@ import type { Vector3 } from "three";
 import { AudioManager, type DemoMix } from "@/lib/game/audio";
 import { INTERIOR_ENVS, OUTDOOR_ENVS, type Env, type Inside } from "@/lib/game/ambientRemix";
 import { useAmbientRemix, useSoundUnlock } from "@/lib/game/useAudio";
+import { useOthersIn } from "./net/active";
+import type { Area } from "@/lib/net/protocol";
 import { ISLAND_WEATHERS, type IslandWeather } from "@/lib/game/islandWeather";
 import type { Season } from "@/lib/game/season";
 
@@ -16,8 +18,9 @@ const ENVS: readonly string[] = [...OUTDOOR_ENVS, ...INTERIOR_ENVS];
  * `AudioManager.enable()`).
  *
  * Responsibilities:
- *   1. Drive the AudioManager's ambient remix from the player's position, the hour, the season and the weather
- *      (`useAmbientRemix`, ambientRemix.ts, specs/audio/ambient-remix.md).
+ *   1. Drive the AudioManager's ambient remix from the player's position, the hour, the season and the weather,
+ *      and the crowd beds from the other players in your room (`useAmbientRemix`, ambientRemix.ts,
+ *      specs/audio/ambient-remix.md).
  *   2. Enable sound on the first pointer/keyboard gesture anywhere on the page, so players don't have to find a
  *      button (row 1).
  *   3. In dev only, the demo mix's query (`?demomix=...`) and `window.__demoMix` (spec section 4).
@@ -27,7 +30,11 @@ const ENVS: readonly string[] = [...OUTDOOR_ENVS, ...INTERIOR_ENVS];
 export default function AudioController({ player, inside, at, weather, season, lite }: {
   player: RefObject<Vector3>; inside: Inside; at: number; weather: IslandWeather; season: Season; lite: boolean;
 }) {
-  useAmbientRemix({ player, inside, at, weather, season, lite });
+  // The crowd beds follow the other players in your room (the roster's areas). The shop has no area: alone there.
+  const area: Area = inside === "cafe" || inside === "hq" || inside === "museum" || inside === "oracle" ? inside : "village";
+  const others = useOthersIn(area);
+  const crowd = area === "village" ? 0 : others;
+  useAmbientRemix({ player, inside, crowd, at, weather, season, lite });
   useSoundUnlock();
 
   useEffect(() => {

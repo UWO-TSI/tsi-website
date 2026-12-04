@@ -8,16 +8,21 @@ import type { Season } from "./season";
 import { JETTY, dockToWorld } from "./wharf";
 
 export type OutdoorEnv = "beach" | "sea" | "wharf" | "plaza" | "meadow" | "forest" | "mountain" | "ruins";
-export type InteriorEnv = "house" | "cafe" | "museum";
+export type InteriorEnv = "house" | "cafe" | "museum" | "library";
 export type Env = OutdoorEnv | InteriorEnv;
 export const OUTDOOR_ENVS: readonly OutdoorEnv[] = ["beach", "sea", "wharf", "plaza", "meadow", "forest", "mountain", "ruins"];
-export const INTERIOR_ENVS: readonly InteriorEnv[] = ["house", "cafe", "museum"];
+export const INTERIOR_ENVS: readonly InteriorEnv[] = ["house", "cafe", "museum", "library"];
 export type Inside = "hq" | "house" | "museum" | "oracle" | "cafe" | "shop" | null;
 
-/** The stone halls read as the museum, the houses and shop as the house. */
+/**
+ * The room each inside plays (David, 2026-12-04: "museum has a museum ambient sound effect, hq has library sound
+ * effect"): the HQ is the library, and the shop takes the library too (the closest: a quiet wooden room with a few
+ * people browsing). The Oracle temple is a stone hall like the museum. The house stays a quiet room tone.
+ */
 export function interiorOf(inside: Inside): InteriorEnv | null {
   switch (inside) {
-    case "house": case "hq": case "shop": return "house";
+    case "house": return "house";
+    case "hq": case "shop": return "library";
     case "cafe": return "cafe";
     case "museum": case "oracle": return "museum";
     default: return null;
@@ -257,6 +262,31 @@ export function smoothstep(a: number, b: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/**
+ * The night chorus stops now and then (David, 2026-12-04: "make it stop once in a while"). Time runs in 40 s windows;
+ * in each, with a 0.7 chance, the chorus drops out for 3 to 7 s at a random spot, fading over 1.5 s each side. A pure
+ * function of the time in seconds and a seed, so a render repeats.
+ */
+export const CHORUS_WINDOW_S = 40;
+export const CHORUS_FADE_S = 1.5;
+export function chorusGate(t: number, seed = 1): number {
+  const k = Math.floor(t / CHORUS_WINDOW_S);
+  const r = mulberry32((seed * 7919 + k * 104729) >>> 0);
+  if (r() > 0.7) return 1;
+  const len = 3 + 4 * r();
+  const start = k * CHORUS_WINDOW_S + CHORUS_FADE_S + (CHORUS_WINDOW_S - len - 2 * CHORUS_FADE_S) * r();
+  return 1 - smoothstep(start - CHORUS_FADE_S, start, t) * (1 - smoothstep(start + len, start + len + CHORUS_FADE_S, t));
+}
+
+/**
+ * A room's crowd (David, 2026-12-04: "a less ppl and a more ppl sound effect for how many ppl are in it"): the
+ * few-people bed alone up to 1 other player, the busy bed alone from 6, an equal-power crossfade between.
+ */
+export function crowdMix(others: number): { few: number; busy: number } {
+  const b = smoothstep(1, 6, others);
+  return { few: Math.cos((b * Math.PI) / 2), busy: Math.sin((b * Math.PI) / 2) };
+}
+
 type Bus = "outdoor" | "interior";
 type Point = { x: number; z: number; r0: number; r1: number };
 type Damp = { rain?: number; snow?: number; fog?: number };
@@ -272,6 +302,10 @@ export interface BedLayer {
   season?: keyof typeof SEASONS;
   damp?: Damp;
   weather?: (w: WeatherMix) => number;
+  /** The night chorus's pauses: the gain follows chorusGate(t). */
+  pauses?: boolean;
+  /** An interior crowd layer: the few-people or the busy bed, crossfaded by crowdMix. */
+  crowd?: "few" | "busy";
   bus: Bus;
 }
 
@@ -293,32 +327,35 @@ const src = (file: string) => `/audio/ambient/${file}`;
 /** The beds (spec section 2, "Beds"). */
 export const BEDS: readonly BedLayer[] = [
   { id: "sea-swell", src: src("amb-sea-1.ogg"), base: 0.4, field: "water", bus: "outdoor" },
-  { id: "sea-deep", src: src("amb-open-sea.ogg"), base: 0.5, envs: { sea: 1 }, bus: "outdoor" },
+  { id: "sea-deep", src: src("amb-open-sea.ogg"), base: 0.33, envs: { sea: 1 }, bus: "outdoor" },
   { id: "shore-edge", src: src("amb-shore-1.ogg"), base: 0.6, field: "shore", bus: "outdoor" },
   { id: "shore-beach", src: src("amb-shore-2.ogg"), base: 0.75, envs: { beach: 1 }, bus: "outdoor" },
-  { id: "birds-day", src: src("amb-birds-day.ogg"), base: 0.7, envs: { meadow: 1, forest: 0.9, ruins: 0.7, plaza: 0.5, mountain: 0.4, beach: 0.25 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.25, snow: 0.5, fog: 0.6 }, bus: "outdoor" },
-  { id: "birds-afternoon", src: src("amb-birds-afternoon.ogg"), base: 0.4, envs: { meadow: 1, forest: 0.6, plaza: 0.6, beach: 0.3 }, curve: "AFTERNOON", season: "BIRDS", damp: { rain: 0.25, snow: 0.5 }, bus: "outdoor" },
-  { id: "crickets", src: src("amb-crickets.ogg"), base: 0.45, envs: { meadow: 1, plaza: 0.6, beach: 0.3 }, curve: "NIGHT", season: "INSECTS", damp: { rain: 0.2, snow: 0 }, bus: "outdoor" },
-  { id: "insects-night", src: src("amb-insects-night.ogg"), base: 0.45, envs: { forest: 1, ruins: 1, meadow: 0.5, mountain: 0.4 }, curve: "NIGHT", season: "INSECTS", damp: { rain: 0.2, snow: 0 }, bus: "outdoor" },
+  { id: "birds-morning", src: src("amb-birds-morning.ogg"), base: 0.7, envs: { meadow: 1, forest: 0.9, ruins: 0.7, plaza: 0.5, mountain: 0.4, beach: 0.2 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.25, snow: 0.5, fog: 0.6 }, bus: "outdoor" },
+  { id: "birds-afternoon", src: src("amb-birds-afternoon.ogg"), base: 0.4, envs: { meadow: 1, forest: 0.6, plaza: 0.6, beach: 0.2 }, curve: "AFTERNOON", season: "BIRDS", damp: { rain: 0.25, snow: 0.5 }, bus: "outdoor" },
+  { id: "insects-night", src: src("amb-insects-night.ogg"), base: 0.28, envs: { meadow: 1, forest: 1, plaza: 0.6, ruins: 0.7, mountain: 0.4, beach: 0.3 }, curve: "NIGHT", season: "INSECTS", damp: { rain: 0.2, snow: 0 }, pauses: true, bus: "outdoor" },
   { id: "forest-leaves", src: src("amb-forest-leaves.ogg"), base: 0.7, envs: { forest: 1, ruins: 0.5 }, weather: w => Math.min(1, 0.6 + 0.6 * w.wind), bus: "outdoor" },
   { id: "mountain-wind", src: src("amb-mountain-wind.ogg"), base: 0.5, envs: { mountain: 1 }, weather: w => Math.min(1, 0.7 + 0.5 * w.wind), bus: "outdoor" },
   { id: "ruins-air", src: src("amb-ruins-air.ogg"), base: 0.45, envs: { ruins: 1 }, bus: "outdoor" },
   { id: "village-murmur", src: src("amb-village-murmur.ogg"), base: 0.4, envs: { plaza: 1 }, curve: "ACTIVITY", damp: { rain: 0.5 }, bus: "outdoor" },
   { id: "fountain", src: src("amb-fountain.ogg"), base: 0.5, point: { x: 30, z: 50, r0: 4, r1: 30 }, bus: "outdoor" },
-  { id: "wharf-pilings", src: src("amb-wharf-pilings.ogg"), base: 0.4, envs: { wharf: 1 }, bus: "outdoor" },
+  { id: "wharf-pilings", src: src("amb-wharf-pilings.ogg"), base: 0.25, envs: { wharf: 1 }, bus: "outdoor" },
   { id: "rain-light", src: src("amb-rain-light.ogg"), base: 0.45, weather: w => smoothstep(0, 0.3, w.rain) * (1 - 0.5 * smoothstep(0.6, 1, w.rain)), bus: "outdoor" },
   { id: "rain-heavy", src: src("amb-rain-heavy.ogg"), base: 0.55, weather: w => smoothstep(0.55, 1, w.rain), bus: "outdoor" },
   { id: "wind-gusts", src: src("bed-wind.ogg"), base: 0.6, weather: w => smoothstep(0.4, 1, w.wind), bus: "outdoor" },
   { id: "snow-hush", src: src("amb-snow-hush.ogg"), base: 0.5, weather: w => w.snow, bus: "outdoor" },
   { id: "room-house", src: src("amb-room-house.ogg"), base: 0.5, envs: { house: 1 }, bus: "interior" },
-  { id: "room-cafe", src: src("amb-room-cafe.ogg"), base: 0.9, envs: { cafe: 1 }, bus: "interior" },
-  { id: "room-museum", src: src("amb-room-museum.ogg"), base: 0.45, envs: { museum: 1 }, bus: "interior" },
+  { id: "cafe-few", src: src("amb-cafe-few.ogg"), base: 0.8, envs: { cafe: 1 }, crowd: "few", bus: "interior" },
+  { id: "cafe-busy", src: src("amb-cafe-busy.ogg"), base: 0.8, envs: { cafe: 1 }, crowd: "busy", bus: "interior" },
+  { id: "museum-few", src: src("amb-museum-few.ogg"), base: 0.5, envs: { museum: 1 }, crowd: "few", bus: "interior" },
+  { id: "museum-busy", src: src("amb-museum-busy.ogg"), base: 0.5, envs: { museum: 1 }, crowd: "busy", bus: "interior" },
+  { id: "library-few", src: src("amb-library-few.ogg"), base: 0.5, envs: { library: 1 }, crowd: "few", bus: "interior" },
+  { id: "library-busy", src: src("amb-library-busy.ogg"), base: 0.5, envs: { library: 1 }, crowd: "busy", bus: "interior" },
 ];
 
 /** The details (spec section 2, "Details"): short one-shots on their own random clocks. */
 export const DETAILS: readonly DetailLayer[] = [
   { id: "gull", srcs: [src("det-gull-1.ogg"), src("det-gull-2.ogg")], gain: 0.35, every: [12, 35], envs: { wharf: 1, beach: 1, sea: 0.6 }, curve: "ACTIVITY", damp: { rain: 0.4 }, bus: "outdoor" },
-  { id: "songbird", srcs: [src("det-songbird-1.ogg"), src("det-songbird-2.ogg")], gain: 0.3, every: [5, 16], envs: { meadow: 1, forest: 1, ruins: 0.6, plaza: 0.4 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.2, snow: 0.5 }, bus: "outdoor" },
+  { id: "songbird", srcs: ["robin", "blackbird", "wren", "greattit", "chaffinch", "thrush"].map(b => src(`det-songbird-${b}.ogg`)), gain: 0.3, every: [8, 24], envs: { meadow: 1, forest: 1, ruins: 0.6, plaza: 0.4 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.2, snow: 0.5 }, bus: "outdoor" },
   { id: "owl", srcs: [src("det-owl-1.ogg"), src("det-owl-2.ogg")], gain: 0.28, every: [30, 80], envs: { forest: 1, ruins: 1, meadow: 0.3 }, curve: "NIGHT", damp: { rain: 0.3 }, bus: "outdoor" },
   { id: "frog", srcs: [src("det-frog-1.ogg"), src("det-frog-2.ogg")], gain: 0.3, every: [14, 40], envs: { meadow: 0.5, forest: 0.4, ruins: 0.3 }, curve: "NIGHT", season: "FROGS", bus: "outdoor" },
   { id: "wood-creak", srcs: [src("det-wood-creak-1.ogg"), src("det-wood-creak-2.ogg")], gain: 0.3, every: [7, 22], envs: { wharf: 1, house: 0.4 }, bus: "outdoor" },
@@ -380,6 +417,10 @@ export interface RemixInput {
   interior: InteriorEnv | null;
   interiorness: number;
   field: EnvField;
+  /** Seconds on a running clock, for the chorus's pauses. */
+  t: number;
+  /** Other players in the room you are in (0 outdoors, offline or alone). */
+  crowd: number;
 }
 
 export interface RemixFrame {
@@ -406,6 +447,7 @@ export const PIANO_PRESETS: Record<Env, PianoPreset> = {
   house: { cutoff: 6000, highShelfDb: 0, lowShelfDb: 2, airWet: 0, roomWet: 0.20 },
   cafe: { cutoff: 6500, highShelfDb: 0, lowShelfDb: 1.5, airWet: 0, roomWet: 0.24 },
   museum: { cutoff: 7000, highShelfDb: -1, lowShelfDb: 1, airWet: 0.22, roomWet: 0.10 },
+  library: { cutoff: 6500, highShelfDb: 0, lowShelfDb: 1.5, airWet: 0.04, roomWet: 0.22 },
 };
 
 const logLerp = (a: number, b: number, t: number) => a * (b / a) ** t;
@@ -432,7 +474,9 @@ export function remixFrame(input: RemixInput): RemixFrame {
   for (const bed of BEDS) {
     const indoor = bed.bus === "interior";
     // An interior bed's environment rule replaces the outdoor weights: base when you are in its room, else 0.
-    const factor = indoor ? envFactor(bed, input) : layerStrength(bed, input);
+    let factor = indoor ? envFactor(bed, input) : layerStrength(bed, input);
+    if (bed.crowd) factor *= crowdMix(input.crowd)[bed.crowd];
+    if (bed.pauses) factor *= chorusGate(input.t);
     beds[bed.id] = clamp01(bed.base * factor);
   }
   const details: Record<string, number> = {};

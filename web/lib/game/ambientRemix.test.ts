@@ -6,7 +6,7 @@ import { loadWorldFromDisk } from "./world/disk";
 import { villageOfWorld } from "./world/village";
 import { isLand } from "./world/terrain";
 import {
-  BED_CAP, CURVES, DEMO_SPOTS, DETAILS, OUTDOOR_ENVS, PIANO_PRESETS, buildEnvField, capBeds, curveAt, detailBus, interiorOf, nextDetailDelay, remixFrame, weatherMix,
+  BED_CAP, BEDS, CHORUS_WINDOW_S, CURVES, DEMO_SPOTS, DETAILS, OUTDOOR_ENVS, PIANO_PRESETS, buildEnvField, capBeds, chorusGate, crowdMix, curveAt, detailBus, interiorOf, nextDetailDelay, remixFrame, weatherMix,
   type OutdoorEnv, type RemixInput,
 } from "./ambientRemix";
 import type { Season } from "./season";
@@ -61,24 +61,26 @@ describe("the environment field", () => {
 describe("remixFrame", () => {
   const input = (over: Partial<RemixInput>): RemixInput => ({
     x: -39, z: -16, hour: 13, season: "summer" as Season, weather: weatherMix("clear"), interior: null, interiorness: 0, field,
+    t: 0, crowd: 0,
     ...over,
   });
 
-  it("brings the birds by day and the crickets at night, by season", () => {
+  it("brings the birds by day and the soft insects at night, by season", () => {
     const day = remixFrame(input({}));
-    expect(day.beds["birds-day"]).toBeGreaterThan(0);
-    expect(day.beds.crickets).toBe(0);
+    expect(day.beds["birds-morning"]).toBeGreaterThan(0);
+    expect(day.beds["insects-night"]).toBe(0);
     const night = remixFrame(input({ hour: 23 }));
-    expect(night.beds.crickets).toBeGreaterThan(0);
-    expect(night.beds["birds-day"]).toBe(0);
-    expect(remixFrame(input({ hour: 23, season: "winter" })).beds.crickets).toBe(0);
+    expect(night.beds["insects-night"]).toBeGreaterThan(0);
+    expect(night.beds["birds-morning"]).toBe(0);
+    expect(remixFrame(input({ hour: 23, season: "winter" })).beds["insects-night"]).toBe(0);
+    expect(BEDS.some(b => b.id === "crickets" || b.src.includes("amb-crickets"))).toBe(false);
   });
 
   it("rains over the birds", () => {
     const clear = remixFrame(input({}));
     const rain = remixFrame(input({ weather: weatherMix("rain") }));
     expect(rain.beds["rain-light"]).toBeGreaterThan(0);
-    expect(rain.beds["birds-day"]).toBeLessThan(clear.beds["birds-day"]);
+    expect(rain.beds["birds-morning"]).toBeLessThan(clear.beds["birds-morning"]);
     const heavy = remixFrame(input({ weather: { rain: 1, snow: 0, fog: 0, wind: 0 } }));
     expect(heavy.beds["rain-heavy"]).toBeGreaterThan(heavy.beds["rain-light"]);
   });
@@ -96,7 +98,9 @@ describe("remixFrame", () => {
     expect(inside.interiorGain).toBe(1);
     expect(Math.abs(inside.outdoorLowpass - 700)).toBeLessThanOrEqual(1);
     expect(interiorOf("oracle")).toBe("museum");
-    expect(interiorOf("shop")).toBe("house");
+    expect(interiorOf("shop")).toBe("library");
+    expect(interiorOf("hq")).toBe("library");
+    expect(interiorOf("house")).toBe("house");
     expect(interiorOf(null)).toBeNull();
   });
 
@@ -123,5 +127,42 @@ describe("remixFrame", () => {
     expect(Object.values(capBeds({ a: 0.9, b: 0.8, c: 0.7, d: 0.6, e: 0.5, f: 0.4, g: 0.3, h: 0 }, BED_CAP)).filter(v => v > 0)).toHaveLength(BED_CAP);
     expect(curveAt(CURVES.NIGHT, 25)).toBe(curveAt(CURVES.NIGHT, 1));
     expect(nextDetailDelay([10, 20], 0.1, () => 0)).toBe(40);
+  });
+
+  it("crossfades each room's crowd beds by the other players in it", () => {
+    const alone = remixFrame(input({ interior: "cafe", interiorness: 1, crowd: 0 })).beds;
+    expect(alone["cafe-few"]).toBeGreaterThan(0);
+    expect(alone["cafe-busy"]).toBe(0);
+    expect(alone["museum-few"]).toBe(0);
+    const busy = remixFrame(input({ interior: "cafe", interiorness: 1, crowd: 8 })).beds;
+    expect(busy["cafe-busy"]).toBeGreaterThan(0);
+    expect(busy["cafe-few"]).toBeCloseTo(0, 6);
+    const library = remixFrame(input({ interior: "library", interiorness: 1, crowd: 3 })).beds;
+    expect(library["library-few"]).toBeGreaterThan(0);
+    expect(library["library-busy"]).toBeGreaterThan(0);
+    for (let n = 0; n <= 10; n += 0.5) {
+      const m = crowdMix(n);
+      expect(m.few ** 2 + m.busy ** 2).toBeCloseTo(1, 6);
+    }
+    expect(crowdMix(3).busy).toBeGreaterThan(crowdMix(2).busy);
+  });
+
+  it("pauses the night chorus now and then, smoothly", () => {
+    let pauses = 0, inPause = false, prev = chorusGate(0);
+    for (let t = 0; t < 40 * CHORUS_WINDOW_S; t += 0.25) {
+      const g = chorusGate(t);
+      expect(g).toBeGreaterThanOrEqual(0);
+      expect(g).toBeLessThanOrEqual(1);
+      expect(Math.abs(g - prev)).toBeLessThanOrEqual(0.3);
+      if (g === 0 && !inPause) pauses++;
+      inPause = g === 0;
+      prev = g;
+    }
+    expect(pauses).toBeGreaterThan(15);
+    expect(pauses).toBeLessThan(40);
+    const night = (t: number) => remixFrame(input({ hour: 23, t })).beds["insects-night"];
+    let silent = false;
+    for (let t = 0; t < 200; t += 0.25) if (night(t) === 0) silent = true;
+    expect(silent).toBe(true);
   });
 });

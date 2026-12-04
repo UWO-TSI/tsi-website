@@ -38,11 +38,11 @@ export function useAmbience(input: { phase: AmbientPhase; weather?: IslandWeathe
  * 250 ms mixes the beds and details by the player's position, the hour, the season and the weather. Indoors it keeps
  * the last outdoor point and eases the interiorness over 1.5 s.
  */
-export function useAmbientRemix({ player, inside, at, weather, season, lite }: {
-  player: RefObject<Vector3>; inside: Inside; at: number; weather: IslandWeather; season: Season; lite: boolean;
+export function useAmbientRemix({ player, inside, crowd, at, weather, season, lite }: {
+  player: RefObject<Vector3>; inside: Inside; crowd: number; at: number; weather: IslandWeather; season: Season; lite: boolean;
 }): void {
-  const latest = useRef({ inside, at, weather, season, lite });
-  useEffect(() => { latest.current = { inside, at, weather, season, lite }; }, [inside, at, weather, season, lite]);
+  const latest = useRef({ inside, crowd, at, weather, season, lite });
+  useEffect(() => { latest.current = { inside, crowd, at, weather, season, lite }; }, [inside, crowd, at, weather, season, lite]);
   useEffect(() => {
     let field: EnvField | null = null;
     const start = player.current;
@@ -65,6 +65,8 @@ export function useAmbientRemix({ player, inside, at, weather, season, lite }: {
         AudioManager.setRemix(remixFrame({
           x: spot.x, z: spot.z, hour: demo.hour, season: demo.season, weather: weatherMix(demo.weather),
           interior: outdoor ? null : (demo.env as InteriorEnv), interiorness: outdoor ? 0 : 1, field,
+          t: performance.now() / 1000,
+          crowd: 0,
         }), p.lite ? BED_CAP_LITE : BED_CAP);
         return;
       }
@@ -78,6 +80,8 @@ export function useAmbientRemix({ player, inside, at, weather, season, lite }: {
         season: p.season, weather: weatherMix(p.weather),
         interior, interiorness,
         field,
+        t: performance.now() / 1000,
+        crowd: p.crowd,
       }), p.lite ? BED_CAP_LITE : BED_CAP);
     };
     const id = window.setInterval(tick, 250);

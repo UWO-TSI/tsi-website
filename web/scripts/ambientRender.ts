@@ -41,6 +41,7 @@ interface Scene {
   speed: number;
   piano?: { src: string; start: number };
   startInside?: boolean;
+  crowd?: number;
 }
 
 interface Frame {
@@ -51,6 +52,7 @@ interface Frame {
   interiorGain: number;
   piano: { cutoff: number; highShelfDb: number; lowShelfDb: number; airWet: number; roomWet: number };
   weights: Record<OutdoorEnv, number>;
+  interior: InteriorEnv | null;
   label: string;
 }
 
@@ -64,7 +66,7 @@ if (!scenesPath || !outdir) throw new Error("usage: ambientRender.ts <scenes.jso
 const scenes = JSON.parse(readFileSync(scenesPath, "utf8")) as Scene[];
 
 // The member island, loaded as defaultIsland.test.ts does.
-const terrain = villageOfWorld(loadWorldFromDisk(join(webRoot, "data/world"))).terrain;
+const terrain = villageOfWorld(loadWorldFromDisk(join(webRoot, "data/world"))).terrain!;
 const field = buildEnvField(worldDoc, (x, z) => !isLand(terrain, x, z));
 field.weightsAt(0, 0); // build the coarse field once, before the clock runs
 
@@ -140,6 +142,7 @@ for (const scene of scenes) {
     const frame = remixFrame({
       x: lastOutdoor.x, z: lastOutdoor.z, hour: scene.hour, season: scene.season, weather,
       interior, interiorness, field,
+      t, crowd: scene.crowd ?? 0,
     });
     const weights = field.weightsAt(lastOutdoor.x, lastOutdoor.z);
     strengths.push(frame.details);
@@ -151,6 +154,7 @@ for (const scene of scenes) {
       interiorGain: frame.interiorGain,
       piano: frame.piano,
       weights,
+      interior,
       label: interior ?? largest(weights),
     });
   }
