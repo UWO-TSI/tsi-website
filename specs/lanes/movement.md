@@ -29,6 +29,33 @@ His page 3 notes on movement (body-2m lane, 2026-11-28) still apply where the ta
 
 ## David's decisions (newest first)
 
+**Page 2 marks (2026-11-29, relayed by the coordinator; marked after page 1 round 2, so they settle the gaits).**
+- raiden-run (redo): "raiden run slowed down should be jog and round 2 sprint should be the sprint speed, except round 2 sprint needs rework with the blur"
+- raiden-walk (redo): "raiden walk is good but make the cahracter chest and head a little less down"
+- raiden-idle (approve): "approved idle". The coordinator's reading: keep the already-approved idle (round 1), not Raiden's.
+- jump-poses, jump-stills: approved.
+- jump-game (redo): "no double jump yet, the roll in ground animation needs to be redone, roll only if falling from higher level, no ground shake when jumping"
+- raiden-jog, raiden-game, raiden-pick, raiden-later, jump-questions: redo, no note (they follow from the above).
+
+**Page 1 round 2 marks (2026-11-29, relayed by the coordinator).**
+- run-2 (redo): "the blur is not matched properly, look at it frame from frame, find the best way to show the blur"
+- game-2 (redo): "why is the jog so awkward, i will give running references for you to copy"
+- jog-2 (redo): "that jog animation is horrendous"
+- walk-2 (redo): "walk slowed and normal strides, i will give reference"
+- stop-2 (approve): "make the animation continuous when sprinting"
+- numbers-2, overlay-2: approved.
+
+**Page 3 brief (coordinator, 2026-11-29).** Jog = Raiden's run slowed, played near its natural rate (about 7.5 m/s at
+rate 1), Shift's speed set so it reads as a jog; drop the round 2 Jog. Walk = Raiden's walk with the chest and head less
+bowed, the walk speed lowered so it plays near a natural rate (its carry is about 1.5 m/s at rate 1); the number and the
+before/after on the page. Sprint = round 2's, the smear reworked frame by frame against the target's smear frames
+(10/11, 18/19) and shown on the swap frames only; keep limbSmear's API (movement-tech calls `trigger`) or say so. Re-fit
+RunStart and RunStop so start, jog, sprint and stop flow with no pop. Jump: double jump off (code kept behind its flag);
+roll only on a fall from a higher level (landing below take-off by more than X, from the terrain's level heights); a
+running jump lands on her feet; redo the roll on her body; no shake on an ordinary landing (big fall only, or none: say
+which). Publish "movement page 3", new card ids, carrying idle, numbers-2, overlay-2, jump-poses, jump-stills. David may
+send running references for the jog and walk.
+
 **Page 2 brief (2026-11-29, relayed by the coordinator).** David pasted the handoff source list and said "read these
 and use these as the bases for the movement reference". Task 1: retarget Raiden's run, walk and idle onto her (his call
 per gait: Raiden base, round 2, or a blend), synced to walk 7.4, jog 12, sprint 16, side by side with round 2 and the
@@ -94,6 +121,36 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 - **Disk is tight (about 7 GB free).** Extract frames to scratch, delete them when done, and keep comparison videos small: H.264, under about 5 MB each.
 
 ## Status
+
+- **Page 3 published** (2026-11-29, https://claude.ai/artifact/61g2z6ikj2yPcFrRJymCXw, db `approvals` (empty at
+  publish), comments; built with `mkpage.py` from scratch
+  `mv/page3/spec.json`, untracked: its clips hold target frames). Cards: sprint-3 (smear strip and side-by-sides),
+  walk-3 (the walk speed 7.4 to 1.8 as David's choice), jog-3, numbers-3, startstop-3, game-3, jump-3, roll-3; carried:
+  idle, numbers-2, overlay-2, jump-poses, jump-stills. Coordinator QA passed on the stills; the sprint and roll
+  clips were reshot side on (sprint on the meadow off the plaza line at z 43, roll off the move lab's 1.5 m ledge).
+  Awaiting David.
+- **Studio sync pending** (coordinator: queue body-2m, movement-tech, then this lane). When tethos-kit is handed over:
+  HerLoco, HerRaiden, RBX_ANIMSAVES.Movement (Walk, Jog, Run, RunStart, RunStopL, RunStopR, Roll; drop the old Jog
+  there). **BodyAnims:** Studio's copy is body-2m's (436870153 at last check). Replace it only if its hash equals this
+  branch's BodyAnims before 1ea3f771f; otherwise merge just the Raiden removal (the two lines that merged
+  `HerRaiden.clips`) into Studio's copy. HerRaiden no longer has `clips` (only `H.loop`, `H.G`), so Studio's BodyAnims
+  must lose those lines or it errors.
+- **Page 3 code** (head after ed85a1d25):
+  - Gaits: Walk = Raiden's walk lifted (`HerRaiden` `G.walk.chest` 7, `head` 5), Jog = Raiden's run, both via `H.loop`
+    (shifted so the left foot lands at 0); Run = the round 2 sprint (its elbow pole fixed: a forearm flipped at the
+    swap). `L.stride` Walk 1.46, Jog 7.5, Run 16. Round 2's `JOG_G`, `WALK_G`, `gait()` and page 1's `run()` removed.
+  - Her speeds: ModelBody `MODEL_BODY_GAIT` {walk 1.8, sneak 0.54, sprint (Shift) 6.5}, her body only; `ClipRig.gaits`;
+    `locomotion` thresholds at the geometric means (3.42 and 10.2, kept to 0.9 and 0.92 of them).
+  - RunStart (1.2 s, from Idle only) into the jog, feet pinned, last frame = Jog frame 0; RunStopL/R re-based on the jog
+    (6.5 m/s), first 5 frames the jog carrying on; the stop fires from Jog or Run only once `m.sprint` is off.
+    `HerLoco` `GAIT` must match `MODEL_BODY_GAIT` and the sim's response/build/stop.
+  - Roll: `HerLoco` `roll` (0.5 s), her `rollTime` 0.5.
+  - Jump: `airJumps` 0; sim `rollBelow` (her 1 m) with `leftY`; the shake only on `roll`/`recover` events.
+  - Smear: limbSmear.ts rewritten (one smear frame a step: limbs hidden, torso ghosted, bowed billboard crescents;
+    fringes either side); API unchanged. render_cycle.py draws the same.
+  - Gates: tsc clean, vitest sim/gaits/clips/clipRig/limbSmear 121 passed.
+  - Worker rounds: DeepSeek Flash 2 (the web wiring: speeds, gaits, start/stop wiring, rollBelow, shake, bodybase
+    removal); the clips, smear, renders and shoots by the lane.
 
 - **Page 2 published** (2026-11-29, https://claude.ai/artifact/QDdimeeUWM9g8nvhtvZASp; db `approvals`, comments). Cards:
   raiden-run, raiden-jog, raiden-walk, raiden-idle, raiden-game, raiden-pick (per gait: Raiden, round 2 or a mix),
@@ -161,21 +218,22 @@ ints and floats.
 
 ## Next
 
-0. **David's marks on page 2** (the coordinator relays them): per gait Raiden / round 2 / mix, the double jump's reach
-   (everyone, mountain unlock via `moveUnlocks.ts`, or none), the sprint key. Then sync the chosen clips to Studio
-   (ask for tethos-kit; RBX_ANIMSAVES.Movement only) and drop whichever side he doesn't pick (HerRaiden or the round 2
-   gaits, the `?bodybase` switch, the 1.8 MB of Raiden rbxmx).
-1. **David's marks on page 1 round 2** (the coordinator relays them). Redo cards as marked.
-2. **Re-fit sprint start and stop to the new gaits** (paused since 19725b629): RunStart now hands into the Jog
-   (Shift from standing reaches 12) and RunStopL/R brake from the jog (12) or the sprint (16). Their code reads page 1's
-   `run` tables, `START_KF`, `START_PLANT`, `run0` at frame 12 / 4 and the 9/7 warp: rework them on `JOG`/`sprint`,
-   re-pin the plants (Luau), put them back in her clip file (`buildglb.sh` drops them now), then page 2 (side-by-side of
-   the start, stop and skid renders with `render_seq.py`, in-game clips), stills to the coordinator first, Studio sync
-   (ask for tethos-kit).
-3. Then the M1 combo against the fight numbers in the spec, hit reactions and hit-stop; then the jump (the draft is on
-   `body2m-movement-draft`, eefe04aaa). The dash set moved to lane movement-tech.
+0. David's marks on page 3 (the coordinator relays them). In particular the walk speed (1.8 or his number) and the
+   jog's 6.5: if he keeps them for everyone, they move from `MODEL_BODY_GAIT` into `MOVE_TUNING` (and `HerLoco` `GAIT`).
+1. Studio sync when tethos-kit is handed over (see Status; mind BodyAnims).
+2. David's running references for the jog and walk may arrive via the coordinator: rework Walk/Jog against them.
+3. Then the M1 combo against the fight numbers in `target-breakdown.md`, hit reactions and hit-stop.
 
 ## Tools and gotchas
+
+- **Page 3 tools (scratch `mv/`):** `cycle3.sh <tag> Clip:frames:rate[:smear]` (export, keep this lane's rbxmx,
+  `buildglb3.sh` with every studio/her clip, render), `p3/seqs.sh` (start, stop, roll on moving ground; travel from
+  `p3/seq_env.sh`), `p3/strip.py` (target vs ours smear strip), `p3/chk3.luau` (world-space pops per bone, continuity
+  between clips), `p3/plant.luau` (planted-foot slip), `p3/game2/sheet.py` (contact sheet of a video).
+- **In-game clips drift:** shoot with `KEEPVID=1` and cut from the kept webm by eye (a contact sheet of the session);
+  the computed lead misses by a second or more. Sessions `mv5-*` in shoot.mjs; `path` runs a session on another page
+  (`/lab/move` has the 3 m cliff for the roll: teleport [5, -21], key `s` runs -x). In the member world near the spawn
+  every level change is a slope the sim follows: no roll there. Teleports into unreleased land are moved to a refuge.
 
 - **Page 2 tools (scratch `mv/`):** `rd/rbx2.py` (rbx.py plus rotation ids, refs, Vector3), `rd/dump.py` (R6 keys to
   `RaidenData.luau`), `rd/scripts.py` (every script's source), `rd/emit.py` (emitters, sounds, sequences decoded),

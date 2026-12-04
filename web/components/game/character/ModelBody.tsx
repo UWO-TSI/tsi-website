@@ -23,10 +23,19 @@ export const MODEL_BODY_HEIGHT = 2.07;
 export const MODEL_BODY_RADIUS = 0.26;
 /**
  * Her jump (lane movement page 2; David's page 3 mark: "longer airtime and hover in air longer before landing"): higher,
- * slower to the top, a longer float at the apex while the button is held, a gentler fall, and FlameMagicMoveset's double
- * jump. Laid over the movement tuning for her body only (PlayerAvatar), as her collision column is.
+ * slower to the top, a longer float at the apex while the button is held, a gentler fall. Page 2 marks (2026-11-29):
+ * "no double jump yet" (airJumps 0; the double jump stays in the sim behind the flag), "roll only if falling from higher
+ * level" (rollBelow: 1 m under where she left the ground, half the smallest step between the world's levels, the deck
+ * at 1 and the village at 3; a running jump on level ground lands on her feet), her roll 0.5 s (HerLoco Roll).
+ * Laid over the movement tuning for her body only (PlayerAvatar), as her collision column is.
  */
-export const MODEL_BODY_JUMP = { jumpHeight: 1.45, jumpApexTime: 0.36, fallGravity: 1.15, apexHangSpeed: 2.6, apexHangGravity: 0.3, airJumps: 1 } as const;
+export const MODEL_BODY_JUMP = { jumpHeight: 1.45, jumpApexTime: 0.36, fallGravity: 1.15, apexHangSpeed: 2.6, apexHangGravity: 0.3, airJumps: 0, rollBelow: 1, rollTime: 0.5 } as const;
+/**
+ * Her gait speeds (lane movement page 3; David: "walk slowed and normal strides", "raiden run slowed down should be
+ * jog"): Raiden's walk at an ordinary walk (1.8 m/s, rate 1.23 of its own 1.46) and his run as the Shift jog (6.5 m/s,
+ * rate 0.87 of its own 7.5). Today's walk is 7.4 and Shift 12. The sneak keeps today's 0.3 of a walk. Her body only.
+ */
+export const MODEL_BODY_GAIT = { walkSpeed: 1.8, sneakSpeed: 0.54, sprintSpeed: 6.5 } as const;
 /**
  * What she holds against today's size in the world (lane body-2m phase 3, audit item 4: 1.3 to 1.5x; David 2026-11-28:
  * "the fishing rod and tools need to be bigger in the avatars hand"; page 2: "even bigger by 10%", so 1.54): the rod (with its own ROD_SCALE), net, shovel,
@@ -58,18 +67,6 @@ const DEV_HELD = (() => {
   return { held: t ? { url: t.model, hold: t.kind } as HeldView : null, leaf: q?.get("bodyleaf") === "1", oldLeaf: q?.get("bodyleafold") === "1" };
 })();
 type DevWindow = { __body?: CharacterMotion; __bodyForce?: Partial<CharacterMotion> };
-/**
- * Dev (lane movement page 2): ?bodybase=raiden plays Raiden's run, walk and idle retargeted onto her (HerRaiden.luau) as
- * her gaits, RaidenWalk as Walk and RaidenRun as Jog and Run, at their own ground speeds (m/s at rate 1), for David to
- * judge them in the game against round 2.
- */
-const RAIDEN_BASE = process.env.NODE_ENV === "development" && typeof location !== "undefined" && new URLSearchParams(location.search).get("bodybase") === "raiden";
-const RAIDEN_STRIDES = { Walk: 1.46, Jog: 7.5, Run: 7.5 } as const;
-function raidenGaits(clips: THREE.AnimationClip[]) {
-  const by = new Map(clips.map(c => [c.name, c]));
-  const as = (from: string, name: string) => { const c = by.get(from)!.clone(); c.name = name; return c; };
-  return [...clips.filter(c => !["Walk", "Jog", "Run", "Idle"].includes(c.name)), as("RaidenWalk", "Walk"), as("RaidenRun", "Jog"), as("RaidenRun", "Run"), as("RaidenIdle", "Idle")];
-}
 
 /**
  * Where each seat clip puts her seat above her feet (m): the lowest point of her hips and thighs (her back, lying) in
@@ -96,14 +93,13 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
 }
 
 /**
- * Her gaits' ground speed at rate 1 (m/s): art/roblox/kit/HerLoco.luau `L.stride` (feet planted, no sliding). Walk about
- * 3 steps a second at 7.4, Jog 3.6 at Shift's 12, Run (the sprint) 3 at the 16 a dash carries (specs/movement/target-breakdown.md, Gaits).
- * The strafe gaits are their gait turned or reversed (art/roblox/kit/HerTech.luau): the same stride. CrouchWalk is
- * the walk's steps at 0.6 (HerTech `T.stride`).
+ * Her gaits' ground speed at rate 1 (m/s, art/roblox/kit/HerLoco.luau `L.stride`; feet planted): Walk and Jog are
+ * Raiden's walk and run (HerRaiden), Run the round 2 sprint (specs/movement/raiden-and-jump.md, page 3).
+ * The strafe gaits are their gait turned or reversed (art/roblox/kit/HerTech.luau): the same stride. The jog strafes,
+ * JogBack and CrouchWalk are still the round 2 clips (round 2 walk 4.9416, jog 11.8933) until the slower jog lands.
  */
-const GAITS = { Walk: 4.9416, Jog: 11.8933, Run: 16 } as const;
-const STRIDES = { ...GAITS, StrafeL: GAITS.Walk, StrafeR: GAITS.Walk, WalkBack: GAITS.Walk, StrafeJogL: GAITS.Jog, StrafeJogR: GAITS.Jog, JogBack: GAITS.Jog,
-  CrouchWalk: GAITS.Walk * 0.6 } as const;
+const STRIDES = { Walk: 1.46, Jog: 7.5, Run: 16, StrafeL: 1.46, StrafeR: 1.46, WalkBack: 1.46,
+  StrafeJogL: 11.8933, StrafeJogR: 11.8933, JogBack: 11.8933, CrouchWalk: 4.9416 * 0.6 } as const;
 /** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
 const FADE_K = 1.6;
 /** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */
@@ -203,17 +199,18 @@ function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: nu
   head.rotateY(look);
 }
 
-export default function ModelBody({ build, motion, walkSpeed, weapon = null, held = null, leaf = false }: {
-  build: "boy" | "girl"; motion: RefObject<CharacterMotion>; walkSpeed: number; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
+export default function ModelBody({ build, motion, weapon = null, held = null, leaf = false }: {
+  build: "boy" | "girl"; motion: RefObject<CharacterMotion>; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
   const gltf = useGLTF(`/api/lab/r15/r15_dl_${build}_g15_h115_clips.glb`);
   const body = useMemo(() => {
     const s = clone(gltf.scene), bones: THREE.Bone[] = [];
     s.traverse(o => { o.castShadow = true; o.frustumCulled = false; if ((o as THREE.Bone).isBone) bones.push(o as THREE.Bone); });
     const socket = (name: string) => { const o = s.getObjectByName(name)!; o.scale.setScalar(SOCKET_SCALE); return o; };
     if (!SEAT.size) measureSeats(gltf.scene, gltf.animations);
-    const r = new ClipRig(s, RAIDEN_BASE ? raidenGaits(gltf.animations) : gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
+    const r = new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
     r.fadeK = FADE_K;
-    r.strides = RAIDEN_BASE ? RAIDEN_STRIDES : STRIDES;
+    r.strides = STRIDES;
+    r.gaits = { walk: MODEL_BODY_GAIT.walkSpeed, jog: MODEL_BODY_GAIT.sprintSpeed, sprint: STRIDES.Run };
     const smear = new LimbSmear(s);
     return { r, smear };
   }, [gltf]);
@@ -233,10 +230,10 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     unLean(e);
     groundDash(m);
     const dashed = m.play === "Dash"; // a dash her dash set plays (the back and side dashes under the strafe lock, an air dash)
-    body.r.animate(step * (m.rate ?? 1), m, walkSpeed);
+    body.r.animate(step * (m.rate ?? 1), m, MODEL_BODY_GAIT.walkSpeed);
     if (dashed) body.smear.trigger(0.2, dashDir.set(Math.sin(m.heading ?? m.yaw), 0, Math.cos(m.heading ?? m.yaw)), 18);
     // The streak on the sprint's swaps only once the sprint carries the pose (not while a jog blends into it).
-    body.smear.update(step * (m.rate ?? 1), RAIDEN_BASE ? 0 : THREE.MathUtils.smoothstep(body.r.weightOf("Run"), 0.5, 1)); // Raiden's base has no streak
+    body.smear.update(step * (m.rate ?? 1), THREE.MathUtils.smoothstep(body.r.weightOf("Run"), 0.5, 1));
     moveLeanOn(e, body.r.root, m, step);
     followThrough(e, body.r.root, m, step, body.r.current);
   }, -1);

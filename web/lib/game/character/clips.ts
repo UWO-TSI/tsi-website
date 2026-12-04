@@ -143,8 +143,8 @@ const FADES: Readonly<Record<string, number>> = {
   // Locomotion among itself: the walk and the run cross in step (`matchPhase`), the crouch eases.
   "Idle>Walk": 0.2, "Walk>Idle": 0.2, "Walk>Run": 0.15, "Run>Walk": 0.15, "Idle>Run": 0.12, "Run>Idle": 0.16,
   "Walk>Jog": 0.15, "Jog>Walk": 0.15, "Jog>Run": 0.15, "Run>Jog": 0.18, "Idle>Jog": 0.12, "Jog>Idle": 0.16,
-  // Her sprint start and stop (ClipRig transition): into the start from standing or a walk, out of it onto Run's first frame (the same pose), the brake straight off the run, the settle onto Idle's first frame.
-  "Idle>RunStart": 0.06, "Walk>RunStart": 0.1, "RunStart>Run": 0.03, "Run>RunStopL": 0.05, "Run>RunStopR": 0.05, "RunStopL>Idle": 0.1, "RunStopR>Idle": 0.1,
+  // Her sprint start and stop (ClipRig transition): into the start from standing, out of it onto Jog's first frame (the same pose); the brake off the jog, or off the sprint over a longer blend (the sprint's split is further from the brake's first pose); the settle onto Idle's first frame.
+  "Idle>RunStart": 0.06, "RunStart>Jog": 0.03, "Jog>RunStopL": 0.08, "Jog>RunStopR": 0.08, "Run>RunStopL": 0.12, "Run>RunStopR": 0.12, "RunStopL>Idle": 0.1, "RunStopR>Idle": 0.1,
   "Fall>Land": 0.04, "Fall>LandHeavy": 0.04, "Fall>Roll": 0.04, "Air>Land": 0.04, "Air>LandHeavy": 0.04, "Air>Roll": 0.04, "Air>Fall": 0.12, "Fall>Air": 0.08,
   "Jump>Air": 0.03, "Mantle>Idle": 0.1, "Mantle>Walk": 0.08, "Mantle>Run": 0.08, "Skid>Run": 0.06, "Skid>Walk": 0.08, "Dash>Idle": 0.14,
   "Glide>Land": 0.08, "Glide>Fall": 0.1, "Air>Glide": 0.08, "Fall>Glide": 0.08,
@@ -169,8 +169,8 @@ export function crossfade(from: ClipName | null, to: ClipName): number {
 
 /** Locomotion loops that cross into each other in step: the next one starts with the same foot coming down. */
 const STEPPED = new Set<ClipName>(["Walk", "Run", "Jog", "CrouchWalk"]);
-/** Contacts for clips only her body has (not in the catalogue): every gait of hers puts the left foot down at 0 and the right at 0.5. */
-const HER_CONTACTS: Partial<Record<ClipName, readonly number[]>> = { Jog: [0, 0.5] };
+/** Contacts for clips only her body has (not in the catalogue): Raiden's run (HerRaiden), shifted so the left foot is down at 0; the right comes down at 0.48. */
+const HER_CONTACTS: Partial<Record<ClipName, readonly number[]>> = { Jog: [0, 0.48] };
 /** A clip's foot contacts (phase 0..1): the catalogue's, else hers. */
 export const contactsOf = (clip: ClipName): readonly number[] | undefined => CLIP_BY_NAME.get(clip)?.contacts ?? HER_CONTACTS[clip];
 /**
@@ -252,19 +252,16 @@ export interface CharacterMotion { speed: number; yaw: number; lift: number; pos
 export const isLoop = (clip: ClipName) => (isVbClip(clip) ? VB_CLIPS[clip] : CLIP_BY_NAME.get(clip) ?? VERB_BY_NAME.get(clip))?.loop ?? true;
 
 /**
- * Her three gaits by ground speed (lane movement, page 1 round 2; specs/movement/target-breakdown.md "Gaits"): Walk,
- * then Jog above 1.25x walking pace (Shift's sprint speed, 12 u/s, is a jog), then Run (her long-stride sprint) once the
- * speed is over the sprint speed by `SPRINT_OVER` (a dash or chained movement carries it there). Each keeps itself a
- * little lower on the way down, so a speed hovering at a line never flickers. Without `jog` (today's body has no Jog
- * clip) it is Idle, Walk and Run as before: Run above 1.25x walking pace, kept down to 1.15x.
+ * Her gaits (ClipRig.gaits, ModelBody): walk, Shift's jog and the sprint's own speed (m/s). With them her body jogs
+ * above the walk and the jog's geometric mean and sprints above the jog and the sprint's, keeping each gait a little
+ * below where it starts (no flicker), so each clip plays within about 1.4 times its own rate either side.
  */
-export const SPRINT_OVER = { enter: 0.8, keep: 0.4 } as const;
-export function locomotion(speed: number, walkSpeed: number, current?: ClipName | null, jog = false): "Idle" | "Walk" | "Jog" | "Run" {
+export type HerGaits = { walk: number; jog: number; sprint: number };
+export function locomotion(speed: number, walkSpeed: number, current?: ClipName | null, gaits?: HerGaits | null): "Idle" | "Walk" | "Jog" | "Run" {
   if (speed < 0.08) return "Idle";
-  const moving = current === "Run" || current === "Jog";
-  if (!jog) return speed > walkSpeed * (current === "Run" ? 1.15 : 1.25) ? "Run" : "Walk";
-  if (speed > MOVE_TUNING.sprintSpeed + (current === "Run" ? SPRINT_OVER.keep : SPRINT_OVER.enter)) return "Run";
-  return speed > walkSpeed * (moving ? 1.15 : 1.25) ? "Jog" : "Walk";
+  if (!gaits) return speed > walkSpeed * (current === "Run" ? 1.15 : 1.25) ? "Run" : "Walk";
+  if (speed > Math.sqrt(gaits.jog * gaits.sprint) * (current === "Run" ? 0.92 : 1)) return "Run";
+  return speed > Math.sqrt(gaits.walk * gaits.jog) * (current === "Run" || current === "Jog" ? 0.9 : 1) ? "Jog" : "Walk";
 }
 /**
  * Playback rate: each loop's cadence follows ground speed in proportion, from a slow amble up (the walk no longer
@@ -289,16 +286,11 @@ export function startSpeed(t: number, m: MoveTuning = MOVE_TUNING): number {
   return Math.min(m.sprintSpeed, 0.98 * m.walkSpeed + ((m.sprintSpeed - m.walkSpeed) / Math.max(0.05, m.sprintBuild)) * (t - t1));
 }
 /** RunStart's rate `t` s into it: the game's speed over the speed it was authored at there, so a planted foot holds. */
-export const startRate = (speed: number, t: number) => Math.min(2, Math.max(0.5, speed / Math.max(1, startSpeed(t))));
-/**
- * Where RunStart picks up a walk at `phase` (s into it): the step with the same foot down, as far through it (Walk's
- * left foot is down at 0: RunStart's frames 6 to 13; the right at 0.5: frames 13 to 20).
- */
-export const startFromWalk = (phase: number) => (phase < 0.5 ? 6 + 14 * phase : 13 + 14 * (phase - 0.5)) / 30;
-/** Where RunStopL/R pick up a run let go at `speed` (s into them): authored for a release at the sprint, the speed falling by e^(-stopResponse t). */
-export const stopFrom = (speed: number) => Math.min(0.2, Math.max(0, Math.log(MOVE_TUNING.sprintSpeed / Math.max(0.1, speed)) / MOVE_TUNING.stopResponse));
-/** The foot that brakes, by her Run's phase: the one in front (the left from frame 9.5 of 16 round to 1, HerLoco RUN_SIDE through its warp). */
-export const brakeFoot = (phase: number): "RunStopL" | "RunStopR" => (phase >= 0.625 || phase < 0.0625 ? "RunStopL" : "RunStopR");
+export const startRate = (speed: number, t: number, m: MoveTuning = MOVE_TUNING) => Math.min(2, Math.max(0.5, speed / Math.max(1, startSpeed(t, m))));
+/** Where RunStopL/R pick up a stop at `speed` (s into them): authored for a release at `from` (her jog), the speed falling by e^(-stopResponse t). */
+export const stopFrom = (speed: number, from: number = MOVE_TUNING.sprintSpeed) => Math.min(0.2, Math.max(0, Math.log(from / Math.max(0.1, speed)) / MOVE_TUNING.stopResponse));
+/** The foot that brakes: the one nearest its contact (every gait of hers puts the left foot down at 0 and the right at about 0.5). */
+export const brakeFoot = (phase: number): "RunStopL" | "RunStopR" => (phase >= 0.75 || phase < 0.25 ? "RunStopL" : "RunStopR");
 
 /**
  * The contact a loop's playhead passed going from phase `from` to `to` this frame (wrapping past 1), as its index in
@@ -328,11 +320,11 @@ export function airPhase(vy: number, vy0: number, jumped: boolean): number {
 }
 
 /** One-shot (if still running) > movement state > held pose > locomotion. A pose is dropped the moment the character moves. */
-export function resolveClip(s: { speed: number; walkSpeed: number; pose: ClipName | null; oneShot: ClipName | null; move?: ClipName | null; current?: ClipName | null; jog?: boolean }): ClipName {
+export function resolveClip(s: { speed: number; walkSpeed: number; pose: ClipName | null; oneShot: ClipName | null; move?: ClipName | null; current?: ClipName | null; gaits?: HerGaits | null }): ClipName {
   if (s.oneShot) return s.oneShot;
   if (s.move) return s.move;
   if (s.pose && s.speed < 0.08) return s.pose;
-  return locomotion(s.speed, s.walkSpeed, s.current, s.jog);
+  return locomotion(s.speed, s.walkSpeed, s.current, s.gaits);
 }
 
 /** Emote menu keys (content EmoteType.animation_key) → clips. "sit" has no clip: Sit needs a seat (tsi:sit). */

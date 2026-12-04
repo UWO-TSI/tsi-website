@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { LimbSmear } from "./limbSmear";
+import { LimbSmear, SMEAR } from "./limbSmear";
 
 /** A root with one arm chain (LeftUpperArm, LeftLowerArm, LeftHand parented in a line, 0.3 apart on -y) and nothing else. */
 function armRoot() {
@@ -69,5 +69,20 @@ describe("LimbSmear (her sprint's smear frame, lane movement)", () => {
     expect(maxZ).toBeGreaterThan(0.3); // the oldest samples trail behind (+z) a dash toward -z
     for (let i = 0; i < 30; i++) smear.update(1 / 60, 0);
     expect(m.visible).toBe(false);
+  });
+  it("on the whip shows one smear frame: the moving limb hidden and the torso ghosted for `hold`, then back", () => {
+    const { root, upper } = armRoot();
+    const limb = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); limb.name = "LeftUpperArm_Geo";
+    const torso = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); torso.name = "UpperTorso_Geo";
+    root.add(limb, torso);
+    const own = torso.material;
+    const smear = new LimbSmear(root);
+    smear.update(1 / 60, 1);
+    upper.rotation.x += 0.4; smear.update(1 / 60, 1);
+    expect(limb.visible).toBe(false);
+    expect((torso.material as THREE.Material).transparent).toBe(true);
+    for (let t = 0; t < SMEAR.hold + 1 / 60; t += 1 / 60) { upper.rotation.x += 0.4; smear.update(1 / 60, 1); }
+    expect(limb.visible).toBe(true); // still whipping: a fringe, not a second smear frame
+    expect(torso.material).toBe(own);
   });
 });

@@ -84,7 +84,7 @@ export const MOVE_TUNING = {
   airDashLift: 2, // u/s up at an air dash's start, easing to an apex at its end
   dashJumpWindow: 0.12,
   // The double jump (FlameMagicMoveset's DoubleJump script, by RolfSpeaker): jumps allowed in the air before landing, on
-  // the jump's own arc, keeping the speed. 0 is the kit without it, exactly (her dev body has 1: ModelBody MODEL_BODY_JUMP).
+  // the jump's own arc, keeping the speed. 0 is the kit without it, exactly (her dev body has 0 too for now, David 2026-11-29: "no double jump yet"; ModelBody MODEL_BODY_JUMP).
   airJumps: 0,
   airJumpDelay: 0.25, // seconds in the air before it is allowed (its TIME_BETWEEN_JUMPS)
   grabReach: 1.15, // how far above the feet a ledge can be caught
@@ -93,6 +93,7 @@ export const MOVE_TUNING = {
   rollDrop: 1.2,
   rollSpeed: 5,
   rollTime: 0.36,
+  rollBelow: 0, // > 0: a landing rolls only this far below where the body left the ground (a fall off a higher level), not by the drop from the apex; 0 is the kit as before
   recoverDrop: 2.6,
   recoverTime: 0.28,
   stepUp: 0.3,
@@ -159,6 +160,8 @@ export interface MoveState {
   airMax: number;
   /** Highest point since leaving the ground: the drop a landing measures. */
   topY: number;
+  /** Where the body left the ground (a jump, a hop, walking off an edge): `rollBelow` measures a fall from here. */
+  leftY: number;
   hops: number;
   /** The dash: time left, cooldown, the after-window a jump still carries it, its direction, burst and exit speeds. */
   dashT: number; dashCd: number; dashCarry: number; dashX: number; dashZ: number; dashSpeed: number; dashEnd: number; airDashes: number;
@@ -200,7 +203,7 @@ export function createMoveState(x: number, z: number, world: MoveWorld, facing =
   const y = world.top(x, z);
   return {
     x, y, z, vx: 0, vy: 0, vz: 0, mode: "ground", modeT: 0, facing, coyote: 0, buffer: 0, cut: false, long: false, slideJump: false,
-    airMax: 0, topY: y, hops: 0, dashT: 0, dashCd: 0, dashCarry: 0, dashX: Math.sin(facing), dashZ: Math.cos(facing), dashSpeed: 0, dashEnd: 0, airDashes: 0, airJumped: 0,
+    airMax: 0, topY: y, leftY: y, hops: 0, dashT: 0, dashCd: 0, dashCarry: 0, dashX: Math.sin(facing), dashZ: Math.cos(facing), dashSpeed: 0, dashEnd: 0, airDashes: 0, airJumped: 0,
     from: [x, y, z], to: [x, y, z], safe: [x, y, z], keep: 0, bleed: false, slid: false, crouch: false, shore: 0, stamina: 1, staminaRest: 0, winded: false, events: [],
   };
 }
@@ -276,7 +279,7 @@ function leaveGround(s: MoveState, t: MoveTuning) {
   s.slid = s.mode === "slide" || (s.slid && s.keep > 0);
   setMode(s, "air");
   s.coyote = t.coyoteTime;
-  s.vy = 0; s.topY = s.y; s.cut = true; s.long = false; s.slideJump = false;
+  s.vy = 0; s.topY = s.y; s.leftY = s.y; s.cut = true; s.long = false; s.slideJump = false;
   s.airMax = hypot(s.vx, s.vz);
 }
 
@@ -359,7 +362,7 @@ function jump(s: MoveState, t: MoveTuning, input: MoveInput, chained: boolean, c
   s.vy = (2 * h) / apex;
   s.cut = !input.jump;
   s.airMax = speed;
-  s.topY = s.y; s.coyote = 0; s.buffer = 0; s.dashT = 0; s.dashCarry = 0; s.keep = 0; s.slid = false;
+  s.topY = s.y; s.leftY = s.y; s.coyote = 0; s.buffer = 0; s.dashT = 0; s.dashCarry = 0; s.keep = 0; s.slid = false;
   setMode(s, "air");
   emit(s, dashing ? "dashjump" : s.slideJump ? "slidejump" : hop ? "hop" : s.long ? "long" : "jump");
 }
@@ -374,7 +377,7 @@ function land(s: MoveState, t: MoveTuning, input: MoveInput, y: number, steep = 
     return;
   }
   // A double jump lands on its feet from its own height: never the stagger (FlameMagicMoveset's lands clean).
-  const drop = s.topY - y, speed = hypot(s.vx, s.vz), airJumped = s.airJumped > 0;
+  const drop = s.topY - y, speed = hypot(s.vx, s.vz), airJumped = s.airJumped > 0, fall = s.leftY - y;
   s.y = y; s.vy = 0; s.airDashes = 0; s.airJumped = 0; s.dashT = 0; s.cut = false; s.long = false; s.slideJump = false;
   emit(s, "land", drop);
   // Space held while sprinting (or carrying momentum): the next hop goes off on the landing step (the bunny-hop). A press just before touching down is a plain jump.
@@ -383,7 +386,7 @@ function land(s: MoveState, t: MoveTuning, input: MoveInput, y: number, steep = 
   s.hops = 0;
   // The crouch key held at speed: straight into a slide that keeps the landing's speed (no roll, no recovery).
   if (input.sneak && speed > t.walkSpeed * t.slideEnterAt) { startSlide(s, "landslide", Math.min(speed + t.techBoost, Math.max(speed, t.momentumCeiling))); return; }
-  if (drop >= t.rollDrop && speed >= t.rollSpeed) { setMode(s, "roll"); emit(s, "roll", drop); return; }
+  if ((t.rollBelow > 0 ? fall >= t.rollBelow : drop >= t.rollDrop) && speed >= t.rollSpeed) { setMode(s, "roll"); emit(s, "roll", drop); return; }
   if (drop >= t.recoverDrop && !airJumped) { setMode(s, "recover"); emit(s, "recover", drop); return; }
   setMode(s, "ground");
   s.keep = t.keepGrace;

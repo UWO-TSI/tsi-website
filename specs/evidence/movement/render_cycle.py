@@ -79,12 +79,14 @@ else:
 d = target - cam.location
 cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
 
-# env SMEAR=1: the game's smear streak (web/components/game/character/limbSmear.ts, the same numbers): each limb's chain
-# of joints over the last 0.09 s as a white sheet (trailing 1.6 times the path it swept), opaque where its tip moved faster than 5 to 10 m/s, its trailing edge
-# ragged (brushAlpha).
-SM = {"span": 0.09, "samples": 7, "slow": 5.0, "fast": 10.0, "stretch": 1.6}
-LIMBS = [(f"{s}UpperLeg", f"{s}LowerLeg", f"{s}Foot", f"{s}ToeBase") for s in ("Left", "Right")] + \
-    [(f"{s}UpperArm", f"{s}LowerArm", f"{s}Hand", None) for s in ("Left", "Right")]
+# env SMEAR=1: the game's smear (web/components/game/character/limbSmear.ts, the same numbers and rules). The game's
+# 60 Hz update is replayed from 0.4 s before each frame: when the limbs' fastest tip crosses `fast`, for `hold` s the
+# moving limbs are hidden, the torso ghosted, and each limb drawn as crescents (one per point along it) over the last
+# `span` s, stretched; otherwise a limb faster than `slow` trails a short fringe. Crescents face the camera.
+SM = {"span": 0.07, "fringe": 0.04, "samples": 10, "slow": 5.0, "fast": 10.0, "hold": 0.04, "stretch": 1.1, "bow": 0.3, "reach": 0.8}
+STRANDS = (0.6, 1.25, 1.9, 2.7)
+LIMBS = [(f"{s}UpperLeg", f"{s}LowerLeg", f"{s}Foot", f"{s}ToeBase", 0.085) for s in ("Left", "Right")] + \
+    [(f"{s}UpperArm", f"{s}LowerArm", f"{s}Hand", None, 0.06) for s in ("Left", "Right")]
 smear = None
 if os.environ.get("SMEAR"):
     def sstep(x, a, b):
@@ -95,6 +97,8 @@ if os.environ.get("SMEAR"):
         h = (math.sin(r * 12.9898) * 43758.5453) % 1.0
         s0 = 0.15 + 0.6 * h
         return sstep(u, s0 - 0.08, s0)
+    def taper(u):
+        return math.sin(math.pi * min(1.0, max(0.0, 0.06 + 0.9 * u))) ** 0.6
     img = bpy.data.images.new("brush", 64, 32, alpha=True)
     px = []
     for y in range(32):
@@ -137,6 +141,24 @@ if os.environ.get("SMEAR"):
     nt.links.new(em.outputs[0], mix.inputs[2])
     nt.links.new(mix.outputs[0], out.inputs["Surface"])
     sm_me.materials.append(mat)
+    # The limbs' meshes (hidden on the smear frame) and the torso's (ghosted: a see-through copy of its material).
+    limb_objs = [[bpy.data.objects.get(f"{n}_Geo") for n in L[:3]] for L in LIMBS]
+    ghosts = []
+    for n in ("LowerTorso_Geo", "UpperTorso_Geo"):
+        o = bpy.data.objects.get(n)
+        if o is None or not o.material_slots:
+            continue
+        own = o.material_slots[0].material
+        g = own.copy()
+        for attr, val in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
+            try:
+                setattr(g, attr, val)
+            except (AttributeError, TypeError):
+                pass
+        bsdf = next((n_ for n_ in g.node_tree.nodes if n_.type == "BSDF_PRINCIPLED"), None)
+        if bsdf is not None:
+            bsdf.inputs["Alpha"].default_value = 0.45
+        ghosts.append((o, own, g))
 
 def chain(names):
     pts = [arm.matrix_world @ arm.pose.bones[n].head for n in names[:3]]
@@ -147,31 +169,84 @@ def chain(names):
         pts.append(pts[2] + 0.6 * (pts[2] - pts[1]))
     return pts
 
+def strands(names):
+    c = chain(names)
+    out = []
+    for a in STRANDS:
+        i = min(2, int(math.floor(a)))
+        out.append(c[i].lerp(c[i + 1], a - i))
+    out.append(c[0])  # the root joint: the crescents bow out from it
+    return out
+
 def smear_at(t, rate):
-    n, dt = SM["samples"], SM["span"] / (SM["samples"] - 1)
-    hist = []
-    for k in range(n):
-        tk = t - (n - 1 - k) * dt * 30 * rate
+    # The game's update replayed at 60 Hz up to clip frame t: each tick's strand points, then the smear state machine.
+    dt = 1 / 60
+    ticks = 24
+    hist = []  # per tick: (time s, [per limb strand points])
+    for k in range(ticks + 1):
+        tk = t - (ticks - k) * dt * 30 * rate
         sc.frame_set(math.floor(tk), subframe=tk - math.floor(tk))
-        hist.append([chain(l) for l in LIMBS])
+        hist.append(((k - ticks) * dt, [strands(L) for L in LIMBS]))
+    full, armed, speeds = 0.0, True, [0.0] * len(LIMBS)
+    for k in range(1, ticks + 1):
+        full = max(0.0, full - dt)
+        speeds = [(hist[k][1][li][-2] - hist[k - 1][1][li][-2]).length / dt for li in range(len(LIMBS))]
+        if max(speeds) < SM["slow"]:
+            armed = True
+        if armed and max(speeds) >= SM["fast"]:
+            full, armed = SM["hold"], False
+    on = full > 0
+    for li, objs in enumerate(limb_objs):
+        for o in objs:
+            if o is not None:
+                o.hide_render = on and speeds[li] >= SM["slow"]
+    for o, own, g in ghosts:
+        o.material_slots[0].material = g if on else own
+    def point(li, s, tt):
+        if tt <= hist[0][0]:
+            return hist[0][1][li][s]
+        for k in range(len(hist) - 1, 0, -1):
+            if hist[k - 1][0] <= tt:
+                a, b = hist[k - 1], hist[k]
+                return a[1][li][s].lerp(b[1][li][s], (tt - a[0]) / (b[0] - a[0]))
+        return hist[-1][1][li][s]
+    n = SM["samples"]
     verts, faces, alphas, uvs = [], [], [], []
-    for li in range(len(LIMBS)):
-        base = len(verts)
-        for k in range(n):
-            v = (hist[k][li][3] - hist[k - 1][li][3]).length / dt if k > 0 else None
-            inten = sstep(v, SM["slow"], SM["fast"]) if v is not None else 0.0
-            if k == 0:
-                v1 = (hist[1][li][3] - hist[0][li][3]).length / dt
-                inten = sstep(v1, SM["slow"], SM["fast"])
-            for j in range(4):
-                now = hist[n - 1][li][j]
-                verts.append(tuple(now + (hist[k][li][j] - now) * SM["stretch"]))
-                alphas.append(inten * (0.5 + 0.5 * (k + 1) / n))
-                uvs.append((k / (n - 1), j / 3))
-        for k in range(n - 1):
-            for j in range(3):
-                a = base + k * 4 + j
-                faces.append((a, a + 4, a + 5, a + 1))
+    cam_at = cam.matrix_world.translation
+    for li, L in enumerate(LIMBS):
+        moving = speeds[li] >= SM["slow"]
+        alpha = 1.0 if on and moving else (sstep(speeds[li], SM["slow"], SM["fast"]) if moving else 0.0)
+        if alpha <= 0.01:
+            continue
+        span = SM["span"] if on else SM["fringe"]
+        for s in range(len(STRANDS)):
+            now = hist[-1][1][li][s]
+            line = [now + (point(li, s, -span * (1 - i / (n - 1))) - now) * SM["stretch"] for i in range(n)]
+            run = 0.0
+            for i in range(n - 2, -1, -1):
+                seg = (line[i] - line[i + 1]).length
+                if run + seg > SM["reach"]:
+                    line[i] = line[i + 1] + (line[i] - line[i + 1]) * (max(0.0, SM["reach"] - run) / seg)
+                    run = SM["reach"]
+                else:
+                    run += seg
+            mid = (line[0] + line[-1]) * 0.5
+            out_ = (mid - hist[-1][1][li][-1]).normalized()
+            chord = (line[-1] - line[0]).length
+            line = [p_ + out_ * (SM["bow"] * chord * math.sin(math.pi * i / (n - 1))) for i, p_ in enumerate(line)]
+            base = len(verts)
+            for i, c in enumerate(line):
+                u = i / (n - 1)
+                d = line[min(n - 1, i + 1)] - line[max(0, i - 1)]
+                side = d.cross(cam_at - c)
+                side = side.normalized() * L[4] * taper(u) if side.length > 1e-9 else Vector((0, 0, 0))
+                for e, sg in ((0, -1), (1, 1)):
+                    verts.append(tuple(c + side * sg))
+                    alphas.append(alpha)
+                    uvs.append((u, e))
+            for i in range(n - 1):
+                a = base + i * 2
+                faces.append((a, a + 2, a + 3, a + 1))
     sm_me.clear_geometry()
     sm_me.from_pydata(verts, [], faces)
     ca = sm_me.color_attributes.new("a", "FLOAT_COLOR", "POINT")

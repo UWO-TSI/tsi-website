@@ -14,7 +14,7 @@ import { calculateCurvedHtmlPosition, pickCurvedSurface } from "@/lib/game/world
 import MoveTargetIndicator from "./MoveTargetIndicator";
 import { newMoveMark, placeMark, settleMark } from "@/lib/game/moveMark";
 import Character, { CHARACTER_HEIGHT, CHARACTER_SCALE, LEAF_URL, type CharacterMotion, type ClipName, type HeldView } from "./character/Character";
-import ModelBody, { DEV_BODY, MODEL_BODY_HEIGHT, MODEL_BODY_JUMP, MODEL_BODY_RADIUS, modelSeatHeight } from "./character/ModelBody";
+import ModelBody, { DEV_BODY, MODEL_BODY_GAIT, MODEL_BODY_HEIGHT, MODEL_BODY_JUMP, MODEL_BODY_RADIUS, modelSeatHeight } from "./character/ModelBody";
 import { DEV_BODY_SCALE } from "@/lib/game/devWorldScale";
 import { toolByKey } from "@/lib/game/tools";
 import { itemModel } from "@/lib/game/itemModels";
@@ -122,7 +122,7 @@ function groundAt(surface: ((x: number, z: number) => number) | undefined, world
 const ANTIC = DEV_BODY ? 0.1 : 0.06; // her body's deeper wind-up holds a beat longer (page 2 jump)
 /** Her double jump's camera drop (FlameMagicMoveset: CameraOffset 3 studs down, tweened back over 0.5 s, Sine Out). */
 const AIR_JUMP_DIP = 1.0, AIR_JUMP_DIP_T = 0.5;
-/** Her landing shake (booderman529's day4 gravthrust: CameraShaker ShakeOnce(2.85, 25, 0, 0.45)): world units at a heavy landing, and its decay a second (gone in about 0.45 s). */
+/** Her big-fall shake (booderman529's day4 gravthrust: CameraShaker ShakeOnce(2.85, 25, 0, 0.45)), on a roll or a stagger only (David, page 2: "no ground shake when jumping"): world units at a heavy landing, and its decay a second (gone in about 0.45 s). */
 const LAND_SHAKE = 0.15, LAND_SHAKE_DECAY = 8.7;
 /** Streaks through a dash, a step apart (s); fainter ones at top speed. */
 const STREAK_EVERY = 0.05, FAST_STREAK_EVERY = 0.12;
@@ -223,9 +223,9 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
     /** An air press waiting to be a tap (Air Step) or a hold (the glider): seconds held, or null. */
     airHeld: null as number | null });
   // The glider is a flag on the sim (never in an encounter); the lab's tuning can carry it too.
-  // Her body (dev ?body=) is a wider column (audit a10) and jumps her own way (MODEL_BODY_JUMP: floatier, a double jump).
+  // Her body (dev ?body=) is a wider column (audit a10), jumps her own way (MODEL_BODY_JUMP) and walks and jogs at her own speeds (MODEL_BODY_GAIT).
   const kit = useMemo(() => {
-    const t = tuning ?? MOVE_TUNING, body = DEV_BODY ? { ...t, radius: MODEL_BODY_RADIUS, ...MODEL_BODY_JUMP } : t;
+    const t = tuning ?? MOVE_TUNING, body = DEV_BODY ? { ...t, radius: MODEL_BODY_RADIUS, ...MODEL_BODY_JUMP, ...MODEL_BODY_GAIT } : t;
     return glider ? { ...body, glider: 1 } : body;
   }, [tuning, glider]);
   const leafOwned = !inCombat && kit.glider > 0;
@@ -592,7 +592,6 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
           if (e.drop < 0.15) break; // a lip too small to feel: no landing at all
           const kind = landKind(e.drop);
           landing(pool, g, kind, e.x, e.y, e.z, state.vx, state.vz, j.landing);
-          if (DEV_BODY && kind !== "tap") shakeCamera(LAND_SHAKE * Math.min(1, e.drop / LAND.heavy), LAND_SHAKE_DECAY);
           if (kind === "tap") { f.sqv -= 1.5 * j.squash; playSFX("footstep", 1.2, 0.5); break; }
           f.sqv -= Math.min(9, 2.5 + e.drop * 2.4) * j.squash;
           if (kind === "heavy") {
@@ -609,7 +608,9 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
         case "roll":
           // The land before it threw the ring; the back meets the ground (and again halfway, below), trailing dust.
           rollTumble(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, j.roll); f.tumbled = false;
+          if (DEV_BODY) shakeCamera(LAND_SHAKE * Math.min(1, e.drop / LAND.heavy), LAND_SHAKE_DECAY);
           playSFX("footstep", 0.8, 0.6); break;
+        case "recover": if (DEV_BODY) shakeCamera(LAND_SHAKE * Math.min(1, e.drop / LAND.heavy), LAND_SHAKE_DECAY); break;
         case "dash": {
           f.sqv -= 2 * j.squash; f.punch = j.dashKick;
           const g = groundAt(groundSurface, world, e.x, e.z);
@@ -936,6 +937,6 @@ function PlayerCharacter({ look, motion, inCombat, walkSpeed, leaf, held, clips 
   }, [key, heldWeapon, shown, inCombat, v2]);
   const item = useMemo(() => (inCombat ? null : heldView(held)), [inCombat, held]);
   // Dev ?body=: her model body (ModelBody.tsx), holding the same things; the verb library and scene clip files are today's body's.
-  if (DEV_BODY) return <Suspense fallback={null}><ModelBody build={DEV_BODY} motion={motion} walkSpeed={walkSpeed} weapon={weapon} held={item} leaf={leaf} /></Suspense>;
+  if (DEV_BODY) return <Suspense fallback={null}><ModelBody build={DEV_BODY} motion={motion} weapon={weapon} held={item} leaf={leaf} /></Suspense>;
   return <Character look={look} motion={motion} walkSpeed={walkSpeed} weapon={weapon} held={item} leaf={leaf} verbs={inCombat && v2} keepFace clips={clips} />;
 }

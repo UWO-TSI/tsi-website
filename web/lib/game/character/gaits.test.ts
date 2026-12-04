@@ -12,16 +12,17 @@ describe("locomotion (her three gaits, lane movement)", () => {
     expect(locomotion(8.6, WALK, "Run")).toBe("Run");
     expect(locomotion(8.4, WALK, "Run")).toBe("Walk");
   });
-  it("walks, jogs and runs by ground speed with a Jog clip", () => {
-    expect(locomotion(7.4, WALK, null, true)).toBe("Walk");
-    expect(locomotion(9.3, WALK, null, true)).toBe("Jog");
-    expect(locomotion(12, WALK, null, true)).toBe("Jog");
-    expect(locomotion(12.6, WALK, "Jog", true)).toBe("Jog");
-    expect(locomotion(12.9, WALK, "Jog", true)).toBe("Run");
-    expect(locomotion(12.5, WALK, "Run", true)).toBe("Run");
-    expect(locomotion(12.3, WALK, "Run", true)).toBe("Jog");
-    expect(locomotion(8.6, WALK, "Jog", true)).toBe("Jog");
-    expect(locomotion(8.4, WALK, "Jog", true)).toBe("Walk");
+  it("walks, jogs and sprints by ground speed with her gaits", () => {
+    const HER = { walk: 1.8, jog: 6.5, sprint: 16 };
+    expect(locomotion(1.8, 1.8, null, HER)).toBe("Walk");
+    expect(locomotion(3.5, 1.8, null, HER)).toBe("Jog");
+    expect(locomotion(3.2, 1.8, "Jog", HER)).toBe("Jog");
+    expect(locomotion(3.0, 1.8, "Jog", HER)).toBe("Walk");
+    expect(locomotion(6.5, 1.8, "Jog", HER)).toBe("Jog");
+    expect(locomotion(10.3, 1.8, "Jog", HER)).toBe("Run");
+    expect(locomotion(9.5, 1.8, "Run", HER)).toBe("Run");
+    expect(locomotion(9.3, 1.8, "Run", HER)).toBe("Jog");
+    expect(locomotion(10.3, 1.8, null, null)).toBe("Run");
   });
   it("matches Walk's phase onto Jog's contacts", () => {
     expect(matchPhase("Walk", 0.25, "Jog")).toBeCloseTo(((0 + 0.25 - 0.9926) % 1 + 1) % 1);

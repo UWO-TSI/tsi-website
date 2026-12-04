@@ -312,6 +312,24 @@ describe("skids, drops and rolls", () => {
     expect(after.mode).toBe("ground");
     expect(after.z).toBeGreaterThan(1);
   });
+  it("with rollBelow, a running jump on flat ground lands on its feet and a running drop off a level still rolls", () => {
+    const below = { ...T, rollBelow: 1, jumpHeight: 1.45 };
+    const flatRun = (t: MoveTuning) => {
+      const start = drive(createMoveState(0, 0, flat), flat, 2, () => ({ z: 1, sprint: false }), undefined, t);
+      const events: string[] = [];
+      drive(start, flat, 1.2, time => ({ z: 1, sprint: false, jump: time < 0.3, jumpPressed: at(time, 0) }), q => events.push(...kinds(q.events)), t);
+      return events;
+    };
+    const jumping = flatRun(below);
+    expect(jumping).toContain("land");
+    expect(jumping).not.toContain("roll");
+    // Today's rule: the drop from the apex rolls.
+    expect(flatRun({ ...T, jumpHeight: 1.45 })).toContain("roll");
+    // Off a level with `below`: the fall is measured from where she left the ground, so it still rolls.
+    const dropped: MoveEvent[] = [];
+    drive(createMoveState(0, 8, terrace), terrace, 2, () => ({ z: 1, sprint: true }), q => dropped.push(...q.events), below);
+    expect(kinds(dropped)).toContain("roll");
+  });
 });
 
 describe("climbing", () => {
