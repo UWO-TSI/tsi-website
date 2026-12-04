@@ -2,11 +2,11 @@
    The soil colours are lab-only: if David picks a pitch, its build adds them to the themes as --ui-soil-* tokens first
    (design bible, UI "How it's built" 1) and the dig square becomes a kit piece shown in /lab/gui. */
 .page {
-  --dig-turf: #9cc47a; --dig-turf-2: #86b066;
-  --dig-sand: #ecd7a6; --dig-sand-2: #dcc38e;
-  --dig-earth: #b58a5c; --dig-earth-2: #9c7448;
-  --dig-clay: #85593b; --dig-clay-2: #6f4a30;
-  --dig-sky: #d7ecf6; --dig-grass: #a9cf86; --dig-shore: #eedcae;
+  --dig-turf: #9cc47a; --dig-turf-2: #86b066; /* world */
+  --dig-sand: #ecd7a6; --dig-sand-2: #dcc38e; /* world */
+  --dig-earth: #b58a5c; --dig-earth-2: #9c7448; /* world */
+  --dig-clay: #85593b; --dig-clay-2: #6f4a30; /* world */
+  --dig-sky: #d7ecf6; --dig-grass: #a9cf86; --dig-shore: #eedcae; /* world */
   position: fixed; inset: 0; overflow: hidden; background: var(--ui-bg); color: var(--ui-ink); font-family: var(--gui-font);
   user-select: none; -webkit-user-select: none;
 }
