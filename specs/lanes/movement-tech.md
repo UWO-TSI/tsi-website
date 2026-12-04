@@ -119,10 +119,11 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
 
 ## Status
 
-- **Round 4 built, awaiting the coordinator's QA** (then page 4 with cards slide-4, strafe-4, back-4; crouch, dash-set-2
-  and lock-camera carried as approved). Material in scratch `mt/r4` (never committed): sbs-strafe.mp4, sbs-strafejog.mp4,
-  sbs-back.mp4 (page 3 vs round 4, 30 fps), still-strafe-walk/jog.png, still-back.png, game-slide/strafe/back.mp4 and
-  their stills; `r4/before.glb` holds page 3's six strafe and back clips (from 0b79d97da's rbxmx).
+- **Page 4 published** (2026-12-04): https://claude.ai/artifact/8vpcTnGQKAYQQnhUrfo3eQ (capabilities db and comments,
+  marks in `approvals`, empty at publish; cards slide-4, strafe-4, back-4, plus dash-set-2, lock-camera and crouch
+  carried as approved). Built with mkpage.py (`~/Developer/claudebrain-tools/review-page/`) from scratch
+  `mt/page4src/spec.json`; its clips and stills are in scratch `mt/page4src` and `mt/r4` (never committed). The
+  coordinator passed QA on all three (back after the twist was raised). Awaiting David.
 - **Round 4 commits:** 7bd4aa07d slide smoke, 33512eb9e strafe arms and back shoulders, 166c5ba02 stronger back twist.
 - **Slide smoke** (juice.ts `SLIDE_SMOKE`): size 0.88 to 1.08 (was 0.58 to 0.72), grow 2.6, spread 1.3, alpha 0.32 (was
   0.55), life 0.4 to 0.55 s (was 0.7 to 1), fadeIn 7. Per-ground table unchanged. The heel dust is unchanged.
@@ -173,16 +174,15 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
   no leg misses; ankles within 0.11 studs of the gait's.
 - Gates: tsc clean, eslint clean on changed files, vitest movement/character/net/perf 415 passed (RodAura's 3 failures
   predate this lane).
-- **Studio: MovementTech re-sync pending** (second in the queue): everything since place version 45 (round 2's list
-  plus this round's strafes and backs). No Studio instance was connected.
+- **Studio: MovementTech re-sync pending** until Studio is back: everything since place version 45 (round 2's list
+  plus rounds 3 and 4's strafes and backs: StrafeL/R, StrafeJogL/R, WalkBack, JogBack). No Studio instance was connected.
 - Page 2: https://claude.ai/artifact/NvVwiMUF5avuJfNJE6GSe8. Page 1: https://claude.ai/artifact/AsLrRmQ82SwAV25HBZ3f3i.
 
 ## Next
 
-1. Wait for the coordinator's QA of the round 4 material. On approval, republish page 4 (mkpage.py, spec in scratch
-   `mt/page4src/spec.json` modelled on `mt/page3src/spec.json`) with cards slide-4, strafe-4, back-4, and carry
-   crouch, dash-set-2 and lock-camera as approved. Update Status with the link and stop.
-2. When the coordinator hands over tethos-kit (second in the queue): re-sync `ReplicatedStorage.MovementTech.HerTech`
+1. Wait for David's page 4 marks (the coordinator relays them). Redo cards per his marks; republish with new card ids.
+2. Studio re-sync, left pending until Studio is back (coordinator, 2026-12-04). When the coordinator hands over
+   tethos-kit: re-sync `ReplicatedStorage.MovementTech.HerTech`
    and `ServerStorage.RBX_ANIMSAVES.MovementTech` as in round 1 (a temporary `MovementTech._build` folder, check key and
    pose counts against the local export, remove the build folder). For CrouchWalk, Dash and the slide set, load the
    committed rbxmx files, not clips built from HerTech's source (about 1 deg drift).
