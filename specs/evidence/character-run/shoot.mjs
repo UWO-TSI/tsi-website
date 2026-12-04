@@ -420,6 +420,16 @@ const mv6 = (clip, steps, at = [23.5, 48.5, PI], cam = { dist: 5.2, off: -PI / 2
 Object.assign(SESSIONS, {
   "mv6-jumptrace": mv6("mv6-jumptrace", [{ down: "a+Shift" }, { wait: 2000 }, { keys: [["Space", 120]] }, { wait: 1300 }, { keys: [["Space", 700]] }, { wait: 1300 },
     { keys: [["Space", 100], ["", 250], ["Space", 100]] }, { wait: 1300 }, { up: "Shift+a" }, { wait: 1000 }]),
+  "mv6-jog": mv5("mv6-jog", [["a+Shift", 2600]]),
+  "mv6-runjump": mv6("mv6-runjump", [{ down: "a+Shift" }, { wait: 1800 }, { keys: [["Space", 160]] }, { wait: 1600 }, { up: "Shift+a" }, { wait: 800 }]),
+  "mv6-highjump": mv6("mv6-highjump", [{ wait: 300 }, { keys: [["Space", 1100]] }, { wait: 1600 }], [23.5, 48.5, PI], { dist: 7.5, off: -PI / 2, h: 2.4, look: 2.0 }),
+  "mv6-roll": { ...mv5("mv6-roll", [["a+Shift", 2600]], [5, -21, -PI / 2], 6.5, 1.4, 0.6, PI), path: "/lab/move", q: "body=girl" },
+  "mv6-sprint": mv5("mv6-sprint", [["d+Shift", 700], ["d+Shift+q", 80], ["d+Shift", 450]], [8, 43, PI / 2], 4.0, 1.1, 0.9, PI),
+  // her sprint in place on the side camera, screenshots as fast as they come: some land on the smear frames
+  "mv6-smear": { jpg: true, vp: [960, 600], q: P1, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: 4.2, off: PI / 2, h: 1.1, look: 0.9 } }, { wait: 1500 }, { force: { speed: 16 } }, { wait: 1500 },
+    { burst: ["mv6-smear", 40] }, { force: null }] },
 });
 
 // Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the
@@ -533,6 +543,7 @@ for (const name of want) {
     else if ("event" in st) await page.evaluate(([n, d]) => window.dispatchEvent(new CustomEvent(n, { detail: d })), st.event);
     else if ("wait" in st) await page.waitForTimeout(st.wait);
     else if ("eval" in st) await page.evaluate(st.eval);
+    else if ("burst" in st) for (let i = 0; i < st.burst[1]; i++) await page.screenshot({ path: `${OUT}/${st.burst[0]}-${String(i).padStart(2, "0")}.jpg`, quality: 82 }); // as fast as it can
     else if ("down" in st) for (const x of st.down.split("+")) await page.keyboard.down(x); // held across steps (keys releases between its presses)
     else if ("up" in st) for (const x of st.up.split("+")) await page.keyboard.up(x);
     else if ("shot" in st) { await page.screenshot({ path: `${OUT}/${st.shot}.${S.jpg ? "jpg" : "png"}`, ...(S.jpg ? { quality: 82 } : {}) }); console.log(`${OUT}/${st.shot}`); }
