@@ -123,17 +123,22 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
   and lock-camera carried as approved). Material in scratch `mt/r4` (never committed): sbs-strafe.mp4, sbs-strafejog.mp4,
   sbs-back.mp4 (page 3 vs round 4, 30 fps), still-strafe-walk/jog.png, still-back.png, game-slide/strafe/back.mp4 and
   their stills; `r4/before.glb` holds page 3's six strafe and back clips (from 0b79d97da's rbxmx).
-- **Round 4 commits:** 7bd4aa07d slide smoke, 33512eb9e strafe arms and back shoulders.
+- **Round 4 commits:** 7bd4aa07d slide smoke, 33512eb9e strafe arms and back shoulders, 166c5ba02 stronger back twist.
 - **Slide smoke** (juice.ts `SLIDE_SMOKE`): size 0.88 to 1.08 (was 0.58 to 0.72), grow 2.6, spread 1.3, alpha 0.32 (was
   0.55), life 0.4 to 0.55 s (was 0.7 to 1), fadeIn 7. Per-ground table unchanged. The heel dust is unchanged.
 - **Strafe arms** (HerTech `strafeFix`): each arm is the gait's own (swing counter to the legs, its elbow and hand),
   its swing plane yawed `SWING_YAW` 45 deg into the travel, and carried up `armLift` (jog 20 of the chest's 40; the full
   40 put the jog's forward pump at her chin). `HANG` now only holds lift, armLift, headLift, reach, hop.
 - **Back shoulders** (HerTech `reversed`, arg `twist`): the chest yaws a further twist x her hips' own yaw (the gait's,
-  so it follows the stride; contralateral: the shoulder opposite the leading leg comes forward), the head keeps its
-  facing. WalkBack 1.6 (chest +-22 deg, hips +-8.6; shoulders 0.24 studs fore-aft vs 0.11), JogBack 1 (chest +-33,
-  hips +-17; 0.40 studs vs 0.18).
-- **Self-QA:** her-pops StrafeL/R 9, StrafeJogL/R 34 (an upper arm; the Jog itself 53), WalkBack 9, JogBack 50; legs
+  so it follows the stride; contralateral, kept per the coordinator: the shoulder opposite the leading leg comes
+  forward), the head keeps its facing. Coordinator QA: 1.6 and 1 (chest +-22, +-33) didn't read, so WalkBack 2.5 (chest
+  +-30, hips +-8.6) and JogBack 1.35 (chest +-39, hips +-17), 166c5ba02. Hands clear the pelvis as in the forward
+  gaits. Shown in `r4/still-back-walk.png`, `still-back-jog.png` (top with a red shoulder bar, front, behind; page 3 vs
+  round 4 at both stride extremes), `sbs-back.mp4`, `sbs-jogback.mp4`, `still-game-back.png`. Scratch
+  `mt/render_view.py` (render_clip.py plus views `top` and `chase`, env BAR=1 for the shoulder bar; rend.sh uses it),
+  `mt/backsheet.py`.
+- **Coordinator QA (2026-12-04):** slide-4 and strafe-4 approved for the page (keep the jog's 20 deg arm raise).
+- **Self-QA:** her-pops StrafeL/R 9, StrafeJogL/R 34 (an upper arm; the Jog itself 53), WalkBack 9, JogBack 50 (at the stronger twist too); legs
   unchanged (no misses). vitest juice.test 19 passed, eslint clean on juice.ts.
 - **Page 3** (2026-12-04): https://claude.ai/artifact/7AawkjQCg2VjPoiMmZBx79. Round 3 head: see `git log` (63d872f79 slide shot, the jog side-shuffle commit before it, ba2114167 smoke step, 8c3ea8e50
   jog strafes stood up, 9ff7c781d arms, strafes re-derived, slide smoke; merges 7f167be8b of game/movement a4e72361f
