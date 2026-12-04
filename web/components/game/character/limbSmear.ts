@@ -75,6 +75,9 @@ const LIMBS: ReadonlyArray<{ chain: readonly [string, string, string]; toe?: str
   { chain: ["RightUpperArm", "RightLowerArm", "RightHand"], half: HALF.arm },
 ];
 const TORSO = ["LowerTorso_Geo", "UpperTorso_Geo"];
+/** Ghosted with the torso: her head and whatever hangs on its bone (HerDress's hair, put on after this is built and
+ * swapped with the look, so found on each smear frame). */
+const HEAD = "Head_Geo", HEAD_BONE = "Head";
 const N = STRANDS.length, S = SMEAR.samples;
 
 type Sample = { t: number; p: THREE.Vector3[] };
@@ -86,8 +89,10 @@ export class LimbSmear {
   private readonly mat: THREE.MeshBasicMaterial;
   private readonly brush: THREE.DataTexture;
   private readonly limbs: Found[] = [];
-  /** The torso's meshes and, for each, its own material and a see-through copy for the smear frame. */
-  private readonly torso: { mesh: THREE.Mesh; own: THREE.Material; ghost: THREE.Material }[] = [];
+  /** The torso's meshes; on a smear frame they, the head and the hair wear a see-through copy of their own material. */
+  private readonly torso: THREE.Mesh[] = [];
+  private readonly ghosts = new Map<THREE.Material, THREE.Material>();
+  private readonly ghosted: { mesh: THREE.Mesh; own: THREE.Material }[] = [];
   private time = 0;
   /** The smear frame: seconds left; armed again once every limb has slowed under `slow`. */
   private full = 0;
@@ -117,10 +122,7 @@ export class LimbSmear {
     }
     for (const name of TORSO) {
       const m = root.getObjectByName(name) as THREE.Mesh | undefined;
-      if (!m?.isMesh || Array.isArray(m.material)) continue;
-      const ghost = m.material.clone();
-      Object.assign(ghost, { transparent: true, opacity: GHOST, depthWrite: false });
-      this.torso.push({ mesh: m, own: m.material, ghost });
+      if (m?.isMesh) this.torso.push(m);
     }
     // Per vertex: the crescent's centre line (position), its direction there (dir) and the signed half-width (side).
     const count = this.limbs.length * N * S * 2;
@@ -361,7 +363,39 @@ gl_Position = projectionMatrix * mvPosition;`);
     if (full === this.shown) return;
     this.shown = full;
     for (const limb of this.limbs) for (const m of limb.meshes) m.visible = !full || limb.speed < SMEAR.slow;
-    for (const t of this.torso) t.mesh.material = full ? t.ghost : t.own;
+    if (!full) {
+      for (const { mesh, own } of this.ghosted) mesh.material = own;
+      this.ghosted.length = 0;
+      return;
+    }
+    const parts = [...this.torso], head = this.root.getObjectByName(HEAD) as THREE.Mesh | undefined;
+    if (head?.isMesh) parts.push(head);
+    this.root.getObjectByName(HEAD_BONE)?.traverse(o => { if ((o as THREE.Mesh).isMesh && o !== this.mesh && o !== this.sprite) parts.push(o as THREE.Mesh); });
+    for (const mesh of parts) {
+      if (Array.isArray(mesh.material)) continue;
+      this.ghosted.push({ mesh, own: mesh.material });
+      mesh.material = this.ghost(mesh.material);
+    }
+  }
+
+  /**
+   * `own`'s see-through copy, made once, its colour taken from `own` each smear frame (a later look's skin). Its shader
+   * hooks and their uniforms (the painted face's, the hair atlas's) are `own`'s by reference: clone() alone would drop
+   * the hooks and deep-copy the face's uniforms.
+   */
+  private ghost(own: THREE.Material) {
+    let g = this.ghosts.get(own);
+    if (!g) {
+      const data = own.userData;
+      own.userData = {};
+      g = own.clone();
+      own.userData = data;
+      Object.assign(g, { transparent: true, opacity: GHOST, depthWrite: false, userData: data, onBeforeCompile: own.onBeforeCompile, customProgramCacheKey: own.customProgramCacheKey });
+      this.ghosts.set(own, g);
+    }
+    const c = (own as THREE.MeshBasicMaterial).color;
+    if (c) (g as THREE.MeshBasicMaterial).color.copy(c);
+    return g;
   }
 
   dispose() {
@@ -374,6 +408,7 @@ gl_Position = projectionMatrix * mvPosition;`);
     this.spriteGeo.dispose();
     this.spriteMat.dispose();
     this.sheet.dispose();
-    for (const t of this.torso) t.ghost.dispose();
+    for (const g of this.ghosts.values()) g.dispose();
+    this.ghosts.clear();
   }
 }

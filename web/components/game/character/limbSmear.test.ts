@@ -89,4 +89,25 @@ describe("LimbSmear (her sprint's smear frame, lane movement)", () => {
     expect(limb.visible).toBe(true); // still whipping: a fringe, not a second smear frame
     expect(torso.material).toBe(own);
   });
+  it("ghosts the head and the hair on its bone with the torso, in the skin the look has now (lane body-push)", () => {
+    const { root, upper } = armRoot();
+    const skin = new THREE.MeshBasicMaterial({ color: 0xffffff }), face = new THREE.MeshBasicMaterial(), hairMat = new THREE.MeshBasicMaterial();
+    const hook = () => {}, uniforms = { face: { value: 1 } };
+    Object.assign(face, { onBeforeCompile: hook, userData: uniforms });
+    const torso = new THREE.Mesh(new THREE.BufferGeometry(), skin); torso.name = "UpperTorso_Geo";
+    const head = new THREE.Mesh(new THREE.BufferGeometry(), face); head.name = "Head_Geo";
+    const bone = new THREE.Bone(); bone.name = "Head";
+    root.add(torso, head, bone);
+    const smear = new LimbSmear(root);
+    const hair = new THREE.Mesh(new THREE.BufferGeometry(), hairMat); bone.add(hair); // the dress hangs the hair after
+    skin.color.set(0x884422); face.color.set(0x884422); // a later setLook
+    smear.update(1 / 60, 1);
+    upper.rotation.x += 0.4; smear.update(1 / 60, 1);
+    for (const m of [torso, head, hair]) expect((m.material as THREE.Material).transparent).toBe(true);
+    expect((torso.material as THREE.MeshBasicMaterial).color.getHex()).toBe(0x884422);
+    expect((head.material as THREE.Material).onBeforeCompile).toBe(hook);
+    expect((head.material as THREE.Material).userData).toBe(uniforms);
+    for (let t = 0; t < SMEAR.hold + 1 / 60; t += 1 / 60) smear.update(1 / 60, 1);
+    expect(torso.material).toBe(skin); expect(head.material).toBe(face); expect(hair.material).toBe(hairMat);
+  });
 });
