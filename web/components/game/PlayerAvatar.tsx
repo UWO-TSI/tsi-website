@@ -702,11 +702,13 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
     f.dashT = state.dashT;
     // The dash cooldown as wind at the heels: a wisp circling the feet that gathers as it fills, lifting away with a glint when it's back.
     const spent = !sitting && aloft && state.airDashes >= t.airDashes, dashReady = !!sitting || (state.dashCd <= 0 && !spent && state.mode !== "recover");
+    // Not through a slide (round 5, David: "remove the circle effect thing in the very beginning"): no wisp, and the dash comes back quietly.
+    const sliding = state.mode === "slide";
     if (!dashReady && !spent && state.dashT <= 0) {
       f.cdT += dt; f.wispT -= dt;
-      if (f.wispT <= 0) { f.wispT = 0.06; cooldownWisp(pool, x, y, z, 1 - state.dashCd / Math.max(0.01, t.dashCooldown), f.cdT, j.cooldown); }
+      if (f.wispT <= 0 && !sliding) { f.wispT = 0.06; cooldownWisp(pool, x, y, z, 1 - state.dashCd / Math.max(0.01, t.dashCooldown), f.cdT, j.cooldown); }
     }
-    if (dashReady && !f.ready && !sitting) dashBack(pool, x, y, z, j.cooldown);
+    if (dashReady && !f.ready && !sitting && !sliding) dashBack(pool, x, y, z, j.cooldown);
     f.ready = dashReady;
     // Pushing into the sea (world audit item 21): water stays a wall, so a little splash at the toes as you meet it,
     // a ripple there every so often while you keep pushing, and the body leans back (below).

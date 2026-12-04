@@ -272,7 +272,8 @@ const SLIDE_FLECKS: Recipe = { ...STEP_FLECKS, count: [2, 2], speed: [1.2, 2], s
 const SLIDE_SAND: Recipe = { ...STEP_SAND, count: [1, 2], size: [0.7, 0.85], speed: [1.2, 1.9], spread: 1.1, up: [0.9, 1.5] };
 const SLIDE_SNOW: Recipe = { ...STEP_SNOW, count: [1, 2], speed: [1, 1.6], spread: 1.2, up: [0.6, 1] };
 const SLIDE_SCUFF: Recipe = { ...SCUFF, life: [0.9, 1.1], size: [0.5, 0.6], alpha: 0.45 };
-const SLIDE_BURST: Recipe = { ...DASH_KICK, count: [3, 4], speed: [2.4, 3.6], spread: 1.3, up: [0.25, 0.6], size: [0.38, 0.5], alpha: 0.7 };
+/** Round 5 (David: "make something more subtle thats satisfying"): a small low puff kicked forward and out to the sides at the heel as she drops. */
+const SLIDE_BURST: Recipe = { sprite: "dustLow", count: [3, 3], life: [0.32, 0.42], size: [0.4, 0.5], grow: 1.6, speed: [1.2, 1.8], spread: 1.25, up: [0.04, 0.14], gravity: 0, drag: 6, wind: 0.4, lift: 0.05, alpha: 0.55, face: FACE.standing, jitter: 0.08 };
 const SLIDE_POP: Recipe = { ...RING, count: [7, 8], speed: [1.8, 2.6], size: [0.6, 0.72], life: [0.42, 0.52] };
 const SLIDE_SPRAY: Partial<Record<GroundKind, Recipe>> = { grass: SLIDE_FLECKS, sand: SLIDE_SAND, wetSand: SLIDE_SAND, snow: SLIDE_SNOW };
 
@@ -294,12 +295,13 @@ export function slideTrail(pool: ParticlePool, g: GroundKind, x: number, y: numb
   if (spray) pool.burst(spray, hx, y, hz, y, vx, vz, k * 0.9, fx.extraTint, seedAt(hx, hz, SALT.slideSpray));
   if (scuffIt && fx.scuff) pool.burst(SLIDE_SCUFF, x, y + 0.01, z, y, vx, vz, amount, fx.scuff, seedAt(x, z, SALT.slideScuff));
 }
-/** Dropping into a slide out of a dash (or a landing): a spray of dust and the ground's grains thrown ahead and out. */
+/** Dropping into a slide: a small low puff of dust kicked ahead and out at the lead heel, a few of the ground's grains, and a scuff where she lands on it. */
 export function slideBurst(pool: ParticlePool, g: GroundKind, x: number, y: number, z: number, vx: number, vz: number, amount = 1) {
   if (amount <= 0 || g === "water") return;
-  const fx = GROUND[g], soft = HARD.has(g) ? 0.45 : 1, l = Math.hypot(vx, vz) || 1;
-  pool.burst(SLIDE_BURST, x, y, z, y, vx / l, vz / l, amount, fx.dust, seedAt(x, z, SALT.slideBurst), soft);
-  if (fx.extra && !HARD.has(g)) pool.burst(fx.extra, x, y, z, y, vx, vz, amount, fx.extraTint, seedAt(x, z, SALT.extra));
+  const fx = GROUND[g], soft = HARD.has(g) ? 0.45 : 1, l = Math.hypot(vx, vz) || 1, hx = x + (vx / l) * 0.35, hz = z + (vz / l) * 0.35;
+  pool.burst(SLIDE_BURST, hx, y, hz, y, vx / l, vz / l, amount, fx.dust, seedAt(x, z, SALT.slideBurst), soft);
+  if (fx.extra && !HARD.has(g)) pool.burst(fx.extra, hx, y, hz, y, vx, vz, amount * 0.5, fx.extraTint, seedAt(x, z, SALT.extra));
+  if (fx.scuff) pool.burst(SLIDE_SCUFF, x, y + 0.01, z, y, vx, vz, amount, fx.scuff, seedAt(x, z, SALT.slideScuff));
 }
 /** The slide-jump: a pop of dust in a ring where it left the ground, carried a little along. */
 export function slidePop(pool: ParticlePool, g: GroundKind, x: number, y: number, z: number, vx: number, vz: number, amount = 1) {
