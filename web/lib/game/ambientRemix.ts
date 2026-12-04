@@ -330,7 +330,7 @@ export const BEDS: readonly BedLayer[] = [
   { id: "sea-deep", src: src("amb-open-sea.ogg"), base: 0.33, envs: { sea: 1 }, bus: "outdoor" },
   { id: "shore-edge", src: src("amb-shore-1.ogg"), base: 0.6, field: "shore", bus: "outdoor" },
   { id: "shore-beach", src: src("amb-shore-2.ogg"), base: 0.75, envs: { beach: 1 }, bus: "outdoor" },
-  { id: "birds-morning", src: src("amb-birds-morning.ogg"), base: 0.7, envs: { meadow: 1, forest: 0.9, ruins: 0.7, plaza: 0.5, mountain: 0.4, beach: 0.2 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.25, snow: 0.5, fog: 0.6 }, bus: "outdoor" },
+  { id: "birds-morning", src: src("amb-birds-morning.ogg"), base: 0.4, envs: { meadow: 1, forest: 0.9, ruins: 0.7, plaza: 0.5, mountain: 0.4, beach: 0.2 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.25, snow: 0.5, fog: 0.6 }, bus: "outdoor" },
   { id: "birds-afternoon", src: src("amb-birds-afternoon.ogg"), base: 0.4, envs: { meadow: 1, forest: 0.6, plaza: 0.6, beach: 0.2 }, curve: "AFTERNOON", season: "BIRDS", damp: { rain: 0.25, snow: 0.5 }, bus: "outdoor" },
   { id: "insects-night", src: src("amb-insects-night.ogg"), base: 0.28, envs: { meadow: 1, forest: 1, plaza: 0.6, ruins: 0.7, mountain: 0.4, beach: 0.3 }, curve: "NIGHT", season: "INSECTS", damp: { rain: 0.2, snow: 0 }, pauses: true, bus: "outdoor" },
   { id: "forest-leaves", src: src("amb-forest-leaves.ogg"), base: 0.7, envs: { forest: 1, ruins: 0.5 }, weather: w => Math.min(1, 0.6 + 0.6 * w.wind), bus: "outdoor" },
@@ -347,9 +347,9 @@ export const BEDS: readonly BedLayer[] = [
   { id: "cafe-few", src: src("amb-cafe-few.ogg"), base: 0.8, envs: { cafe: 1 }, crowd: "few", bus: "interior" },
   { id: "cafe-busy", src: src("amb-cafe-busy.ogg"), base: 0.8, envs: { cafe: 1 }, crowd: "busy", bus: "interior" },
   { id: "museum-few", src: src("amb-museum-few.ogg"), base: 0.5, envs: { museum: 1 }, crowd: "few", bus: "interior" },
-  { id: "museum-busy", src: src("amb-museum-busy.ogg"), base: 0.5, envs: { museum: 1 }, crowd: "busy", bus: "interior" },
+  { id: "museum-busy", src: src("amb-museum-busy.ogg"), base: 0.6, envs: { museum: 1 }, crowd: "busy", bus: "interior" },
   { id: "library-few", src: src("amb-library-few.ogg"), base: 0.5, envs: { library: 1 }, crowd: "few", bus: "interior" },
-  { id: "library-busy", src: src("amb-library-busy.ogg"), base: 0.5, envs: { library: 1 }, crowd: "busy", bus: "interior" },
+  { id: "library-busy", src: src("amb-library-busy.ogg"), base: 0.6, envs: { library: 1 }, crowd: "busy", bus: "interior" },
 ];
 
 /** The details (spec section 2, "Details"): short one-shots on their own random clocks. */

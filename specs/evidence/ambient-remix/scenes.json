@@ -1,0 +1,753 @@
+[
+ {
+  "id": "beach-day-clear",
+  "label": "beach \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "path": [
+   [
+    3,
+    102
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "beach-day-rain",
+  "label": "beach \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 13,
+  "path": [
+   [
+    3,
+    102
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "beach-night-clear",
+  "label": "beach \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 23,
+  "path": [
+   [
+    3,
+    102
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "beach-night-rain",
+  "label": "beach \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 23,
+  "path": [
+   [
+    3,
+    102
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "sea-day-clear",
+  "label": "sea \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "path": [
+   [
+    3,
+    130
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "sea-day-rain",
+  "label": "sea \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 13,
+  "path": [
+   [
+    3,
+    130
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "sea-night-clear",
+  "label": "sea \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 23,
+  "path": [
+   [
+    3,
+    130
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "sea-night-rain",
+  "label": "sea \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 23,
+  "path": [
+   [
+    3,
+    130
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "wharf-day-clear",
+  "label": "wharf \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "path": [
+   [
+    85,
+    46
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "wharf-day-rain",
+  "label": "wharf \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 13,
+  "path": [
+   [
+    85,
+    46
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "wharf-night-clear",
+  "label": "wharf \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 23,
+  "path": [
+   [
+    85,
+    46
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "wharf-night-rain",
+  "label": "wharf \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 23,
+  "path": [
+   [
+    85,
+    46
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "plaza-day-clear",
+  "label": "plaza \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "path": [
+   [
+    30,
+    50
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "plaza-day-rain",
+  "label": "plaza \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 13,
+  "path": [
+   [
+    30,
+    50
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "plaza-night-clear",
+  "label": "plaza \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 23,
+  "path": [
+   [
+    30,
+    50
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "plaza-night-rain",
+  "label": "plaza \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 23,
+  "path": [
+   [
+    30,
+    50
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "meadow-day-clear",
+  "label": "meadow \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "path": [
+   [
+    -60,
+    -48
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "meadow-day-rain",
+  "label": "meadow \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 13,
+  "path": [
+   [
+    -60,
+    -48
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "meadow-night-clear",
+  "label": "meadow \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 23,
+  "path": [
+   [
+    -60,
+    -48
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "meadow-night-rain",
+  "label": "meadow \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 23,
+  "path": [
+   [
+    -60,
+    -48
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "forest-day-clear",
+  "label": "forest \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "path": [
+   [
+    36,
+    -8
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "forest-day-rain",
+  "label": "forest \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 13,
+  "path": [
+   [
+    36,
+    -8
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "forest-night-clear",
+  "label": "forest \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 23,
+  "path": [
+   [
+    36,
+    -8
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "forest-night-rain",
+  "label": "forest \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 23,
+  "path": [
+   [
+    36,
+    -8
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "mountain-day-clear",
+  "label": "mountain \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "path": [
+   [
+    1,
+    -47
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "mountain-day-rain",
+  "label": "mountain \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 13,
+  "path": [
+   [
+    1,
+    -47
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "mountain-night-clear",
+  "label": "mountain \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 23,
+  "path": [
+   [
+    1,
+    -47
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "mountain-night-rain",
+  "label": "mountain \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 23,
+  "path": [
+   [
+    1,
+    -47
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "ruins-day-clear",
+  "label": "ruins \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "path": [
+   [
+    45,
+    -32
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "ruins-day-rain",
+  "label": "ruins \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 13,
+  "path": [
+   [
+    45,
+    -32
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "ruins-night-clear",
+  "label": "ruins \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 23,
+  "path": [
+   [
+    45,
+    -32
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "ruins-night-rain",
+  "label": "ruins \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 23,
+  "path": [
+   [
+    45,
+    -32
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "house-day-clear",
+  "label": "house \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "inside": "house",
+  "path": [
+   [
+    30,
+    50
+   ]
+  ],
+  "speed": 1.45,
+  "startInside": true
+ },
+ {
+  "id": "house-day-rain",
+  "label": "house \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 13,
+  "inside": "house",
+  "path": [
+   [
+    30,
+    50
+   ]
+  ],
+  "speed": 1.45,
+  "startInside": true
+ },
+ {
+  "id": "cafe-day-few",
+  "label": "cafe \u00b7 day \u00b7 alone or a few",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "inside": "cafe",
+  "path": [
+   [
+    30,
+    50
+   ]
+  ],
+  "speed": 1.45,
+  "startInside": true,
+  "crowd": 0
+ },
+ {
+  "id": "cafe-day-busy",
+  "label": "cafe \u00b7 day \u00b7 8 other players",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "inside": "cafe",
+  "path": [
+   [
+    30,
+    50
+   ]
+  ],
+  "speed": 1.45,
+  "startInside": true,
+  "crowd": 8
+ },
+ {
+  "id": "museum-day-few",
+  "label": "museum \u00b7 day \u00b7 alone or a few",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "inside": "museum",
+  "path": [
+   [
+    30,
+    50
+   ]
+  ],
+  "speed": 1.45,
+  "startInside": true,
+  "crowd": 0
+ },
+ {
+  "id": "museum-day-busy",
+  "label": "museum \u00b7 day \u00b7 8 other players",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "inside": "museum",
+  "path": [
+   [
+    30,
+    50
+   ]
+  ],
+  "speed": 1.45,
+  "startInside": true,
+  "crowd": 8
+ },
+ {
+  "id": "library-day-few",
+  "label": "library \u00b7 day \u00b7 alone or a few",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "inside": "hq",
+  "path": [
+   [
+    30,
+    50
+   ]
+  ],
+  "speed": 1.45,
+  "startInside": true,
+  "crowd": 0
+ },
+ {
+  "id": "library-day-busy",
+  "label": "library \u00b7 day \u00b7 8 other players",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "inside": "hq",
+  "path": [
+   [
+    30,
+    50
+   ]
+  ],
+  "speed": 1.45,
+  "startInside": true,
+  "crowd": 8
+ },
+ {
+  "id": "meadow-winter-snow",
+  "label": "meadow \u00b7 winter \u00b7 snow",
+  "seconds": 20,
+  "season": "winter",
+  "weather": "snow",
+  "hour": 11,
+  "path": [
+   [
+    -60,
+    -48
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "mountain-wind",
+  "label": "mountain \u00b7 day \u00b7 wind",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "wind",
+  "hour": 15,
+  "path": [
+   [
+    1,
+    -47
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "piano-meadow-dawn",
+  "label": "meadow \u00b7 dawn \u00b7 clear",
+  "seconds": 30,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 6.5,
+  "path": [
+   [
+    -60,
+    -48
+   ]
+  ],
+  "speed": 1.45,
+  "piano": {
+   "src": "PIANO",
+   "start": 2
+  }
+ },
+ {
+  "id": "piano-house-night",
+  "label": "house \u00b7 night \u00b7 rain",
+  "seconds": 30,
+  "season": "summer",
+  "weather": "rain",
+  "hour": 22,
+  "inside": "house",
+  "path": [
+   [
+    30,
+    50
+   ]
+  ],
+  "speed": 1.45,
+  "startInside": true,
+  "piano": {
+   "src": "PIANO",
+   "start": 2
+  }
+ },
+ {
+  "id": "walk",
+  "label": "walk-through",
+  "seconds": 114,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 18.5,
+  "inside": [
+   [
+    0,
+    8,
+    "cafe"
+   ]
+  ],
+  "path": [
+   [
+    33,
+    34
+   ],
+   [
+    30,
+    50
+   ],
+   [
+    85,
+    46
+   ],
+   [
+    30,
+    50
+   ],
+   [
+    5,
+    100
+   ],
+   [
+    -20,
+    40
+   ],
+   [
+    -60,
+    -48
+   ],
+   [
+    36,
+    -8
+   ],
+   [
+    45,
+    -32
+   ]
+  ],
+  "speed": 4.5,
+  "piano": {
+   "src": "PIANO",
+   "start": 6
+  },
+  "startInside": true
+ }
+]

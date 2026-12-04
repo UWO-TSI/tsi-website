@@ -1,0 +1,1248 @@
+[
+ {
+  "id": "beach-day-clear",
+  "file": "clips/beach-day-clear.mp4",
+  "poster": "clips/beach-day-clear.jpg",
+  "label": "beach \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "lufs": -30.68,
+  "true_peak": -15.34,
+  "ambience_lufs": -40.77,
+  "piano_lufs": null,
+  "scene": {
+   "id": "beach-day-clear",
+   "label": "beach \u00b7 day \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "path": [
+    [
+     3,
+     102
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "beach-day-rain",
+  "file": "clips/beach-day-rain.mp4",
+  "poster": "clips/beach-day-rain.jpg",
+  "label": "beach \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "lufs": -28.09,
+  "true_peak": -9.15,
+  "ambience_lufs": -38.06,
+  "piano_lufs": null,
+  "scene": {
+   "id": "beach-day-rain",
+   "label": "beach \u00b7 day \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 13,
+   "path": [
+    [
+     3,
+     102
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "beach-night-clear",
+  "file": "clips/beach-night-clear.mp4",
+  "poster": "clips/beach-night-clear.jpg",
+  "label": "beach \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "lufs": -31.16,
+  "true_peak": -15.42,
+  "ambience_lufs": -41.24,
+  "piano_lufs": null,
+  "scene": {
+   "id": "beach-night-clear",
+   "label": "beach \u00b7 night \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 23,
+   "path": [
+    [
+     3,
+     102
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "beach-night-rain",
+  "file": "clips/beach-night-rain.mp4",
+  "poster": "clips/beach-night-rain.jpg",
+  "label": "beach \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "lufs": -28.13,
+  "true_peak": -8.95,
+  "ambience_lufs": -38.1,
+  "piano_lufs": null,
+  "scene": {
+   "id": "beach-night-rain",
+   "label": "beach \u00b7 night \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 23,
+   "path": [
+    [
+     3,
+     102
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "sea-day-clear",
+  "file": "clips/sea-day-clear.mp4",
+  "poster": "clips/sea-day-clear.jpg",
+  "label": "sea \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "lufs": -29.69,
+  "true_peak": -12.97,
+  "ambience_lufs": -39.69,
+  "piano_lufs": null,
+  "scene": {
+   "id": "sea-day-clear",
+   "label": "sea \u00b7 day \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "path": [
+    [
+     3,
+     130
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "sea-day-rain",
+  "file": "clips/sea-day-rain.mp4",
+  "poster": "clips/sea-day-rain.jpg",
+  "label": "sea \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "lufs": -27.26,
+  "true_peak": -8.55,
+  "ambience_lufs": -37.2,
+  "piano_lufs": null,
+  "scene": {
+   "id": "sea-day-rain",
+   "label": "sea \u00b7 day \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 13,
+   "path": [
+    [
+     3,
+     130
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "sea-night-clear",
+  "file": "clips/sea-night-clear.mp4",
+  "poster": "clips/sea-night-clear.jpg",
+  "label": "sea \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "lufs": -29.74,
+  "true_peak": -13.44,
+  "ambience_lufs": -39.75,
+  "piano_lufs": null,
+  "scene": {
+   "id": "sea-night-clear",
+   "label": "sea \u00b7 night \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 23,
+   "path": [
+    [
+     3,
+     130
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "sea-night-rain",
+  "file": "clips/sea-night-rain.mp4",
+  "poster": "clips/sea-night-rain.jpg",
+  "label": "sea \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "lufs": -27.26,
+  "true_peak": -8.55,
+  "ambience_lufs": -37.2,
+  "piano_lufs": null,
+  "scene": {
+   "id": "sea-night-rain",
+   "label": "sea \u00b7 night \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 23,
+   "path": [
+    [
+     3,
+     130
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "wharf-day-clear",
+  "file": "clips/wharf-day-clear.mp4",
+  "poster": "clips/wharf-day-clear.jpg",
+  "label": "wharf \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "lufs": -27.18,
+  "true_peak": -10.8,
+  "ambience_lufs": -37.22,
+  "piano_lufs": null,
+  "scene": {
+   "id": "wharf-day-clear",
+   "label": "wharf \u00b7 day \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "path": [
+    [
+     85,
+     46
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "wharf-day-rain",
+  "file": "clips/wharf-day-rain.mp4",
+  "poster": "clips/wharf-day-rain.jpg",
+  "label": "wharf \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "lufs": -26.59,
+  "true_peak": -8.44,
+  "ambience_lufs": -36.56,
+  "piano_lufs": null,
+  "scene": {
+   "id": "wharf-day-rain",
+   "label": "wharf \u00b7 day \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 13,
+   "path": [
+    [
+     85,
+     46
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "wharf-night-clear",
+  "file": "clips/wharf-night-clear.mp4",
+  "poster": "clips/wharf-night-clear.jpg",
+  "label": "wharf \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "lufs": -28.63,
+  "true_peak": -10.8,
+  "ambience_lufs": -38.67,
+  "piano_lufs": null,
+  "scene": {
+   "id": "wharf-night-clear",
+   "label": "wharf \u00b7 night \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 23,
+   "path": [
+    [
+     85,
+     46
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "wharf-night-rain",
+  "file": "clips/wharf-night-rain.mp4",
+  "poster": "clips/wharf-night-rain.jpg",
+  "label": "wharf \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "lufs": -26.62,
+  "true_peak": -8.44,
+  "ambience_lufs": -36.58,
+  "piano_lufs": null,
+  "scene": {
+   "id": "wharf-night-rain",
+   "label": "wharf \u00b7 night \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 23,
+   "path": [
+    [
+     85,
+     46
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "plaza-day-clear",
+  "file": "clips/plaza-day-clear.mp4",
+  "poster": "clips/plaza-day-clear.jpg",
+  "label": "plaza \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "lufs": -27.19,
+  "true_peak": -7.41,
+  "ambience_lufs": -37.3,
+  "piano_lufs": null,
+  "scene": {
+   "id": "plaza-day-clear",
+   "label": "plaza \u00b7 day \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "path": [
+    [
+     30,
+     50
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "plaza-day-rain",
+  "file": "clips/plaza-day-rain.mp4",
+  "poster": "clips/plaza-day-rain.jpg",
+  "label": "plaza \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "lufs": -26.5,
+  "true_peak": -7.56,
+  "ambience_lufs": -36.5,
+  "piano_lufs": null,
+  "scene": {
+   "id": "plaza-day-rain",
+   "label": "plaza \u00b7 day \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 13,
+   "path": [
+    [
+     30,
+     50
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "plaza-night-clear",
+  "file": "clips/plaza-night-clear.mp4",
+  "poster": "clips/plaza-night-clear.jpg",
+  "label": "plaza \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "lufs": -29.56,
+  "true_peak": -7.58,
+  "ambience_lufs": -39.61,
+  "piano_lufs": null,
+  "scene": {
+   "id": "plaza-night-clear",
+   "label": "plaza \u00b7 night \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 23,
+   "path": [
+    [
+     30,
+     50
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "plaza-night-rain",
+  "file": "clips/plaza-night-rain.mp4",
+  "poster": "clips/plaza-night-rain.jpg",
+  "label": "plaza \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "lufs": -27.26,
+  "true_peak": -7.69,
+  "ambience_lufs": -37.24,
+  "piano_lufs": null,
+  "scene": {
+   "id": "plaza-night-rain",
+   "label": "plaza \u00b7 night \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 23,
+   "path": [
+    [
+     30,
+     50
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "meadow-day-clear",
+  "file": "clips/meadow-day-clear.mp4",
+  "poster": "clips/meadow-day-clear.jpg",
+  "label": "meadow \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "lufs": -31.54,
+  "true_peak": -16.1,
+  "ambience_lufs": -41.6,
+  "piano_lufs": null,
+  "scene": {
+   "id": "meadow-day-clear",
+   "label": "meadow \u00b7 day \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "path": [
+    [
+     -60,
+     -48
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "meadow-day-rain",
+  "file": "clips/meadow-day-rain.mp4",
+  "poster": "clips/meadow-day-rain.jpg",
+  "label": "meadow \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "lufs": -29.88,
+  "true_peak": -8.84,
+  "ambience_lufs": -39.83,
+  "piano_lufs": null,
+  "scene": {
+   "id": "meadow-day-rain",
+   "label": "meadow \u00b7 day \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 13,
+   "path": [
+    [
+     -60,
+     -48
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "meadow-night-clear",
+  "file": "clips/meadow-night-clear.mp4",
+  "poster": "clips/meadow-night-clear.jpg",
+  "label": "meadow \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "lufs": -35.12,
+  "true_peak": -23.11,
+  "ambience_lufs": -45.14,
+  "piano_lufs": null,
+  "scene": {
+   "id": "meadow-night-clear",
+   "label": "meadow \u00b7 night \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 23,
+   "path": [
+    [
+     -60,
+     -48
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "meadow-night-rain",
+  "file": "clips/meadow-night-rain.mp4",
+  "poster": "clips/meadow-night-rain.jpg",
+  "label": "meadow \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "lufs": -30.52,
+  "true_peak": -8.9,
+  "ambience_lufs": -40.45,
+  "piano_lufs": null,
+  "scene": {
+   "id": "meadow-night-rain",
+   "label": "meadow \u00b7 night \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 23,
+   "path": [
+    [
+     -60,
+     -48
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "forest-day-clear",
+  "file": "clips/forest-day-clear.mp4",
+  "poster": "clips/forest-day-clear.jpg",
+  "label": "forest \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "lufs": -33.47,
+  "true_peak": -17.92,
+  "ambience_lufs": -43.56,
+  "piano_lufs": null,
+  "scene": {
+   "id": "forest-day-clear",
+   "label": "forest \u00b7 day \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "path": [
+    [
+     36,
+     -8
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "forest-day-rain",
+  "file": "clips/forest-day-rain.mp4",
+  "poster": "clips/forest-day-rain.jpg",
+  "label": "forest \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "lufs": -29.77,
+  "true_peak": -8.91,
+  "ambience_lufs": -39.69,
+  "piano_lufs": null,
+  "scene": {
+   "id": "forest-day-rain",
+   "label": "forest \u00b7 day \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 13,
+   "path": [
+    [
+     36,
+     -8
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "forest-night-clear",
+  "file": "clips/forest-night-clear.mp4",
+  "poster": "clips/forest-night-clear.jpg",
+  "label": "forest \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "lufs": -34.15,
+  "true_peak": -17.81,
+  "ambience_lufs": -44.23,
+  "piano_lufs": null,
+  "scene": {
+   "id": "forest-night-clear",
+   "label": "forest \u00b7 night \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 23,
+   "path": [
+    [
+     36,
+     -8
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "forest-night-rain",
+  "file": "clips/forest-night-rain.mp4",
+  "poster": "clips/forest-night-rain.jpg",
+  "label": "forest \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "lufs": -29.87,
+  "true_peak": -8.8,
+  "ambience_lufs": -39.78,
+  "piano_lufs": null,
+  "scene": {
+   "id": "forest-night-rain",
+   "label": "forest \u00b7 night \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 23,
+   "path": [
+    [
+     36,
+     -8
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "mountain-day-clear",
+  "file": "clips/mountain-day-clear.mp4",
+  "poster": "clips/mountain-day-clear.jpg",
+  "label": "mountain \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "lufs": -31.43,
+  "true_peak": -18.48,
+  "ambience_lufs": -41.43,
+  "piano_lufs": null,
+  "scene": {
+   "id": "mountain-day-clear",
+   "label": "mountain \u00b7 day \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "path": [
+    [
+     1,
+     -47
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "mountain-day-rain",
+  "file": "clips/mountain-day-rain.mp4",
+  "poster": "clips/mountain-day-rain.jpg",
+  "label": "mountain \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "lufs": -28.64,
+  "true_peak": -8.33,
+  "ambience_lufs": -38.57,
+  "piano_lufs": null,
+  "scene": {
+   "id": "mountain-day-rain",
+   "label": "mountain \u00b7 day \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 13,
+   "path": [
+    [
+     1,
+     -47
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "mountain-night-clear",
+  "file": "clips/mountain-night-clear.mp4",
+  "poster": "clips/mountain-night-clear.jpg",
+  "label": "mountain \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "lufs": -31.36,
+  "true_peak": -18.55,
+  "ambience_lufs": -41.37,
+  "piano_lufs": null,
+  "scene": {
+   "id": "mountain-night-clear",
+   "label": "mountain \u00b7 night \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 23,
+   "path": [
+    [
+     1,
+     -47
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "mountain-night-rain",
+  "file": "clips/mountain-night-rain.mp4",
+  "poster": "clips/mountain-night-rain.jpg",
+  "label": "mountain \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "lufs": -28.64,
+  "true_peak": -8.15,
+  "ambience_lufs": -38.56,
+  "piano_lufs": null,
+  "scene": {
+   "id": "mountain-night-rain",
+   "label": "mountain \u00b7 night \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 23,
+   "path": [
+    [
+     1,
+     -47
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "ruins-day-clear",
+  "file": "clips/ruins-day-clear.mp4",
+  "poster": "clips/ruins-day-clear.jpg",
+  "label": "ruins \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "lufs": -32.04,
+  "true_peak": -15.86,
+  "ambience_lufs": -42.11,
+  "piano_lufs": null,
+  "scene": {
+   "id": "ruins-day-clear",
+   "label": "ruins \u00b7 day \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "path": [
+    [
+     45,
+     -32
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "ruins-day-rain",
+  "file": "clips/ruins-day-rain.mp4",
+  "poster": "clips/ruins-day-rain.jpg",
+  "label": "ruins \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "lufs": -28.65,
+  "true_peak": -9.0,
+  "ambience_lufs": -38.59,
+  "piano_lufs": null,
+  "scene": {
+   "id": "ruins-day-rain",
+   "label": "ruins \u00b7 day \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 13,
+   "path": [
+    [
+     45,
+     -32
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "ruins-night-clear",
+  "file": "clips/ruins-night-clear.mp4",
+  "poster": "clips/ruins-night-clear.jpg",
+  "label": "ruins \u00b7 night \u00b7 clear",
+  "seconds": 20,
+  "lufs": -31.83,
+  "true_peak": -16.0,
+  "ambience_lufs": -41.91,
+  "piano_lufs": null,
+  "scene": {
+   "id": "ruins-night-clear",
+   "label": "ruins \u00b7 night \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 23,
+   "path": [
+    [
+     45,
+     -32
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "ruins-night-rain",
+  "file": "clips/ruins-night-rain.mp4",
+  "poster": "clips/ruins-night-rain.jpg",
+  "label": "ruins \u00b7 night \u00b7 rain",
+  "seconds": 20,
+  "lufs": -28.63,
+  "true_peak": -9.02,
+  "ambience_lufs": -38.57,
+  "piano_lufs": null,
+  "scene": {
+   "id": "ruins-night-rain",
+   "label": "ruins \u00b7 night \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 23,
+   "path": [
+    [
+     45,
+     -32
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "house-day-clear",
+  "file": "clips/house-day-clear.mp4",
+  "poster": "clips/house-day-clear.jpg",
+  "label": "house \u00b7 day \u00b7 clear",
+  "seconds": 20,
+  "lufs": -29.74,
+  "true_peak": -12.37,
+  "ambience_lufs": -39.78,
+  "piano_lufs": null,
+  "scene": {
+   "id": "house-day-clear",
+   "label": "house \u00b7 day \u00b7 clear",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "inside": "house",
+   "path": [
+    [
+     30,
+     50
+    ]
+   ],
+   "speed": 1.45,
+   "startInside": true
+  }
+ },
+ {
+  "id": "house-day-rain",
+  "file": "clips/house-day-rain.mp4",
+  "poster": "clips/house-day-rain.jpg",
+  "label": "house \u00b7 day \u00b7 rain",
+  "seconds": 20,
+  "lufs": -29.53,
+  "true_peak": -12.25,
+  "ambience_lufs": -39.59,
+  "piano_lufs": null,
+  "scene": {
+   "id": "house-day-rain",
+   "label": "house \u00b7 day \u00b7 rain",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 13,
+   "inside": "house",
+   "path": [
+    [
+     30,
+     50
+    ]
+   ],
+   "speed": 1.45,
+   "startInside": true
+  }
+ },
+ {
+  "id": "cafe-day-few",
+  "file": "clips/cafe-day-few.mp4",
+  "poster": "clips/cafe-day-few.jpg",
+  "label": "cafe \u00b7 day \u00b7 alone or a few",
+  "seconds": 20,
+  "lufs": -30.85,
+  "true_peak": -5.19,
+  "ambience_lufs": -40.87,
+  "piano_lufs": null,
+  "scene": {
+   "id": "cafe-day-few",
+   "label": "cafe \u00b7 day \u00b7 alone or a few",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "inside": "cafe",
+   "path": [
+    [
+     30,
+     50
+    ]
+   ],
+   "speed": 1.45,
+   "startInside": true,
+   "crowd": 0
+  }
+ },
+ {
+  "id": "cafe-day-busy",
+  "file": "clips/cafe-day-busy.mp4",
+  "poster": "clips/cafe-day-busy.jpg",
+  "label": "cafe \u00b7 day \u00b7 8 other players",
+  "seconds": 20,
+  "lufs": -25.58,
+  "true_peak": -6.38,
+  "ambience_lufs": -35.6,
+  "piano_lufs": null,
+  "scene": {
+   "id": "cafe-day-busy",
+   "label": "cafe \u00b7 day \u00b7 8 other players",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "inside": "cafe",
+   "path": [
+    [
+     30,
+     50
+    ]
+   ],
+   "speed": 1.45,
+   "startInside": true,
+   "crowd": 8
+  }
+ },
+ {
+  "id": "museum-day-few",
+  "file": "clips/museum-day-few.mp4",
+  "poster": "clips/museum-day-few.jpg",
+  "label": "museum \u00b7 day \u00b7 alone or a few",
+  "seconds": 20,
+  "lufs": -29.47,
+  "true_peak": -13.04,
+  "ambience_lufs": -39.5,
+  "piano_lufs": null,
+  "scene": {
+   "id": "museum-day-few",
+   "label": "museum \u00b7 day \u00b7 alone or a few",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "inside": "museum",
+   "path": [
+    [
+     30,
+     50
+    ]
+   ],
+   "speed": 1.45,
+   "startInside": true,
+   "crowd": 0
+  }
+ },
+ {
+  "id": "museum-day-busy",
+  "file": "clips/museum-day-busy.mp4",
+  "poster": "clips/museum-day-busy.jpg",
+  "label": "museum \u00b7 day \u00b7 8 other players",
+  "seconds": 20,
+  "lufs": -27.57,
+  "true_peak": -14.91,
+  "ambience_lufs": -37.61,
+  "piano_lufs": null,
+  "scene": {
+   "id": "museum-day-busy",
+   "label": "museum \u00b7 day \u00b7 8 other players",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "inside": "museum",
+   "path": [
+    [
+     30,
+     50
+    ]
+   ],
+   "speed": 1.45,
+   "startInside": true,
+   "crowd": 8
+  }
+ },
+ {
+  "id": "library-day-few",
+  "file": "clips/library-day-few.mp4",
+  "poster": "clips/library-day-few.jpg",
+  "label": "library \u00b7 day \u00b7 alone or a few",
+  "seconds": 20,
+  "lufs": -32.42,
+  "true_peak": -8.38,
+  "ambience_lufs": -42.48,
+  "piano_lufs": null,
+  "scene": {
+   "id": "library-day-few",
+   "label": "library \u00b7 day \u00b7 alone or a few",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "inside": "hq",
+   "path": [
+    [
+     30,
+     50
+    ]
+   ],
+   "speed": 1.45,
+   "startInside": true,
+   "crowd": 0
+  }
+ },
+ {
+  "id": "library-day-busy",
+  "file": "clips/library-day-busy.mp4",
+  "poster": "clips/library-day-busy.jpg",
+  "label": "library \u00b7 day \u00b7 8 other players",
+  "seconds": 20,
+  "lufs": -30.76,
+  "true_peak": -10.22,
+  "ambience_lufs": -40.78,
+  "piano_lufs": null,
+  "scene": {
+   "id": "library-day-busy",
+   "label": "library \u00b7 day \u00b7 8 other players",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 13,
+   "inside": "hq",
+   "path": [
+    [
+     30,
+     50
+    ]
+   ],
+   "speed": 1.45,
+   "startInside": true,
+   "crowd": 8
+  }
+ },
+ {
+  "id": "meadow-winter-snow",
+  "file": "clips/meadow-winter-snow.mp4",
+  "poster": "clips/meadow-winter-snow.jpg",
+  "label": "meadow \u00b7 winter \u00b7 snow",
+  "seconds": 20,
+  "lufs": -30.1,
+  "true_peak": -7.54,
+  "ambience_lufs": -40.12,
+  "piano_lufs": null,
+  "scene": {
+   "id": "meadow-winter-snow",
+   "label": "meadow \u00b7 winter \u00b7 snow",
+   "seconds": 20,
+   "season": "winter",
+   "weather": "snow",
+   "hour": 11,
+   "path": [
+    [
+     -60,
+     -48
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "mountain-wind",
+  "file": "clips/mountain-wind.mp4",
+  "poster": "clips/mountain-wind.jpg",
+  "label": "mountain \u00b7 day \u00b7 wind",
+  "seconds": 20,
+  "lufs": -25.47,
+  "true_peak": -12.35,
+  "ambience_lufs": -35.51,
+  "piano_lufs": null,
+  "scene": {
+   "id": "mountain-wind",
+   "label": "mountain \u00b7 day \u00b7 wind",
+   "seconds": 20,
+   "season": "summer",
+   "weather": "wind",
+   "hour": 15,
+   "path": [
+    [
+     1,
+     -47
+    ]
+   ],
+   "speed": 1.45
+  }
+ },
+ {
+  "id": "piano-meadow-dawn",
+  "file": "clips/piano-meadow-dawn.mp4",
+  "poster": "clips/piano-meadow-dawn.jpg",
+  "label": "meadow \u00b7 dawn \u00b7 clear",
+  "seconds": 30,
+  "lufs": -24.91,
+  "true_peak": -11.36,
+  "ambience_lufs": -39.53,
+  "piano_lufs": -35.95,
+  "scene": {
+   "id": "piano-meadow-dawn",
+   "label": "meadow \u00b7 dawn \u00b7 clear",
+   "seconds": 30,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 6.5,
+   "path": [
+    [
+     -60,
+     -48
+    ]
+   ],
+   "speed": 1.45,
+   "piano": {
+    "src": "PIANO",
+    "start": 2
+   }
+  }
+ },
+ {
+  "id": "piano-house-night",
+  "file": "clips/piano-house-night.mp4",
+  "poster": "clips/piano-house-night.jpg",
+  "label": "house \u00b7 night \u00b7 rain",
+  "seconds": 30,
+  "lufs": -23.73,
+  "true_peak": -10.28,
+  "ambience_lufs": -40.2,
+  "piano_lufs": -34.48,
+  "scene": {
+   "id": "piano-house-night",
+   "label": "house \u00b7 night \u00b7 rain",
+   "seconds": 30,
+   "season": "summer",
+   "weather": "rain",
+   "hour": 22,
+   "inside": "house",
+   "path": [
+    [
+     30,
+     50
+    ]
+   ],
+   "speed": 1.45,
+   "startInside": true,
+   "piano": {
+    "src": "PIANO",
+    "start": 2
+   }
+  }
+ },
+ {
+  "id": "walk",
+  "file": "clips/walk.mp4",
+  "poster": "clips/walk.jpg",
+  "label": "walk-through",
+  "seconds": 114.0,
+  "lufs": -26.7,
+  "true_peak": -10.72,
+  "ambience_lufs": -42.99,
+  "piano_lufs": -35.42,
+  "scene": {
+   "id": "walk",
+   "label": "walk-through",
+   "seconds": 114,
+   "season": "summer",
+   "weather": "clear",
+   "hour": 18.5,
+   "inside": [
+    [
+     0,
+     8,
+     "cafe"
+    ]
+   ],
+   "path": [
+    [
+     33,
+     34
+    ],
+    [
+     30,
+     50
+    ],
+    [
+     85,
+     46
+    ],
+    [
+     30,
+     50
+    ],
+    [
+     5,
+     100
+    ],
+    [
+     -20,
+     40
+    ],
+    [
+     -60,
+     -48
+    ],
+    [
+     36,
+     -8
+    ],
+    [
+     45,
+     -32
+    ]
+   ],
+   "speed": 4.5,
+   "piano": {
+    "src": "PIANO",
+    "start": 6
+   },
+   "startInside": true
+  }
+ }
+]

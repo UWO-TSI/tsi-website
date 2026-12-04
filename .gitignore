@@ -72,3 +72,7 @@ specs/evidence/sfx-library/r3/*.ogg
 specs/evidence/sfx-library/r4/
 specs/evidence/sfx-library/r5/
 art/audio/final/
+
+# The ambient remix evidence: the render scenes and the measured clips (art/audio/render_all.sh).
+!specs/evidence/ambient-remix/scenes.json
+!specs/evidence/ambient-remix/clips.json
