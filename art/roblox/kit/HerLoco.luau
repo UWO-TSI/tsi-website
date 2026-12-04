@@ -272,7 +272,7 @@ end
 
 -- Her gait speeds in the game (m/s; ModelBody MODEL_BODY_GAIT and the sim's groundResponse, sprintBuild and
 -- stopResponse: keep these in step). The start and the stop are authored on them.
-local GAIT = { walk = 1.8, jog = 6.5, response = 12, build = 0.9, stop = 7.5 }
+local GAIT = { walk = 1.8, jog = 5.3, response = 12, build = 0.9, stop = 7.5 }
 L.GAIT = GAIT
 local JOG_CYCLE = L.stride.Jog * JOG_LEN -- metres a jog cycle carries her (two steps)
 -- The jog's contacts (phase): each foot down from its touchdown to its lift-off (the left at 0, the right at 0.48).
@@ -379,7 +379,7 @@ end
 L.START_LEN = START_T
 
 -- The stop (lane movement; approved on page 1 round 2, David: "make the animation continuous when sprinting"): letting
--- go at the jog, the game glides her out (sim.ts stopResponse 7.5: the speed falls by e^-7.5t, 0.87 m from 6.5 m/s;
+-- go at the jog, the game glides her out (sim.ts stopResponse 7.5: the speed falls by e^-7.5t, 0.71 m from 5.3 m/s;
 -- `stopX`). The foot in front strikes out ahead and brakes, her body pitches up and rocks back over it, the back foot
 -- swings through and catches beside it as she rocks forward, and she settles to standing (Idle's first frame) by frame
 -- 20. Its first frames are the jog carrying on from the foot's contact, easing into the brake by frame 5, so it picks
