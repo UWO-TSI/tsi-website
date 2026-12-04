@@ -33,7 +33,7 @@ Face and hair on her 2 m body come before the reflection creator. The creator-v2
 
 ## Status
 
-- **Pages 1 (the face) and 2 (the hair) approved; page 3 round 3 (hats and glasses) on review, stopped for David's marks** (see the page 3 round 3 section). origin/main 7226d7370 (custom hats removed) is merged in. Page 1: https://claude.ai/artifact/HtS1NY67LVc9bmqKSAHPQS, page 2: https://claude.ai/artifact/GXcnEC6ffK34kNLQiTmr4H, page 3: https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm. Evidence `specs/evidence/face-hair/page-N/` (spec.json and the card webps are committed; index.html and the r* stills stay local).
+- **Pages 1 (the face) and 2 (the hair) approved; page 3 round 3 marked 2026-12-04 (glasses-3, glasses-today-3, hats-all-styles-3b approved); round 4 published at the same URL, stopped for David's marks** (see the page 3 round 4 section). origin/main d0fc558de (blindfold, flower crown, crystal circlet removed) is merged in. Page 1: https://claude.ai/artifact/HtS1NY67LVc9bmqKSAHPQS, page 2: https://claude.ai/artifact/GXcnEC6ffK34kNLQiTmr4H, page 3: https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm. Evidence `specs/evidence/face-hair/page-N/` (spec.json and the card webps are committed; index.html and the r* stills stay local).
 - **The module** ("look in, dressed body out"): `web/lib/game/character/herDress.ts` `HerDress(root, atlas)`, then `setLook(look)` and `update(dt, clip, motion)` each frame. One per drawn rig: it re-materials the rig it is given, so build it in the same memo as the rig (Strict Mode runs memos twice; a second memo dressed the same rig twice and showed the unused dress's white materials).
   - Skin: every part and the head take the look's skin colour (MATTE physical, as the face).
   - Face: today's painted face (face.ts slots, faceMaterial.ts shader) on her own `Head_Geo`, no shell, no seam. David's `Face_*` meshes hidden. Blink, talk, expressions as today; `keepFace` for players.
@@ -142,7 +142,7 @@ Page 1 marks (2026-11-28, relayed by the coordinator), verbatim:
   - Residents in residentRoster.ts and cafe.ts wear them. The creator's Accessories icon is acc_glasses_round.
   - A kit.py rebuild of the accessories section would drop the flag: re-add it.
 
-## Hats and glasses (page 3, round 3: on review, stopped for David's marks)
+## Hats and glasses (page 3, round 3: marked 2026-12-04, see David's decisions)
 
 - **Same URL, version 5:** https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm. `spec.json` builds it from `r3/` (local), with the approved cards carried from `r1/`. New card ids: hats-over-hair-3, hats-all-styles-3a, hats-all-styles-3b, hats-short-3, glasses-3, face-pieces-3, fixes-close-3, glasses-today-3. The lede says the carried hats-long, hats-volume and hats-buns images still show the four removed hats. The coordinator passed the square shades and the kitty glasses. The blindfold backing was its fix: it asked for no more stills.
 - **Merge:** origin/main 7226d7370 is merged in. It removed the sun hat, cap, straw hat and witch hat everywhere. The flower crown, crystal circlet, cat ears, visor and ushanka stay. Main deleted `skull.ts`, so herDress keeps the skull centre inline (`SKULL_CENTRE` [0, 0.7755, 0]). DefaultIslandWorld: main's sheet list plus our dev R15Preview line.
@@ -159,9 +159,28 @@ Page 1 marks (2026-11-28, relayed by the coordinator), verbatim:
 - Plans and sheet scripts were scratch (`/private/tmp/claude-501/fhp/`: a_her.json, a_today.json, b.json, c1.json, c2.json, sheet2.py). Hat tiles use fov 40 at [0, 1.86, 0]. Bare head = hair_baby_sprout. Reflection = cam [0, 1.6, 1.22], mirrored.
 - Worker rounds: none (fit judgement on stills, by hand).
 
+## Hats and glasses (page 3, round 4: published, stopped for David's marks)
+
+- **Merge:** origin/main d0fc558de is merged in (the blindfold, flower crown and crystal circlet removed game-wide; no conflicts). Her fit data, cards and tests no longer name them: `acc_bandage_blindfold` left HER_HAIR, and its band machinery went with it (HairFit `band`, `widen`, `backing`; herDress `layers()`, `backing()`, LAYER, BACKING). `conform` is back to the plain skin lay.
+- **kitty_bow_glasses** { x .008, y .039, scale .68, clear .005 } (round 3: y .045, scale .6): bigger and 6 mm lower, bridge still midway between her eyes. Nearest point 4.4 mm off her skin (`__herClear` [0.0044, 0.0975]).
+- **Hat tuck rebuilt** (herHair.ts `hatShell`, `tuckUnderHat`; David: "bear hood isnt smoothly cut / strawhat still buggy around the bangs coming out"). What was wrong, measured on close-ups:
+  - the round 3 shell was read at the nearest of 61x120 rays (3 degree steps, no interpolation) with a one-ray min "grace", so the cut ran in stair steps one ray wide;
+  - every vertex past the shell was set to the same radius, so layers collapsed into one sheet and tall tufts flattened into flakes;
+  - the straw hat's crown sits inside her forehead: its nearest hit there was inside her skin, so the bangs under it were pulled under her skin and came back abruptly below (bangs cut half-way, jagged).
+- The new shell: 91x180 rays, each triangle tested only against the rays round its own lat/lon box (Moller-Trumbore, both sides; about 50 ms a hat, was about 860 ms with three's Raycaster at this grid). The nearest hit *outside her skin*. Then a cone envelope (SLOPE 0.8 per metre of arc) over the hits, so the limit never steps (crown to brim) or stops (a brim's edge, a hood's opening), and `w`, the hold, easing to 0 over FADE 3 cm past the hat's edge. Both read bilinear.
+- `tuckUnderHat(hair, shell, head)` squashes each vertex's height over her scalp into the gap under the hat with a soft knee (as is up to 0.6 of the gap, then easing toward it), so layers keep their order. Hair is never pushed under her skin by the hat.
+- **Hood** (`HER_HAIR.acc_bear_hood { snug: 2 }`, HairFit `snug`): past its rim the limit drops 2 m per m of arc to 4 mm over her skin, and the hold eases over 8 cm (SNUG_FADE), so the hair in the opening lies flat under the rim. Not for brims (it would press long hair below a brim in). Tried: fade 1 cm (tufts stand out over the rim), fade 6 cm or slope 2 alone (no change on the afro's flakes).
+- **Coordinator's check of the first stills:** fix the afro's toothed tufts under the hood and its bits under the straw and cowboy brims, and the straw's back. Done with a per-style flag, `HER_HAIR.hair_freeform_afro { hatHides: true }` (HairFit `hatHides`): a volume style sinks 3 mm under her skin instead of squashing. Triangles wholly under it are dropped. This applies under the hat, in a hood's opening, and up to HIDE_FADE (30 cm) below a hat's edge, where shell `up` says the nearest hit is level or above. Through a visor's open top (nearest hit below) it still squashes and puffs out. So the afro stays hidden under every closed hat and hood.
+  - Tried first: hide any vertex squashed more than 8 to 30 mm past the gap. It holed the fringes of short tufts, buns and long scruffy under the hood and left the afro's flakes, so it was dropped.
+  - Easing the afro out below the brim only shortened its tufts into stubs.
+  - The straw's back ends with short tufts are the style's own nape, the same as with no hat (checked side by side, `r4/leftovers_check.jpg`). Left as is.
+- Left as is: the woven hat shows hair through its open slats (the model's own).
+- Tests: herHair.test.ts tuck test rewritten (squashed under the cap, eased at the edge, left 30 degrees below; a volume style sunk and its covered triangle dropped). Gates: full tsc clean (heavy lock); vitest lib/game/character + components/game/character 264 pass; eslint clean.
+- Stills: card images in `page-3/r4/` (local). Scratch in `/private/tmp/claude-501/fhp/`: c_bear, c_straw (front, 3/4, side, back, reflection on short tufts, long scruffy, afro, double buns), ba_bear, ba_straw (round 3 against round 4), all_a1/all_a2 (bear, cowboy, straw, woven on all 32, front and back), all_b (top hat, propeller, visor), c_short (12 head pieces), c_face, c_kitty. Plans from `plan.py`, sheets from `sheet.py` and `allsheet.py`.
+
 ## Next
 
-1. Fold in David's page 3 round 3 marks when relayed.
+1. Fold in David's page 3 round 4 marks when relayed. Round 4 cards: hats-over-hair-4, hats-before-after-4, hats-all-styles-4a, hats-all-styles-4b, hats-short-4, face-pieces-4, fixes-close-4; carried: glasses-3, glasses-today-3, close-dots, glasses-hair-a/b, hats-long, hats-volume, hats-buns, woven. `spec.json` builds it from `r4/` (local) plus `r3/` and `r1/`.
 2. Then the clothes, in a fresh agent once page 3 is approved: delete the old clothes (keep catalogue ids and DB rows; the deletion commit stays off main until the remodel replaces it), then remodel through the asset pipeline (a style sheet, ElevenLabs references, a blueprint per garment, /delegate).
 3. Not done: the brows layer (face_v7 `brows`) is not drawn by faceSlots on any head.
 
@@ -174,4 +193,5 @@ Page 1 marks (2026-11-28, relayed by the coordinator), verbatim:
 - `/lab/dress?events=halloween` wears event pieces (witch hat, cat ears). `window.__herHair` ({ part id: HairFit }) lays over HER_HAIR when the head pieces are set; shoot.mjs `hairFit` sets it per shot.
 - zsh does not word-split `$VAR` in `for a in $VAR`: use `${=VAR}` or list the words inline.
 - Contact sheets were built with PIL (`magick montage` has no font here).
+- Hat tuning: to try shell or tuck constants, add a temporary `globalThis.__hatTuck` read in herHair.ts plus a per-shot `tuck` in shoot.mjs that sets it and swaps to an empty look first (setHead caches on the look key). Both were removed after round 4; the browser-lock run is about 3 to 5 minutes for the server alone, so batch shots per run.
 - Page: `python3 ~/Developer/claudebrain-tools/review-page/mkpage.py specs/evidence/face-hair/page-1/spec.json` (its image paths pointed at scratch renders, now deleted: rebuild from the committed webps if needed).
