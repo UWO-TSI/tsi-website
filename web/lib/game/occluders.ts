@@ -11,22 +11,39 @@
 import * as THREE from "three";
 import type { WebGLProgramParametersWithUniforms } from "three";
 
-/** A box from the ground up that can hide the player: a building's footprint, a tree's canopy (`canopy`). */
-export interface Occluder { x: number; z: number; hx: number; hz: number; y0: number; y1: number; canopy?: boolean }
+/**
+ * A box from the ground up that can hide the player: a building's walls (`yaw` its turn, the half extents in its own
+ * frame), a tree's canopy (`canopy`).
+ */
+export interface Occluder { x: number; z: number; hx: number; hz: number; y0: number; y1: number; canopy?: boolean; yaw?: number }
 
-/** Whether the segment a→b passes through the box (the slab test; touching counts). */
-export function segmentHitsBox(a: THREE.Vector3Like, b: THREE.Vector3Like, o: Occluder): boolean {
-  let t0 = 0, t1 = 1;
-  const slabs: [number, number, number, number][] = [[a.x, b.x - a.x, o.x - o.hx, o.x + o.hx], [a.y, b.y - a.y, o.y0, o.y1], [a.z, b.z - a.z, o.z - o.hz, o.z + o.hz]];
-  for (const [p, d, lo, hi] of slabs) {
-    if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) return false; continue; }
-    let u = (lo - p) / d, v = (hi - p) / d;
-    if (u > v) [u, v] = [v, u];
-    t0 = Math.max(t0, u); t1 = Math.min(t1, v);
-    if (t0 > t1) return false;
+/**
+ * Where the segment from a along d (t 0 to 1) enters the box: its t, or -1 when it misses (the slab test, in the box's
+ * own frame when it is turned; touching counts). Allocates nothing: the label layout and the photo arm run it per frame.
+ */
+export function boxEntry(o: Occluder, ax: number, ay: number, az: number, dx: number, dy: number, dz: number): number {
+  let px = ax - o.x, pz = az - o.z;
+  if (o.yaw) {
+    const c = Math.cos(o.yaw), s = Math.sin(o.yaw), qx = px, ex = dx;
+    px = qx * c - pz * s; pz = qx * s + pz * c;
+    dx = ex * c - dz * s; dz = ex * s + dz * c;
   }
-  return true;
+  let t0 = 0, t1 = 1;
+  for (let k = 0; k < 3; k++) {
+    const p = k === 0 ? px : k === 1 ? ay : pz, d = k === 0 ? dx : k === 1 ? dy : dz;
+    const lo = k === 0 ? -o.hx : k === 1 ? o.y0 : -o.hz, hi = k === 0 ? o.hx : k === 1 ? o.y1 : o.hz;
+    if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) return -1; continue; }
+    let u = (lo - p) / d, v = (hi - p) / d;
+    if (u > v) { const w = u; u = v; v = w; }
+    if (u > t0) t0 = u;
+    if (v < t1) t1 = v;
+    if (t0 > t1) return -1;
+  }
+  return t0;
 }
+
+/** Whether the segment a→b passes through the box. */
+export const segmentHitsBox = (a: THREE.Vector3Like, b: THREE.Vector3Like, o: Occluder) => boxEntry(o, a.x, a.y, a.z, b.x - a.x, b.y - a.y, b.z - a.z) >= 0;
 
 /**
  * Whether the ground rises above the line of sight from the eye to the target (a hill, a cliff, a canyon wall), sampled
@@ -51,8 +68,9 @@ export const treeOccluder = (x: number, z: number, y: number): Occluder => ({ x,
 /** Whether a point (the player's head) is inside a tree's crown: then the leaves round it sit at its own depth, not in front. */
 export const canopyAround = (p: THREE.Vector3Like, list: readonly Occluder[]) =>
   list.some(o => o.canopy && Math.abs(p.x - o.x) <= o.hx && Math.abs(p.z - o.z) <= o.hz && p.y >= o.y0 && p.y <= o.y1);
-/** A footprint (half extents) standing `height` tall on y. */
-export const boxOccluder = (x: number, z: number, hx: number, hz: number, y: number, height: number): Occluder => ({ x, z, hx, hz, y0: y, y1: y + height });
+/** A footprint (half extents, turned `yaw`) standing `height` tall on y. */
+export const boxOccluder = (x: number, z: number, hx: number, hz: number, y: number, height: number, yaw = 0): Occluder =>
+  ({ x, z, hx, hz, y0: y, y1: y + height, ...(yaw ? { yaw } : {}) });
 
 // ── The cut ────────────────────────────────────────────────────────────
 /** The player on screen: x, y in NDC, the circle's radius (NDC y), the strength 0–1. */
