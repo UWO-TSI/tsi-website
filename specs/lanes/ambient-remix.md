@@ -75,7 +75,25 @@ So:
 - Spec: `specs/audio/ambient-remix.md` (environment map, layer tables, curves, buses, piano bus, demo mix, credits log).
 - Sounds: 19bc524aa. 13 ElevenLabs beds and 5 detail pairs, 7,954 credits (cap 15k). The old `bed-*` beds are deleted except `bed-wind`. `amb-rain.ogg` is kept only for the page's comparison; delete it after David's pick.
 - Code: 4fe234878. `web/lib/game/ambientRemix.ts`, the buses, piano bus and demo mix in `audio.ts`, `useAmbientRemix` in `useAudio.ts`, and `AudioController.tsx`. Gates: tsc and eslint clean; vitest 57 passed.
-- Evidence: rendering (`web/scripts/ambientRender.ts`, `art/audio/render_remix.py`).
+- Evidence: `specs/evidence/ambient-remix/`:
+  - `clips/`: 43 mp4 with posters, rendered headless from the mix logic by `art/audio/render_all.sh [piano source]`;
+  - `compare/`: the rain and insects beds alone, at equal loudness;
+  - `envmap.png`, from `web/scripts/ambientMap.ts`;
+  - `clips.json`, with per-bus loudness.
+- Mix retune after the first renders: rain down, birds, forest and cafe up, sea and wharf down, `PIANO_LEVEL` 0.55. Ambience in game at the default sliders:
+
+| Clips | Ambience (LUFS) | Note |
+|---|---|---|
+| Day clear | -54.5 (forest) to -46.5 (wharf) | |
+| Night clear | -50.8 to -47.8 | |
+| Rain | 1 to 4 LU over clear | |
+
+- Piano over ambience: meadow +3.0 LU, house +5.8 LU, walk +7.3 LU (the walk's average includes the quiet cafe start and the forest).
+- **Review page up, awaiting David's marks:** https://claude.ai/artifact/T8sqqi7ETcHuwqvHz1wk2r ("Ambient Remix", 16 cards).
+  - The rain and insects redo cards come first after the map.
+  - Every clip card says it is boosted +10 dB for listening.
+  - Marks are stored in the `approvals` collection, read with `ArtifactData list approvals`.
+  - The page is built by `~/Developer/claudebrain-tools/review-page/mkpage.py` from the spec builder in this session's scratchpad (`page/build_spec.py`).
 
 ## Coordinator's decisions (2026-12-04)
 
@@ -94,7 +112,7 @@ So:
    - master it into its slot with `python3 -I art/audio/master_piano.py <export> web/public/assets/audio/music/<block>.mp3`;
    - add the file to `MUSIC_FILES` in `musicSchedule.ts`;
    - re-render the piano clips and the walk-through with it.
-2. After David's marks, delete `amb-rain.ogg` (or whatever loses).
+2. After David's marks: apply them (the coordinator relays them here verbatim), delete `amb-rain.ogg` once the new rain is approved, then rerun `art/audio/render_all.sh` and republish.
 
 ## Tools and gotchas
 

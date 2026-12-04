@@ -30,7 +30,7 @@ def duration(path):
 
 def waveform(ogg, png, size, color):
     run(["ffmpeg", "-v", "error", "-y", "-i", ogg, "-filter_complex",
-         f"aformat=channel_layouts=mono,showwavespic=s={size}:colors={color}", "-frames:v", "1", png])
+         f"aformat=channel_layouts=mono,showwavespic=s={size}:colors={color}:scale=cbrt", "-frames:v", "1", png])
 
 
 def still_clip(cid, scene, measured, ogg, png, clips, fonts):
