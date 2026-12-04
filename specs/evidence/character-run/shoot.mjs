@@ -357,6 +357,8 @@ Object.assign(SESSIONS, {
   // side-on from the open grass to the south (a fixed world angle that follows her; A runs her toward +x on it).
   "mt-slide": mtSide("slide", [["a+Shift", 1100], ["a+Shift+Control", 800], ["a+Shift", 350]]),
   "mt-dashslide": mtSide("dashslide", [["a+Shift", 250], ["a+q", 80], ["a+Control", 550], ["a+Shift", 350]]),
+  // A sprint into a slide since Shift is the 5.3 jog (round 3): a dash, the sprint it carries held, then the slide.
+  "mt-sprintslide": mtSide("sprintslide", [["a+Shift", 250], ["a+q", 80], ["a+Shift", 650], ["a+Shift+Control", 900], ["a+Shift", 300]]),
   "mt-strafe": mtRun("strafe", [23.5, 47, -PI / 2], [["d", 1400], ["a", 1400], ["d+Shift", 1000]], true),
   "mt-diag": { q: P1, steps: [{ teleport: [23.5, 47, -PI / 2] }, { orbit: { yaw: -PI / 2, zoom: 0.5 } }, { wait: 3000 }, { keys: [["y", 60]] },
     { wait: 800 }, { traceOn: true }, { wait: 300 }, { keys: [["d", 900]] }, { wait: 600 }, { traceOff: true }] },

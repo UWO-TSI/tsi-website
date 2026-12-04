@@ -108,55 +108,55 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
 
 ## Status
 
-- **Page 2 published** (2026-11-29): https://claude.ai/artifact/NvVwiMUF5avuJfNJE6GSe8 (capabilities db and comments,
-  marks in `approvals`; cards dash-set-2, slide-2, strafe-2, plus lock-camera and crouch carried as approved). Built
-  with `mkpage.py` from `<scratch>/mt/page-spec-2.json`; the page, its clips and the strips live in scratch `mt/page2`
-  and `mt/r2/v` (third-party frames, never committed). The coordinator passed QA on the stills before publishing.
-  Awaiting David.
-- **Head:** see `git log` (round 2 is af84412c5 merge, dffe4cb1a slide wiring, 1c0c39133 clips, then this file).
-- **Merged game/movement** at 899f566e7 (page 2: Raiden gaits behind `?bodybase=raiden`, the jump set): six union
-  conflicts (BodyAnims, mods.sh, shoot.mjs, ModelBody, clips.ts, sim.ts). The clip GLB is gitignored and rebuilt by
-  `iter.sh`.
-- **Round 2, what changed** (HerTech.luau):
-  - **DashL/R:** a sharp lateral bound. Page 1 leaned away from the travel with arms winged. Now the roll is +34 into
-    the travel, the trail foot pushes long (lat 0.8, down 1.18, within her 1.14 D leg reach) then tucks, the lead knee
-    lifts, the arms are bent guards, and the head is counter-rolled level and yawed 10 into the dash (new `headYaw` key
-    field, mirrored). Same 16-frame timing. Forward Dash and DashB are unchanged.
-  - **Strafe fix layer** `strafeFix` wraps `turned` (so it survives a re-derive): the chest takes the gait's own chest
-    world turn yawed CHEST_YAW 12 into the travel; the head takes the gait's own head world turn (level, the lock's
-    forward); the arms keep ARM_FWD 0.3 of the forward swing about the cycle mean and turn ARM_CROSS 0.45 of it across
-    the body (signed); elbows +12. WalkBack and JogBack are untouched (approved).
-  - **Slide:** `slidePose(sh, drop)`. The Slide loop has a sway (1.2 deg at 3 cycles) and a chatter (1.1 deg at 12
-    cycles, 0.015 u bob at 15). SLAM = drop 1 (hips 0.12 lower, chest 24 forward). SlideIn 0.27 s (slam at 0.13) and
-    SlideInDash 0.24 s (slam at 0.11), through `slamFrom` (arms only halfway at the slam, so they don't whip).
-    `aboveGround` clamps the ankles to 0.14 over the ground in every `keysClip` blend.
-  - **Slide game juice** (DeepSeek worker, 1 round, reviewed): slideKick 1.5 to 3, camera dip 1.1, squash 3.5, a
-    slideBurst on every slide entry (remote fx too), pale dust at the seat (full) and lead heel (0.8) on stone and
-    boards, the `vb-dive` SFX (rate 1.15, gain 0.55) plus a softer footstep. Question on the page: a ground-aware
-    slide scrape SFX through the asset pipeline, yes or no.
-- **Self-QA:** no misses on DashL/R; slide hand 0.135 over the ground and held; her-pops (deg per 1/60 s) DashL/R 25,
-  StrafeL/R 12, StrafeJog 21/30, SlideInDash 31, SlideIn 40 (the right wrist, one frame in the slam; holding the
-  wrists at S0 made it 54).
-- **Studio: MovementTech re-sync pending.** Changed since place version 45: DashL, DashR, StrafeL/R, StrafeJogL/R,
-  Slide, SlideIn, SlideInDash, SlideUp, SlideStand, SlideJump, SlideBonk. No Studio instance was connected. The
-  coordinator asked David to open tethos-kit; body-2m has the first slot, this lane the second.
-- **Movement's new gaits:** Raiden's walk and jog are still behind `?bodybase=raiden`, so Walk and Jog are unchanged.
-- Gates: tsc clean, eslint clean on changed files, vitest movement/character/net 609 passed (RodAura's 3 failures
+- **Round 3 (page 3) in progress** (2026-12-04). Head: see `git log` (8c3ea8e50 jog strafes stood up, 9ff7c781d arms,
+  strafes re-derived, slide smoke; merges 7f167be8b of game/movement a4e72361f and 11026a1df of f7fc021e8).
+- **Merged game/movement** at f7fc021e8 (Raiden's walk 1.46 stride, played at 1.8 m/s; the jog Raiden's run, 7.5
+  stride, at 5.3 m/s). Conflicts: BodyAnims (HerRaiden now inside HerLoco), mods.sh, Character (`gaits` plus
+  `directional`), ModelBody (MODEL_BODY_GAIT; STRIDES: strafes 1.46, jog strafes and JogBack 7.5, CrouchWalk keeps the
+  round 2 4.9416 x 0.6).
+- **Strafe arms** (HerTech `strafeFix`, table `HANG`): each upper arm hangs by her side in her root's frame (walk out
+  13, back 3, sway 6 timed to the gait's own arm swing, elbow 14; jog 14, 2, 10, 30), hands in line; no guard, no
+  cross-body swing. Chest and head as round 2. The jog leans 56 deg (hips and chest), so the jog strafes get `lift` 40
+  (hips before the legs are re-solved, chest by the same) and `headLift` 22: 16 deg lean, head 3 to 10 down.
+- **Re-derived:** StrafeL/R and WalkBack from the approved walk; StrafeJogL/R and JogBack from the 5.3 jog.
+  CrouchWalk, Dash and the slide clips keep their committed (approved) rbxmx: the local export now writes them about
+  1 deg different (HerLoco's new run feeds them), so a Studio sync from source will carry that drift. Question for the
+  coordinator.
+- **Slide smoke** (juice.ts `SLIDE_SMOKE`, `SLIDE_SMOKE_BY`): one soft billboard puff a beat 0.35 u behind the seat,
+  life 0.7 to 1 s, drifting back, grow 2.1, alpha 0.55 times the ground's (soil and sand 1 at size 1.15, grass 0.7,
+  wet sand 0.75, snow 0.85, stone and boards 0.75 at 0.95, water none; the first values, 0.4 and 0.55, barely read
+  on the paving). DeepSeek worker, 2 rounds (one a redo after the
+  worktree was deleted by another lane's script), brain-reviewed.
+- **In game:** `mt-sprintslide` (new: a dash, the sprint held, the slide at about 9 m/s; Shift alone tops out at the
+  5.3 jog, so `mt-slide` only slides 1.7 m now), `mt-dashslide` (16 m/s), `mt-strafe` (lock on, walk and Shift jog).
+- **Self-QA:** her-pops StrafeL/R 9 (Walk 8), StrafeJogL/R 64/62 at rate 1 (the Jog itself 53; the lower leg);
+  no leg misses; ankles within 0.11 studs of the gait's.
+- Gates: tsc clean, eslint clean on changed files, vitest movement/character/net/perf 415 passed (RodAura's 3 failures
   predate this lane).
-- Earlier (page 1, still true): the strafe lock (Y, `MoveInput.face`, `strafe.ts`), the sideways and back cap at the
-  jog, `groundDash`, one LimbSmear per body, the FlameMagic lean, the slide set and crouch. Page 1:
-  https://claude.ai/artifact/AsLrRmQ82SwAV25HBZ3f3i.
+- **Studio: MovementTech re-sync pending** (second in the queue): everything since place version 45 (round 2's list
+  plus this round's strafes and backs). No Studio instance was connected.
+- Page 2: https://claude.ai/artifact/NvVwiMUF5avuJfNJE6GSe8. Page 1: https://claude.ai/artifact/AsLrRmQ82SwAV25HBZ3f3i.
 
 ## Next
 
-1. Wait for David's page 2 marks (the coordinator relays them). Redo cards per his marks; republish with new card ids.
-2. When the coordinator hands over tethos-kit (after body-2m): re-sync `ReplicatedStorage.MovementTech.HerTech` and
-   `ServerStorage.RBX_ANIMSAVES.MovementTech` the same way as round 1 (a temporary `MovementTech._build` folder,
-   check key and pose counts against the local export, remove the build folder).
-3. When the movement lane commits its new Walk and Jog (Raiden's): merge game/movement, re-export (`<scratch>/mt/iter.sh`),
-   run `<scratch>/mt/luau/check.luau` and her-pops, and re-render the strafes. The fix layer rides on top unchanged.
+1. Send the coordinator the stills (strafes before and after, in-game slide and strafe), then publish page 3 (cards
+   slide-3, strafe-3; carry dash-set-2, crouch and lock-camera as approved).
+2. When the coordinator hands over tethos-kit: re-sync `ReplicatedStorage.MovementTech.HerTech` and
+   `ServerStorage.RBX_ANIMSAVES.MovementTech` as in round 1 (a temporary `MovementTech._build` folder, check key and
+   pose counts against the local export, remove the build folder).
 
 ## Tools and gotchas
+
+- **Round 3 tools (scratch `mt/`; tmp cleanup wiped round 2's):** `rend.sh <glb> <out> "<clip> <view> <frames>"...`
+  (render_clip.py from any GLB, LOOP=1; run under the Blender lock), `sbs.py <out.mp4|png> <frames> "label=dir"...`
+  (labelled panels: a looping H.264 clip or a still strip), `luau/arms2.luau` (arm directions, hands vs hips),
+  `luau/lean.luau` (chest or head and hip world lean), `luau/legs.luau` (leg misses, ankle heights vs the gait).
+  `r2-clips.glb` is the page 2 clip file (the before). Page 2's cards: `page2/items.json` (from its index.html).
+- **Her clip file** `art/characters/r15/out/r15_dl_girl_g15_h115_clips.glb` is gitignored: a recreated worktree has
+  none. Copy the `r15_dl_*` files from the movement worktree's `out/`, then `cd web && node scripts/roblox-anim.mjs
+  ../art/characters/r15/studio/her --rig <clips glb> --out <same> --hip 2.95`.
+- After `export.sh`, keep only this round's changed clips: `git checkout --` every other `studio/her/*.rbxmx`.
+- her-pops.mjs is not on this branch: `git show a7dae6be4:web/scripts/her-pops.mjs` into web/scripts, run, delete.
 
 - **Round 2 tools (scratch):** `mt/rows.py` (chosen frames per row, also takes 180x216 ref frames), `mt/sbsn.py`
   (N-panel side-by-side at 30 fps, a `ref:` panel can mirror), `mt/luau/r2probe.luau` (ankle heights and misses per

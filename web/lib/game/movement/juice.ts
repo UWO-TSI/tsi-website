@@ -264,10 +264,10 @@ export function defeatPuff(pool: ParticlePool, x: number, y: number, z: number, 
 // ── The slide (specs/movement-slide.md) ──────────────────────────────
 /** Low dust off the heels, trailing; the ground's own spray (flecks on grass, a sand spray, snow) thrown up and out from the lead heel; scuffs left on the ground. */
 const SLIDE_DUST: Recipe = { sprite: "dustLow", count: [1, 1], life: [0.42, 0.55], size: [0.5, 0.62], grow: 1.6, speed: [0.3, 0.7], spread: 0.9, up: [0.05, 0.2], gravity: 0, drag: 4, wind: 0.5, lift: 0.08, alpha: 0.8, face: FACE.standing, jitter: 0.08 };
-/** The slide's smoke: soft dust lifted behind her that hangs low, drifts back and fades over 0.6 to 1 s. */
-const SLIDE_SMOKE: Recipe = { sprite: "dust", count: [1, 1], life: [0.65, 0.95], size: [0.5, 0.62], grow: 2.1, speed: [0.15, 0.35], spread: 1.1, up: [0.03, 0.1], gravity: 0, drag: 2.5, wind: 0.8, lift: 0.1, alpha: 0.4, face: B, jitter: 0.14, rise: [0.05, 0.12], fadeIn: 5 };
+/** The slide's smoke: soft dust lifted behind her that hangs low, drifts back and fades over 0.7 to 1 s. */
+const SLIDE_SMOKE: Recipe = { sprite: "dust", count: [1, 1], life: [0.7, 1], size: [0.58, 0.72], grow: 2.1, speed: [0.15, 0.35], spread: 1.1, up: [0.03, 0.1], gravity: 0, drag: 2.5, wind: 0.8, lift: 0.1, alpha: 0.55, face: B, jitter: 0.14, rise: [0.05, 0.12], fadeIn: 5 };
 /** How much smoke each ground lifts: [size, alpha]. Thicker on soil and sand, paler on built ground, none on water. */
-const SLIDE_SMOKE_BY: Record<GroundKind, readonly [number, number]> = { soil: [1.15, 1], sand: [1.15, 1], wetSand: [0.95, 0.75], grass: [0.95, 0.7], snow: [1, 0.85], stone: [0.9, 0.55], wood: [0.9, 0.55], water: [0, 0] };
+const SLIDE_SMOKE_BY: Record<GroundKind, readonly [number, number]> = { soil: [1.15, 1], sand: [1.15, 1], wetSand: [0.95, 0.75], grass: [0.95, 0.7], snow: [1, 0.85], stone: [0.95, 0.75], wood: [0.95, 0.75], water: [0, 0] };
 const SLIDE_FLECKS: Recipe = { ...STEP_FLECKS, count: [2, 2], speed: [1.2, 2], spread: 1.3, up: [1.5, 2.3], size: [0.42, 0.5] };
 const SLIDE_SAND: Recipe = { ...STEP_SAND, count: [1, 2], size: [0.7, 0.85], speed: [1.2, 1.9], spread: 1.1, up: [0.9, 1.5] };
 const SLIDE_SNOW: Recipe = { ...STEP_SNOW, count: [1, 2], speed: [1, 1.6], spread: 1.2, up: [0.6, 1] };
