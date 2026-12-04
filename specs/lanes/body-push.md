@@ -127,18 +127,23 @@ the reflection creator on her, the crossing on the bigger boat, the cafe and HQ 
    tilt 0.60, zoom 0.6 to 1.6), B (1.05 m, 0.70, x0.75, zoom 0.42 to 2.0), C (1.05 m, 0.80, x0.56, zoom 0.5 to 2.6);
    her share at spawn 0.16, 0.19, 0.22. Page https://claude.ai/artifact/VaJdkYYC5j3nuUbsVi2KNi (db `approvals`: doc
    `camera` d = a|b|c and a note, `preset-a|b|c` notes; `status/done`), built from `camera-page/` (build.py,
-   template.html, shots/, contact-sheet.jpg). When David picks: fold the preset's numbers into the real constants
-   (`IslandAtmosphere` look height, `orbitCamera` DEFAULT_PITCH, PITCH_MAX, ZOOM_MIN/MAX, ORBIT_DISTANCE or a factor,
-   `interiorShared` room camera) for her body, then delete `CAM_PRESETS`.
+   template.html, shots/, contact-sheet.jpg). David picked A, tweaked: `CAM_PRESETS.her` (aim 0.7, tilt 0.557 rad,
+   cam 0.95, zoom 0.6 to 1.6 of it: 7.5 to 19.9 m), taken by `CAM_PRESET` whenever `playerBody()` is set (production
+   once HER_BODY_DEFAULT is on; dev `?body=`, and the dev default's boy build too); `?campreset=` still overrides. The
+   rooms get it 5% closer at their own tilt. A vs tweaked A stills: `camera-page/a-vs-her/`. At switch time b, c and
+   the `?campreset=` switch can be deleted; `her` then becomes the only preset (or plain constants).
 
 ## David's decisions
 
+- 2026-12-04 (camera page https://claude.ai/artifact/VaJdkYYC5j3nuUbsVi2KNi, via the coordinator): picked A, "a but
+  very very slightly closer and angle it more forwards a lil bit". Built as `CAM_PRESETS.her` (80116232d): 5% closer,
+  2.5 deg flatter, the zoom band proportional; her body's default camera, behind HER_BODY_DEFAULT (still off).
 - 2026-12-04: "the body needs to be pushed soon when things are finallzied"
 
 ## Next
 
 1. The perf run with her body (see Round 2, item 5), on a quiet machine, back to back with origin/main.
-2. David's camera pick, then fold it into the real constants (Round 2, item 6).
+2. The coordinator calls the perf rerun when the machine is quiet (not before).
 3. The coordinator re-runs the merges when face-hair, movement and movement-tech land, then the remaining blockers
    (her clip file shipped, clothes, the applicant island) and David's go.
 
