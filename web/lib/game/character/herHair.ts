@@ -88,6 +88,8 @@ export interface HairFit { x?: number; y?: number; z?: number; back?: number; ou
   /** A piece worn on her skin (a bandage): how much of its height over today's head it keeps over hers (1 all, 0 none),
    * read on her real surface (herDress.ts lays it onto her head mesh, ray by ray). */
   hug?: number;
+  /** A hood: how fast the hair in its opening is pressed toward her skin past the rim (herHair.ts hatShell). */
+  snug?: number;
   /** The least it stands off her head's surface (metres), after the fit: anything nearer is pushed straight out. */
   clear?: number }
 const FLARE = 0.18;
@@ -139,14 +141,18 @@ export function carryGeometry(g: THREE.BufferGeometry, t: HeadTransfer, fit: Hai
  * between them: a cone under the hat, so the limit never steps (a crown's base onto its brim) or stops (a hood's opening,
  * a brim's edge) from one ray to the next, and hair is drawn in smoothly instead of cut along the rays (David, page 3
  * round 3: "bear hood isnt smoothly cut / strawhat still buggy around the bangs coming out"). Read bilinear (shellAt).
+ *
+ * A hood (`snug`, HairFit.snug: its rim lies close round her face) also presses the hair in its opening toward her skin:
+ * past the rim the limit drops `snug` metres per metre of arc, to SNUG over her skin, and the hold eases off over
+ * SNUG_FADE, so a big style's front tufts lie flat under the rim instead of standing out of it. Not for a brim: the
+ * hair hanging below one would be pressed in.
  */
 export interface HatShell { centre: THREE.Vector3; rows: number; cols: number; r: Float32Array; w: Float32Array }
-const SLOPE = 0.8, FADE = 0.03;
-export function hatShell(g: THREE.BufferGeometry, head: HeadSurface, rows = 91, cols = 180): HatShell {
-  const T = (globalThis as { __hatTuck?: { slope?: number; fade?: number } }).__hatTuck ?? {}, SL = T.slope ?? SLOPE, FD = T.fade ?? FADE; // TEMP
+const SLOPE = 0.8, FADE = 0.03, SNUG = 0.004, SNUG_FADE = 0.08;
+export function hatShell(g: THREE.BufferGeometry, head: HeadSurface, snug = 0, rows = 91, cols = 180): HatShell {
   const c = head.centre, n = rows * cols, r = new Float32Array(n).fill(Infinity), d = new Float32Array(n).fill(Infinity);
   const latOf = (i: number) => -Math.PI / 2 + (Math.PI * i) / (rows - 1), lonOf = (j: number) => -Math.PI + (2 * Math.PI * j) / cols;
-  const dLat = Math.PI / (rows - 1), dLon = (2 * Math.PI) / cols, dir = new Float32Array(n * 3), skin = new Float32Array(n);
+  const dLat = Math.PI / (rows - 1), dLon = (2 * Math.PI) / cols, dir = new Float32Array(n * 3), skin = new Float32Array(n), gp = new Float32Array(n);
   for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
     const k = i * cols + j, lat = latOf(i), lon = lonOf(j);
     dir[3 * k] = Math.cos(lat) * Math.sin(lon); dir[3 * k + 1] = Math.sin(lat); dir[3 * k + 2] = Math.cos(lat) * Math.cos(lon);
@@ -180,7 +186,7 @@ export function hatShell(g: THREE.BufferGeometry, head: HeadSurface, rows = 91, 
       const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, w = (dx * qx + dy * qy + dz * qz) / det;
       if (w < 0 || u + w > 1) continue;
       const dist = (e2x * qx + e2y * qy + e2z * qz) / det;
-      if (dist > skin[k] && dist < r[k]) { r[k] = dist; d[k] = 0; }
+      if (dist > skin[k] && dist < r[k]) { r[k] = dist; d[k] = 0; gp[k] = dist - skin[k]; }
     }
   }
   // the arc between neighbouring rays at the hat's typical radius (its median hit)
@@ -194,13 +200,15 @@ export function hatShell(g: THREE.BufferGeometry, head: HeadSurface, rows = 91, 
         const ii = i + a;
         if ((!a && !b) || ii < 0 || ii >= rows) continue;
         const m = ii * cols + ((j + b + cols) % cols), arc = ref * Math.hypot(a * dLat, b * dLon * Math.cos(latOf(i + a / 2)));
-        if (r[m] + SL * arc < r[k] - 1e-6) { r[k] = r[m] + SL * arc; changed = true; }
-        if (d[m] + arc < d[k] - 1e-6) { d[k] = d[m] + arc; changed = true; }
+        if (r[m] + SLOPE * arc < r[k] - 1e-6) { r[k] = r[m] + SLOPE * arc; changed = true; }
+        if (d[m] + arc < d[k] - 1e-6) { d[k] = d[m] + arc; gp[k] = gp[m]; changed = true; }
       }
     }
   }
   const w = new Float32Array(n);
-  for (let k = 0; k < n; k++) { w[k] = 1 - THREE.MathUtils.smoothstep(d[k], 0, FD); if (!Number.isFinite(r[k])) r[k] = 1e3; }
+  // a hood (`snug`): past its opening's edge the limit drops toward her skin (to SNUG over it), and holds the hair longer
+  if (snug) for (let k = 0; k < n; k++) if (d[k] > 0) r[k] = Math.min(r[k], skin[k] + Math.max(SNUG, gp[k] - snug * d[k]));
+  for (let k = 0; k < n; k++) { w[k] = 1 - THREE.MathUtils.smoothstep(d[k], 0, snug ? SNUG_FADE : FADE); if (!Number.isFinite(r[k])) r[k] = 1e3; }
   return { centre: c.clone(), rows, cols, r, w };
 }
 /** A shell field (`f`: its r or w) along a point's ray, bilinear, longitude wrapping. */

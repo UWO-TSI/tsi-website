@@ -68,16 +68,18 @@ export const HER_HAIR: Record<string, HairFit> = {
   acc_gold_monocle: { x: 0.012, y: 0.01, hug: 0.5, clear: 0.003 },
   acc_face_bandaids: { hug: 0.3, clear: 0.003, scale: 0.7 },
   acc_wheat_stalk: { y: 0.045 },
+  // the bear hood presses the hair in its opening flat under its rim (page 3 round 3: "bear hood isnt smoothly cut")
+  acc_bear_hood: { snug: 2 },
 };
 /** A hat that closes over the hair (catalogue hatCut) or used to hide it (hidesBackHair: the bear hood). */
 const covers = (c: CatalogPart | undefined) => !!c && (c.hatCut !== undefined || c.hidesBackHair);
 /** A carried hat's inner surface, once per transfer and hat (its id and fits). */
 const SHELLS = new WeakMap<HeadTransfer, Map<string, HatShell>>();
-function shellOf(t: HeadTransfer, key: string, g: THREE.BufferGeometry) {
+function shellOf(t: HeadTransfer, key: string, g: THREE.BufferGeometry, snug?: number) {
   let m = SHELLS.get(t);
   if (!m) SHELLS.set(t, m = new Map());
   let s = m.get(key);
-  if (!s) m.set(key, s = hatShell(g, t.dst));
+  if (!s) m.set(key, s = hatShell(g, t.dst, snug));
   return s;
 }
 /**
@@ -232,7 +234,7 @@ export class HerDress {
     });
     const hat = carried.find(({ c }) => covers(c));
     if (hat) {
-      const shell = shellOf(t, `${JSON.stringify((globalThis as { __hatTuck?: object }).__hatTuck ?? null)}|${hat.p.id}|${hat.p.fit}|${JSON.stringify(hairFit(hat.p.id) ?? null)}`, hat.g);
+      const shell = shellOf(t, `${hat.p.id}|${hat.p.fit}|${JSON.stringify(hairFit(hat.p.id) ?? null)}`, hat.g, hairFit(hat.p.id)?.snug);
       for (const { c, g } of carried) if (c?.full) tuckUnderHat(g, shell, t.dst);
     }
     if (process.env.NODE_ENV === "development" && typeof window !== "undefined")

@@ -50,7 +50,7 @@ describe("hair carried onto her head", () => {
     const c = new THREE.Vector3(0, 1.8, 0);
     // her scalp a 0.2 m sphere, a cap the upper half of a 0.27 m one
     const head = { centre: c, rows: 31, cols: 60, r: new Float32Array(31 * 60).fill(0.2) };
-    const shell = hatShell(new THREE.SphereGeometry(0.27, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.8, 0), head, 31, 60);
+    const shell = hatShell(new THREE.SphereGeometry(0.27, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.8, 0), head, 0, 31, 60);
     // straight up 0.3 out (squashed under the cap), level with its edge 0.3 out (eased), and 30 degrees under it (left)
     const at = (lat: number, len: number) => [0, 1.8 + len * Math.sin(lat), len * Math.cos(lat)];
     const hair = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([...at(1.5, 0.3), ...at(0.02, 0.3), ...at(-0.5, 0.3)], 3));
