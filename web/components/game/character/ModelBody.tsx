@@ -1,11 +1,11 @@
 "use client";
 /**
  * David's own body model (2026-11-15, art/characters/r15/build_models.py) drawn as the player in place of today's
- * character, behind the dev ?body= switch: girth 15 with the 1.15 head (ledger row 346), 2.07 m on the R15 rig. It plays
+ * character, behind the switch in lib/game/character/herBody.ts (HER_BODY_DEFAULT, off; dev ?body=): girth 15 with the 1.15 head (ledger row 346), 2.07 m on the R15 rig. It plays
  * today's whole clip set through the same state machine (ClipRig: poses, one-shots, holds, the upper body) and holds
  * what today's body holds in its sockets (retarget-r15.mjs carries them over). Its clips are today's retargeted
- * (stand-ins) with the Studio-authored ones laid over them by name (roblox-anim.mjs). Dev only (the GLB comes through
- * the dev-only /api/lab/r15 route). Dressed from the look by HerDress (lib/game/character/herDress.ts: skin, the painted
+ * (stand-ins) with the Studio-authored ones laid over them by name (roblox-anim.mjs). Its GLB comes through the dev-only
+ * /api/lab/r15 route in dev and from web/public in production (herBody.ts bodyUrl). Dressed from the look by HerDress (lib/game/character/herDress.ts: skin, the painted
  * face and the hair so far; outfits to come, lane face-hair).
  */
 import { useGLTF } from "@react-three/drei";
@@ -17,6 +17,7 @@ import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/char
 import { bodyBag, bodyLengths } from "@/lib/game/actTiming";
 import { palm } from "@/lib/game/forageLift";
 import { toolByKey } from "@/lib/game/tools";
+import { bodyUrl, playerBody } from "@/lib/game/character/herBody";
 import { BASE_URL, FACE_ATLAS_URLS, FACE_ATLAS2_URLS, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
 import { gltfsOf } from "@/lib/game/gltfsOf";
 import { loadFacePage, prepareFaceAtlas } from "@/lib/game/character/faceMaterial";
@@ -68,13 +69,8 @@ const LEAF_SCALE = CHARACTER_SCALE * 1.4;
  * art/props-enemies/build_leaf_glider_b.py), held overhead in the Glide clip. */
 const LEAF_B_URL = "/assets/game/props/leaf-glider-b.glb";
 
-/** Dev (David, 2026-11-15): the player wears his own body model; ?body=girl for the girl, ?body=old for today's character. */
-function devBody(): "boy" | "girl" | null {
-  if (process.env.NODE_ENV !== "development" || typeof location === "undefined") return null;
-  const q = new URLSearchParams(location.search).get("body");
-  return q === "old" ? null : q === "girl" ? "girl" : "boy";
-}
-export const DEV_BODY = devBody();
+/** The player's body (lib/game/character/herBody.ts: the switch, and the dev ?body= override); null for today's Puppet. */
+export const DEV_BODY = playerBody();
 // Her kneeling pickups run longer than today's (page 5: "go on your knees ... give it a little pause"): their contacts follow.
 if (DEV_BODY) Object.assign(bodyLengths, { Pickup: 2.8, Forage: 2.8, Dig: 2.6, Strike: 1.9, Net: 1.8, NetDown: 1.8 });
 // She holds what she picked up palm up and looks at it (page 6 round 2: "look at it palm up"); it goes into her bag at 2.25 s.
@@ -233,7 +229,7 @@ function palmAt(hand: THREE.Object3D) {
 
 export default function ModelBody({ build, look, motion, weapon = null, held = null, leaf = false }: {
   build: "boy" | "girl"; look: CharacterLook; motion: RefObject<CharacterMotion>; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
-  const gltf = useGLTF(`/api/lab/r15/r15_dl_${build}_g15_h115_clips.glb`);
+  const gltf = useGLTF(bodyUrl(build));
   const atlas = useLoader(THREE.TextureLoader, FACE_ATLAS_URLS.world);
   if (atlas.flipY) prepareFaceAtlas(atlas); // once per (shared) atlas texture
   // Her rig and its dressing together: HerDress re-materials the rig it is given, so each rig gets its own (a second

@@ -8,6 +8,7 @@ import { WATER_DROP } from "./grid";
 import { waterWaveAt, type WaveState } from "./waves";
 import { waterFieldAt } from "./waterField";
 import { hash01 } from "./worldFx";
+import { playerBody } from "./character/herBody";
 
 /** Where a dock stands in the world: the pier's origin, its turn about +y (radians, three's rotation.y) and its deck's height (0 by default). */
 export interface Dock { x: number; z: number; yaw: number; y?: number }
@@ -83,8 +84,8 @@ const BIG_BOAT: BoatSpec = {
   flag: { node: "Pennant", pole: [0, 0, 0], run: 0.6 },
   lanternGlass: { node: "Lantern_Glass" },
 };
-/** Dev only, with her 2 m body (ModelBody's ?body= switch: on unless ?body=old): the bigger boat. */
-const BIG = process.env.NODE_ENV === "development" && typeof location !== "undefined" && new URLSearchParams(location.search).get("body") !== "old";
+/** With her 2 m body (lib/game/character/herBody.ts): the bigger boat. */
+const BIG = playerBody() !== null;
 export const BOAT: BoatSpec = BIG ? BIG_BOAT : SMALL_BOAT;
 
 /** The boat moored alongside the tip on +x, its bow toward land, its fenders against the pier's. */
