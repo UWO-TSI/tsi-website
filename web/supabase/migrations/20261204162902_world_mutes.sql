@@ -28,6 +28,13 @@ CREATE INDEX IF NOT EXISTS idx_world_mutes_muted ON world_mutes (muted_id);
 ALTER TABLE world_mutes ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON world_mutes FROM anon, authenticated;
 
+-- Before the index: the old code let one reporter file the same player report up to 5 an hour, and a unique index would
+-- refuse to build over those. Keep each reporter's oldest open player report per target, dismiss the repeats.
+UPDATE world_reports r SET status = 'dismissed', resolved_at = NOW()
+WHERE r.line_id IS NULL AND r.status = 'open' AND r.reporter_id IS NOT NULL
+  AND EXISTS (SELECT 1 FROM world_reports o WHERE o.reporter_id = r.reporter_id AND o.target_id = r.target_id
+              AND o.line_id IS NULL AND o.status = 'open' AND (o.created_at, o.id) < (r.created_at, r.id));
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_world_reports_open_player
   ON world_reports (reporter_id, target_id) WHERE line_id IS NULL AND status = 'open';
 
