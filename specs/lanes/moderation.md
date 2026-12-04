@@ -11,7 +11,7 @@ Every card approved. md1-card's note ("why is the ui still the old ui? didnt we 
 
 Merge prerequisites (coordinator):
 1. Merge `game/flat-only` (its round 2a) first. Then merge origin/main into `game/moderation`, check the player card (Mute, Block, Report) is on the flat kit, reshoot it on desktop and phone, and rerun the gates.
-2. **Migration clash:** `20261114120000_world_mutes.sql` has the same timestamp as the prereg lane's `20261114120000_preregistration.sql`. Rename to after the newest migration on main at merge time. It's unapplied, so renaming is safe.
+2. **Migration clash (done):** the migration was renamed to `20261204162902_world_mutes.sql` (after main's newest, `20261204090000_remove_headwear.sql`; the old stamp clashed with prereg). It is unapplied.
 3. Apply the migration after a prod dump, then deploy the realtime server, then the web.
 4. Set `DISCORD_REPORTS_WEBHOOK_URL` on the web host before December 20.
 
@@ -101,7 +101,7 @@ On December 20 strangers chat with strangers (`specs/launch/blockers-dec20.md` ย
   - Queue: island chat section (line, context, hide, hide and mute 7 days, dismiss, mute or remove for 1 day to 1 year), "Off the island now" with Let them back, world names only.
   - Chat limits 10 a minute and 150 an hour (was 6 and 60). Unchanged: 1.5 s gap, 30 s repeat, slow mode.
   - Dev bench: `/api/world/{report,blocks,mutes}` act in memory for `x-dev-as` (like friends), so two headless clients can run it with no Supabase.
-- **Migration:** `web/supabase/migrations/20261114120000_world_mutes.sql` (world_mutes, one open player report per reporter and target, closes the guestbook insert door). Not applied anywhere. The realtime server tolerates the table being missing, so deploy order doesn't matter.
+- **Migration:** `web/supabase/migrations/20261204162902_world_mutes.sql` (world_mutes, one open player report per reporter and target, closes the guestbook insert door). Not applied anywhere. The realtime server tolerates the table being missing, so deploy order doesn't matter.
 - **Gates run:** tsc in `web/` and `realtime/`, vitest in `web/` (touched areas) and `realtime/` (whole suite), lint on touched files. `realtime/test/sanity.test.ts` "covers the ยง7 fixtures" fails on main too (a retired village fixture; not mine).
 - **Evidence:** `specs/evidence/moderation/` (flow log, steps, Discord sample, filter table, rate limits, screenshots).
 - **Not done / David decides:** who the mods are and the rota; a dedicated moderator role (today a mod must be T1 or T2, and T2 also opens recruitment); whether to add a warning message; profile bio can still be written straight to Supabase by a modified client (a column revoke is needed); guestbook, island names, party and club names and the notice board do not exist in code yet, each must go through the filter when built.
