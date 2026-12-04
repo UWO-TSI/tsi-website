@@ -132,6 +132,20 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
 
 ## Status
 
+- **Round 5 built, awaiting the coordinator's QA** (then page 5: slide-5, strafe-5, back-5, approved cards carried).
+  Material in scratch `mt/r5` (never committed); `r5/before.glb` is page 4's four changed clips (from 2771c9079).
+  Commits: 005373b12 (HerTech), 4dd608690 (slide FX).
+  - Slide: the "circle" was the dash cooldown wisp (WISP swirls at the ankles) and the dash-ready swirl firing during
+    the slide (it follows a dash): PlayerAvatar skips both while `state.mode === "slide"` (f.ready still updates, so
+    the swirl doesn't fire late). `slideBurst` is now a small low `dustLow` puff (3, alpha 0.55, speed 1.2 to 1.8,
+    spread 1.25) at the lead heel, the ground's grains at half, and one SLIDE_SCUFF where she drops. No skid sound
+    exists in `public/audio/sfx` (vb-dive and footstep still play).
+  - Jog strafe: arms averaged over +-0.06 s (`armAt`, 7 samples, `square`), the peak arm turn 36 to 26 deg per 1/59 s
+    step; her-pops StrafeJogL/R now 31 (a foot). Walk strafe untouched (rbxmx unchanged).
+  - Walk back twist 1.2 (chest +-19). Jog back twist 0.47 (chest +-24) and `armLift` 28: the arms are the forward
+    jog's own swing in the world, raised 28 of the chest's 46 deg uprighting (the full 46 put the pump at her face;
+    23 brought a hand to 0.37 from her waist). Pelvis margin 0.72 (Jog 0.93).
+  - juice.test 19 passed; eslint clean on juice.ts, juice.test.ts, PlayerAvatar.tsx.
 - **Page 4 published** (2026-12-04): https://claude.ai/artifact/8vpcTnGQKAYQQnhUrfo3eQ (capabilities db and comments,
   marks in `approvals`, empty at publish; cards slide-4, strafe-4, back-4, plus dash-set-2, lock-camera and crouch
   carried as approved). Built with mkpage.py (`~/Developer/claudebrain-tools/review-page/`) from scratch
