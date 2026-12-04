@@ -119,19 +119,30 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
 
 ## Status
 
-- **Page 3 published** (2026-12-04): https://claude.ai/artifact/7AawkjQCg2VjPoiMmZBx79 (capabilities db and comments,
-  marks in `approvals`; cards slide-3, strafe-3, plus dash-set-2, lock-camera and crouch carried as approved). Built with
-  mkpage.py from scratch `mt/page3src/spec.json`; its clips and stills are in scratch `mt/page3src` (never committed).
-  The coordinator passed QA on the stills (after two fixes: the jog side-shuffle and the pulled-back slide shot).
-  Awaiting David.
-- **Head:** see `git log` (63d872f79 slide shot, the jog side-shuffle commit before it, ba2114167 smoke step, 8c3ea8e50
+- **Round 4 built, awaiting the coordinator's QA** (then page 4 with cards slide-4, strafe-4, back-4; crouch, dash-set-2
+  and lock-camera carried as approved). Material in scratch `mt/r4` (never committed): sbs-strafe.mp4, sbs-strafejog.mp4,
+  sbs-back.mp4 (page 3 vs round 4, 30 fps), still-strafe-walk/jog.png, still-back.png, game-slide/strafe/back.mp4 and
+  their stills; `r4/before.glb` holds page 3's six strafe and back clips (from 0b79d97da's rbxmx).
+- **Round 4 commits:** 7bd4aa07d slide smoke, 33512eb9e strafe arms and back shoulders.
+- **Slide smoke** (juice.ts `SLIDE_SMOKE`): size 0.88 to 1.08 (was 0.58 to 0.72), grow 2.6, spread 1.3, alpha 0.32 (was
+  0.55), life 0.4 to 0.55 s (was 0.7 to 1), fadeIn 7. Per-ground table unchanged. The heel dust is unchanged.
+- **Strafe arms** (HerTech `strafeFix`): each arm is the gait's own (swing counter to the legs, its elbow and hand),
+  its swing plane yawed `SWING_YAW` 45 deg into the travel, and carried up `armLift` (jog 20 of the chest's 40; the full
+  40 put the jog's forward pump at her chin). `HANG` now only holds lift, armLift, headLift, reach, hop.
+- **Back shoulders** (HerTech `reversed`, arg `twist`): the chest yaws a further twist x her hips' own yaw (the gait's,
+  so it follows the stride; contralateral: the shoulder opposite the leading leg comes forward), the head keeps its
+  facing. WalkBack 1.6 (chest +-22 deg, hips +-8.6; shoulders 0.24 studs fore-aft vs 0.11), JogBack 1 (chest +-33,
+  hips +-17; 0.40 studs vs 0.18).
+- **Self-QA:** her-pops StrafeL/R 9, StrafeJogL/R 34 (an upper arm; the Jog itself 53), WalkBack 9, JogBack 50; legs
+  unchanged (no misses). vitest juice.test 19 passed, eslint clean on juice.ts.
+- **Page 3** (2026-12-04): https://claude.ai/artifact/7AawkjQCg2VjPoiMmZBx79. Round 3 head: see `git log` (63d872f79 slide shot, the jog side-shuffle commit before it, ba2114167 smoke step, 8c3ea8e50
   jog strafes stood up, 9ff7c781d arms, strafes re-derived, slide smoke; merges 7f167be8b of game/movement a4e72361f
   and 11026a1df of f7fc021e8).
 - **Merged game/movement** at f7fc021e8 (Raiden's walk 1.46 stride, played at 1.8 m/s; the jog Raiden's run, 7.5
   stride, at 5.3 m/s). Conflicts: BodyAnims (HerRaiden now inside HerLoco), mods.sh, Character (`gaits` plus
   `directional`), ModelBody (MODEL_BODY_GAIT; STRIDES: strafes 1.46, jog strafes and JogBack 7.5, CrouchWalk keeps the
   round 2 4.9416 x 0.6).
-- **Strafe arms** (HerTech `strafeFix`, table `HANG`): each upper arm hangs by her side in her root's frame (walk out
+- **Round 3 strafe arms (replaced in round 4)** (HerTech `strafeFix`, table `HANG`): each upper arm hangs by her side in her root's frame (walk out
   13, back 3, sway 6 timed to the gait's own arm swing, elbow 14; jog 14, 2, 10, 30), hands in line; no guard, no
   cross-body swing. Chest and head as round 2. The jog leans 56 deg (hips and chest), so the jog strafes get `lift` 40
   (hips before the legs are re-solved, chest by the same) and `headLift` 22: 16 deg lean, head 3 to 10 down.
@@ -143,7 +154,7 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
   CrouchWalk, Dash and the slide clips keep their committed (approved) rbxmx: the local export now writes them about
   1 deg different (HerLoco's new run feeds them). **Coordinator (2026-12-04): the Studio sync carries the committed,
   approved rbxmx for CrouchWalk, Dash and the slide set, not the drifted source** (David approved those exact clips).
-- **Slide smoke** (juice.ts `SLIDE_SMOKE`, `SLIDE_SMOKE_BY`): one soft billboard puff a beat 0.35 u behind the seat,
+- **Round 3 slide smoke (round 4 changed its recipe)** (juice.ts `SLIDE_SMOKE`, `SLIDE_SMOKE_BY`): one soft billboard puff a beat 0.35 u behind the seat,
   life 0.7 to 1 s, drifting back, grow 2.1, alpha 0.55 times the ground's (soil and sand 1 at size 1.15, grass 0.7,
   wet sand 0.75, snow 0.85, stone and boards 0.75 at 0.95, water none; the first values, 0.4 and 0.55, barely read
   on the paving). DeepSeek worker, 2 rounds (one a redo after the
@@ -163,7 +174,9 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
 
 ## Next
 
-1. Wait for David's page 3 marks (the coordinator relays them). Redo cards per his marks; republish with new card ids.
+1. Wait for the coordinator's QA of the round 4 material. On approval, republish page 4 (mkpage.py, spec in scratch
+   `mt/page4src/spec.json` modelled on `mt/page3src/spec.json`) with cards slide-4, strafe-4, back-4, and carry
+   crouch, dash-set-2 and lock-camera as approved. Update Status with the link and stop.
 2. When the coordinator hands over tethos-kit (second in the queue): re-sync `ReplicatedStorage.MovementTech.HerTech`
    and `ServerStorage.RBX_ANIMSAVES.MovementTech` as in round 1 (a temporary `MovementTech._build` folder, check key and
    pose counts against the local export, remove the build folder). For CrouchWalk, Dash and the slide set, load the
