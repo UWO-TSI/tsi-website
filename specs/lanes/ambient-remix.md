@@ -72,42 +72,34 @@ So:
 
 ## Status
 
-- **Round 2 published, awaiting David's marks:** https://claude.ai/artifact/T8sqqi7ETcHuwqvHz1wk2r (version 4, 17 cards).
-  - The changed cards have new ids ending in -2. The approved ids (amb-map, amb-mountain, amb-piano, amb-weather, amb-walk) are kept, so their marks carry over in the `approvals` db.
-  - amb-notes-2 lists my calls.
-  - The page builds from `scratchpad/r2a/page2/build_spec2.py` with mkpage.py, out to `r2a/page2/out`. The old `scratchpad/page/` is shared with demo-videos; don't build there.
+- **Round 3 published, awaiting David's marks:** https://claude.ai/artifact/T8sqqi7ETcHuwqvHz1wk2r (version 7, 17 cards).
+  - New: amb-rain-3, amb-birds-3 (with the source table), amb-{forest,meadow,plaza,ruins,beach,sea,wharf}-3, amb-notes-3.
+  - Carried with their ids: amb-map, amb-insects-2, amb-mountain, amb-interiors-2, amb-weather, amb-piano, amb-walk.
+  - The page builds from `scratchpad/r3/page3/build_spec3.py` with mkpage.py, out to `r3/page3/out`.
+  - A single publish of all 132 files failed twice on an SSL error; three batches of about 45 worked.
+- Coordinator QA passed. The coordinator spot-checked licences 745273, 818829 and 616969: CC0.
 - Commits:
-  - 8ebf23de4: David's marks;
-  - 33c54c4fe: the round's sound list and clean_bed.py;
-  - de6b1832e: code, worker-built (DeepSeek, 1 round);
-  - 088716cdb: sounds;
-  - 12c0402d8: retune and evidence;
-  - bd953848a: spec;
-  - c7c09e88b: coordinator's QA fixes.
-- Sounds (4,158 of the round's 12k credits; log `art/audio/gen_ambient.r2.log.tsv`):
-  - real morning and afternoon bird beds, and six single-species songbirds;
-  - the fountain from its model (take 2);
-  - cafe, museum and library few-people and busy beds. The few-people takes came back near silent, so: the cafe uses round 1's cafe take; the museum and library layer their new events over a round 1 room tone;
-  - the light rain cleaned (hum notched, ticks softened, deeper EQ);
-  - the 200 Hz hum notched from every generated bed, the heavy rain and snow included.
-- Deleted: amb-rain, amb-crickets, amb-room-cafe, amb-room-museum, amb-birds-day, det-songbird-1/2.
-- Code:
-  - crowd beds by `useOthersIn(area)`;
-  - HQ and shop play the library, the Oracle temple plays the museum;
-  - `chorusGate` pauses the night insects; insects at 0.28 everywhere at night;
-  - sea-deep 0.33, wharf-pilings 0.25, birds-morning 0.4;
-  - rain x1.2 on the wharf and plaza (`RAIN_ENVS`).
-- Gates: tsc clean, eslint clean, vitest ambientRemix + audio 33 passed.
-- Loudness (ambience bus, LUFS):
-  - night clear: meadow -45.1, forest -44.2, ruins -41.9 (round 1 to round 2: -5.8, -4.1, -2.9 LU);
-  - day clear: -43.6 (forest) to -37.2 (wharf);
-  - rain over a clear day: +1.3 (wharf) to +3.9 (forest);
-  - cafe few -40.9, busy -35.6;
-  - piano: +3.6 LU outdoors, +5.7 indoors.
-- Evidence: `specs/evidence/ambient-remix/`:
-  - 45 clips;
-  - 18 compare clips in `compare/` (built by `scratchpad/r2a/cmp.py`);
-  - `scenes.json` and `clips.json`, now tracked.
+  - 1805e99ca: marks;
+  - d768895e8: light rain;
+  - 9b68c5c09: recorded birds and code (worker, 1 round);
+  - 9a79e8723: levels and evidence;
+  - 3db0fc31a: spec.
+- Birds: 43 cuts from 20 Freesound CC0 recordings (HQ previews, no login needed).
+  - `art/audio/birds_r3.py` lists every cut and prints the credit rows. Credits are in `web/public/audio/CREDITS.md`, "Ambient birds (CC0)".
+  - The downloads are in `scratchpad/r3/fs/dl`, with each page's licence and date in `r3/fs/meta.tsv`.
+- Details per place:
+  - songbird (15): forest and meadow;
+  - finch (7): plaza;
+  - farbird (8): ruins;
+  - gull (6): beach, sea, wharf;
+  - shorebird (5): beach, and wharf at 0.3.
+- Beds: two stretches of a coniferous forest dawn chorus. Morning base 0.52; the beds are off the plaza and beach.
+- Light rain: an ElevenLabs drizzle (330 credits, `gen_ambient.r3.log.tsv`) over round 2's light rain at -9 dB.
+- Loudness (LUFS):
+  - day clear: -44.0 (forest) to -37.4 (plaza);
+  - piano: +3.3 outdoors, +5.7 indoors;
+  - rain over a clear day: +1.2 (wharf) to +3.9 (forest; forest rain x0.95).
+- Gates: vitest ambientRemix 16 passed, tsc clean, eslint clean.
 
 ## David's decisions
 
@@ -163,11 +155,15 @@ Round 2 cap: 12k credits. Never repeat a generation call to retry.
 
 ## Next
 
-1. Wait for David's round 2 marks (the coordinator relays them). Apply them, rerun `art/audio/render_all.sh` and `scratchpad/r2a/cmp.py`, then republish with build_spec2.py (new ids for redone cards, approved ids kept).
+1. Wait for David's round 3 marks (the coordinator relays them). Then:
+   - apply them;
+   - re-cut birds in `birds_r3.py` (sources in `scratchpad/r3/fs/dl`; re-download from `r3/fs/meta.tsv` if the scratchpad was cleared);
+   - rerun `art/audio/render_all.sh` and `scratchpad/r3/cmp3.py`;
+   - republish with build_spec3.py: new ids for redone cards, approved ids kept, the files in batches.
 2. When the coordinator sends David's Suno piano file:
    - master it into its slot with `python3 -I art/audio/master_piano.py <export> web/public/assets/audio/music/<block>.mp3`;
    - add it to `MUSIC_FILES` in `musicSchedule.ts`;
-   - re-render the piano clips and the walk-through with it.
+   - re-render the piano clips and the walk-through.
 
 ## Tools and gotchas
 
@@ -182,3 +178,7 @@ Round 2 cap: 12k credits. Never repeat a generation call to retry.
 - Filters on loop beds must run wrapped round (clean_bed.py and master.py do it now), or the seam jumps.
 - Rain margins are measured on total loudness: damping another bed in rain makes the margin smaller, not larger.
 - The review template refers to a `comments` capability it does not declare (the Artifact tool warns on publish). It comes from the template, not from this lane; it was left alone.
+- Freesound: the search page (`/search/?q=...&f=license:"Creative Commons 0"`) and the sound pages work without a login. `cdn.freesound.org/previews/<id/1000>/<id>_<user>-hq.ogg` is the 192 kbps full-band preview. Downloads run at about 50 KB/s; fetch in parallel (xargs -P 6).
+- Many CC0 field recordings carry surf, traffic or cicadas under the bird. Check a spectrogram sheet of every cut and drop the ones where the bird sits under the noise.
+- The Artifact publish can fail with `SSLV3_ALERT_BAD_RECORD_MAC` on a 20 MB upload; publish the files in batches.
+
