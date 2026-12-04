@@ -85,6 +85,17 @@ The coordinator checks before anything goes on a page.
 
 ## David's decisions
 
+Page 3 marks (2026-12-04, https://claude.ai/artifact/7AawkjQCg2VjPoiMmZBx79, relayed by the coordinator), verbatim:
+- crouch, dash-set-2, lock-camera: approve. Keep them as they are.
+- slide-3: redo. "dust behind bigger but lighter less opacity and fades quicker"
+- strafe-3: redo. "strafe jogging have arm swing side by side and like have the arm swin normally like normal jogging and walking  just sligthly angled like 45 instead of strght forward or backward. walk back needs to move shoulders more like right shoulder bit forward adn left, same with runnign back, the shoulder needs to move naturally"
+
+Coordinator's round 4 reading: slide dust a bigger trail, lower opacity, shorter life (still dust, never a cloud). Jog
+strafe arms swing like her normal jog (counter to the legs, elbows bent) in a plane turned about 45 deg toward the
+travel; walk strafe the same at walk amplitude. Walk back and run back: shoulder counter-rotation following the stride
+(right shoulder forward as the left leg steps back, and the other way), scaled from her forward walk/run. Cards slide-4,
+strafe-4, back-4; stills and clips to the coordinator before republishing.
+
 Page 2 marks (2026-12-04, relayed by the coordinator), verbatim:
 - dash-set-2, crouch, lock-camera: approved.
 - slide-2 (approve): "now add slight effects now to make slide look more convincable and juicy, like slight smoke dust behind"
