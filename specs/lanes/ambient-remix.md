@@ -120,3 +120,5 @@ So:
 - Judge sound takes from spectrograms (`showspectrumpic`), not sample-level click counts: noise beds and sparse one-shots fool those.
 - ElevenLabs sound generation cost about 11 credits a second (330 for a 30 s bed). The key is in the keychain under `elevenlabs-api-key`, read inside `art/audio/gen_ambient.py`.
 - On 2026-12-04 another lane's `rm -rf .*` deleted this worktree once. Keep drafts in the scratchpad until they're committed.
+
+- Note (coordinator, 2026-12-04): the demo-videos lane overwrote scratchpad/page/out/files.json while sharing the scratchpad. Before any republish from page/out, regenerate files.json; ambient-remix.html, paths.json and the clips are untouched.
