@@ -5,18 +5,23 @@
  * today's whole clip set through the same state machine (ClipRig: poses, one-shots, holds, the upper body) and holds
  * what today's body holds in its sockets (retarget-r15.mjs carries them over). Its clips are today's retargeted
  * (stand-ins) with the Studio-authored ones laid over them by name (roblox-anim.mjs). Dev only (the GLB comes through
- * the dev-only /api/lab/r15 route); no outfits, hair or painted face yet.
+ * the dev-only /api/lab/r15 route). Dressed from the look by HerDress (lib/game/character/herDress.ts: skin, the painted
+ * face and the hair so far; outfits to come, lane face-hair).
  */
 import { useGLTF } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useFrame, useLoader } from "@react-three/fiber";
+import { useDeferredValue, useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/character/clips";
 import { bodyBag, bodyLengths } from "@/lib/game/actTiming";
 import { palm } from "@/lib/game/forageLift";
 import { toolByKey } from "@/lib/game/tools";
-import { CHARACTER_SCALE, ClipRig, HeldGear, type HeldView, type WeaponView } from "./Character";
+import { BASE_URL, FACE_ATLAS_URLS, FACE_ATLAS2_URLS, resolveParts, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
+import { gltfsOf } from "@/lib/game/gltfsOf";
+import { loadFacePage, prepareFaceAtlas } from "@/lib/game/character/faceMaterial";
+import { HerDress, onHead, todaysHead } from "@/lib/game/character/herDress";
+import { BODY_MATERIAL, CHARACTER_SCALE, ClipRig, COLOUR, HAIR, HeldGear, type HeldView, type WeaponView } from "./Character";
 
 export const MODEL_BODY_HEIGHT = 2.07;
 /** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
@@ -159,18 +164,37 @@ function palmAt(hand: THREE.Object3D) {
   palm.x = at.x; palm.y = at.y + PALM_UP; palm.z = at.z; palm.on = true;
 }
 
-export default function ModelBody({ build, motion, walkSpeed, weapon = null, held = null, leaf = false }: {
-  build: "boy" | "girl"; motion: RefObject<CharacterMotion>; walkSpeed: number; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
+export default function ModelBody({ build, look, motion, walkSpeed, weapon = null, held = null, leaf = false }: {
+  build: "boy" | "girl"; look: CharacterLook; motion: RefObject<CharacterMotion>; walkSpeed: number; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
   const gltf = useGLTF(`/api/lab/r15/r15_dl_${build}_g15_h115_clips.glb`);
-  const rig = useMemo(() => {
+  const atlas = useLoader(THREE.TextureLoader, FACE_ATLAS_URLS.world);
+  if (atlas.flipY) prepareFaceAtlas(atlas); // once per (shared) atlas texture
+  // Her rig and its dressing together: HerDress re-materials the rig it is given, so each rig gets its own (a second
+  // memo would dress the same rig twice under Strict Mode, the kept dress's materials never shown). The player's face
+  // stays as they set it through every clip (HerDress: her face never swaps).
+  const { rig, dress } = useMemo(() => {
     const s = clone(gltf.scene), bones: THREE.Bone[] = [];
     s.traverse(o => { o.castShadow = true; o.frustumCulled = false; if ((o as THREE.Bone).isBone) bones.push(o as THREE.Bone); });
     const socket = (name: string) => { const o = s.getObjectByName(name)!; o.scale.setScalar(SOCKET_SCALE); return o; };
     if (!SEAT.size) measureSeats(gltf.scene, gltf.animations);
     const r = new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
     r.fadeK = FADE_K;
-    return r;
-  }, [gltf]);
+    return { rig: r, dress: new HerDress(s, atlas) };
+  }, [gltf, atlas]);
+  useEffect(() => () => dress.dispose(), [dress]);
+  // Her hair (head pieces), carried from today's head in the base GLB; while a new style loads, the last look stays.
+  const shown = useDeferredValue(look);
+  const headParts = useMemo(() => resolveParts(shown).filter(p => onHead(p.id)), [shown]);
+  const headGlbs = gltfsOf([BASE_URL, ...headParts.map(p => p.url)]);
+  useEffect(() => (headParts.some(p => p.map) ? HAIR.wear(false) : undefined), [headParts]);
+  useEffect(() => { if (headParts.some(p => p.colour)) COLOUR.ensure(); }, [headParts]);   // a Roblox accessory's own texture
+  useEffect(() => dress.setHead(headParts, headGlbs.slice(1).map(g => g.scene), todaysHead(headGlbs[0].scene), BODY_MATERIAL), [dress, headParts, headGlbs]);
+  useEffect(() => {
+    dress.setLook(look);
+    let live = true;
+    if (usesFacePage2(look)) loadFacePage(FACE_ATLAS2_URLS.world).then(t => { if (live) dress.setAtlas2(t); }, () => {});
+    return () => { live = false; };
+  }, [dress, look]);
   const ease = useRef<Ease>(newEase());
   useEffect(() => () => { rig.stop(); palm.on = false; }, [rig]);
   const group = useRef<THREE.Group>(null);
@@ -184,9 +208,10 @@ export default function ModelBody({ build, motion, walkSpeed, weapon = null, hel
     const e = ease.current, step = Math.min(dt, 0.1);
     placeBody(e, g, m, step);
     unFollow(e, rig.root);
-    rig.animate(step * (m.rate ?? 1), m, walkSpeed);
+    const clip = rig.animate(step * (m.rate ?? 1), m, walkSpeed);
     followThrough(e, rig.root, m, step);
     palmAt(rig.sockets.R);
+    dress.update(step, clip, m);
   }, -1);
   return <group ref={group}>
     <primitive object={rig.root} />

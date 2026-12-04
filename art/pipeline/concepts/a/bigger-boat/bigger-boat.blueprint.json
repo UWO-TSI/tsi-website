@@ -1,0 +1,197 @@
+{
+  "asset": "bigger-boat",
+  "family": "A",
+  "replaces": "web/public/assets/acnh/props/boat.glb (lib/game/wharf.ts BOAT)",
+  "why": "Ledger rows 346 and 347 (bigger boat for the 2 m body); page 1 mark A: 'we need a remodel of the boat to make it bigger'",
+  "reference": "today-ref.webp (today's boat, rendered on white)",
+  "sheets": {
+    "a": "sheet-a.webp",
+    "b": "sheet-b.webp",
+    "exploded": "blueprint.webp"
+  },
+  "imageModel": "gpt-image-2.5-sunburst",
+  "flow": "YXw5rFQBvDbEhgnzIzeM",
+  "credits": 1298,
+  "dimensions": {
+    "length_m": 4.2,
+    "beam_m": 2.2,
+    "draft_m": 0.35,
+    "freeboard_m": 0.6,
+    "floor_above_water_m": 0.0,
+    "gunwale_above_floor_m": 0.6,
+    "bench_top_above_floor_m": 0.45,
+    "mast_above_floor_m": 2.4,
+    "pivot": "the waterline at the middle of the hull",
+    "front": "+z in the game (-Y in Blender)",
+    "stations": {
+      "kneel": "starboard, x -0.58 z 0.55: the creator's kneel at the gunwale (her knees clear the hull's inside at the floor, 0.82 out; the rail 0.42 to 0.55 in front of her)",
+      "seat": "the bench, facing the bow (the wharf trip)"
+    }
+  },
+  "parts": [
+    {
+      "n": 1,
+      "name": "hull",
+      "size_m": [
+        2.2,
+        0.95,
+        4.2
+      ],
+      "hex": {
+        "upper": "#3B65AE",
+        "lower": "#B8443F",
+        "stripe": "#F1E9D4",
+        "inside": "#F1E9D4"
+      },
+      "material": "P_PaintedWood",
+      "texture": "none"
+    },
+    {
+      "n": 2,
+      "name": "gunwale rim",
+      "size_m": [
+        2.25,
+        0.08,
+        4.25
+      ],
+      "hex": "#F1E9D4",
+      "material": "P_PaintedWood",
+      "texture": "none"
+    },
+    {
+      "n": 3,
+      "name": "plank floor",
+      "size_m": [
+        1.6,
+        0.04,
+        2.6
+      ],
+      "hex": "#C7B28E",
+      "material": "P_Wood",
+      "texture": "none (plank lines modelled as shallow grooves)"
+    },
+    {
+      "n": 4,
+      "name": "bench seat",
+      "size_m": [
+        1.7,
+        0.12,
+        0.45
+      ],
+      "hex": "#F6EFDC",
+      "material": "P_PaintedWood",
+      "texture": "none"
+    },
+    {
+      "n": 5,
+      "name": "outboard motor",
+      "size_m": [
+        0.4,
+        0.95,
+        0.5
+      ],
+      "hex": {
+        "cowl": "#424342",
+        "leg": "#5A5B5C",
+        "propeller": "#C9A96A"
+      },
+      "material": "P_Plastic (cowl), P_Metal (leg, propeller)",
+      "texture": "none"
+    },
+    {
+      "n": 6,
+      "name": "mast and pennant",
+      "size_m": [
+        0.6,
+        2.4,
+        0.06
+      ],
+      "hex": {
+        "mast": "#C9CCCF",
+        "pennant": "#C8383D",
+        "emblem": "#FFFFFF"
+      },
+      "material": "P_Metal (mast), P_Cloth (pennant)",
+      "texture": "the pennant's emblem: 128 px"
+    },
+    {
+      "n": 7,
+      "name": "life ring",
+      "size_m": [
+        0.55,
+        0.15,
+        0.55
+      ],
+      "hex": {
+        "ring": "#F0782D",
+        "bands": "#FFFFFF"
+      },
+      "material": "P_Plastic",
+      "texture": "none"
+    },
+    {
+      "n": 8,
+      "name": "bow lantern",
+      "size_m": [
+        0.16,
+        0.3,
+        0.16
+      ],
+      "hex": {
+        "body": "#B5332E",
+        "glass": "#FFE2A8"
+      },
+      "material": "P_Metal (body), P_Glass (glass)",
+      "emissive": {
+        "hex": "#FFC870",
+        "strength": 1.5,
+        "when": "night"
+      },
+      "texture": "none"
+    }
+  ],
+  "moving": [
+    {
+      "part": 5,
+      "what": "propeller spin",
+      "pivot": "the propeller hub",
+      "axis": "the boat's length",
+      "range": "continuous",
+      "driver": "game code while the boat moves (lib/game/boatTrip.ts)"
+    },
+    {
+      "part": 6,
+      "what": "pennant flutter",
+      "pivot": "the mast",
+      "axis": "the mast",
+      "range": "small",
+      "driver": "vertex sway in the material, like the island's flags"
+    }
+  ],
+  "animation": [
+    {
+      "name": "bob",
+      "length_s": "continuous",
+      "loop": true,
+      "parts": "all",
+      "driver": "game code (the swell, as today)"
+    }
+  ],
+  "effects": [
+    {
+      "name": "Lantern",
+      "socket": "FX_Lantern",
+      "trigger": "night",
+      "colour": "#FFC870",
+      "loop": true
+    },
+    {
+      "name": "Wake",
+      "socket": "FX_Wake",
+      "trigger": "while moving",
+      "colour": "#FFFFFF",
+      "loop": true
+    }
+  ],
+  "callouts": "Details as callouts on blueprint.webp (coordinator, 2026-11-28): no separate detail shots."
+}
