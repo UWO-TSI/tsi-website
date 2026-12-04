@@ -259,3 +259,7 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
   shoot on the follow camera.
 - `look.test.ts` checks `art/characters/character_catalog.json` equals web's: copy web's over after adding clips.
 - `RodAura.test.ts` fails 3 tests at this base (the rod assets), not this lane's.
+
+## David's page 5 marks (2026-12-04, relayed by the coordinator)
+
+Every card approved: slide-5, strafe-5, back-5, crouch, dash-set-2, lock-camera. **The lane is fully approved.** Next: merge into game/body-push (coordinator), and the MovementTech Studio re-sync when tethos-kit is open.
