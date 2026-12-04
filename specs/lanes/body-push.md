@@ -20,7 +20,7 @@ coordinator re-runs the merges when they do. **Don't merge to main and don't fli
   spray test (movement-tech changed fx.ts without it).
 - The switch: `web/lib/game/character/herBody.ts` `HER_BODY_DEFAULT = false` (one line to flip), `playerBody()`,
   `bodyUrl()`; ModelBody's `DEV_BODY` and wharf's bigger boat read it. Test `herBody.test.ts`.
-- Gates (2026-12-04): tsc clean; eslint clean on the changed files (one warning from main: `KeyPeek` unused in
+- Head after round 2: see the Round 2 section. Gates (2026-12-04): tsc clean; eslint clean on the changed files (one warning from main: `KeyPeek` unused in
   app/lab/gui); full vitest alone 4004 tests, 10 failed before the fixes (strafe lock x2 from the merge, limbSmear x6
   fixed by movement d2ae64a73, fx slide test, boat budget), those 4 files pass after (46); herBody.test 3 pass. Main's
   3 RodAura failures are gone.
@@ -110,6 +110,26 @@ the reflection creator on her, the crossing on the bigger boat, the cafe and HQ 
    held through the press (session `r2-dash`), the trace goes Jog 3.2 m/s straight to Run 17.9 at the press. The
    Walk before it is her turn-and-start from standing (0.3 to 3.1 m/s). No code change; the `bp-sprint` and `mv5-*`
    sessions still use the gapped keys.
+4. The arrival's landing shot (bug 6): done, cefdc4f12. The head in the left third was hers, seated 2.5 m in front of
+   the wharf shot's camera at its height. `crossing.ts HER_CROSSING_FRAMES` (used by ArrivalWorld with her body, the
+   bigger boat): the wharf camera 0.6 m higher, aim unchanged; today's body keeps `CROSSING_FRAMES`. Her head went from
+   screen (0.12, 0.56) to (0.15, 0.71) at the landing (`r2/arrival-wharf-before.jpg`, `-after.jpg`).
+5. Perf baseline: half done. origin/main 62a1580f3 on a quiet machine (load 4.4 to 4.8, 08:06): passed. v2 high 5.10 ms
+   (p95 7.40, CPU 4.40, draws 382, tris 763k), v2 lite 3.10 ms (draws 301), cafe high 1.80 (137), cafe lite 1.20 (105),
+   ruins-summoner high 2.90 (312), lite 1.80 (160). Her run (body-push df4a6710d + the flag) HUNG for 5 hours in the
+   bench and was killed, no numbers: the measurement build rewrites `process.env.NODE_ENV` in lib/game to
+   "development", so `herBody.ts bodyUrl()` asked the dev route `/api/lab/r15`, which stays gated (404) in a
+   production server, and `perf-bench.mjs` (line 58) waits for loads to go quiet with no limit. Rerun with the temporary
+   flag commit also pointing `bodyUrl()` at `/assets/characters/r15/` (her GLB copied there), back to back with main.
+   The temp commit, the GLB copy and web/.next were all removed; the stale devserver lock (mine) was released.
+6. Camera presets: dev `?campreset=a|b|c` (6201f3755, `devWorldScale.ts CAM_PRESETS`: the follow camera's look
+   height `DEV_AIM`, the tilt and its band, the distance, the zoom band; the rooms' `ROOM_CAM`). A today (0.7 m look,
+   tilt 0.60, zoom 0.6 to 1.6), B (1.05 m, 0.70, x0.75, zoom 0.42 to 2.0), C (1.05 m, 0.80, x0.56, zoom 0.5 to 2.6);
+   her share at spawn 0.16, 0.19, 0.22. Page https://claude.ai/artifact/VaJdkYYC5j3nuUbsVi2KNi (db `approvals`: doc
+   `camera` d = a|b|c and a note, `preset-a|b|c` notes; `status/done`), built from `camera-page/` (build.py,
+   template.html, shots/, contact-sheet.jpg). When David picks: fold the preset's numbers into the real constants
+   (`IslandAtmosphere` look height, `orbitCamera` DEFAULT_PITCH, PITCH_MAX, ZOOM_MIN/MAX, ORBIT_DISTANCE or a factor,
+   `interiorShared` room camera) for her body, then delete `CAM_PRESETS`.
 
 ## David's decisions
 
@@ -117,10 +137,19 @@ the reflection creator on her, the crossing on the bigger boat, the cafe and HQ 
 
 ## Next
 
-1. Done: reported to the coordinator. The coordinator re-runs the merges when the lanes land (the same order), then the
-   blockers above, a perf baseline of origin/main, and David's go.
+1. The perf run with her body (see Round 2, item 5), on a quiet machine, back to back with origin/main.
+2. David's camera pick, then fold it into the real constants (Round 2, item 6).
+3. The coordinator re-runs the merges when face-hair, movement and movement-tech land, then the remaining blockers
+   (her clip file shipped, clothes, the applicant island) and David's go.
 
 ## Tools and gotchas
+
+- Round 2: `specs/evidence/body-push/run.sh <script> <args>` runs any node script against a dev server on 3491 (under
+  `withlock.sh devserver`); `crossing-r2.mjs` samples the crossing's wharf shot; shoot.mjs sessions `r2-bots`,
+  `r2-dash`, `cam-{a,b,c}-{spawn,plaza,pier,cafe}` and a `log` step. A signed-out load rolls a random look: seed
+  `tsi.look.v1` = "{}" (the default look) to compare shots. The `keys` step lets go of every key between presses.
+- perf with her body: `bodyUrl()` takes the dev route under the measurement build (it rewrites NODE_ENV); point it at
+  the public path in the temporary commit too, or the bench waits forever.
 
 - Lane files read: `specs/lanes/body-2m.md` (phase 8), and in their worktrees face-hair, movement, movement-tech;
   creator-v2's from its branch.
