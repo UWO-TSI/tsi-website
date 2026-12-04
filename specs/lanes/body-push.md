@@ -133,6 +133,23 @@ the reflection creator on her, the crossing on the bigger boat, the cafe and HQ 
    rooms get it 5% closer at their own tilt. A vs tweaked A stills: `camera-page/a-vs-her/`. At switch time b, c and
    the `?campreset=` switch can be deleted; `her` then becomes the only preset (or plain constants).
 
+## Round 3 (2026-12-04): the two approved movement lanes merged
+
+- 9c5c54f27 merges game/movement 6fe369efd: limbSmear.ts and its test are movement's (my cda9cac2c ghosts removed on
+  purpose: torso, head and hair solid on the smear frame; the full smear on every swap; `update(dt, weight, phase?)`,
+  `LimbSmear.stage`, `ClipRig.phaseOf`). ModelBody keeps body-push's structure with movement's frame changes ported
+  (`__bodyRoot`, `rig.phaseOf("Run")`, `__smearLog`); gaits 1.92 / 5.65 and BASE_JUMP_HEIGHT / HANG came in clean.
+- a159dde98 merges game/movement-tech c6d6089bb, no conflicts (the slide FX and scrape sound, strafe arms, back).
+  movement-tech has no limbSmear changes of its own to port.
+- Her clip file rebuilt from the merged `studio/her` and `studio/creator` (README order; gitignored, this worktree).
+- Gates: full tsc clean; eslint clean on the 9 changed TS files; vitest lib/game/character, components/game/character,
+  lib/game/movement and the 3 audio tests: 26 files, 453 tests.
+- In-game check (?body=girl, headless): walk, jog start and stop, the held sprint, sprint into the slide, the lock-on
+  strafe, walk back and jog back, the running jump: `r3/movement-check-sheet.jpg`, `r3/movement-check.mp4`. Clips seen
+  in the traces: Walk, Jog, Run, RunStopL/R, SlideIn/Slide/SlideUp, StrafeL/R, StrafeJogR, WalkBack, JogBack, Air.
+  The smear in play (`r3-smear`, movement's `__smearLog`): pre at Run frame 8.79, full at 9.82 (spec: 1 frame before
+  the 10.75 peak). Recorded video and screenshots are too slow to catch the 40 ms frame.
+
 ## David's decisions
 
 - 2026-12-04 (camera page https://claude.ai/artifact/VaJdkYYC5j3nuUbsVi2KNi, via the coordinator): picked A, "a but

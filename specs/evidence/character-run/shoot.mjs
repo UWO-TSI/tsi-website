@@ -702,6 +702,12 @@ const camSet = k => ({
   [`cam-${k}-cafe`]: { jpg: true, init: LOOK0, q: `body=girl&campreset=${k}&cafe=inside`, loose: true, steps: [{ wait: 6000 }, { keys: [["w", 700]] }, { wait: 1200 }, { shot: `cam-${k}-cafe` }] },
 });
 Object.assign(SESSIONS, camSet("a"), camSet("b"), camSet("c"), camSet("her")); // her: David's pick, A tweaked (her body's default)
+// The smear in play after the movement merges: movement's dev log of each swap stage (window.__smearLog) over a held
+// sprint, and a burst of stills through it.
+Object.assign(SESSIONS, { "r3-smear": { jpg: true, vp: [960, 600], q: P1, steps: [{ teleport: [8, 43, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+  { cam: { rel: true, world: true, dist: 4.0, off: PI, h: 1.1, look: 0.9 } }, { wait: 1200 }, { eval: "window.__smearLog = []" },
+  { down: "d+Shift" }, { wait: 600 }, { keys: [["q", 80]] }, { burst: ["r3-smear", 14] }, { up: "d+Shift" }, { wait: 600 },
+  { log: "window.__smearLog.map(e => e.stage + '@' + e.f30).join(' ')" }] } });
 SESSIONS["r2-dash"].steps.splice(SESSIONS["r2-dash"].steps.findIndex(st => "traceOn" in st), 3,
   { eval: "window.__traceMs = 16" }, { traceOn: true }, { down: "d+Shift" }, { wait: 700 }, { keys: [["q", 80]] }, { wait: 450 }, { up: "d+Shift" }, { wait: 800 });
 
