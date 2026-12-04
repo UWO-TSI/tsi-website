@@ -45,7 +45,7 @@ describe("creator categories (read from the catalogue)", () => {
   });
   it("colour the worn part of the category (the accessory chosen last)", () => {
     expect(colourTarget(cat("tops"), DEFAULT_LOOK, null)).toBe(DEFAULT_LOOK.top);
-    const two = wear(wear(DEFAULT_LOOK, "accessory", "acc_shoulder_bag"), "accessory", "acc_cap");
+    const two = wear(wear(DEFAULT_LOOK, "accessory", "acc_shoulder_bag"), "accessory", "acc_cowboy_hat");
     expect(colourTarget(cat("accessories"), two, "acc_shoulder_bag")).toBe("acc_shoulder_bag");
     expect(colourTarget(cat("eyes"), two, null)).toBeNull();
   });
@@ -62,7 +62,7 @@ describe("creator categories (read from the catalogue)", () => {
 });
 
 describe("the starting creator after the wardrobe cut (playtest round 1)", () => {
-  const CRAFT_ONLY = ["acc_flower_crown", "acc_shell_necklace", "outfit_koi_kimono", "outfit_monarch_cape", "outfit_silk_sweater"];
+  const CRAFT_ONLY = ["acc_shell_necklace", "outfit_koi_kimono", "outfit_monarch_cape", "outfit_silk_sweater"];
   const shown = (mode: "create" | "wardrobe", owned: ReadonlySet<string>) => new Set(CATEGORIES.flatMap(c => c.sections.flatMap(s =>
     shownOptions(s, mode, id => { const ref = id && partRef(id); return !ref || owned.has(ref); }))));
 
@@ -79,14 +79,14 @@ describe("the starting creator after the wardrobe cut (playtest round 1)", () =>
     const l = choose(DEFAULT_LOOK, tops, "outfit_silk_sweater");
     expect(isOn(l, tops, "outfit_silk_sweater")).toBe(true);
   });
-  it("keeps the Halloween closet to the witch hat and cat ears, shown only while it runs", () => {
+  it("keeps the Halloween closet to the cat ears, shown only while it runs", () => {
     try {
       setEventsOpen(new Set(["halloween"]));
-      expect(openEventParts().sort()).toEqual(["acc_cat_ears", "acc_witch_hat"]);
+      expect(openEventParts().sort()).toEqual(["acc_cat_ears"]);
       const during = shown("wardrobe", new Set(openEventParts()));
-      expect(["acc_witch_hat", "acc_cat_ears"].every(id => during.has(id))).toBe(true);
+      expect(during.has("acc_cat_ears")).toBe(true);
       setEventsOpen(new Set());
-      expect(shown("wardrobe", new Set()).has("acc_witch_hat")).toBe(false);
+      expect(shown("wardrobe", new Set()).has("acc_cat_ears")).toBe(false);
     } finally {
       setEventsOpen(new Set());
     }

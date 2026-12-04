@@ -55,9 +55,7 @@ export const CRAFTED_ITEMS: CatalogueEntry[] = [
   tool("shovel-crystal", "Crystal shovel", "shovel", 4),
   tool("shovel-gold", "Golden shovel", "shovel", 5),
   // Wearables: catalogue_ref is the character part the item unlocks (its `item` in the character catalogue).
-  item("acc-flower-crown", "Flower crown", "accessory", 200, { slot: "accessory", catalogue_ref: "acc_flower_crown" }),
   item("acc-shell-necklace", "Shell necklace", "accessory", 250, { slot: "accessory", catalogue_ref: "acc_shell_necklace" }),
-  item("acc-crystal-circlet", "Crystal circlet", "accessory", 2000, { slot: "accessory", catalogue_ref: "acc_crystal_circlet", description: "Rare. Catches the lamplight." }),
   item("outfit-silk-sweater", "Silk sweater", "outfit", 300, { slot: "outfit", catalogue_ref: "outfit_silk_sweater" }),
   item("outfit-monarch-cape", "Monarch cape", "outfit", 1500, { slot: "outfit", catalogue_ref: "outfit_monarch_cape", description: "Rare. Orange and black, like October." }),
   item("outfit-koi-kimono", "Koi kimono", "outfit", 4000, { slot: "outfit", catalogue_ref: "outfit_koi_kimono", description: "Rare. Woven around a golden koi scale." }),
@@ -90,13 +88,10 @@ export const RECIPES: Recipe[] = [
   r("shovel-crystal", { wood_branch: 3, rock_iron_nugget: 3, rock_crystal: 2 }, ["bottle"]),
   r("shovel-gold", { wood_branch: 3, rock_iron_nugget: 4, rock_gold_nugget: 2 }, ["quest", "bottle"]),
   // Outfits and accessories; the rare ones need rare catches (row 62).
-  r("acc-straw-hat", { wood_branch: 3 }, ["starter"]),
-  r("acc-flower-crown", { flower_cosmos: 2, flower_lily: 2, flower_rose: 1 }, ["shop"]),
   r("acc-shell-necklace", { shell_scallop: 2, shell_turban: 1, shell_whelk: 1 }, ["bottle"]),
   r("outfit-silk-sweater", { bug_bagworm: 4, flower_lily: 2 }, ["bottle"]),
   r("outfit-monarch-cape", { bug_monarch_butterfly: 2, bug_bagworm: 3, flower_mum: 2 }, ["bottle"]),
   r("outfit-koi-kimono", { fish_golden_koi: 1, bug_bagworm: 4, flower_rose: 3 }, ["quest", "bottle"]),
-  r("acc-crystal-circlet", { rock_crystal: 2, rock_gold_nugget: 1 }, ["quest", "bottle"]),
   // Furniture (homes catalogue pieces, stackable).
   r("furn-campfire", { wood_branch: 5, rock_stone: 3 }, ["starter"]),
   r("furn-study-chair", { wood_branch: 4 }, ["starter"]),

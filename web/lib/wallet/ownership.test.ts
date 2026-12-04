@@ -123,9 +123,9 @@ describe("look save (PATCH /api/profile)", () => {
   it("lets anyone wear a running tradition's costumes, and still refuses every other part they don't own", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
-      // Halloween (Oct 25 to Nov 1, Toronto; the seeded tradition, the table being unreadable here): the witch hat is free.
+      // Halloween (Oct 25 to Nov 1, Toronto; the seeded tradition, the table being unreadable here): the cat ears are free.
       vi.setSystemTime(new Date("2026-10-31T16:00:00Z"));
-      const hat = wear(DEFAULT_LOOK, "accessory", "acc_witch_hat");
+      const hat = wear(DEFAULT_LOOK, "accessory", "acc_cat_ears");
       expect((await saveLook(hat)).status).toBe(200);
       // A non-event part they don't own still 403s, and only it is missing (the costume is not).
       const both = await saveLook(wear(hat, "top", "top_cardigan"));
@@ -135,7 +135,7 @@ describe("look save (PATCH /api/profile)", () => {
       vi.setSystemTime(new Date("2026-11-05T16:00:00Z"));
       const after = await saveLook(hat);
       expect(after.status).toBe(403);
-      expect(await after.json()).toMatchObject({ code: "not_owned", missing: ["acc_witch_hat"] });
+      expect(await after.json()).toMatchObject({ code: "not_owned", missing: ["acc_cat_ears"] });
     } finally {
       vi.useRealTimers();
     }
@@ -192,7 +192,7 @@ describe("wardrobe batch 2 (David's modes and prices, specs/wardrobe/batch2-pric
 
   it("sells each item exactly as priced: coins in price_coins, Gems in tc_price (price_gems); free and skipped ones unsold", () => {
     expect(priced).toHaveLength(Object.values(BATCH2_PRICES).filter((x) => x.mode !== "skip").length);
-    expect(priced).toHaveLength(37 + 18);   // batch 3 priced 18 more, 2026-10-27
+    expect(priced).toHaveLength(36 + 18);   // batch 3 priced 18 more, 2026-10-27; the blindfold (acc-14) was deleted 2026-12-04
     for (const { key, ref, category } of priced) {
       const { mode, price } = BATCH2_PRICES[key];
       const rows = rowOf(ref);
@@ -298,7 +298,7 @@ describe("the hair colour wheel (head-v10; David, 2026-10-17: a one-time 250-Gem
 });
 
 describe("craft-only parts (David's wardrobe cut, playtest round 1)", () => {
-  const CRAFT_ONLY = ["acc_flower_crown", "acc_shell_necklace", "outfit_koi_kimono", "outfit_monarch_cape", "outfit_silk_sweater"];
+  const CRAFT_ONLY = ["acc_shell_necklace", "outfit_koi_kimono", "outfit_monarch_cape", "outfit_silk_sweater"];
 
   it("are no starters and no shop rows: each is its crafted item, with a recipe", () => {
     for (const id of CRAFT_ONLY) {
@@ -311,20 +311,20 @@ describe("craft-only parts (David's wardrobe cut, playtest round 1)", () => {
   });
   it("are crafted, owned and worn: the profile refuses one before it is made and saves it after", async () => {
     const m = memoryCraftingStore(eco, () => noon);
-    const look = wear(wear(DEFAULT_LOOK, "accessory", "acc_flower_crown"), "onepiece", "outfit_koi_kimono");
+    const look = wear(wear(DEFAULT_LOOK, "accessory", "acc_shell_necklace"), "onepiece", "outfit_koi_kimono");
     const before = await saveLook(look);
     expect(before.status).toBe(403);
-    expect((await before.json()).missing.sort()).toEqual(["acc_flower_crown", "outfit_koi_kimono"]);
-    for (const id of ["acc-flower-crown", "outfit-koi-kimono"]) {
+    expect((await before.json()).missing.sort()).toEqual(["acc_shell_necklace", "outfit_koi_kimono"]);
+    for (const id of ["acc-shell-necklace", "outfit-koi-kimono"]) {
       const recipe = RECIPES.find((r) => r.id === id)!;
       for (const [k, n] of Object.entries(recipe.ingredients)) eco.give(A, k, n);
       await learnFromQuest(m.store, A, id);
       expect(await craft(m.store, A, { recipe_id: id, idempotency_key: `craft-${id}` }), id).toMatchObject({ ok: true });
     }
     const owned = await ownedRefs(eco.store, A);
-    expect(owned.ok && ["acc_flower_crown", "outfit_koi_kimono"].every((ref) => owned.data.has(ref))).toBe(true);
+    expect(owned.ok && ["acc_shell_necklace", "outfit_koi_kimono"].every((ref) => owned.data.has(ref))).toBe(true);
     expect((await saveLook(look)).status).toBe(200);
-    expect(mock.adminWrites.at(-1)).toMatchObject({ avatar_config: { look: { onepiece: "outfit_koi_kimono", acc: { head: "acc_flower_crown" } } } });
+    expect(mock.adminWrites.at(-1)).toMatchObject({ avatar_config: { look: { onepiece: "outfit_koi_kimono", acc: { neck: "acc_shell_necklace" } } } });
   });
   it("a saved look with removed parts saves as its parsed defaults (nothing to own)", async () => {
     const res = await saveLook({ ...DEFAULT_LOOK, eyes: "E1.4", mouth: "M2.1", onepiece: "onepiece_raincape", top: null, bottom: null, acc: { head: "acc_beanie", neck: "acc_scarf" } });

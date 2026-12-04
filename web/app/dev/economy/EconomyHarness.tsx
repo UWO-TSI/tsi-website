@@ -34,7 +34,7 @@ async function seed(): Promise<EconomyTransport> {
   m.fund(ME, 0, 0);
   const now = new Date();
   await m.store.credit(ME, "coins", 900, "study", "session", "demo-study-1");
-  await m.store.credit(ME, "coins", 100, "chapter", "settle-in", "demo-chapter-1");
+  await m.store.credit(ME, "coins", 100, "chapter", "first-find", "demo-chapter-1");
   await m.store.credit(ME, "coins", 50, "event", "workshop", "demo-event-1");
   await m.store.credit(ME, "gems", 900, "admin", "Bounty: landing page", "demo-gems-1");
   for (const [k, n] of [["fish_coelacanth", 1], ["fish_carp", 4], ["fish_dace", 6], ["bug_monarch_butterfly", 2], ["apple", 5], ["shell_whelk", 1]] as const) m.give(ME, k, n);
@@ -46,8 +46,8 @@ async function seed(): Promise<EconomyTransport> {
   await m.store.credit(ME, "coins", 7500, "event", "fishing derby", "demo-event-2");
   await S.buy(m.store, ME, { item_id: id("rod-glass"), qty: 1, idempotency_key: "demo-buy-5" }, now);
   await S.buy(m.store, ME, { item_id: id("bait-sweet"), qty: 1, idempotency_key: "demo-buy-6" }, now);
-  await S.buy(m.store, ME, { item_id: id("acc-straw-hat"), qty: 1, idempotency_key: "demo-buy-2" }, now);
-  await S.equip(m.store, ME, { item_id: id("acc-straw-hat"), equipped: true });
+  await S.buy(m.store, ME, { item_id: id("wear-acc-backpack"), qty: 1, idempotency_key: "demo-buy-2" }, now);
+  await S.equip(m.store, ME, { item_id: id("wear-acc-backpack"), equipped: true });
   await S.sell(m.store, ME, { item_key: "fish_dace", qty: 2, idempotency_key: "demo-sell-1" });
   await S.reserveMerch(m.store, ME, { item_id: id("merch-genesis-sticker"), idempotency_key: "demo-merch-me" });
   // The fish each rod has landed (rod_catches; &tc= the Training rod's, &tdc= the Tidewarden's), and the Training rod

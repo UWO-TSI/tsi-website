@@ -115,17 +115,18 @@ DECLARE
   P uuid := (SELECT id FROM club_goals WHERE slug = 'spring-picnic');
   M uuid := '00000000-0000-4000-8000-0000000005e1';
   members INTEGER := (SELECT count(*) FROM profiles WHERE membership = 'member' AND is_active);
-  crown uuid := (SELECT id FROM shop_items WHERE slug = 'acc-flower-crown');
+  necklace uuid := (SELECT id FROM shop_items WHERE slug = 'acc-shell-necklace');   -- a wearable reward (the spring goal no longer gives the flower crown, 2026-12-04)
   blanket uuid := (SELECT id FROM shop_items WHERE slug = 'furn-beach-towel');
   owned BIGINT;
 BEGIN
-  INSERT INTO member_inventory (member_id, item_id, qty, slot) VALUES (M, crown, 1, 'accessory');  -- crafted one already
+  UPDATE club_goals SET event = jsonb_set(event, '{rewards}', '["acc-shell-necklace", "furn-beach-towel"]') WHERE slug = 'spring-picnic';
+  INSERT INTO member_inventory (member_id, item_id, qty, slot) VALUES (M, necklace, 1, 'accessory');  -- crafted one already
   INSERT INTO club_goal_completions (goal_id, cycle, total_points) VALUES (P, 2026, 15000);
   ASSERT (SELECT count(*) FROM member_inventory WHERE item_id = blanket) = members, 'a blanket for every active member';
-  ASSERT (SELECT count(*) FROM member_inventory WHERE item_id = crown) = members, 'a crown for every active member';
-  ASSERT (SELECT qty FROM member_inventory WHERE member_id = M AND item_id = crown) = 1, 'an item already owned stays as it was';
+  ASSERT (SELECT count(*) FROM member_inventory WHERE item_id = necklace) = members, 'a necklace for every active member';
+  ASSERT (SELECT qty FROM member_inventory WHERE member_id = M AND item_id = necklace) = 1, 'an item already owned stays as it was';
   ASSERT NOT EXISTS (SELECT 1 FROM member_inventory WHERE member_id = '00000000-0000-4000-8000-0000000005e3'), 'public accounts get nothing';
-  ASSERT (SELECT slot FROM member_inventory WHERE member_id = '00000000-0000-4000-8000-0000000005e2' AND item_id = crown) = 'accessory', 'wearable keeps its slot';
+  ASSERT (SELECT slot FROM member_inventory WHERE member_id = '00000000-0000-4000-8000-0000000005e2' AND item_id = necklace) = 'accessory', 'wearable keeps its slot';
   INSERT INTO club_goal_completions (goal_id, cycle, total_points) VALUES (P, 2026, 16000) ON CONFLICT DO NOTHING;
   ASSERT (SELECT sum(qty) FROM member_inventory WHERE item_id = blanket) = members, 'a replayed completion grants nothing';
   owned := (SELECT count(*) FROM member_inventory);
