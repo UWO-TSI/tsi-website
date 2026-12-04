@@ -451,6 +451,12 @@ Object.assign(SESSIONS, {
   "mv6-highjump": mv6("mv6-highjump", [{ wait: 1000 }, { keys: [["Space", 1100]] }, { wait: 1800 }], [23.5, 48.5, PI], { dist: 7.5, off: -PI / 2, h: 2.4, look: 2.0 }),
   "mv6-roll": { ...mv5("mv6-roll", [["a+Shift", 2600]], [5, -21, -PI / 2], 6.5, 1.4, 0.6, PI), path: "/lab/move", q: "body=girl" },
   "mv6-sprint": mv5("mv6-sprint", [["d+Shift", 700], ["d+Shift+q", 80], ["d+Shift", 450]], [8, 43, PI / 2], 4.0, 1.1, 0.9, PI),
+  // her sprint in place on the side camera with her body's time at a quarter (the force's rate: the mixer and the smear
+  // run on it), so a 0.04 s swap lasts 0.16 s and every one is recorded; sped back up 4x it is the real-time version
+  "mv6-smearvid": { jpg: true, vp: [960, 600], q: P1, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: 4.2, off: PI / 2, h: 1.1, look: 0.9 } }, { wait: 1500 }, { force: { speed: 16, rate: 0.25 } }, { wait: 1500 },
+    { clip: "mv6-smearvid" }, { wait: 8000 }, { clip: null }, { force: null }] },
   // her sprint in place on the side camera, screenshots as fast as they come: some land on the smear frames
   "mv6-smear": { jpg: true, vp: [960, 600], q: P1, steps: [
     { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },

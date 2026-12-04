@@ -170,7 +170,7 @@ gl_Position = projectionMatrix * mvPosition;`);
     this.spriteGeo.setIndex(quads);
     for (const [name, n] of [["position", 3], ["axis", 3], ["hint", 3], ["corner", 2], ["uv", 2], ["color", 4]] as const)
       this.spriteGeo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(QUADS * 4 * n), n));
-    this.sheet = new THREE.TextureLoader().load(SHEET.url);
+    this.sheet = typeof document === "undefined" ? new THREE.Texture() : new THREE.TextureLoader().load(SHEET.url); // no loader outside a page (tests)
     this.sheet.colorSpace = THREE.SRGBColorSpace;
     this.spriteMat = new THREE.MeshBasicMaterial({ map: this.sheet, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     // Laid along `axis`, turned about it to face the camera, its up on the side of `hint`.
@@ -225,7 +225,7 @@ gl_Position = projectionMatrix * mvPosition;`);
    * on the trailing side. Empty quads are drawn at no alpha.
    */
   private flipbook(full: boolean, weight: number) {
-    let q = 0;
+    let q = 0, shown = 0;
     const [a, b, c] = this.tmp, hint = new THREE.Vector3(), back = new THREE.Vector3(0, 0, -1), up = new THREE.Vector3(0, 1, 0);
     const mid = (limbs: Found[], at: THREE.Vector3) => {
       at.set(0, 0, 0);
@@ -234,6 +234,7 @@ gl_Position = projectionMatrix * mvPosition;`);
     };
     if (full && weight > 0.01) {
       const [legs, arms] = SMEARS[this.swaps % 2];
+      shown = weight;
       this.quad(q++, legs, mid(this.limbs.filter(l => l.toe), a), back, this.reach.leg / TARGET_LIMB_PX, up, weight);
       this.quad(q++, arms, mid(this.limbs.filter(l => !l.toe), b), back, this.reach.arm / TARGET_LIMB_PX, up, weight);
     } else this.limbs.forEach((limb, l) => {
@@ -245,11 +246,12 @@ gl_Position = projectionMatrix * mvPosition;`);
       const len = a.length();
       a.multiplyScalar(1 / Math.max(1e-6, len));
       b.copy(now[N]).addScaledVector(a, len * 0.55).addScaledVector(hint, 0.04 * (limb.toe ? 1.4 : 1) / (this.root.getWorldScale(c).x || 1));
+      shown = Math.max(shown, alpha);
       this.quad(q++, FRINGES[(this.swaps + l) % FRINGES.length], b, a, (limb.toe ? this.reach.leg : this.reach.arm) / TARGET_LIMB_PX, hint, alpha);
     });
     for (; q < QUADS; q++) this.quad(q, "fringe09", a.set(0, 0, 0), back, 0, up, 0);
     for (const n of ["position", "axis", "hint", "corner", "uv", "color"]) (this.spriteGeo.getAttribute(n) as THREE.BufferAttribute).needsUpdate = true;
-    this.sprite.visible = true;
+    this.sprite.visible = shown > 0.01;
   }
 
   /** Streak every limb for `duration` s, trailing back along `dir` (world) as if moving that way at `speed` m/s. */
