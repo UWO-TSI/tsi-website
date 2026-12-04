@@ -159,7 +159,7 @@ Page 1 marks (2026-11-28, relayed by the coordinator), verbatim:
 - Plans and sheet scripts were scratch (`/private/tmp/claude-501/fhp/`: a_her.json, a_today.json, b.json, c1.json, c2.json, sheet2.py). Hat tiles use fov 40 at [0, 1.86, 0]. Bare head = hair_baby_sprout. Reflection = cam [0, 1.6, 1.22], mirrored.
 - Worker rounds: none (fit judgement on stills, by hand).
 
-## Hats and glasses (page 3, round 4: published, stopped for David's marks)
+## Hats and glasses (page 3, round 4: published as version 6, stopped for David's marks)
 
 - **Merge:** origin/main d0fc558de is merged in (the blindfold, flower crown and crystal circlet removed game-wide; no conflicts). Her fit data, cards and tests no longer name them: `acc_bandage_blindfold` left HER_HAIR, and its band machinery went with it (HairFit `band`, `widen`, `backing`; herDress `layers()`, `backing()`, LAYER, BACKING). `conform` is back to the plain skin lay.
 - **kitty_bow_glasses** { x .008, y .039, scale .68, clear .005 } (round 3: y .045, scale .6): bigger and 6 mm lower, bridge still midway between her eyes. Nearest point 4.4 mm off her skin (`__herClear` [0.0044, 0.0975]).
