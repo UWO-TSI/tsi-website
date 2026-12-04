@@ -23,9 +23,12 @@ Interiors replace the outdoor weights while you are inside (`inside` in `Default
 
 | Interior | `inside` values |
 |---|---|
-| `house` | `house`, `hq`, `shop` |
+| `house` | `house` (a quiet room tone) |
 | `cafe` | `cafe` |
-| `museum` | `museum`, `oracle` (stone halls) |
+| `museum` | `museum`, `oracle` (stone halls: the temple is the closest to the museum's hall) |
+| `library` | `hq`, `shop` (the shop takes the library: the closest, a quiet wooden room with a few people browsing) |
+
+The crowded rooms (cafe, museum, library) each have a few-people bed and a busy bed (round 2, David: "a less ppl and a more ppl sound effect for how many ppl are in it"). The count is the other players in the same multiplayer area, read from the roster by `useOthersIn(area)` (`components/game/net/active.ts`, the same hook the study seats and the cafe patrons use): `cafe`, `hq`, `museum` and `oracle` are areas. The shop has no area (`DefaultIslandWorld.tsx`: you are offline inside it), so it is always the few-people bed. `crowdMix(others)`: the few-people bed alone up to 1 other player, the busy bed alone from 6, an equal-power crossfade between (`smoothstep(1, 6, others)`).
 
 The sushi bar is outdoors on its pier: it hears the wharf and the sea, and its own music slots as now.
 
@@ -51,35 +54,37 @@ clamped to 0..1. `hour` is the Toronto hour of the sky's instant (`conditions.sk
 | Layer | File | Base | Environments | Time | Season | Weather |
 |---|---|---|---|---|---|---|
 | sea-swell | `amb-sea-1.ogg` (SFX audit pick) | 0.4 | by `water` | flat | | |
-| sea-deep | `amb-open-sea.ogg` (audit pick) | 0.5 | sea 1 | flat | | |
+| sea-deep | `amb-open-sea.ogg` (audit pick) | 0.33 (round 2: "too loud, bring it down a bit") | sea 1 | flat | | |
 | shore-edge | `amb-shore-1.ogg` (audit pick) | 0.6 | by `shore` | flat | | |
 | shore-beach | `amb-shore-2.ogg` (audit pick) | 0.75 | beach 1 | flat | | |
-| birds-day | `amb-birds-day.ogg` (audit pick) | 0.7 | meadow 1, forest 0.9, ruins 0.7, plaza 0.5, mountain 0.4, beach 0.25 | DAWN | BIRDS | rain x0.25, snow x0.5, fog x0.6 |
-| birds-afternoon | `amb-birds-afternoon.ogg` (audit pick) | 0.4 | meadow 1, forest 0.6, plaza 0.6, beach 0.3 | AFTERNOON | BIRDS | rain x0.25, snow x0.5 |
-| crickets | `amb-crickets.ogg` (audit pick) | 0.45 | meadow 1, plaza 0.6, beach 0.3 | NIGHT | INSECTS | rain x0.2, snow x0 |
-| insects-night | `amb-insects-night.ogg` (new) | 0.45 | forest 1, ruins 1, meadow 0.5, mountain 0.4 | NIGHT | INSECTS | rain x0.2, snow x0 |
-| forest-leaves | `amb-forest-leaves.ogg` (new) | 0.7 | forest 1, ruins 0.5 | flat | | x(0.6 + 0.6 wind), max 1 |
-| mountain-wind | `amb-mountain-wind.ogg` (new) | 0.5 | mountain 1 | flat | | x(0.7 + 0.5 wind), max 1 |
-| ruins-air | `amb-ruins-air.ogg` (new) | 0.45 | ruins 1 | flat | | |
-| village-murmur | `amb-village-murmur.ogg` (new) | 0.4 | plaza 1 | ACTIVITY | | rain x0.5 |
-| fountain | `amb-fountain.ogg` (new) | 0.5 | point (30, 50), 4 m to 30 m | flat | | |
-| wharf-pilings | `amb-wharf-pilings.ogg` (new) | 0.4 | wharf 1 | flat | | |
-| rain-light | `amb-rain-light.ogg` (new) | 0.45 | everywhere outdoors | flat | | `smoothstep(0, 0.3, rain) * (1 - 0.5 * smoothstep(0.6, 1, rain))` |
-| rain-heavy | `amb-rain-heavy.ogg` (new) | 0.55 | everywhere outdoors | flat | | `smoothstep(0.55, 1, rain)` |
+| birds-morning | `amb-birds-morning.ogg` (round 2) | 0.4 | meadow 1, forest 0.9, ruins 0.7, plaza 0.5, mountain 0.4, beach 0.2 | DAWN | BIRDS | rain x0.25, snow x0.5, fog x0.6 |
+| birds-afternoon | `amb-birds-afternoon.ogg` (round 2) | 0.4 | meadow 1, forest 0.6, plaza 0.6, beach 0.2 | AFTERNOON | BIRDS | rain x0.25, snow x0.5 |
+| insects-night | `amb-insects-night.ogg` | 0.28, with pauses | meadow 1, forest 1, plaza 0.6, ruins 0.7, mountain 0.4, beach 0.3 | NIGHT | INSECTS | rain x0.2, snow x0 |
+| forest-leaves | `amb-forest-leaves.ogg` | 0.7 | forest 1, ruins 0.5 | flat | | x(0.6 + 0.6 wind), max 1 |
+| mountain-wind | `amb-mountain-wind.ogg` | 0.5 | mountain 1 | flat | | x(0.7 + 0.5 wind), max 1 |
+| ruins-air | `amb-ruins-air.ogg` | 0.45 | ruins 1 | flat | | |
+| village-murmur | `amb-village-murmur.ogg` | 0.4 | plaza 1 | ACTIVITY | | rain x0.5 |
+| fountain | `amb-fountain.ogg` (round 2) | 0.5 | point (30, 50), 4 m to 30 m | flat | | |
+| wharf-pilings | `amb-wharf-pilings.ogg` | 0.25 (round 2: "the water splash ... too loud") | wharf 1 | flat | | |
+| rain-light | `amb-rain-light.ogg` (cleaned in round 2) | 0.45 | everywhere outdoors | flat | | `smoothstep(0, 0.3, rain) * (1 - 0.5 * smoothstep(0.6, 1, rain))` |
+| rain-heavy | `amb-rain-heavy.ogg` | 0.55 | everywhere outdoors | flat | | `smoothstep(0.55, 1, rain)` |
 | wind-gusts | `bed-wind.ogg` (sky-ambient synth) | 0.6 | everywhere outdoors | flat | | `smoothstep(0.4, 1, wind)` |
-| snow-hush | `amb-snow-hush.ogg` (new) | 0.5 | everywhere outdoors | flat | | `snow` |
-| room-house | `amb-room-house.ogg` (new) | 0.5 | house | flat | | |
-| room-cafe | `amb-room-cafe.ogg` (new) | 0.9 | cafe | flat | | |
-| room-museum | `amb-room-museum.ogg` (new) | 0.45 | museum | flat | | |
+| snow-hush | `amb-snow-hush.ogg` | 0.5 | everywhere outdoors | flat | | `snow` |
+| room-house | `amb-room-house.ogg` | 0.5 | house | flat | | |
+| cafe-few, cafe-busy | `amb-cafe-few.ogg`, `amb-cafe-busy.ogg` | 0.8, 0.8 | cafe, by `crowdMix` | flat | | |
+| museum-few, museum-busy | `amb-museum-few.ogg`, `amb-museum-busy.ogg` | 0.5, 0.6 | museum, by `crowdMix` | flat | | |
+| library-few, library-busy | `amb-library-few.ogg`, `amb-library-busy.ogg` | 0.5, 0.6 | library, by `crowdMix` | flat | | |
 
-The old single beds (`bed-dawn`, `bed-day`, `bed-dusk`, `bed-night`, `bed-rain`, `bed-fog`, `bed-snow`) are replaced and deleted. `amb-rain.ogg` (audit take 2, "a buzz background sound") is replaced by the two new rain beds; it stays on the review page as the comparison and is deleted after David's pick. `amb-crickets.ogg` (take 3, approved in the audit) stays; `amb-insects-night.ogg` is the soft redo David asked for in sky-ambient ("the night cricket chirps need to be redone ... more natural and more ambient and cozy"), and the page plays both.
+The old single beds (`bed-dawn`, `bed-day`, `bed-dusk`, `bed-night`, `bed-rain`, `bed-fog`, `bed-snow`) are replaced and deleted. Round 2 (David's marks, 2026-12-04) deleted `amb-rain.ogg` (his "yes"), `amb-crickets.ogg` ("2,3,4 good": the picked crickets went, the soft insects play everywhere at night), `amb-birds-day.ogg` and the synthesised afternoon birds ("doesnt sound like real birds"), the round 1 `amb-room-cafe.ogg` and `amb-room-museum.ogg` (now layers of the few-people beds) and the two 3 s songbirds.
+
+**The night chorus's pauses** (David: "make it stop once in a while"). `chorusGate(t)`: time runs in 40 s windows; in each, with a 0.7 chance, the chorus drops out for 3 to 7 s at a random spot, fading over 1.5 s each side. It is a pure function of the clock (`performance.now()` in game, the scene time in renders), so renders repeat.
 
 ### Details (short one-shots, each on its own random clock)
 
 | Detail | Files | Gain | Every (s) | Environments | Time | Season | Weather |
 |---|---|---|---|---|---|---|---|
 | gull | `det-gull-{1,2}.ogg` | 0.35 | 12 to 35 | wharf 1, beach 1, sea 0.6 | ACTIVITY | | rain x0.4 |
-| songbird | `det-songbird-{1,2}.ogg` | 0.3 | 5 to 16 | meadow 1, forest 1, ruins 0.6, plaza 0.4 | DAWN | BIRDS | rain x0.2, snow x0.5 |
+| songbird | `det-songbird-{robin,blackbird,wren,greattit,chaffinch,thrush}.ogg` (round 2, 4 to 8 s each) | 0.3 | 8 to 24 | meadow 1, forest 1, ruins 0.6, plaza 0.4 | DAWN | BIRDS | rain x0.2, snow x0.5 |
 | owl | `det-owl-{1,2}.ogg` | 0.28 | 30 to 80 | forest 1, ruins 1, meadow 0.3 | NIGHT | | rain x0.3 |
 | frog | `det-frog-{1,2}.ogg` | 0.3 | 14 to 40 | meadow 0.5, forest 0.4, ruins 0.3 | NIGHT | FROGS | |
 | wood-creak | `det-wood-creak-{1,2}.ogg` | 0.3 | 7 to 22 | wharf 1, house 0.4 | flat | | |
@@ -154,6 +159,7 @@ music elements             -> piano tone -> dry + air reverb + room reverb -> pi
 | house | 6 kHz | 0 | +2 dB | 0 | 0.20 | close and warm |
 | cafe | 6.5 kHz | 0 | +1.5 dB | 0 | 0.24 | a warm room with people |
 | museum | 7 kHz | -1 dB | +1 dB | 0.22 | 0.10 | a big stone hall |
+| library | 6.5 kHz | 0 | +1.5 dB | 0.04 | 0.22 | a wooden reading room |
 
   The two impulse responses are made in code from seeded noise, so there are no files. Air is a 1.8 s decorrelated stereo tail with a 25 ms pre-delay, dark (4 kHz). Room is a 0.45 s tail.
 - **Ducking.** The ambience bus dips by 1 dB (x0.89) while the piano plays, measured by an analyser on the piano bus (RMS over 0.01). It ducks over a 1.2 s attack and recovers over a 3 s release, so it is barely there.
@@ -215,6 +221,29 @@ The budget is 15,000 credits (the coordinator, 2026-12-04). Each bed gets 1 take
 | **Total** | | | **7954** |
 
 Second takes: made by the first run's check, which misread noise as clicks; picks were made from spectrograms (amb-rain-light 1, amb-rain-heavy 1, amb-insects-night 2, amb-room-house 2, amb-room-cafe 2, amb-room-museum 2, amb-village-murmur 1, amb-fountain 2, amb-wharf-pilings 1, amb-forest-leaves 2, amb-mountain-wind 1, amb-ruins-air 1, amb-snow-hush 1).
+
+### Round 2 (David's marks, 2026-12-04; cap 12k credits)
+
+The log is `art/audio/gen_ambient.r2.log.tsv` (4,158 credits). The API takes at most 450 characters of prompt (the first fountain prompt, 577, was refused with no charge). The credit counter lags a call now and then, so a call can log 0 and the next one double: the totals are right.
+
+| Id | Seconds | Credits | Kept |
+|---|---|---|---|
+| amb-birds-morning, amb-birds-afternoon | 30, 30 | 660 | both |
+| amb-fountain (take 1: a low bubbling under 700 Hz, no splash) | 30 | 330 | no |
+| amb-fountain-b (take 2, the splash first) | 30 | 330 | yes |
+| amb-cafe-few (near silent: -54 dB) | 30 | 330 | no: the round 1 cafe take is the few-people bed |
+| amb-cafe-busy | 30 | 330 | yes |
+| amb-museum-few (near silent, footsteps) | 30 | 330 | its footsteps, over the round 1 hall tone |
+| amb-museum-busy | 30 | 330 | yes |
+| amb-library-few, amb-library-few-r (both near silent, page turns) | 30, 30 | 660 | their events, over the cottage's room tone |
+| amb-library-busy | 30 | 330 | yes |
+| det-songbird-{robin,blackbird,wren,greattit,chaffinch,thrush} | 8 each | 528 | all six |
+
+**The finish** (`gen_ambient.py --round 2 --finish`, then `master.py`):
+- `art/audio/clean_bed.py --debuzz`: ElevenLabs' sound model leaves a steady 200 Hz harmonic series in many takes (up to 30 dB over the noise beside it: David's "background buzz" in the light rain). Each harmonic up to 8 kHz that stands 6 dB or more over its neighbours gets a narrow notch. It runs on every round 2 bed and on the kept beds whose cards were not approved as is (insects, house, forest leaves, ruins air, village murmur, wharf pilings). The approved-as-is beds (mountain wind, snow hush, heavy rain, wind) are untouched; the snow hush still carries the buzz at 16 dB.
+- The light rain ("a lil crackly should sound deeper"): `--decrackle 1.8` turns the 2 ms frames above 2.5 kHz that stand over 1.8 times their 100 ms median down to it (the high ticks fall from 3.4 to 0.9 a second, the heavy rain's rate), then a 110 Hz high-pass, -6 dB above 2.5 kHz, a 7.5 kHz low-pass and +6 dB round 700 Hz.
+- The morning chorus swells over its 30 s, so its last 4 s crossfade into its start (`--xfade`).
+- Filters run on the bed wrapped round (2 s of each end on the other side), in `clean_bed.py` and in `master.py` for ambience, so a loop's seam never meets a filter's start-up.
 
 ## 6. Evidence
 
