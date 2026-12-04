@@ -34,9 +34,9 @@ end
 local function yawM(deg) return K.euler({ 0, deg, 0 }) end
 local function rotY(v, deg) return K.app(yawM(deg), v) end
 
--- A gait's pose turned sideways: the feet's ground path 90 degrees, the hips 60 into the travel, the chest and head
--- facing forward again, the legs re-solved so the planted foot still holds.
-local function turned(base, sign)
+-- A gait's pose turned sideways: the feet's ground path 90 degrees, the hips 60 into the travel and brought up `lift`
+-- degrees, the chest and head facing forward again, the legs re-solved so the planted foot still holds.
+local function turned(base, sign, lift)
 	local turn, back = 90 * sign, 60 * sign
 	return function(t)
 		local b = base(t)
@@ -49,6 +49,7 @@ local function turned(base, sign)
 		end
 		local p = copy(b)
 		p.missLeft, p.missRight = nil, nil
+		p.LowerTorso[1] = (p.LowerTorso[1] or 0) + (lift or 0)
 		p.LowerTorso[2] = (p.LowerTorso[2] or 0) + 60 * sign
 		local sh = rotY({ p.LowerTorso[4] or 0, 0, p.LowerTorso[6] or 0 }, turn)
 		p.LowerTorso[4], p.LowerTorso[6] = sh[1], sh[3]
@@ -66,12 +67,13 @@ end
 -- placement is a bit unnatuiral and the arm swings"), so it survives a re-derive from new gaits. Turning the hips
 -- carries the gait's forward chest lean round into a sideways tilt and the head with it. So: the chest takes the gait's
 -- own chest turn, yawed only CHEST_YAW into the travel; the head takes the gait's own head turn (level, facing the
--- lock's forward).
+-- lock's forward). A gait leaning far forward (the jog, 56 degrees) is brought up `lift` degrees, hips and chest,
+-- and its head (25 to 32 down) `headLift`.
 -- The arms (round 3, David: "keep arms down and more relaxed"): each upper arm hangs by her side in her root's frame,
 -- `out` degrees off her hip and `back` behind it, swaying `sway` degrees fore and aft in time with the gait's own arm
 -- swing; the elbow softly bent `elbow`, the hand in line. No guard, no swing across the body.
 local CHEST_YAW = 12
-local HANG = { walk = { out = 13, back = 3, sway = 6, elbow = 14 }, jog = { out = 14, back = 2, sway = 10, elbow = 30 } }
+local HANG = { walk = { out = 13, back = 3, sway = 6, elbow = 14, lift = 0, headLift = 0 }, jog = { out = 14, back = 2, sway = 10, elbow = 30, lift = 40, headLift = 22 } }
 local R = require(script.Parent.HerRig)
 local function armDir(b, sd)
 	local d = K.sub(K.fk(b, sd .. "LowerArm"), K.fk(b, sd .. "UpperArm"))
@@ -93,10 +95,10 @@ local function strafeFix(strafe, base, len, sign, arms)
 		local p, b = strafe(t), base(t)
 		local Rlt = select(2, K.fk(p, "LowerTorso"))
 		local Rsc = mul(K.euler(p.Spine or {}), K.euler(p.Chest or {}))
-		local ut = K.angles(mul(mul(T3(Rlt), mul(yawM(CHEST_YAW * sign), select(2, K.fk(b, "Chest")))), T3(Rsc)))
+		local ut = K.angles(mul(mul(T3(Rlt), mul(yawM(CHEST_YAW * sign), mul(K.euler({ arms.lift, 0, 0 }), select(2, K.fk(b, "Chest"))))), T3(Rsc)))
 		p.UpperTorso = { ut[1], ut[2], ut[3] }
 		local Rch = select(2, K.fk(p, "Chest"))
-		p.Head = K.angles(mul(T3(Rch), select(2, K.fk(b, "Head"))))
+		p.Head = K.angles(mul(T3(Rch), mul(K.euler({ arms.headLift, 0, 0 }), select(2, K.fk(b, "Head")))))
 		for _, sd in { "Left", "Right" } do
 			local s = math.clamp((armDir(b, sd) - swing[sd][1]) / swing[sd][2], -1, 1)
 			local o, a = math.rad(arms.out), math.rad(arms.back + arms.sway * s)
@@ -454,10 +456,10 @@ end
 -- The clips: the two gaits turned into the four strafes, the two back-pedals, and the four dashes.
 local W, J = L.clips.Walk.len, L.clips.Jog.len
 T.clips = {
-	StrafeL = { loop = true, len = W, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Walk.fn, 1), L.clips.Walk.fn, W, 1, HANG.walk) },
-	StrafeR = { loop = true, len = W, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Walk.fn, -1), L.clips.Walk.fn, W, -1, HANG.walk) },
-	StrafeJogL = { loop = true, len = J, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Jog.fn, 1), L.clips.Jog.fn, J, 1, HANG.jog) },
-	StrafeJogR = { loop = true, len = J, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Jog.fn, -1), L.clips.Jog.fn, J, -1, HANG.jog) },
+	StrafeL = { loop = true, len = W, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Walk.fn, 1, HANG.walk.lift), L.clips.Walk.fn, W, 1, HANG.walk) },
+	StrafeR = { loop = true, len = W, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Walk.fn, -1, HANG.walk.lift), L.clips.Walk.fn, W, -1, HANG.walk) },
+	StrafeJogL = { loop = true, len = J, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Jog.fn, 1, HANG.jog.lift), L.clips.Jog.fn, J, 1, HANG.jog) },
+	StrafeJogR = { loop = true, len = J, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Jog.fn, -1, HANG.jog.lift), L.clips.Jog.fn, J, -1, HANG.jog) },
 	WalkBack = { loop = true, len = W, step = 1 / 60, steady = true, fn = reversed(L.clips.Walk.fn, W, 8) },
 	JogBack = { loop = true, len = J, step = 1 / 60, steady = true, fn = reversed(L.clips.Jog.fn, J, 13) },
 	Dash = dashClip(DASH_KEYS, L.clips.Run.fn(0)),
