@@ -358,7 +358,8 @@ export class ClipRig {
    * seat or a slide. A held tool's hold wins over the one asked for (`motion.hold`, a grip's HoldIdle in the ruins).
    */
   private hold(delta: number, want: ClipName, asked: ClipName | null) {
-    const name = this.holdClip ?? asked;
+    // A hold this body lacks plays its stand-in (today's body: HoldShoulder as HoldTool), as clipFor does.
+    const ask = this.holdClip ?? asked, name = ask && !this.clips.has(ask) ? STAND_IN[ask] ?? ask : ask;
     if (name && this.clips.has(name)) this.holdShown = name;
     if (this.fadeK !== null) { this.holdMixed(delta, name); return; }
     const on = !!name && HOLD_OVER.has(want) && !this.oneShot && !this.upperClip;

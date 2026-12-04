@@ -137,6 +137,11 @@ function makeLine() {
 }
 
 /** `body` is the angler's height and `gear` the size of what it holds against today's (ModelBody grows both). */
+
+/** A bigger angler with a bigger rod throws farther (her 2 m body: about twice as far). Module scope: the react compiler forbids writing through hook values. */
+function setReach(f: FishingState | null | undefined, body: number, gear: number) {
+  if (f && f.phase === "charging") f.reach = (body / 1.36) * Math.sqrt(gear);
+}
 export default function FishingRig({ motion, rod, hands, body = 1.36, gear = 1 }: {
   motion: RefObject<CharacterMotion>; rod: THREE.Object3D; hands: { R: THREE.Object3D; L: THREE.Object3D }; body?: number; gear?: number }) {
   const scene = useThree(s => s.scene);
@@ -176,9 +181,7 @@ export default function FishingRig({ motion, rod, hands, body = 1.36, gear = 1 }
   }, [scene, rig]);
   useFrame((state, dt) => {
     const now = performance.now();
-    const f = motion.current?.fishing;
-    // A bigger angler with a bigger rod throws farther (her 2 m body: about twice as far).
-    if (f && f.phase === "charging") f.reach = (body / 1.36) * Math.sqrt(gear);
+    setReach(motion.current?.fishing, body, gear);
     step(rig, motion.current, rod, tipLocal, rig.bang, particles.pool, state.camera, state.gl.domElement.height, Math.min(dt, 0.1), now);
     showCatch(rig, motion.current, hands, headRef.current, now);
   });
@@ -256,7 +259,7 @@ function step(r: Rig, m: Readonly<CharacterMotion> | null, rod: THREE.Object3D, 
     hanging = shown = lineOn;
   } else if (f.phase === "swing") {
     if (!r.released) { r.released = true; r.from.copy(lineOn ? r.at : r.tip); }
-    const k = (t - rel) / flightTime(Math.hypot(f.landX - r.from.x, f.landZ - r.from.z));
+    const k = (t - rel) / flightTime(Math.hypot(f.landX - r.from.x, f.landZ - r.from.z), f.reach);
     if (k < 1) {
       flightAt(f, r.from.x, r.from.y, r.from.z, k, r.pose);
       wx = k * 5.5; wz = Math.sin(k * 3) * 0.5; // tumbling through the air

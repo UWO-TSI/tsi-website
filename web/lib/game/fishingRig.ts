@@ -110,8 +110,9 @@ export function castBeat(f: FishingState, phase: CastPhase, now: number): Fishin
 const SWING = CLIP_BY_NAME.get("CastSwing");
 /** Seconds from the cast to the bobber leaving the rod's tip: CastSwing's release key at the cast's rate. */
 export const releaseAfter = (rate: number) => ((SWING?.release ?? 0.32) * (SWING?.length ?? 0.8)) / rate;
-/** The bobber's flight from the tip to the water (s): a longer throw hangs longer (up to a second: her long cast). */
-export const flightTime = (distance: number) => Math.min(1.0, 0.36 + 0.055 * distance);
+/** The bobber's flight from the tip to the water (s): a longer throw hangs longer, up to 0.75 s (a second on her long
+ * cast: `reach` over 1, her body's). */
+export const flightTime = (distance: number, reach = 1) => Math.min(reach > 1 ? 1.0 : 0.75, 0.36 + 0.055 * distance);
 /** How high the throw arcs over the straight line (u). */
 export const arcHeight = (distance: number, power: number) => 0.45 + 0.45 * power + 0.08 * distance;
 /** How long the bobber takes to come home to the rod's tip when a cast ends (s); then the cast is over. */

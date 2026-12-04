@@ -7,6 +7,7 @@ import { getPeacefulTarget } from "@/lib/game/peacefulNear";
 import { HOME_S, castBeat, live, newCast, throwCast, type FishingState } from "@/lib/game/fishingRig";
 import { readHoldUpCatch } from "@/lib/game/fishingPrefs";
 import { FISH, isTrophy, type HookTier } from "@/lib/game/fishing";
+import { playerBody } from "@/lib/game/character/herBody";
 import { SEAT_CLIPS, isLoop, type CharacterMotion, type ClipName } from "@/lib/game/character/clips";
 
 /**
@@ -32,7 +33,9 @@ import { SEAT_CLIPS, isLoop, type CharacterMotion, type ClipName } from "@/lib/g
 const ACT_CLIP = { bug: "Net", dig: "Dig", mine: "Strike", forage: "Forage" } as const;
 /** The net's two swings, taken in turn (lane body-2m page 6 round 3): the sweep across (Net), then the swing down from overhead (NetDown). Both share one length and contact, so the world's timing holds for either. */
 let netTurn = 0;
-const netSwing = (clip: ClipName): ClipName => (clip === "Net" && netTurn++ % 2 === 1 ? "NetDown" : clip);
+/** Her body (herBody.ts): the trophy raise, the net's second swing and the lean into a losing reel are her clips; today's body keeps its own. */
+const HER = playerBody() !== null;
+const netSwing = (clip: ClipName): ClipName => (HER && clip === "Net" && netTurn++ % 2 === 1 ? "NetDown" : clip);
 /** The held poses a cast leaves you in; the cast's end lets them go. */
 const FISHING_POSES = new Set<ClipName>(["CastWindup", "FishHold", "Reel", "ReelLose", "HoldUp", "Trophy"]);
 /** How long the turn to the camera takes when you show off a catch (s). */
@@ -77,7 +80,7 @@ export function useWorldClips(motion: RefObject<CharacterMotion>, face: (x: numb
         const d = (e as CustomEvent<{ model?: string; raw?: boolean; sizeCm?: number | null; boss?: boolean }>).detail, f = cast();
         // A boss catch (legendary, divine) is far too big to hold: it crashes down in the water (BossCreature) and you cheer.
         const showOff = readHoldUpCatch() && !d?.boss;
-        const trophy = showOff && isTrophy(RARITY_OF.get(d?.model ?? f?.catchModel ?? ""));
+        const trophy = HER && showOff && isTrophy(RARITY_OF.get(d?.model ?? f?.catchModel ?? ""));
         if (f) {
           castBeat(f, "landed", performance.now());
           f.catchModel = d?.boss ? null : d?.model ?? f.catchModel; f.catchRaw = d?.raw ?? f.catchRaw; f.catchCm = d?.sizeCm ?? null; f.showOff = showOff; f.trophy = false; f.raise = trophy; f.raisedAt = -1;
@@ -158,8 +161,9 @@ function followCast(m: CharacterMotion | null, now: number) {
     // back inside as long: lean back against it (Reel). The debounce keeps a fish on the bar's edge from flickering.
     if (live.inside === f.losing) { if (now - f.sideAt > LOSE_DEBOUNCE_MS) { f.losing = !live.inside; f.sideAt = now; } }
     else f.sideAt = now;
-    m.pose = f.losing ? "ReelLose" : "Reel";
-    m.poseRate = f.losing ? (live.reeling ? 1.6 : 1) : live.reeling ? 1.35 : 0.7;
+    const losing = HER && f.losing;
+    m.pose = losing ? "ReelLose" : "Reel";
+    m.poseRate = losing ? (live.reeling ? 1.6 : 1) : live.reeling ? 1.35 : 0.7;
     return;
   }
   if (m.poseRate !== undefined) m.poseRate = undefined;
