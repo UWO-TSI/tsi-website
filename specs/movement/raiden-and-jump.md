@@ -242,3 +242,76 @@ dir, speed)` are unchanged (lane movement-tech's dash calls `trigger`: it streak
   (`recover`), never on a landing that ends on her feet.
 - Tests: `sim.test.ts` "with rollBelow, a running jump on flat ground lands on its feet and a running drop off a level
   still rolls".
+
+## Page 4: the jog slower, the jump higher, the roll from references, the target's own smear (2026-12-04)
+
+David's page 3 marks: jog-3 "should still slow down a bit more"; jump-3 "allow jump to jump higher and float in the air
+air time more, the roll animation needs rework, jump while running is buggy"; roll-3 "needs to be completely remade
+properly look and research what normally human anatomy looks like dyuring jump roll and find reference videos to use";
+sprint-3 "i dont want you to recreate the blur at this point i want you to take the blurred white effect, isolate it and
+connect it to our model".
+
+### Credits (ledger row 348)
+
+| Piece | Source | Creator |
+|---|---|---|
+| `web/public/assets/game/fx/sprint-smear.png` (her sprint's smear flipbook) | "First 2D VFX Test", the target video (`clips/0-target/13-...mp4`), frames 9, 10, 11, 18 and 19 | hovark_ (TikTok @hovark_) |
+
+Only the isolated white smear is in the repo (credits note beside it); no frame, rig or background.
+
+### The jog
+
+Shift 6.5 to **5.3 m/s**: Raiden's run at rate 0.71 (2.98 steps a second, 1.78 m a step, feet planted). The gaits by
+speed stay the geometric means: Jog from 3.09 m/s (back to Walk under 2.78), Run from 9.21 (back to Jog under 8.47).
+RunStart and RunStopL/R are re-derived from it (HerLoco `GAIT.jog`): RunStart's last frame is still Jog's first.
+
+### The jump
+
+| Her body (`MODEL_BODY_JUMP`) | Page 3 | Page 4 |
+|---|---|---|
+| jumpHeight, jumpApexTime | 1.45 m, 0.36 s | 1.75 m, 0.4 s |
+| fallGravity | 1.15 | 1.1 |
+| apexHangSpeed, apexHangGravity (the float while Space is held) | 2.6 m/s, 0.3 | 2.6 m/s, 0.16 |
+| Apex with Space held | 1.78 m | 2.55 m |
+| Airtime with Space held (flat ground) | 1.20 s | 1.98 s |
+| The float (under 2.6 m/s up or down) | 0.72 s | 1.42 s |
+| Landing speed | 8.7 m/s | 9.3 m/s |
+
+A tap still cuts the jump short (jumpCutGravity). Against the world: the deck is 1 m up, the village 3 m, the forest's
+tiers about 2.8 m, the move lab's ledge 1.5 m; the sim catches a ledge up to `grabReach` 1.15 m over her feet. A held
+jump clears a 2.5 m block outright, and with the grab she reaches a ledge about 3.7 m up: the 3 m village step and the
+forest tiers become climbable without their slopes. The obby (progression stage 3) is not built: its steps should be
+set against these numbers (gaps a jump clears, ledges a grab reaches), or her jump lowered for it.
+
+**The running jump bug, traced** (`mv6-jumptrace`: the clip she shows, the sim's mode, the long-jump flag, y and vy every
+frame): her Shift jog is the sim's `sprintSpeed`, so at the jog every jump was a long jump (`longJumpAt` 0.92 of it):
+0.45 m high and 0.37 s in the air, played as the wind-up crouch (Jump) in mid-air for 0.15 s and then AirFast (the arms
+thrown up and waving) for 0.2 s; Space held through the landing chained another at once (the bunny-hop), each starting
+from the wind-up crouch again. Fixed on her body: the long jump only from 0.92 of the round 2 sprint (`longJumpAt` 2.78
+of her jog, 14.7 m/s) and as high as her jump; a take-off faster than 1.5 of her walk leaves from the stride straight
+into Air's stretch (no wind-up clip, no anticipation hold; PlayerAvatar `RUN_TAKEOFF`), and so does a chained hop.
+
+### The roll
+
+Remade from references (lane file, "Roll references": Endless Reference's forward roll for the poses, the parkour
+tutorials and the JSSM study for the entry): forefeet, fold, reach, hands and the elbows giving, over the outside of
+the right forearm and across the back on the diagonal (the body turned 56 degrees about its front), the left hip, up
+on the folded left shin and the right foot, into a low run. 0.9 s (her `rollTime` 0.85): the time her body takes to
+roll the distance her 5.3 m/s carries her, so what touches the ground stays put (0.27 studs left over the whole roll,
+spread back out). Contact, in order: the right foot, the left, the right fist, the right forearm, the back, the left
+foot and shin, the right foot; never the head. Checked on her skinned mesh in Blender (`minz.py`): within 2.6 cm of the
+floor every 60th of a second but two samples (6.4 cm through, a fist and a foot, between keys). Fastest world turn of
+any bone 34 degrees a 60 fps frame (page 3: 36).
+
+### The smear (`limbSmear.ts`, `SHEET`)
+
+The target's white smear isolated: its frames keyed by brightness against the background's colour row by row (the
+sky, the floor and the grid fall out), the head masked by hand on the smear frames, the torso falling out by its grey;
+on the fringe frames only a band along the limb's trailing edge is kept (the block's solid face excluded). Frames 10
+and 19 are cut into the arms' arcs (round the shoulder) and the legs' arcs (round the hip) at the gap between them.
+Played on her: on a swap (a limb tip past 10 m/s) for 0.04 s her limbs hide, her torso ghosts, and the two pieces are
+drawn on her, the legs' at her hips and the arms' at her shoulders, the target's 2-stud limb (144 px) scaled to hers,
+laid along her heading and turned to face the camera; 10 and 19 alternate. Between swaps a limb faster than 5 m/s
+carries one of the fringes (9, 11, 18) along it on its trailing side. The isolation carries no other part of the frame
+except where a streak crossed the target's grey torso on frame 19: those streaks keep their grey (they are the smear
+seen through the torso), so that piece is greyer than the rest.
