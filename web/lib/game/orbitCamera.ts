@@ -7,7 +7,7 @@
  */
 import * as THREE from "three";
 import { pickCurvedSurface } from "./worldProjection";
-import { DEV_PITCH } from "./devWorldScale";
+import { CAM_PRESET, DEV_PITCH } from "./devWorldScale";
 
 /** Today's follow distance and tilt: (0, 7.4, −10.8) from the look point. */
 export const ORBIT_DISTANCE = Math.hypot(7.4, 10.8);
@@ -18,9 +18,9 @@ export const DEFAULT_PITCH = DEV_PITCH ?? Math.atan2(7.4, 10.8);
  * top of the frame looks 4° above level, so the bent sea's rim and a band of sky show; lower, the sea's far edge
  * and the empty space past the fog would.
  */
-export const PITCH_MIN = 0.35, PITCH_MAX = Math.max(0.82, DEV_PITCH ?? 0);
-/** Zoom (× the follow distance): the wheel's range; Z flips between 1 and ZOOM_OUT. */
-export const ZOOM_MIN = 0.6, ZOOM_MAX = 1.6, ZOOM_OUT = 1.4;
+export const PITCH_MIN = 0.35, PITCH_MAX = Math.max(0.82, DEV_PITCH ?? 0, CAM_PRESET?.pitchMax ?? 0);
+/** Zoom (× the follow distance): the wheel's range (dev ?campreset=: its own); Z flips between 1 and ZOOM_OUT. */
+export const ZOOM_MIN = CAM_PRESET?.zoom[0] ?? 0.6, ZOOM_MAX = CAM_PRESET?.zoom[1] ?? 1.6, ZOOM_OUT = 1.4;
 /** The Settings sheet's mouse sensitivity (× the rates below). */
 export const SENSITIVITY_MIN = 0.25, SENSITIVITY_MAX = 2.5;
 /** Radians per pixel of mouse (or two-finger drag), and per second of a held arrow key, at sensitivity 1. */

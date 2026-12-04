@@ -9,11 +9,39 @@
  */
 const q = process.env.NODE_ENV !== "production" && typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
 const num = (k: string) => { const v = Number(q?.get(k)); return v > 0 ? v : 1; };
+/**
+ * ?campreset=a|b|c (lane body-push round 2, for David to pick; ledger row 346: "change the camera to be higher up"):
+ * the follow camera fitted to her 2.07 m body. `aim`: the look point over her feet (m); `pitch`: the default tilt and
+ * `pitchMax` the top of the tilt band (rad); `cam`: the follow distance and look-ahead, times today's; `zoom`: the
+ * wheel's band, times that distance. The rooms (ROOM_CAM) take the aim, the cam and at least their own tilt.
+ * a: today's, sized for the 1.36 m body (the look 0.7 up). b: a moderate raise, her a fifth of the screen's height
+ * (character-run page 5: pitch 0.70, cam 0.75). c: the 0.80 tilt of character-run page 4, her a quarter of it (cam 0.56).
+ * b and c look at half her height (0.7 was about half of today's body) and zoom from over her shoulder (about 4 m) to
+ * today's widest (about 20 m).
+ */
+export const CAM_PRESETS = {
+  a: { aim: 0.7, pitch: Math.atan2(7.4, 10.8), pitchMax: 0.82, cam: 1, zoom: [0.6, 1.6] },
+  b: { aim: 1.05, pitch: 0.7, pitchMax: 0.95, cam: 0.75, zoom: [0.42, 2.0] },
+  c: { aim: 1.05, pitch: 0.8, pitchMax: 1.05, cam: 0.56, zoom: [0.5, 2.6] },
+} as const;
+const preset = q?.get("campreset");
+export const CAM_PRESET = preset && preset in CAM_PRESETS ? CAM_PRESETS[preset as keyof typeof CAM_PRESETS] : null;
 export const DEV_WORLD = num("world");
-export const DEV_CAM = num("cam");
+export const DEV_CAM = num("cam") * (CAM_PRESET?.cam ?? 1);
 /** ?pitch=<rad> (round 5): the follow camera's default tilt (today 0.60); null when not set. */
-export const DEV_PITCH = q?.get("pitch") ? num("pitch") : null;
+export const DEV_PITCH = q?.get("pitch") ? num("pitch") : CAM_PRESET?.pitch ?? null;
 /** The player's body scale in the world's own numbers. */
 export const DEV_BODY_SCALE = 1 / DEV_WORLD;
 /** The follow camera's reach (distance, look-ahead, look height) in the world's own numbers. */
 export const DEV_CAM_SCALE = DEV_CAM / DEV_WORLD;
+/** Where the follow camera looks over the feet, in the world's own numbers (today 0.7). */
+export const DEV_AIM = CAM_PRESET ? CAM_PRESET.aim / DEV_WORLD : 0.7 * DEV_CAM_SCALE;
+/**
+ * The rooms' camera (interiorShared.tsx): its eye `up` over the floor and `back` behind you, looking at `aim` up and
+ * `ahead` in front. Today 8.4 up and 7.2 back at 0.7 up and 1.2 ahead (11.4 m off, tilted 0.74); a preset refits it.
+ */
+export const ROOM_CAM = (() => {
+  if (!CAM_PRESET) return { up: 8.4, back: 7.2, aim: 0.7, ahead: 1.2 };
+  const p = CAM_PRESET, tilt = Math.max(Math.atan2(7.7, 8.4), p.pitch), d = Math.hypot(7.7, 8.4) * p.cam, ahead = 1.2 * p.cam;
+  return { up: p.aim + Math.sin(tilt) * d, back: Math.cos(tilt) * d - ahead, aim: p.aim, ahead };
+})();

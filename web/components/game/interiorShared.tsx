@@ -22,6 +22,7 @@ import { useMyLook } from "@/lib/game/character/lookStore";
 import { seatLift } from "@/lib/game/character/clips";
 import { easeFacing } from "@/lib/game/locomotion";
 import { BASE_FOV } from "./movement/moveFx";
+import { ROOM_CAM } from "@/lib/game/devWorldScale";
 
 export interface InteriorStation {
   id: string;
@@ -69,8 +70,8 @@ export function applyInteriorBackdrop(scene: THREE.Scene, color: string | null =
  * walking lens, so nothing swoops in from wherever the last scene left it.
  */
 export function snapInteriorCamera(camera: THREE.Camera, px: number, pz: number) {
-  camera.position.set(px, 8.4, pz - 7.2);
-  camera.lookAt(px, 0.7, pz + 1.2);
+  camera.position.set(px, ROOM_CAM.up, pz - ROOM_CAM.back);
+  camera.lookAt(px, ROOM_CAM.aim, pz + ROOM_CAM.ahead);
   if (camera instanceof THREE.PerspectiveCamera && camera.fov !== BASE_FOV) { camera.fov = BASE_FOV; camera.updateProjectionMatrix(); }
 }
 
@@ -89,9 +90,9 @@ export function followInteriorCamera(camera: THREE.Camera, px: number, pz: numbe
   const w = focusWeight(performance.now()) * 0.62;
   const tx = px + (focus.x - px) * w, tz = pz + (focus.z - pz) * w;
   camera.position.x = THREE.MathUtils.damp(camera.position.x, tx, 6, delta);
-  camera.position.y = THREE.MathUtils.damp(camera.position.y, py + 8.4, 6, delta);
-  camera.position.z = THREE.MathUtils.damp(camera.position.z, tz - 7.2, 6, delta);
-  camera.lookAt(tx, py + 0.7, tz + 1.2);
+  camera.position.y = THREE.MathUtils.damp(camera.position.y, py + ROOM_CAM.up, 6, delta);
+  camera.position.z = THREE.MathUtils.damp(camera.position.z, tz - ROOM_CAM.back, 6, delta);
+  camera.lookAt(tx, py + ROOM_CAM.aim, tz + ROOM_CAM.ahead);
 }
 
 /**

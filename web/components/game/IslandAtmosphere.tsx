@@ -27,7 +27,7 @@ import type { IslandPhase } from "@/lib/game/islandTime";
 import { setLeafTint, TREE_FRONT, TREE_LEAN, TREE_WIND, WORLD_SNOW } from "@/lib/game/modelMaterials";
 import { TERRAIN_SNOW } from "./grid/GridTerrain";
 import { WORLD_BEND } from "@/lib/game/curvedWorld";
-import { DEV_CAM_SCALE } from "@/lib/game/devWorldScale";
+import { DEV_AIM, DEV_CAM_SCALE } from "@/lib/game/devWorldScale";
 import { worldTime } from "@/lib/game/worldClock";
 import { sheddingTrees, windSpots, worldWind } from "@/lib/game/worldFx";
 import { WIND, WIND_STRENGTH, frontPhase, swellAt } from "@/lib/game/wind";
@@ -275,9 +275,9 @@ export function useFollowCamera(focus: React.RefObject<THREE.Vector3>, zoom: num
     const v = stepOrbit(dt, orbitKeys), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
     rig.ahead = THREE.MathUtils.damp(rig.ahead, scene?.aim && capture.state === "captured" ? AIM_AHEAD : LOOK_AHEAD, 6, dt);
     // The shake is across the screen and up; at yaw 0 that is world x, as before.
-    // DEV_CAM_SCALE: 1 in production (dev ?world= and ?cam=, lib/game/devWorldScale.ts).
+    // DEV_CAM_SCALE: 1 and DEV_AIM 0.7 in production (dev ?world=, ?cam= and ?campreset=, lib/game/devWorldScale.ts).
     const k = DEV_CAM_SCALE;
-    look.set(f.x + sy * rig.ahead * k + cy * shake.x, f.y + 0.7 * k + shake.y, f.z + cy * rig.ahead * k - sy * shake.x);
+    look.set(f.x + sy * rig.ahead * k + cy * shake.x, f.y + DEV_AIM + shake.y, f.z + cy * rig.ahead * k - sy * shake.x);
     const [ox, oy, oz] = orbitOffset(v.yaw, v.pitch, ORBIT_DISTANCE * b.zoom * v.zoom * k);
     camera.position.set(look.x + ox, look.y + oy, look.z + oz);
     if (scene) camera.position.y = Math.max(camera.position.y, scene.ground(camera.position.x, camera.position.z) + CLEARANCE);
