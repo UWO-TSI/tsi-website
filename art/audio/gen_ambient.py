@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Generate the ambient remix's layers with the ElevenLabs sound-generation API (specs/audio/ambient-remix.md 2, 5).
 
-  python3 -I art/audio/gen_ambient.py [--only id1,id2] [--take N] [--seconds-bed S]
+  python3 -I art/audio/gen_ambient.py [--round N] [--only id1,id2] [--take N] [--seconds-bed S]
 
 Each sound POSTs the sound-generation endpoint, reads the subscription's character_count before and after the call
-(the difference is the call's credits) and appends one line per call to art/audio/gen_ambient.log.tsv. The key is
+(the difference is the call's credits) and appends one line per call to the round's log (art/audio/gen_ambient.log.tsv for round 1,
+gen_ambient.r<N>.log.tsv after). The key is
 read from the keychain here and handed to curl through the XI environment variable, so it never enters argv, a file
 or a log. Before a call the script stops when the run's credits plus the last call's cost would pass the budget,
-printing CAP. A failed call is never retried: it may still have charged.
+printing CAP (15k for round 1, 12k for round 2, each counted on its own log). A failed call is never retried: it may
+still have charged.
 """
 import argparse
 import json
@@ -20,11 +22,11 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW = "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/amb-raw"
-LOG = os.path.join(ROOT, "art/audio/gen_ambient.log.tsv")
+LOG = os.path.join(ROOT, "art/audio/gen_ambient.log.tsv")  # round 1; main() points it at the round's own log
 API = "https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128"
 SUB = "https://api.elevenlabs.io/v1/user/subscription"
 MODEL = "eleven_text_to_sound_v2"
-CAP = 15000
+CAPS = {1: 15000, 2: 12000}
 ENV = dict(os.environ)
 
 SOUNDS = [
@@ -64,6 +66,44 @@ SOUNDS = [
      "prompt": "A single small tree frog croaking a few times beside a pond at night, soft and close, quiet night."},
     {"id": "det-wood-creak", "kind": "detail", "seconds": 2.5, "loop": False,
      "prompt": "A single slow creak of an old wooden pier plank shifting under the swell, soft and low."},
+]
+
+# Round 2 (David's marks, 2026-12-04): real birds for the synthesised and looping bird beds, six longer single-species
+# songbird takes (the forest's "longer with more randomized sounds"), the fountain written from its model
+# (art/props/build_plaza_set.py plaza_fountain at the world's scale 0.75: a 6.8 m stone pool, a 2.4 m middle bowl at
+# 1.2 m, a 1.2 m upper bowl at 1.9 m and a bubbling top at 2.4 m; 10 streams fall 0.8 m from the upper bowl, 16 fall
+# 0.9 m from the middle bowl into the pool), and a few-people and a busy bed for each crowded interior.
+SOUNDS_R2 = [
+    {"id": "amb-birds-morning", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording at sunrise at the edge of an English woodland: a natural dawn chorus of songbirds at different distances, robins, blackbirds and wrens singing varied phrases, a few close, most far away, irregular and overlapping with natural pauses, open quiet air. No insects, no wind, no water, no voices."},
+    {"id": "amb-birds-afternoon", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording on a warm still summer afternoon in an open countryside meadow: a few songbirds singing far away in the hedgerows, sparse irregular phrases with long quiet gaps, soft open air. No insects, no crickets, no wind, no water, no voices."},
+    {"id": "amb-fountain", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording two metres from a three-tier stone fountain in a quiet village square, about two and a half metres tall: water bubbles up from the top and overflows a small upper bowl, ten thin streams fall about eighty centimetres from its rim into a wider middle bowl, and sixteen streams fall about a metre from the middle bowl's rim into a wide round stone pool seven metres across. Many overlapping streams splashing at two heights, a full soft curtain of falling water with bright splashes on the shallow pool, steady and gentle. No voices, no birds, no wind, no traffic."},
+    {"id": "amb-cafe-few", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording inside a small quiet cafe with only three or four customers: one or two soft indistinct conversations at nearby tables, long calm pauses, an occasional ceramic cup set down on a saucer, a spoon stirring. No music, no clear words, no espresso machine, no traffic."},
+    {"id": "amb-cafe-busy", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording inside a small busy cafe full of customers: many overlapping indistinct conversations and soft laughter filling the room, cups and saucers clinking, chairs shifting on a wooden floor, a lively warm murmur. No music, no clear words, no espresso machine."},
+    {"id": "amb-museum-few", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording in a large quiet stone museum hall with only a few visitors: slow footsteps echoing on a stone floor across the hall, a faint distant whisper, the spacious reverberant hush of a high-ceilinged room. No music, no clear words, no ventilation hum, no announcements."},
+    {"id": "amb-museum-busy", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording in a large stone museum hall with many visitors: many people walking slowly on a stone floor, soft overlapping hushed conversations echoing under a high ceiling, a gentle reverberant murmur of a crowd. No music, no clear words, no announcements, no children shouting."},
+    {"id": "amb-library-few", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Room tone in a quiet wooden library reading room with a few people reading: a page turning now and then, a chair creaking softly, a book set down on a wooden table, a quiet warm hush. No voices, no music, no ventilation hum, no clock ticking."},
+    {"id": "amb-library-busy", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording in a busy library reading room with many people studying: pages turning, pencils writing on paper, soft footsteps on a wooden floor, books set on tables, quiet whispering, chairs moving. No clear words, no music, no keyboard typing, no clock ticking."},
+    {"id": "det-songbird-robin", "kind": "detail", "seconds": 8, "loop": False,
+     "prompt": "A single European robin singing its varied, wistful warbling song from a branch nearby in a quiet garden, natural field recording, a few phrases then silence. No other birds."},
+    {"id": "det-songbird-blackbird", "kind": "detail", "seconds": 8, "loop": False,
+     "prompt": "A single common blackbird singing a slow, mellow, fluting song from a treetop at the edge of a quiet wood, natural field recording. No other birds."},
+    {"id": "det-songbird-wren", "kind": "detail", "seconds": 8, "loop": False,
+     "prompt": "A single wren singing its loud fast trilling song from a low hedge, natural field recording in a quiet countryside lane. No other birds."},
+    {"id": "det-songbird-greattit", "kind": "detail", "seconds": 8, "loop": False,
+     "prompt": "A single great tit singing its clear two-note teacher-teacher song several times from a tree in a quiet park, natural field recording. No other birds."},
+    {"id": "det-songbird-chaffinch", "kind": "detail", "seconds": 8, "loop": False,
+     "prompt": "A single chaffinch singing its cheerful descending rattling song twice from a branch in a quiet wood, natural field recording. No other birds."},
+    {"id": "det-songbird-thrush", "kind": "detail", "seconds": 8, "loop": False,
+     "prompt": "A single song thrush singing bright short phrases, each repeated two or three times, from a treetop in a quiet garden in the evening, natural field recording. No other birds."},
 ]
 
 # The beds' chosen takes and extra EQ (the review's spectrogram picks). --finish filters the raw into a 48 kHz stereo
@@ -175,6 +215,7 @@ def run_finish():
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--round", type=int, default=2)
     ap.add_argument("--only", default="")
     ap.add_argument("--take", type=int, default=1)
     ap.add_argument("--seconds-bed", type=float, default=30)
@@ -185,23 +226,29 @@ def main():
         run_finish()
         return
 
+    global LOG
+    if args.round > 1:
+        LOG = os.path.join(ROOT, f"art/audio/gen_ambient.r{args.round}.log.tsv")
+    cap = CAPS[args.round]
+    sounds = SOUNDS if args.round == 1 else SOUNDS_R2
     only = {s for s in args.only.split(",") if s}
     os.makedirs(RAW, exist_ok=True)
     ENV["XI"] = read_key()
     total, last = logged_total()
 
-    for sound in SOUNDS:
+    for sound in sounds:
         if only and sound["id"] not in only:
             continue
         seconds = args.seconds_bed if sound["kind"] == "bed" else sound["seconds"]
-        if total + last > CAP:
+        if total + max(last, int(seconds * 11)) > cap:
             print(f"CAP {total}")
             break
         raw = os.path.join(RAW, f'{sound["id"]}-{args.take}.mp3')
         before = credits()
         status = generate(sound["prompt"], seconds, sound["loop"], raw)
         after = wait_for_credits(before)
-        spent = (after - before) if (before is not None and after is not None) else 0
+        # An unread counter is booked at the measured rate (about 11 credits a second), so the cap still holds.
+        spent = (after - before) if (before is not None and after is not None) else int(round(seconds * 11))
         with open(LOG, "a") as f:
             f.write(f'{sound["id"]}\t{args.take}\t{seconds}\t{spent}\t{status}\t{raw}\n')
         total += spent
