@@ -72,4 +72,33 @@ So:
 
 ## Status
 
-- (new)
+- Spec: `specs/audio/ambient-remix.md` (environment map, layer tables, curves, buses, piano bus, demo mix, credits log).
+- Sounds: 19bc524aa. 13 ElevenLabs beds and 5 detail pairs, 7,954 credits (cap 15k). The old `bed-*` beds are deleted except `bed-wind`. `amb-rain.ogg` is kept only for the page's comparison; delete it after David's pick.
+- Code: 4fe234878. `web/lib/game/ambientRemix.ts`, the buses, piano bus and demo mix in `audio.ts`, `useAmbientRemix` in `useAudio.ts`, and `AudioController.tsx`. Gates: tsc and eslint clean; vitest 57 passed.
+- Evidence: rendering (`web/scripts/ambientRender.ts`, `art/audio/render_remix.py`).
+
+## Coordinator's decisions (2026-12-04)
+
+- Row 339 replaces sky-ambient's synthesised-or-CC0 rule: ElevenLabs with literal field-recording prompts.
+- The generation cap is 15k credits: one take per bed, a second only on a failed check, two takes per one-shot.
+- The piano bus has to be ready for David's Suno track:
+  - loudness normalised against the beds;
+  - room character per environment;
+  - silence between plays;
+  - crossfades in and out.
+- A demo mix for the demo-videos lane: `AudioManager.demoMix`, `?demomix=`.
+
+## Next
+
+1. When the coordinator sends David's Suno piano file:
+   - master it into its slot with `python3 -I art/audio/master_piano.py <export> web/public/assets/audio/music/<block>.mp3`;
+   - add the file to `MUSIC_FILES` in `musicSchedule.ts`;
+   - re-render the piano clips and the walk-through with it.
+2. After David's marks, delete `amb-rain.ogg` (or whatever loses).
+
+## Tools and gotchas
+
+- This machine's ffmpeg has no `drawtext`. Label frames with PIL, or with ImageMagick and `-font /System/Library/Fonts/Supplemental/Arial.ttf`.
+- Judge sound takes from spectrograms (`showspectrumpic`), not sample-level click counts: noise beds and sparse one-shots fool those.
+- ElevenLabs sound generation cost about 11 credits a second (330 for a 30 s bed). The key is in the keychain under `elevenlabs-api-key`, read inside `art/audio/gen_ambient.py`.
+- On 2026-12-04 another lane's `rm -rf .*` deleted this worktree once. Keep drafts in the scratchpad until they're committed.
