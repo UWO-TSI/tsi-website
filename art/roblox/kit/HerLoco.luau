@@ -473,16 +473,16 @@ L.stopX = stopX
 -- human anatomy looks like dyuring jump roll and find reference videos to use"). A parkour shoulder roll keyed on real
 -- references (lane file, "Roll references"): Endless Reference's forward roll (side view, 25 fps) for the poses and
 -- their order, the parkour tutorials (StormFreerun, Ryan Doyle) for the drop entry. Off a fall at speed: the forefeet
--- take the landing and the knees fold deep as the chest comes over them (0 to 0.11 s); both arms reach ahead and down,
--- the right leading, the head turned and bent to the left, out of the way (0.21 s); the hands meet the ground and the
--- elbows give (0.25 s) as the back leg drives her hips up and over; she rolls over the outside of the right forearm and
--- across her back on the diagonal to the left hip, legs tucked (0.31 to 0.45 s), the body turned 56 degrees about its
+-- take the landing and the knees fold deep as the chest comes over them (0 to 0.13 s); both arms reach ahead and down,
+-- the right leading, the left leg pushing back long, the head turned and bent to the left, out of the way (0.23 s); the hands meet the ground and the
+-- elbows give (0.28 s) as the back leg drives her hips up and over; she rolls over the outside of the right forearm and
+-- across her back on the diagonal to the left hip, legs tucked (0.34 to 0.5 s), the body turned 56 degrees about its
 -- front so the right shoulder to left hip line is what rolls; she comes up on the left shin folded under her and the
--- right foot planted (0.54 to 0.67 s) and rises into a low run (0.82 s). Ground contact every frame: the lowest of her
+-- right foot planted (0.6 to 0.74 s) and rises into a low run (0.9 s). Ground contact every frame: the lowest of her
 -- skin's points (ROLL_SURF, measured on her body) rests on the floor, the head never among them; and the clip carries
--- her back against her own travel (`ROLL_V`) so whatever touches the ground stays where it touched. 0.82 s is the time
+-- her back against her own travel (`ROLL_V`) so whatever touches the ground stays where it touched. 0.9 s is the time
 -- her body takes to roll the distance her landing speed carries her (shorter, and her contact skated).
-local ROLL_LEN = 0.82
+local ROLL_LEN = 0.9
 local ROLL_V = 5.3 / 0.33693 -- studs a second: her speed through the roll (her jog's off a ledge; rollSpeed 5 at least)
 local ROLL_A = 0
 L.ROLL_V, L.ROLL_A = ROLL_V, ROLL_A
@@ -528,11 +528,11 @@ local ROLL_KEYS = {
 	-- the fold: a deep squat over the feet, chest well over the knees, both arms reaching down ahead (the right further)
 	{ 0.14, rollPose(legs(100, -122, 34, 92, -116, 30, 0), rollArm("Right", 112, 6, 18), rollArm("Left", 96, 2, 30), { -38, 8, -4 }, { -22, 22, 0 }) },
 	-- the reach: hands to the ground ahead, the head turned left and tucked, the left leg pushing back long
-	{ 0.26, rollPose(legs(46, -40, 30, 108, -128, 30, 0), rollArm("Right", 138, 12, 34), rollArm("Left", 124, 6, 46), { -40, 12, -10 }, { -24, 24, 56 }) },
+	{ 0.26, rollPose(legs(-24, -18, 30, 104, -126, 30, 0), rollArm("Right", 138, 12, 34), rollArm("Left", 124, 6, 46), { -40, 12, -10 }, { -24, 24, 56 }) },
 	-- the arms give: elbows folding as the right shoulder goes down between the hands
-	{ 0.31, rollPose(legs(66, -80, 28, 96, -120, 28, 0), rollArm("Right", 96, 10, 108), rollArm("Left", 92, 8, 104), { -40, 12, -10 }, { -24, 24, 58 }) },
+	{ 0.31, rollPose(legs(-8, -36, 24, 98, -122, 28, 0), rollArm("Right", 96, 10, 108), rollArm("Left", 92, 8, 104), { -40, 12, -10 }, { -24, 24, 58 }) },
 	-- the shoulder: hips driven up and over, legs folding up behind, the right arm sweeping through along the roll
-	{ 0.38, rollPose(legs(92, -128, 24, 70, -110, 24, 0), rollArm("Right", 150, 70, 130), rollArm("Left", 140, 60, 126), { -44, 12, -10 }, { -26, 24, 58 }) },
+	{ 0.38, rollPose(legs(40, -96, 20, 76, -104, 24, 0), rollArm("Right", 150, 70, 130), rollArm("Left", 140, 60, 126), { -44, 12, -10 }, { -26, 24, 58 }) },
 	-- the back: tucked tight, knees to chest, rolling along the diagonal
 	{ 0.52, rollPose(legs(118, -142, 22, 108, -136, 22, 0), rollArm("Right", 74, 26, 92), rollArm("Left", 70, 20, 96), { -26, 4, 0 }, { -40, 16, 20 }) },
 	-- the hip: sitting up out of it, the left leg folding under, the right foot coming down in front, the left hand back
