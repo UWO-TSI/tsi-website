@@ -379,3 +379,24 @@ walk, 4.5 m at the jog, 12 m from the sprint's long jump. The obby is not built:
   its material's colour); any see-through copy, lit at 0.45 or 0.8 or flat at 0.6, read as the sky's pale blue on
   beige, a dark skin and a red top alike (measured: about two thirds of the set opacity reaches the screen), so the
   ghost is gone. Shown on beige, a dark skin and a red top with navy trousers (dev `__bodyRoot` recolours).
+
+## Page 6: the smear on the whip, not after it (2026-12-04)
+
+David's sprint-5 mark: "the placement of the dash blur frame is not timed well, its a little late". Her sprint's whips
+(HerLoco `sprint`, the limbs' world turn sampled at 240 Hz) peak at its frames 0.75 and 10.75 (of 20 at 30 fps), about
+37,000 degrees a second. The swap fired when a limb tip passed 10 m/s, logged in game (dev `__smearLog`: each stage's
+start with the Run clip's frame):
+
+| | Pre-frame starts | Full frame starts | Full frame ends |
+|---|---|---|---|
+| Before, 16 m/s (rate 1) | 0.7 frames (24 ms) before the peak | (0.5 frames, 16 ms, after) | |
+| Before, 20 m/s raised (rate 1.25) | 0.7 frames (19 ms) before | 0.85 frames (23 ms) after | 2.35 frames (63 ms) after |
+| Before, dash into sprint | 0.5 frames (17 ms) before | | |
+| After, 16 m/s | 2.2 frames (73 ms) before | (1 frame, 33 ms, before) | |
+| After, 20 m/s raised | 2.2 frames (59 ms) before | 1 frame (26 ms) before | 0.25 frames (7 ms) after |
+| After, dash into sprint | 2.0 frames (65 ms) before | | |
+
+Now, given the sprint clip's phase (`ClipRig.phaseOf("Run")`), a swap plays on the clip's own frames: the pre-frame
+from `SMEAR_LEAD` (1) + 1.2 frames before each peak in `SWAP_PEAKS`, the full frame for the 1.2 frames from 1 frame
+before it, so the full frame covers the peak and the pre-frame sits on the split before the whip, as the target's 9 and
+10. Without a phase (another caller) it still fires on a fast tip. Strip: `specs/evidence/movement/page-6/sprint6_timing.jpg`.
