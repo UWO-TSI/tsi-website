@@ -14,6 +14,7 @@ real generated SFX are pending.
 | Rare tell, bug flees, net through the air | `confirm` (1.9, 0.22) once in range; `footstep` (1.7, 0.45); `footstep` (1.5, 0.45) | `VillageLife.tsx`, `DefaultIslandWorld.tsx` |
 | Flower pick on the applicant island | `confirm` | `FlowerPickFX.tsx` |
 | Puddle step (rain) | `footstep` (1.35, 1.1) | `lib/game/movement/juice.ts` |
+| Dropping into a slide | `vb-dive` (1.15, 0.55) under `slide-scrape` (1, 0.5) and `footstep` (0.6, 0.6); out of a dash `blip4` (0.8, 0.6) too | `PlayerAvatar.tsx` |
 | Museum donation settles, guided glide lands | `confirm` (1.25, 0.55); `confirm` (0.9, 0.8) | `MuseumInterior.tsx`, `GlideGuide.tsx` |
 | A fish given at the sushi bar: its stamp lands on the menu | `stamp-heavy` (synthesised: `art/audio/synth_stamp.py`), at the hit | `SushiSheets.tsx` (BoostTrack `onLand`) |
 | Shop till counting | `click` (1.65 rising, 0.3; the last 0.5) | `ShopCounter.tsx` |

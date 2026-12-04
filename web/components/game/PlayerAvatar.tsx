@@ -569,7 +569,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
           f.punch = Math.max(f.punch, j.slideKick * (e.kind === "slide" ? 1 : 1.3)); f.sqv -= 3.5 * j.squash; f.dipV -= 1.1 * j.camDip; f.slideT = 0;
           slideBurst(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, j.slideBurst * (e.kind === "dashslide" ? 1 : e.kind === "landslide" ? 0.7 : 0.6));
           if (e.kind === "dashslide") playSFX("blip4", 0.8, 0.6);
-          playSFX("vb-dive", 1.15, 0.55); playSFX("footstep", 0.6, 0.6); break;
+          playSFX("vb-dive", 1.15, 0.55); playSFX("slide-scrape", 1, 0.5); playSFX("footstep", 0.6, 0.6); break;
         }
         case "stand": if (!m.play) m.play = state.crouch ? "SlideStand" : "SlideUp"; playSFX("footstep", 1.1, 0.55); break;
         case "jump": case "long": case "dashjump": {
@@ -713,11 +713,13 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
     f.dashT = state.dashT;
     // The dash cooldown as wind at the heels: a wisp circling the feet that gathers as it fills, lifting away with a glint when it's back.
     const spent = !sitting && aloft && state.airDashes >= t.airDashes, dashReady = !!sitting || (state.dashCd <= 0 && !spent && state.mode !== "recover");
+    // Not through a slide (round 5, David: "remove the circle effect thing in the very beginning"): no wisp, and the dash comes back quietly.
+    const sliding = state.mode === "slide";
     if (!dashReady && !spent && state.dashT <= 0) {
       f.cdT += dt; f.wispT -= dt;
-      if (f.wispT <= 0) { f.wispT = 0.06; cooldownWisp(pool, x, y, z, 1 - state.dashCd / Math.max(0.01, t.dashCooldown), f.cdT, j.cooldown); }
+      if (f.wispT <= 0 && !sliding) { f.wispT = 0.06; cooldownWisp(pool, x, y, z, 1 - state.dashCd / Math.max(0.01, t.dashCooldown), f.cdT, j.cooldown); }
     }
-    if (dashReady && !f.ready && !sitting) dashBack(pool, x, y, z, j.cooldown);
+    if (dashReady && !f.ready && !sitting && !sliding) dashBack(pool, x, y, z, j.cooldown);
     f.ready = dashReady;
     // Pushing into the sea (world audit item 21): water stays a wall, so a little splash at the toes as you meet it,
     // a ripple there every so often while you keep pushing, and the body leans back (below).

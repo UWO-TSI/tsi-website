@@ -102,10 +102,11 @@ describe("the slide's juice (specs/movement-slide.md)", () => {
     // Seeded from the spot: the same slide throws the same trail on every client.
     expect(beat("grass")).toEqual(beat("grass"));
   });
-  it("a dash- or land-slide sprays ahead; the slide-jump pops a ring of dust", () => {
+  it("a slide's drop kicks a small low puff ahead and the ground's grains; the slide-jump pops a ring of dust", () => {
     const p = new ParticlePool(64);
     slideBurst(p, "sand", 0, 0, 0, 0, 16);
-    expect(thrown(p)).toEqual(expect.arrayContaining(["dust", "sand"]));
+    expect(thrown(p)).toEqual(expect.arrayContaining(["dustLow", "sand"]));
+    expect(thrown(p)).not.toContain("dust");
     const q = new ParticlePool(64);
     slidePop(q, "soil", 0, 0, 0, 0, 14);
     expect(new Set(thrown(q))).toEqual(new Set(["dustLow"]));
