@@ -349,18 +349,19 @@ export const BEDS: readonly BedLayer[] = [
   { id: "wind-gusts", src: src("bed-wind.ogg"), base: 0.6, weather: w => smoothstep(0.4, 1, w.wind), bus: "outdoor" },
   { id: "snow-hush", src: src("amb-snow-hush.ogg"), base: 0.5, weather: w => w.snow, bus: "outdoor" },
   { id: "room-house", src: src("amb-room-house.ogg"), base: 0.5, envs: { house: 1 }, bus: "interior" },
-  { id: "cafe-few", src: src("amb-cafe-few.ogg"), base: 0.8, envs: { cafe: 1 }, crowd: "few", bus: "interior" },
+  { id: "cafe-few", src: src("amb-cafe-few.ogg"), base: 0.5, envs: { cafe: 1 }, crowd: "few", bus: "interior" },
   { id: "cafe-busy", src: src("amb-cafe-busy.ogg"), base: 0.8, envs: { cafe: 1 }, crowd: "busy", bus: "interior" },
   { id: "museum-few", src: src("amb-museum-few.ogg"), base: 0.5, envs: { museum: 1 }, crowd: "few", bus: "interior" },
   { id: "museum-busy", src: src("amb-museum-busy.ogg"), base: 0.6, envs: { museum: 1 }, crowd: "busy", bus: "interior" },
-  { id: "library-few", src: src("amb-library-few.ogg"), base: 0.5, envs: { library: 1 }, crowd: "few", bus: "interior" },
-  { id: "library-busy", src: src("amb-library-busy.ogg"), base: 0.6, envs: { library: 1 }, crowd: "busy", bus: "interior" },
+  { id: "library-few", src: src("amb-library-few.ogg"), base: 0.4, envs: { library: 1 }, crowd: "few", bus: "interior" },
+  { id: "library-busy", src: src("amb-library-busy.ogg"), base: 0.7, envs: { library: 1 }, crowd: "busy", bus: "interior" },
 ];
 
 /** The details (spec section 2, "Details"): short one-shots on their own random clocks. */
 export const DETAILS: readonly DetailLayer[] = [
   { id: "gull", srcs: [1, 2, 3, 4, 5, 6].map(n => src(`det-gull-${n}.ogg`)), gain: 0.35, every: [12, 35], envs: { wharf: 1, sea: 0.6 }, curve: "ACTIVITY", damp: { rain: 0.4 }, bus: "outdoor" },
-  { id: "gull-beach", srcs: [1, 2, 3, 4, 5, 6].map(n => src(`det-gull-${n}.ogg`)), gain: 0.55, every: [5, 14], envs: { beach: 1 }, curve: "ACTIVITY", damp: { rain: 0.4 }, bus: "outdoor" },
+  // The beach is narrow (its weight peaks near 0.5 on land), so its gulls carry a high gain and a short clock.
+  { id: "gull-beach", srcs: [1, 2, 3, 4, 5, 6].map(n => src(`det-gull-${n}.ogg`)), gain: 0.9, every: [2, 6], envs: { beach: 1 }, curve: "ACTIVITY", damp: { rain: 0.4 }, bus: "outdoor" },
   { id: "songbird", srcs: ["thrush-1", "thrush-2", "thrush-3", "robin-1", "robin-2", "robin-3", "wcsparrow-1", "wcsparrow-2", "songsparrow-1", "songsparrow-2", "junco-1", "junco-2", "chickadee-1", "towhee-1", "bellingham-1"].map(b => src(`det-song-${b}.ogg`)), gain: 0.3, every: [8, 24], envs: { meadow: 1, forest: 1 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.2, snow: 0.5 }, bus: "outdoor" },
   { id: "finch", srcs: ["house-1", "house-2", "house-3", "house-4", "sparrow-1", "sparrow-2", "sparrow-3"].map(b => src(`det-finch-${b}.ogg`)), gain: 0.25, every: [6, 18], envs: { plaza: 1 }, curve: "ACTIVITY", season: "BIRDS", damp: { rain: 0.2, snow: 0.5 }, bus: "outdoor" },
   { id: "farbird", srcs: [1, 2, 3, 4, 5, 6, 7, 8].map(n => src(`det-farbird-${n}.ogg`)), gain: 0.22, every: [16, 45], envs: { ruins: 1 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.2, snow: 0.5 }, bus: "outdoor" },

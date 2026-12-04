@@ -189,7 +189,7 @@
   "path": [
    [
     30,
-    50
+    61
    ]
   ],
   "speed": 1.45
@@ -204,7 +204,7 @@
   "path": [
    [
     30,
-    50
+    61
    ]
   ],
   "speed": 1.45
@@ -219,7 +219,7 @@
   "path": [
    [
     30,
-    50
+    61
    ]
   ],
   "speed": 1.45
@@ -234,7 +234,37 @@
   "path": [
    [
     30,
-    50
+    61
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "plaza-fountain-day",
+  "label": "plaza \u00b7 day \u00b7 next to the fountain (5 m)",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "path": [
+   [
+    30,
+    45
+   ]
+  ],
+  "speed": 1.45
+ },
+ {
+  "id": "plaza-edge-day",
+  "label": "plaza \u00b7 day \u00b7 the plaza edge (16 m)",
+  "seconds": 20,
+  "season": "summer",
+  "weather": "clear",
+  "hour": 13,
+  "path": [
+   [
+    30,
+    66
    ]
   ],
   "speed": 1.45
