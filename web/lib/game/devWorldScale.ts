@@ -14,8 +14,9 @@ const num = (k: string) => { const v = Number(q?.get(k)); return v > 0 ? v : 1; 
  * the follow camera fitted to her 2.07 m body. `aim`: the look point over her feet (m); `pitch`: the default tilt and
  * `pitchMax` the top of the tilt band (rad); `cam`: the follow distance and look-ahead, times today's; `zoom`: the
  * wheel's band, times that distance. The rooms (ROOM_CAM) take the aim, the cam and at least their own tilt.
- * a: today's, sized for the 1.36 m body (the look 0.7 up). b: a moderate raise, her a fifth of the screen's height
- * (character-run page 5: pitch 0.70, cam 0.75). c: the 0.80 tilt of character-run page 4, her a quarter of it (cam 0.56).
+ * a: today's, sized for the 1.36 m body (the look 0.7 up). b: a moderate raise (character-run page 5's 0.70 tilt at
+ * cam 0.75). c: the 0.80 tilt of character-run page 4 (cam 0.56). At spawn, 1280x800, she is 0.16, 0.19 and 0.22 of
+ * the screen's height on a, b and c.
  * b and c look at half her height (0.7 was about half of today's body) and zoom from over her shoulder (about 4 m) to
  * today's widest (about 20 m).
  */

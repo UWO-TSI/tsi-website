@@ -644,14 +644,15 @@ Object.assign(SESSIONS, {
 // Lane body-push round 2, the camera page: the same four scenes on each follow-camera preset (?campreset=a|b|c,
 // lib/game/devWorldScale.ts CAM_PRESETS), her body, the game's own camera (no free camera), 1280x800: spawn, a walk
 // across the plaza, the pier cast, the cafe. Her share of the screen height at spawn (`measure`, 2.07 m).
+const LOOK0 = { "tsi.look.v1": "{}", "tsi.welcomed.v1": "1" }; // the default look on every load (a signed-out load rolls one)
 const camSet = k => ({
-  [`cam-${k}-spawn`]: { jpg: true, q: `body=girl&campreset=${k}`, steps: [{ wait: 3000 }, { measure: 2.0 / 2.07 }, { shot: `cam-${k}-spawn` }] },
-  [`cam-${k}-plaza`]: { jpg: true, q: `body=girl&campreset=${k}`, steps: [{ teleport: [31, 47, -PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 },
+  [`cam-${k}-spawn`]: { jpg: true, init: LOOK0, q: `body=girl&campreset=${k}`, steps: [{ wait: 3000 }, { measure: 2.0 / 2.07 }, { shot: `cam-${k}-spawn` }] },
+  [`cam-${k}-plaza`]: { jpg: true, init: LOOK0, q: `body=girl&campreset=${k}`, steps: [{ teleport: [31, 47, -PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 },
     { down: "w" }, { wait: 1800 }, { shot: `cam-${k}-plaza` }, { wait: 900 }, { up: "w" }, { wait: 300 }] },
-  [`cam-${k}-pier`]: { jpg: true, q: `body=girl&campreset=${k}&at=94,46`, init: HELD_ROD, catch: "fish_dace", steps: [
+  [`cam-${k}-pier`]: { jpg: true, q: `body=girl&campreset=${k}&at=94,46`, init: { ...HELD_ROD, ...LOOK0 }, catch: "fish_dace", steps: [
     { teleport: PIER }, { orbit: { yaw: PI / 2 + 0.5, zoom: 1 } }, { wait: 4000 },
     { fish: { hold: 1100, shots: { waiting: [`cam-${k}-pier`, 900], reeling: [`cam-${k}-pier-reel`, 1500] } } }, { wait: 1500 }] },
-  [`cam-${k}-cafe`]: { jpg: true, q: `body=girl&campreset=${k}&cafe=inside`, loose: true, steps: [{ wait: 6000 }, { keys: [["w", 700]] }, { wait: 1200 }, { shot: `cam-${k}-cafe` }] },
+  [`cam-${k}-cafe`]: { jpg: true, init: LOOK0, q: `body=girl&campreset=${k}&cafe=inside`, loose: true, steps: [{ wait: 6000 }, { keys: [["w", 700]] }, { wait: 1200 }, { shot: `cam-${k}-cafe` }] },
 });
 Object.assign(SESSIONS, camSet("a"), camSet("b"), camSet("c"));
 SESSIONS["r2-dash"].steps.splice(SESSIONS["r2-dash"].steps.findIndex(st => "traceOn" in st), 3,
