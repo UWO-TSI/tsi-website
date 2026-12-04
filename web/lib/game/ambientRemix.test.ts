@@ -109,9 +109,9 @@ describe("remixFrame", () => {
     for (const bed of BEDS) if (bed.bus === "outdoor" && !bed.heardIndoors) expect(inside.beds[bed.id]).toBe(0);
     const rainyInside = remixFrame(input({ x: 30, z: 50, interior: "house", interiorness: 1, weather: weatherMix("rain") }));
     expect(rainyInside.beds["rain-light"]).toBeGreaterThan(0);
-    expect(rainyInside.outdoorGain).toBeCloseTo(0.18, 6);
+    expect(rainyInside.outdoorGain).toBeCloseTo(0.5, 6);
     expect(remixFrame(input({ ...DEMO_SPOTS.beach, interior: "house", interiorness: 1 })).details["gull-beach"]).toBe(0);
-    expect(Math.abs(inside.outdoorLowpass - 700)).toBeLessThanOrEqual(1);
+    expect(Math.abs(inside.outdoorLowpass - 1200)).toBeLessThanOrEqual(1);
     expect(interiorOf("oracle")).toBe("museum");
     expect(interiorOf("shop")).toBe("library");
     expect(interiorOf("hq")).toBe("library");

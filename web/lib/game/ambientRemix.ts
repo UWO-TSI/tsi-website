@@ -504,8 +504,9 @@ export function remixFrame(input: RemixInput): RemixFrame {
   return {
     beds,
     details,
-    outdoorGain: 1 + (0.18 - 1) * i,
-    outdoorLowpass: logLerp(Math.min(logLerp(18000, 9000, input.weather.fog), logLerp(18000, 7000, input.weather.snow)), 700, i),
+    // Indoors only the rain comes through (the other outdoor beds are silent inside): faint and muffled, as through a roof.
+    outdoorGain: 1 + (0.5 - 1) * i,
+    outdoorLowpass: logLerp(Math.min(logLerp(18000, 9000, input.weather.fog), logLerp(18000, 7000, input.weather.snow)), 1200, i),
     interiorGain: i,
     interior: input.interior,
     piano: {

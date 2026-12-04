@@ -375,3 +375,20 @@ describe("the demo mix", () => {
     manager.stop();
   });
 });
+
+describe("the remix's first frame", () => {
+  it("sets the buses outright, so a game loaded indoors opens with no outdoor sound, then eases", async () => {
+    withContext();
+    const manager = new AudioManagerImpl();
+    manager.enable();
+    await settle();
+    const frame = { beds: {}, details: {}, outdoorGain: 0.18, outdoorLowpass: 700, interiorGain: 1, interior: "house" as const,
+      piano: { cutoff: 6000, highShelfDb: 0, lowShelfDb: 2, airWet: 0, roomWet: 0.2 } };
+    manager.setRemix(frame, 6);
+    const outdoor = FakeContext.gains.find(g => g.gain.events.some(e => e.value === 0.18))!;
+    expect(outdoor.gain.events).toContainEqual({ type: "setValueAtTime", value: 0.18 });
+    manager.setRemix({ ...frame, outdoorGain: 0.2 }, 6);
+    expect(outdoor.gain.events.at(-1)).toEqual({ type: "setTargetAtTime", value: 0.2 });
+    manager.stop();
+  });
+});

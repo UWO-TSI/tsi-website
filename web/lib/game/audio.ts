@@ -361,6 +361,7 @@ export class AudioManagerImpl {
   private outdoorBus: GainNode | null = null;
   private outdoorLowpass: BiquadFilterNode | null = null;
   private interiorBus: GainNode | null = null;
+  private remixPrimed = false;
   private ambienceBus: GainNode | null = null;
   private pianoIn: GainNode | null = null;
   /** One envelope gain per music element, so a crossfade never cuts the outgoing track's fade. */
@@ -618,14 +619,23 @@ export class AudioManagerImpl {
     const ctx = this.ctx;
     if (!ctx || !this.outdoorBus || !this.outdoorLowpass || !this.interiorBus) return;
     const t = ctx.currentTime;
-    this.outdoorBus.gain.setTargetAtTime(frame.outdoorGain, t, BUS_FADE_S);
-    this.outdoorLowpass.frequency.setTargetAtTime(frame.outdoorLowpass, t, BUS_FADE_S);
-    this.interiorBus.gain.setTargetAtTime(frame.interiorGain, t, BUS_FADE_S);
-    if (this.pianoLowpass) this.pianoLowpass.frequency.setTargetAtTime(frame.piano.cutoff, t, BUS_FADE_S);
-    if (this.pianoHigh) this.pianoHigh.gain.setTargetAtTime(frame.piano.highShelfDb, t, BUS_FADE_S);
-    if (this.pianoLow) this.pianoLow.gain.setTargetAtTime(frame.piano.lowShelfDb, t, BUS_FADE_S);
-    if (this.airSend) this.airSend.gain.setTargetAtTime(frame.piano.airWet, t, BUS_FADE_S);
-    if (this.roomSend) this.roomSend.gain.setTargetAtTime(frame.piano.roomWet, t, BUS_FADE_S);
+    // The first frame sets the buses outright. Easing from their defaults (outdoors, unfiltered) opened a game loaded
+    // indoors with a second of outdoor sound (David, round 3: "all audio clips start with a water sound").
+    const primed = this.remixPrimed;
+    this.remixPrimed = true;
+    const to = (param: AudioParam | undefined, value: number) => {
+      if (!param) return;
+      if (primed) param.setTargetAtTime(value, t, BUS_FADE_S);
+      else param.setValueAtTime(value, t);
+    };
+    to(this.outdoorBus.gain, frame.outdoorGain);
+    to(this.outdoorLowpass.frequency, frame.outdoorLowpass);
+    to(this.interiorBus.gain, frame.interiorGain);
+    to(this.pianoLowpass?.frequency, frame.piano.cutoff);
+    to(this.pianoHigh?.gain, frame.piano.highShelfDb);
+    to(this.pianoLow?.gain, frame.piano.lowShelfDb);
+    to(this.airSend?.gain, frame.piano.airWet);
+    to(this.roomSend?.gain, frame.piano.roomWet);
 
     // The duck: the piano bus's RMS dips the ambience by 1 dB, easing down over 0.4 s and back over 1 s.
     const target = duckTarget(this.pianoRms());
@@ -723,6 +733,7 @@ export class AudioManagerImpl {
       this.outdoorLowpass.connect(this.ambienceBus);
       this.outdoorBus = ctx.createGain();
       this.outdoorBus.gain.value = 1;
+      this.remixPrimed = false;
       this.outdoorBus.connect(this.outdoorLowpass);
       this.interiorBus = ctx.createGain();
       this.interiorBus.gain.value = 0;

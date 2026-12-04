@@ -165,7 +165,7 @@ def main():
         (outdoor if d["bus"] == "outdoor" else interior)[at:at + m] += stereo[:m]
 
     # ---- outdoor bus: 2nd-order Butterworth, cutoff following the smoothed frame, state carried ----
-    cutoff = one_pole(held(fvals("outdoorLowpass"), n), FADE_S, 18000.0)
+    cutoff = one_pole(held(fvals("outdoorLowpass"), n), FADE_S, frames[0]["outdoorLowpass"])
     n_blocks = int(np.ceil(n / BLOCK))
     sos_cache = None
     sos_cut = None
@@ -177,8 +177,10 @@ def main():
             sos_cache, sos_cut = signal.butter(2, fc, "low", fs=SR, output="sos"), fc
         for c in range(2):
             outdoor[lo:hi, c], states[c] = signal.sosfilt(sos_cache, outdoor[lo:hi, c], zi=states[c])
-    outdoor *= one_pole(held(fvals("outdoorGain"), n), FADE_S, 1.0)[:, None]
-    interior *= one_pole(held(fvals("interiorGain"), n), FADE_S, 0.0)[:, None]
+    # The buses start at the first frame (audio.ts sets them outright then), so a scene that opens indoors has no
+    # second of unfiltered outdoor sound at its start.
+    outdoor *= one_pole(held(fvals("outdoorGain"), n), FADE_S, frames[0]["outdoorGain"])[:, None]
+    interior *= one_pole(held(fvals("interiorGain"), n), FADE_S, frames[0]["interiorGain"])[:, None]
 
     # ---- piano ----
     piano = np.zeros((n, 2))
@@ -200,11 +202,11 @@ def main():
         if fade_out > 0:
             dry[m - fade_out:m] *= np.linspace(1, 0, fade_out)[:, None]
         # Tone: low-pass, high shelf at 6 kHz, low shelf at 250 Hz, each block redesigned from the smoothed frame.
-        cut = one_pole(held([f["piano"]["cutoff"] for f in frames], n), FADE_S, 9000.0)
-        high = one_pole(held([f["piano"]["highShelfDb"] for f in frames], n), FADE_S, 0.0)
-        low = one_pole(held([f["piano"]["lowShelfDb"] for f in frames], n), FADE_S, 0.0)
-        air = one_pole(held([f["piano"]["airWet"] for f in frames], n), FADE_S, 0.0)
-        room = one_pole(held([f["piano"]["roomWet"] for f in frames], n), FADE_S, 0.0)
+        cut = one_pole(held([f["piano"]["cutoff"] for f in frames], n), FADE_S, frames[0]["piano"]["cutoff"])
+        high = one_pole(held([f["piano"]["highShelfDb"] for f in frames], n), FADE_S, frames[0]["piano"]["highShelfDb"])
+        low = one_pole(held([f["piano"]["lowShelfDb"] for f in frames], n), FADE_S, frames[0]["piano"]["lowShelfDb"])
+        air = one_pole(held([f["piano"]["airWet"] for f in frames], n), FADE_S, frames[0]["piano"]["airWet"])
+        room = one_pole(held([f["piano"]["roomWet"] for f in frames], n), FADE_S, frames[0]["piano"]["roomWet"])
         toned = filtered(dry, [
             lambda lo: rbj_lowpass(cut[lo]),
             lambda lo: rbj_shelf(6000.0, high[lo], True),
