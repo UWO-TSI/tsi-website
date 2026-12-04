@@ -347,9 +347,9 @@ Object.assign(SESSIONS, {
 const mtRun = (tag, at, keys, lock = false) => ({ jpg: true, vp: [960, 600], q: P1, steps: [
   { teleport: at }, { orbit: { yaw: at[2], zoom: 0.5 } }, { wait: 2500 }, { hud: false }, ...(lock ? [{ keys: [["y", 60]] }] : []),
   { wait: 1200 }, { clip: `mt-${tag}` }, { wait: 500 }, { traceOn: true }, { keys }, { wait: 1300 }, { traceOff: true }, { clip: null }] });
-const mtSide = (tag, keys) => ({ jpg: true, vp: [960, 600], q: P1, steps: [
+const mtSide = (tag, keys, cam = {}) => ({ jpg: true, vp: [960, 600], q: P1, steps: [
   { teleport: [22.5, 43, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
-  { cam: { rel: true, world: true, dist: 4.4, off: PI, h: 1.1, look: 0.45 } }, { wait: 1500 }, { clip: `mt-${tag}` },
+  { cam: { rel: true, world: true, dist: 4.4, off: PI, h: 1.1, look: 0.45, ...cam } }, { wait: 1500 }, { clip: `mt-${tag}` },
   { wait: 500 }, { traceOn: true }, { keys }, { wait: 1000 }, { traceOff: true }, { clip: null }] });
 Object.assign(SESSIONS, {
   "mt-dash": mtRun("dash", [23.5, 47, PI], [["q", 60], ["w", 500], ["s+q", 120], ["w", 600], ["a+q", 120], ["w", 600], ["d+q", 120]], true),
@@ -359,6 +359,9 @@ Object.assign(SESSIONS, {
   "mt-dashslide": mtSide("dashslide", [["a+Shift", 250], ["a+q", 80], ["a+Control", 550], ["a+Shift", 350]]),
   // A sprint into a slide since Shift is the 5.3 jog (round 3): a dash, the sprint it carries held, then the slide.
   "mt-sprintslide": mtSide("sprintslide", [["a+Shift", 250], ["a+q", 80], ["a+Shift", 650], ["a+Shift+Control", 900], ["a+Shift", 300]]),
+  // Pulled back so her whole body and the trail are in frame: from the paving's north side, and from the south raised over the grass.
+  "mt-sprintslide-n": mtSide("sprintslide-n", [["d+Shift", 250], ["d+q", 80], ["d+Shift", 650], ["d+Shift+Control", 900], ["d+Shift", 300]], { dist: 6.5, off: 0, h: 1.4, look: 0.8 }), // D runs her toward +x from this side
+  "mt-sprintslide-s": mtSide("sprintslide-s", [["a+Shift", 250], ["a+q", 80], ["a+Shift", 650], ["a+Shift+Control", 900], ["a+Shift", 300]], { dist: 6.5, h: 2.4, look: 0.8 }),
   "mt-strafe": mtRun("strafe", [23.5, 47, -PI / 2], [["d", 1400], ["a", 1400], ["d+Shift", 1000]], true),
   "mt-diag": { q: P1, steps: [{ teleport: [23.5, 47, -PI / 2] }, { orbit: { yaw: -PI / 2, zoom: 0.5 } }, { wait: 3000 }, { keys: [["y", 60]] },
     { wait: 800 }, { traceOn: true }, { wait: 300 }, { keys: [["d", 900]] }, { wait: 600 }, { traceOff: true }] },

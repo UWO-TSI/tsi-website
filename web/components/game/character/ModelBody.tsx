@@ -96,11 +96,12 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
 /**
  * Her gaits' ground speed at rate 1 (m/s, art/roblox/kit/HerLoco.luau `L.stride`; feet planted): Walk and Jog are
  * Raiden's walk and run (HerRaiden), Run the round 2 sprint (specs/movement/raiden-and-jump.md, page 3).
- * The strafe gaits are their gait turned or reversed (art/roblox/kit/HerTech.luau): the same stride. CrouchWalk is
+ * The strafe gaits are their gait turned or reversed (art/roblox/kit/HerTech.luau): the same stride (the jog
+ * strafes a side-shuffle at 0.58 of it: HerTech `HANG.jog.reach`). CrouchWalk is
  * still the round 2 clip (the round 2 walk's steps, 4.9416, at 0.6; approved on page 2).
  */
 const STRIDES = { Walk: 1.46, Jog: 7.5, Run: 16, StrafeL: 1.46, StrafeR: 1.46, WalkBack: 1.46,
-  StrafeJogL: 7.5, StrafeJogR: 7.5, JogBack: 7.5, CrouchWalk: 4.9416 * 0.6 } as const;
+  StrafeJogL: 7.5 * 0.58, StrafeJogR: 7.5 * 0.58, JogBack: 7.5, CrouchWalk: 4.9416 * 0.6 } as const;
 /** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
 const FADE_K = 1.6;
 /** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */

@@ -120,8 +120,8 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
   (hips before the legs are re-solved, chest by the same) and `headLift` 22: 16 deg lean, head 3 to 10 down.
 - **Re-derived:** StrafeL/R and WalkBack from the approved walk; StrafeJogL/R and JogBack from the 5.3 jog.
   CrouchWalk, Dash and the slide clips keep their committed (approved) rbxmx: the local export now writes them about
-  1 deg different (HerLoco's new run feeds them), so a Studio sync from source will carry that drift. Question for the
-  coordinator.
+  1 deg different (HerLoco's new run feeds them). **Coordinator (2026-12-04): the Studio sync carries the committed,
+  approved rbxmx for CrouchWalk, Dash and the slide set, not the drifted source** (David approved those exact clips).
 - **Slide smoke** (juice.ts `SLIDE_SMOKE`, `SLIDE_SMOKE_BY`): one soft billboard puff a beat 0.35 u behind the seat,
   life 0.7 to 1 s, drifting back, grow 2.1, alpha 0.55 times the ground's (soil and sand 1 at size 1.15, grass 0.7,
   wet sand 0.75, snow 0.85, stone and boards 0.75 at 0.95, water none; the first values, 0.4 and 0.55, barely read
@@ -141,9 +141,10 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
 
 1. Send the coordinator the stills (strafes before and after, in-game slide and strafe), then publish page 3 (cards
    slide-3, strafe-3; carry dash-set-2, crouch and lock-camera as approved).
-2. When the coordinator hands over tethos-kit: re-sync `ReplicatedStorage.MovementTech.HerTech` and
+2. When the coordinator hands over tethos-kit (second in the queue): re-sync `ReplicatedStorage.MovementTech.HerTech` and
    `ServerStorage.RBX_ANIMSAVES.MovementTech` as in round 1 (a temporary `MovementTech._build` folder, check key and
-   pose counts against the local export, remove the build folder).
+   pose counts against the local export, remove the build folder). For CrouchWalk, Dash and the slide set, load the
+   committed rbxmx files, not clips built from HerTech's source (about 1 deg drift).
 
 ## Tools and gotchas
 
