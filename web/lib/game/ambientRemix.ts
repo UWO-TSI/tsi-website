@@ -324,8 +324,8 @@ export interface DetailLayer {
 
 const src = (file: string) => `/audio/ambient/${file}`;
 
-/** Rain is louder against the plaza's fountain and murmur and the wharf's water, so it sits 1 to 4 LU over a clear day there too. */
-const RAIN_ENVS: Partial<Record<Env, number>> = { beach: 1, sea: 1, wharf: 1.2, plaza: 1.2, meadow: 1, forest: 1, mountain: 1, ruins: 1 };
+/** Rain is louder against the plaza's fountain and murmur and the wharf's water, and a touch softer in the quiet forest, so it sits 1 to 4 LU over a clear day everywhere. */
+const RAIN_ENVS: Partial<Record<Env, number>> = { beach: 1, sea: 1, wharf: 1.2, plaza: 1.2, meadow: 1, forest: 0.95, mountain: 1, ruins: 1 };
 
 /** The beds (spec section 2, "Beds"). */
 export const BEDS: readonly BedLayer[] = [
@@ -333,7 +333,7 @@ export const BEDS: readonly BedLayer[] = [
   { id: "sea-deep", src: src("amb-open-sea.ogg"), base: 0.33, envs: { sea: 1 }, bus: "outdoor" },
   { id: "shore-edge", src: src("amb-shore-1.ogg"), base: 0.6, field: "shore", bus: "outdoor" },
   { id: "shore-beach", src: src("amb-shore-2.ogg"), base: 0.75, envs: { beach: 1 }, bus: "outdoor" },
-  { id: "birds-morning", src: src("amb-birds-morning.ogg"), base: 0.4, envs: { meadow: 1, forest: 0.9, ruins: 0.3, mountain: 0.4 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.25, snow: 0.5, fog: 0.6 }, bus: "outdoor" },
+  { id: "birds-morning", src: src("amb-birds-morning.ogg"), base: 0.52, envs: { meadow: 1, forest: 0.9, ruins: 0.3, mountain: 0.4 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.25, snow: 0.5, fog: 0.6 }, bus: "outdoor" },
   { id: "birds-afternoon", src: src("amb-birds-afternoon.ogg"), base: 0.4, envs: { meadow: 1, forest: 0.6 }, curve: "AFTERNOON", season: "BIRDS", damp: { rain: 0.25, snow: 0.5 }, bus: "outdoor" },
   { id: "insects-night", src: src("amb-insects-night.ogg"), base: 0.28, envs: { meadow: 1, forest: 1, plaza: 0.6, ruins: 0.7, mountain: 0.4, beach: 0.3 }, curve: "NIGHT", season: "INSECTS", damp: { rain: 0.2, snow: 0 }, pauses: true, bus: "outdoor" },
   { id: "forest-leaves", src: src("amb-forest-leaves.ogg"), base: 0.7, envs: { forest: 1, ruins: 0.5 }, weather: w => Math.min(1, 0.6 + 0.6 * w.wind), bus: "outdoor" },
