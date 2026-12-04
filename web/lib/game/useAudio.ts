@@ -1,8 +1,14 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore, type RefObject } from "react";
+import type { Vector3 } from "three";
+import worldDoc from "@/data/world/world.json";
 import { AudioManager, DEFAULT_VOLUMES, type AmbientPhase, type AudioState, type DayPhase } from "./audio";
+import { BED_CAP, BED_CAP_LITE, DEMO_SPOTS, OUTDOOR_ENVS, buildEnvField, interiorOf, remixFrame, weatherMix, type EnvField, type Inside, type InteriorEnv, type OutdoorEnv } from "./ambientRemix";
 import { musicBlockAt, type MusicOverride } from "./musicSchedule";
+import { torontoHour } from "./islandTime";
+import { isLand } from "./world/terrain";
+import { village } from "./villageMap";
 import type { IslandWeather } from "./islandWeather";
 import type { Season } from "./season";
 
@@ -10,6 +16,8 @@ import type { Season } from "./season";
  * React glue for the AudioManager singleton (sprint A7; extended in the
  * audio pass, rows 84, 99, 106, 112-114).
  *
+ * - `useAmbientRemix(...)` drives the member island's ambient remix at 4 Hz from
+ *   the player's position, the hour, the season and the weather (ambientRemix.ts).
  * - `useAmbience({ phase, weather, season })` keeps the manager's ambient
  *   bed on the caller's time of day, trying a weather/season variant first.
  * - `useMusicDirector({ phase, season, override })` keeps the music bed on the clock.
@@ -23,6 +31,62 @@ export function useAmbience(input: { phase: AmbientPhase; weather?: IslandWeathe
     AudioManager.setAmbience({ phase, weather, season });
   }, [phase, weather, season]);
   useEffect(() => () => AudioManager.stop(), []);
+}
+
+/**
+ * The member island's ambient remix (specs/audio/ambient-remix.md): builds the environment field once, then every
+ * 250 ms mixes the beds and details by the player's position, the hour, the season and the weather. Indoors it keeps
+ * the last outdoor point and eases the interiorness over 1.5 s.
+ */
+export function useAmbientRemix({ player, inside, at, weather, season, lite }: {
+  player: RefObject<Vector3>; inside: Inside; at: number; weather: IslandWeather; season: Season; lite: boolean;
+}): void {
+  const latest = useRef({ inside, at, weather, season, lite });
+  useEffect(() => { latest.current = { inside, at, weather, season, lite }; }, [inside, at, weather, season, lite]);
+  useEffect(() => {
+    let field: EnvField | null = null;
+    const start = player.current;
+    let lastOutdoor = start ? { x: start.x, z: start.z } : { x: 0, z: 0 };
+    let lastInterior: InteriorEnv | null = null;
+    let interiorness = 0;
+    const tick = () => {
+      const p = latest.current, pos = player.current;
+      if (p.inside === null && pos) lastOutdoor = { x: pos.x, z: pos.z };
+      const insideNow = interiorOf(p.inside);
+      if (insideNow) lastInterior = insideNow;
+      if (!field) {
+        const terrain = village().terrain;
+        field = buildEnvField(worldDoc, terrain ? (x, z) => !isLand(terrain, x, z) : () => false);
+      }
+      const demo = AudioManager.demoMixState();
+      if (demo) {
+        const outdoor = (OUTDOOR_ENVS as readonly string[]).includes(demo.env);
+        const spot = outdoor ? DEMO_SPOTS[demo.env as OutdoorEnv] : DEMO_SPOTS.plaza;
+        AudioManager.setRemix(remixFrame({
+          x: spot.x, z: spot.z, hour: demo.hour, season: demo.season, weather: weatherMix(demo.weather),
+          interior: outdoor ? null : (demo.env as InteriorEnv), interiorness: outdoor ? 0 : 1, field,
+        }), p.lite ? BED_CAP_LITE : BED_CAP);
+        return;
+      }
+      const target = p.inside !== null ? 1 : 0, step = 0.25 / 1.5;
+      interiorness += Math.max(-step, Math.min(step, target - interiorness));
+      // Leaving a room keeps its tone while the interior bus fades.
+      const interior = p.inside !== null ? interiorOf(p.inside) : (interiorness > 0 ? lastInterior : null);
+      AudioManager.setRemix(remixFrame({
+        x: lastOutdoor.x, z: lastOutdoor.z,
+        hour: torontoHour(new Date(p.at)),
+        season: p.season, weather: weatherMix(p.weather),
+        interior, interiorness,
+        field,
+      }), p.lite ? BED_CAP_LITE : BED_CAP);
+    };
+    const id = window.setInterval(tick, 250);
+    return () => {
+      window.clearInterval(id);
+      AudioManager.setRemix(null, 0);
+      AudioManager.stop();
+    };
+  }, [player]);
 }
 
 /**

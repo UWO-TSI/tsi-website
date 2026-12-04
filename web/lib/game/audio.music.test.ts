@@ -19,6 +19,8 @@ class FakeAudio extends EventTarget {
   preload = "";
   volume = 1;
   paused = true;
+  duration = 0;
+  currentTime = 0;
   error: { code: number } | null = null;
   onended: (() => void) | null = null;
   onerror: (() => void) | null = null;
@@ -32,8 +34,8 @@ let now = 0;
 let sequence = 0;
 let frames: Map<number, FrameRequestCallback>;
 let saved: Map<string, string>;
-// What plays besides the member island's ambient beds (their own channel, under the music: the ambience tests below).
-const playing = () => FakeAudio.all.filter(a => !a.paused && !a.src.includes("/ambient/bed-")).map(a => a.src);
+// What plays besides the remix beds (which are Web Audio layers, not elements).
+const playing = () => FakeAudio.all.filter(a => !a.paused).map(a => a.src);
 function frame(time: number) { now = time; const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn(now)); }
 
 beforeEach(() => {
@@ -52,15 +54,14 @@ describe("music channel", () => {
     manager.setAmbience({ phase: "day" });
     manager.setMusic({ block: "12", phase: "day" });
     manager.enable();
-    // One music source; the ambient channel plays the island's own bed under it.
+    // One music source; the member island's ambience is the remix, not an element.
     expect(playing()).toEqual(["/assets/audio/music/12.mp3"]);
-    expect(FakeAudio.all.filter(a => !a.paused).map(a => a.src)).toContain("/audio/ambient/bed-day.ogg");
     const music = FakeAudio.all.find(a => a.src === "/assets/audio/music/12.mp3")!;
 
     manager.setMusic({ block: "14", phase: "day" });
     frame(400); // mid-crossfade: two tracks, for the fade only
     expect(playing()).toEqual(["/assets/audio/music/12.mp3", "/assets/audio/music/14.mp3"]);
-    frame(800);
+    frame(3000); // a block change fades over the piano's 3 s fade-in
     expect(playing()).toEqual(["/assets/audio/music/14.mp3"]);
     expect(music.paused).toBe(true); // the old block track was faded out and stopped
     manager.stop();
@@ -147,11 +148,11 @@ describe("one music bed", () => {
     manager.setMusic({ block: "02", phase: "night", override: "bar-night" });
     manager.enable();
     expect(playing()).toEqual(["/assets/audio/music/bar-night.mp3"]);
-    manager.setMusic({ block: "00", phase: "night" }); frame(800);
+    manager.setMusic({ block: "00", phase: "night" }); frame(3000);
     expect(playing()).toEqual(["/assets/audio/music/00.mp3"]);
-    manager.setMusic({ block: "02", phase: "night" }); frame(1600); // the mock has no 02.mp3
+    manager.setMusic({ block: "02", phase: "night" }); frame(6000); // the mock has no 02.mp3
     expect(playing()).toEqual(["/audio/ambient/night.ogg"]);
-    manager.setMusic({ block: "02", phase: "dawn" }); frame(2400);
+    manager.setMusic({ block: "02", phase: "dawn" }); frame(9000);
     expect(playing()).toEqual(["/audio/ambient/dawn.ogg"]);
     manager.stop();
   });
@@ -181,29 +182,52 @@ describe("one music bed", () => {
     manager.stop();
   });
 
-  it("member ambience is the synthesised beds: the weather's, else the time of day's, after any authored variant", () => {
+  it("member ambience is the remix: only an authored weather or season variant ever plays on this channel", () => {
     for (const phase of ["dawn", "day", "dusk", "night"] as const) {
-      expect(ambientCandidates({ phase, weather: "rain", season: "winter" })).toEqual(["/audio/ambient/bed-rain.ogg", `/audio/ambient/bed-${phase}.ogg`]);
-      expect(ambientCandidates({ phase, weather: "clear" })).toEqual([`/audio/ambient/bed-${phase}.ogg`]);
+      expect(ambientCandidates({ phase, weather: "rain", season: "winter" })).toEqual([]);
+      expect(ambientCandidates({ phase, weather: "clear" })).toEqual([]);
     }
-    expect(ambientCandidates({ phase: "night", weather: "rain" }, new Set(["night-rain"]))).toEqual(["/audio/ambient/night-rain.ogg", "/audio/ambient/bed-rain.ogg", "/audio/ambient/bed-night.ogg"]);
+    expect(ambientCandidates({ phase: "night", weather: "rain" }, new Set(["night-rain"]))).toEqual(["/audio/ambient/night-rain.ogg"]);
   });
 });
 
-describe("a musical loop layer ducks the bed", () => {
-  class FakeParam { value = 0; setTargetAtTime(v: number) { this.value = v; } }
-  class FakeContext {
-    state = "running"; currentTime = 0; destination = {};
-    createGain() { return { gain: new FakeParam(), connect() {} }; }
-    createBufferSource() { return { buffer: null, loop: false, connect() {}, start() {}, stop() {} }; }
-    decodeAudioData() { return Promise.resolve({ duration: 8 }); }
-    resume() { return Promise.resolve(); }
-  }
-  const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+class FakeParam {
+  value = 0;
+  events: { type: string; value: number }[] = [];
+  setTargetAtTime(v: number) { this.value = v; this.events.push({ type: "setTargetAtTime", value: v }); }
+  setValueAtTime(v: number) { this.value = v; this.events.push({ type: "setValueAtTime", value: v }); }
+  linearRampToValueAtTime(v: number) { this.value = v; this.events.push({ type: "linearRampToValueAtTime", value: v }); }
+  cancelScheduledValues() { this.events.push({ type: "cancelScheduledValues", value: 0 }); }
+}
+class FakeContext {
+  static gains: { gain: FakeParam }[] = [];
+  state = "running";
+  currentTime = 0;
+  destination = {};
+  sampleRate = 32000;
+  createGain() { const g = { gain: new FakeParam(), connect() {} }; FakeContext.gains.push(g); return g; }
+  createBiquadFilter() { return { type: "", frequency: new FakeParam(), gain: new FakeParam(), connect() {} }; }
+  createConvolver() { return { buffer: null, connect() {} }; }
+  createAnalyser() { return { fftSize: 0, getFloatTimeDomainData(a: Float32Array) { a.fill(0); }, connect() {} }; }
+  createStereoPanner() { return { pan: new FakeParam(), connect() {} }; }
+  createMediaElementSource() { return { connect() {} }; }
+  createBuffer(_channels: number, length: number) { return { getChannelData: () => new Float32Array(length) }; }
+  createBufferSource() { return { buffer: null, loop: false, playbackRate: new FakeParam(), onended: null as (() => void) | null, connect() {}, start() {}, stop() {} }; }
+  decodeAudioData() { return Promise.resolve({ duration: 8 }); }
+  resume() { return Promise.resolve(); }
+  suspend() { return Promise.resolve(); }
+}
+const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+/** The context and a fetch that decodes, for the remix's beds and details. */
+function withContext() {
+  FakeContext.gains = [];
+  (globalThis.window as unknown as { AudioContext: typeof FakeContext }).AudioContext = FakeContext;
+  vi.stubGlobal("fetch", () => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }));
+}
 
+describe("a musical loop layer ducks the bed", () => {
   it("silences the bed while the drums play and brings it back when they stop", async () => {
-    (globalThis.window as unknown as { AudioContext: typeof FakeContext }).AudioContext = FakeContext;
-    vi.stubGlobal("fetch", () => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }));
+    withContext();
     const manager = new AudioManagerImpl();
     manager.setMusic({ block: "22", phase: "night" });
     manager.enable();
@@ -232,6 +256,122 @@ describe("a musical loop layer ducks the bed", () => {
     manager.setLoop("/audio/drums/softbeat.ogg", 0.5);
     await settle();
     expect(FakeAudio.all[0].volume).toBeCloseTo(0.7 * 0.55);
+    manager.stop();
+  });
+});
+
+describe("the ambient remix on its buses", () => {
+  it("a bed on the outdoor bus at gain 0.5 does not duck the music", async () => {
+    withContext();
+    const manager = new AudioManagerImpl();
+    manager.setMusic({ block: "22", phase: "night" });
+    manager.enable();
+    const music = FakeAudio.all[0], full = 0.7 * 0.55;
+    expect(music.volume).toBeCloseTo(full);
+    manager.setLoop("/audio/ambient/amb-sea-1.ogg", 0.5, "outdoor");
+    await settle();
+    expect(music.volume).toBeCloseTo(full);
+    manager.stop();
+  });
+
+  it("plays an outdoor track once, then again after 45 to 120 s of silence", () => {
+    vi.useFakeTimers();
+    try {
+      const manager = new AudioManagerImpl();
+      manager.setMusic({ block: "22", phase: "night" });
+      manager.enable();
+      const music = FakeAudio.all[0];
+      expect(music.loop).toBe(false);
+      music.paused = true;
+      music.dispatchEvent(new Event("ended"));
+      expect(music.paused).toBe(true);
+      vi.advanceTimersByTime(120000);
+      expect(music.paused).toBe(false);
+      manager.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the room overrides looping as before", () => {
+    const manager = new AudioManagerImpl();
+    manager.setMusic({ block: "08", phase: "day", override: "cafe" });
+    manager.enable();
+    expect(FakeAudio.all[0].loop).toBe(true);
+    manager.stop();
+  });
+});
+
+describe("the piano's envelope", () => {
+  it("keeps each element's envelope apart across a crossfade", () => {
+    withContext();
+    const manager = new AudioManagerImpl();
+    manager.setMusic({ block: "12", phase: "day" });
+    manager.enable();
+    const first = FakeContext.gains.at(-1)!; // the first element's envelope, made in feedPiano
+    expect(first.gain.value).toBe(1); // its fade-in target
+    const before = first.gain.events.length;
+
+    manager.setMusic({ block: "14", phase: "day" });
+    const second = FakeContext.gains.at(-1)!;
+    expect(second).not.toBe(first);
+    expect(second.gain.events).toContainEqual({ type: "setValueAtTime", value: 0 }); // starts silent
+
+    frame(400);
+    expect(first.gain.events.length).toBe(before); // untouched: the outgoing track keeps its fade
+    expect(first.gain.value).toBe(1);
+    manager.stop();
+  });
+
+  it("never fades a looping override out", () => {
+    withContext();
+    const manager = new AudioManagerImpl();
+    manager.setMusic({ block: "08", phase: "day", override: "cafe" });
+    manager.enable();
+    const el = FakeAudio.all.find(a => a.loop)!;
+    expect(el).toBeDefined();
+    const env = FakeContext.gains.at(-1)!;
+    const before = env.gain.events.length;
+    el.duration = 100;
+    el.currentTime = 99;
+    el.dispatchEvent(new Event("timeupdate"));
+    expect(env.gain.events.length).toBe(before);
+    manager.stop();
+  });
+});
+
+describe("the demo mix", () => {
+  it("ignores the sliders and mute: its fixed ambience level stays 0.42", () => {
+    withContext();
+    const manager = new AudioManagerImpl();
+    manager.setVolumes({ master: 0, ambient: 0 });
+    manager.setMuted(true);
+    manager.demoMix({ env: "plaza" });
+    manager.enable();
+    expect(FakeContext.gains[1].gain.value).toBeCloseTo(0.42);
+    manager.stop();
+  });
+
+  it("plays its piano from the start, not looping", () => {
+    withContext();
+    const manager = new AudioManagerImpl();
+    manager.demoMix({ env: "plaza", piano: "/audio/ambient/dawn.ogg" });
+    manager.enable();
+    const music = FakeAudio.all.find(a => a.src === "/audio/ambient/dawn.ogg");
+    expect(music).toBeDefined();
+    expect(music!.loop).toBe(false);
+    manager.stop();
+  });
+
+  it("hands control back on null, restoring the slider-based volumes", () => {
+    withContext();
+    const manager = new AudioManagerImpl();
+    manager.setVolumes({ master: 0.5, ambient: 0.5 });
+    manager.demoMix({ env: "plaza" });
+    manager.enable();
+    expect(FakeContext.gains[1].gain.value).toBeCloseTo(0.42);
+    manager.demoMix(null);
+    expect(FakeContext.gains[1].gain.value).toBeCloseTo(0.25);
     manager.stop();
   });
 });

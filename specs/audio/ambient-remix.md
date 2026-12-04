@@ -12,7 +12,7 @@ Every outdoor point on the member world has a weight for each environment, and t
 |---|---|---|
 | `beach` | the Beach and Lighthouse islet areas; land inside the Islands area | Beach (3, 102), Lighthouse (126, 104) |
 | `sea` | water outside the Wharf area, and everything off the map | all round the island |
-| `wharf` | the Wharf area, deck and water alike | (59, 49), the jetty at (91, 46) |
+| `wharf` | the Wharf area, deck and water alike, and anything within 5 m of a deck square (the jetty, the sushi bar's pier) | (59, 49), the jetty at (91, 46) |
 | `plaza` | the Village area, the houses and the lots | the fountain at (30, 50) |
 | `meadow` | the Meadow, River and North island areas, and any unpainted land, where fewer than 3 trees stand within 12 m | (-39, -16), the river (-55, 59) |
 | `forest` | the same areas where 3 or more trees (`forest-tree-*`, `river-tree-*`) stand within 12 m | the tree belts round the meadow and the ruins |

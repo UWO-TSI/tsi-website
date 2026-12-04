@@ -1561,7 +1561,7 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
         <h1>{heading.title}</h1>
         {heading.subtitle && <p>{heading.subtitle}</p>}
       </header>
-      <AudioController phase={ambientPhase} weather={weather} season={season.season} />
+      <AudioController player={player} inside={inside} at={conditions.skyAt ?? conditions.now} weather={weather} season={season.season} lite={liteMode} />
       {/* Top right (playtest round 1, decision 3; design bible UI 8b): while you play, the quest line left of the minimap,
           the time under it; the UI view (Esc 1) grows the minimap and adds the wallet (coins and gems) under the time, which also slides in at rest when they change. */}
       {/* In a volleyball match the court's HUD is the stage (VolleyHud): the island's top right steps aside. */}

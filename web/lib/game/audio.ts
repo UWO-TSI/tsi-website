@@ -19,10 +19,10 @@
  *     (`musicSchedule.ts`), else the CC0 time-of-day track, which is on disk.
  *     A musical loop layer (the campfire's drums, the soft beat) ducks it while
  *     it plays, so the drums replace the bed instead of stacking on it.
- *   - ambient: real ambience only: a listed weather or season variant, else the
- *     member island's synthesised beds (the sea, wind, birds, crickets, rain;
- *     sky-ambient round 3). The applicant island's Stream Cafe track plays here,
- *     as it always has: that island's bed.
+ *   - ambient: the member island's ambience is the remix (ambientRemix.ts,
+ *     specs/audio/ambient-remix.md); this channel holds only a listed weather or
+ *     season variant. The applicant island's Stream Cafe track plays here, as it
+ *     always has: that island's bed.
  *
  * Public API:
  *   AudioManager.enable()                        — user gesture unlock
@@ -43,6 +43,7 @@ import { buildMusicSrcList, type MusicBlock, type MusicOverride } from "./musicS
 import { worldNow } from "./worldClock";
 import type { IslandWeather } from "./islandWeather";
 import type { Season } from "./season";
+import { AIR_IR, BEDS, DETAILS, PIANO_FADE_IN_S, PIANO_FADE_OUT_S, PIANO_LEVEL, ROOM_IR, capBeds, detailBus, duckTarget, impulseSamples, mulberry32, nextDetailDelay, pianoGap, type Env, type RemixFrame } from "./ambientRemix";
 
 /** The island's time of day as the bed hears it (the island's "evening" is "dusk"). */
 export type DayPhase = "dawn" | "day" | "dusk" | "night";
@@ -213,6 +214,23 @@ export interface AudioState {
   music: { block: MusicBlock | null; override: MusicOverride };
 }
 
+/** The demo mix's setup as the caller gives it; hour, weather and season default to 13, clear, summer. */
+export interface DemoMix {
+  env: Env;
+  hour?: number;
+  weather?: IslandWeather;
+  season?: Season;
+  piano?: string;
+}
+/** The demo mix with its defaults filled in, as the driver reads it. */
+export interface DemoMixState {
+  env: Env;
+  hour: number;
+  weather: IslandWeather;
+  season: Season;
+  piano?: string;
+}
+
 const STORAGE_KEY = "tsi.audio.v1";
 const CROSSFADE_MS = 800;
 
@@ -250,21 +268,30 @@ export function footstepRate(speedRatio: number): number {
 export const PITCH_JITTER = [0.92, 1.08] as const;
 export const pitchJitter = (rand: () => number = Math.random) => PITCH_JITTER[0] + (PITCH_JITTER[1] - PITCH_JITTER[0]) * rand();
 
-export function pickVariant(paths: readonly string[], variant?: number, last?: number): number {
+export function pickVariant(paths: readonly string[], variant?: number, last?: number, rand: () => number = Math.random): number {
   const n = paths.length;
   if (n <= 1) return 0;
   if (variant !== undefined && Number.isFinite(variant)) return ((Math.trunc(variant) % n) + n) % n;
-  if (last === undefined) return Math.floor(Math.random() * n);
-  return (last + 1 + Math.floor(Math.random() * (n - 1))) % n;
+  if (last === undefined) return Math.floor(rand() * n);
+  return (last + 1 + Math.floor(rand() * (n - 1))) % n;
 }
-/** A loop layer: its buffer once decoded, its source while playing, its gain node and where its gain is heading. */
-interface LoopLayer { buffer: AudioBuffer | null; loading: boolean; failed: boolean; source: AudioBufferSourceNode | null; gain: GainNode; target: number; idleAt: number }
+/** A loop layer: its buffer once decoded, its source while playing, its gain node, which bus it feeds and where its gain is heading. */
+interface LoopLayer { buffer: AudioBuffer | null; loading: boolean; failed: boolean; source: AudioBufferSourceNode | null; gain: GainNode; target: number; idleAt: number; bus: LoopBus }
+type LoopBus = "music" | "outdoor" | "interior";
 /** How fast a layer fades in or out (s, the time constant). */
 const LOOP_FADE_S = 0.35;
 /** A layer silent this long stops its source (ms). */
 const LOOP_IDLE_MS = 4000;
+/** A remix bed silent this long drops its decoded buffer (ms); it reloads the next time it is wanted. */
+const LOOP_EVICT_MS = 30000;
 /** A playing loop layer this loud (or louder) silences the music bed; quieter, at the edge of its range, it dips it. */
 const DUCK_FULL = 0.15;
+/** The ambience graph's parameter time constant (s), as the drum loops use. */
+const BUS_FADE_S = 0.35;
+/** The duck's ease, down then up (s). */
+const DUCK_DOWN_S = 0.4, DUCK_UP_S = 1.0;
+/** The driver ticks at 4 Hz: the frame's own dt for the duck's numeric ease. */
+const REMIX_DT_S = 0.25;
 
 function readStoredPrefs(): StoredPrefs {
   if (typeof window === "undefined") {
@@ -327,10 +354,42 @@ export class AudioManagerImpl {
   private lastVariant = new Map<SFXName, number>();
 
   private missingFiles = new Set<string>();
-  /** Looping layers (setLoop): one AudioContext, its bus at master × music (silent when muted). */
+  /** Looping layers (setLoop): one AudioContext, with the music, outdoor and interior buses and the piano chain. */
   private ctx: AudioContext | null = null;
   private loopBus: GainNode | null = null;
   private loops = new Map<string, LoopLayer>();
+  private outdoorBus: GainNode | null = null;
+  private outdoorLowpass: BiquadFilterNode | null = null;
+  private interiorBus: GainNode | null = null;
+  private ambienceBus: GainNode | null = null;
+  private pianoIn: GainNode | null = null;
+  /** One envelope gain per music element, so a crossfade never cuts the outgoing track's fade. */
+  private pianoEnvs = new Map<HTMLAudioElement, GainNode>();
+  private pianoLowpass: BiquadFilterNode | null = null;
+  private pianoHigh: BiquadFilterNode | null = null;
+  private pianoLow: BiquadFilterNode | null = null;
+  private airSend: GainNode | null = null;
+  private roomSend: GainNode | null = null;
+  private pianoBus: GainNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private analyserData: Float32Array<ArrayBuffer> | null = null;
+  /** The ambience bus's duck (1, or 0.89 while the piano plays). */
+  private duck = 1;
+  /** Remix details: each one's next play time (context seconds), its decoded takes, and the take it played last. */
+  private detailNextAt = new Map<string, number>();
+  private detailBuffers = new Map<string, AudioBuffer>();
+  private detailLoading = new Set<string>();
+  private detailLast = new Map<string, number>();
+  private detailVoices = 0;
+  /** The silence between outdoor music tracks (ms), and whether the music was playing when the tab hid. */
+  private gapTimer: ReturnType<typeof setTimeout> | null = null;
+  private musicWasPlaying = false;
+  private visibilityBound = false;
+  /** The elements whose fade-out has already been scheduled for this play. */
+  private pianoOut = new WeakSet<HTMLAudioElement>();
+  /** The demo mix (spec section 4, "The demo mix"): fixed levels for the recording lane, or null for the player's mix. */
+  private demo: DemoMixState | null = null;
+  private demoRand: (() => number) | null = null;
   private warnedMissing = false;
   private listeners = new Set<Listener>();
   private cachedSnapshot: AudioState;
@@ -382,9 +441,36 @@ export class AudioManagerImpl {
   enable(): void {
     if (this.enabled || typeof window === "undefined") return;
     this.enabled = true;
-    // Anything set before enable (phase / music block) starts now.
-    if (this.ambientKey) this.startChannel("ambient", this.ambientCandidates);
-    if (this.musicKey) this.startChannel("music", this.musicCandidates);
+    // The gesture resumes the audio context (beds, details and the piano bus live on it).
+    this.loopContext();
+    // Hidden tab: suspend the context and pause the music; both come back when the tab shows again.
+    if (!this.visibilityBound && typeof document !== "undefined") {
+      this.visibilityBound = true;
+      document.addEventListener("visibilitychange", () => {
+        const hidden = document.visibilityState === "hidden";
+        if (hidden) {
+          void this.ctx?.suspend().catch(() => {});
+          if (this.musicCh.current && !this.musicCh.current.paused) {
+            this.musicWasPlaying = true;
+            this.musicCh.current.pause();
+          }
+        } else {
+          void this.ctx?.resume().catch(() => {});
+          if (this.musicWasPlaying && this.musicCh.current && !this.gapTimer) {
+            this.musicWasPlaying = false;
+            this.pianoFadeIn(this.musicCh.current);
+            void this.musicCh.current.play().catch(() => {});
+          }
+        }
+      });
+    }
+    // Anything set before enable (phase / music block) starts now; a demo mix starts its own piano.
+    if (this.demo) {
+      if (this.demo.piano) this.startChannel("music", [this.demo.piano]);
+    } else {
+      if (this.ambientKey) this.startChannel("ambient", this.ambientCandidates);
+      if (this.musicKey) this.startChannel("music", this.musicCandidates);
+    }
     this.notify();
   }
 
@@ -418,26 +504,30 @@ export class AudioManagerImpl {
     }
     for (const [sound, { name, gain }] of this.oneShots) sound.volume = Math.min(1, this.sfxTargetVolume(name) * gain);
     if (this.ctx && this.loopBus) this.loopBus.gain.setTargetAtTime(this.targetVolume("music"), this.ctx.currentTime, 0.05);
+    if (this.ctx && this.ambienceBus) this.ambienceBus.gain.setTargetAtTime(this.targetVolume("ambient") * this.duck, this.ctx.currentTime, 0.05);
   }
 
   /**
    * A looping layer on the world clock's bar (the campfire's drum song, the soft beat near dancers), faded toward
-   * `gain` (0 lets it go; a layer silent a few seconds stops). It loads once, on first asking, and starts at the bar's
-   * phase every client shares (loopOffset). Mute and the sliders apply through the bus (master × music). Call it as
+   * `gain` (0 lets it go; a layer silent a few seconds stops). `bus` picks the music bus (the drums, default) or a
+   * remix bed's outdoor/interior bus. It loads once, on first asking, and starts at the bar's phase every client shares
+   * (loopOffset). Mute and the sliders apply through the bus. A remix bed silent 30 s drops its buffer. Call it as
    * often as you like: nothing happens unless the gain moved.
    */
-  setLoop(src: string, gain: number): void {
+  setLoop(src: string, gain: number, bus: LoopBus = "music"): void {
     if (!this.enabled || typeof window === "undefined" || this.missingFiles.has(src)) return;
     const ctx = this.loopContext();
-    if (!ctx || !this.loopBus) return;
+    if (!ctx) return;
+    const dest = bus === "outdoor" ? this.outdoorBus : bus === "interior" ? this.interiorBus : this.loopBus;
+    if (!dest) return;
     let layer = this.loops.get(src);
     const target = Math.max(0, Math.min(1, gain));
     if (!layer) {
       if (target <= 0) return;
       const g = ctx.createGain();
       g.gain.value = 0;
-      g.connect(this.loopBus);
-      layer = { buffer: null, loading: false, failed: false, source: null, gain: g, target: 0, idleAt: 0 };
+      g.connect(dest);
+      layer = { buffer: null, loading: false, failed: false, source: null, gain: g, target: 0, idleAt: 0, bus };
       this.loops.set(src, layer);
     }
     const now = performance.now();
@@ -450,9 +540,12 @@ export class AudioManagerImpl {
       layer.idleAt = 0;
       if (!layer.buffer) { this.loadLoop(src, layer); return; }
       if (!layer.source) this.startLoop(layer);
-    } else if (layer.source) {
-      if (!layer.idleAt) layer.idleAt = now;
-      else if (now - layer.idleAt > LOOP_IDLE_MS) { try { layer.source.stop(); } catch { /* already stopped */ } layer.source = null; }
+    } else {
+      if (layer.source) {
+        if (!layer.idleAt) layer.idleAt = now;
+        else if (now - layer.idleAt > LOOP_IDLE_MS) { try { layer.source.stop(); } catch { /* already stopped */ } layer.source = null; }
+      }
+      if (layer.bus !== "music" && layer.idleAt && now - layer.idleAt > LOOP_EVICT_MS && layer.buffer && !layer.loading) layer.buffer = null;
     }
   }
 
@@ -465,6 +558,143 @@ export class AudioManagerImpl {
     if (typeof window !== "undefined") this.loopContext();
   }
 
+  /**
+   * The demo mix (spec section 4): fixed levels that ignore the sliders and mute, one environment's spot and moment,
+   * and an optional piano file played from the start with the fades and no gap. `null` hands control back.
+   */
+  demoMix(opts: DemoMix | null): void {
+    if (opts === null) {
+      this.demo = null;
+      this.demoRand = null;
+      if (this.ctx && this.pianoBus) this.pianoBus.gain.setTargetAtTime(this.musicOverride === null ? PIANO_LEVEL : 1, this.ctx.currentTime, 0.05);
+      this.applyChannelVolumes();
+      this.notify();
+      if (this.enabled) {
+        this.stopMusicElement();
+        if (this.musicKey) this.startChannel("music", this.musicCandidates);
+      }
+      return;
+    }
+    this.demo = {
+      env: opts.env,
+      hour: opts.hour ?? 13,
+      weather: opts.weather ?? "clear",
+      season: opts.season ?? "summer",
+      ...(opts.piano ? { piano: opts.piano } : {}),
+    };
+    this.demoRand = mulberry32(7);
+    if (this.ctx && this.pianoBus) this.pianoBus.gain.setTargetAtTime(PIANO_LEVEL, this.ctx.currentTime, 0.05);
+    this.applyChannelVolumes();
+    this.notify();
+    if (this.enabled) {
+      this.stopMusicElement();
+      if (this.demo.piano) this.startChannel("music", [this.demo.piano]);
+    }
+  }
+
+  /** The demo mix's setup, or null (the 4 Hz driver reads this). */
+  demoMixState(): DemoMixState | null {
+    return this.demo;
+  }
+
+  private stopMusicElement(): void {
+    const ch = this.musicCh;
+    if (ch.raf !== null) { cancelAnimationFrame(ch.raf); ch.raf = null; }
+    if (ch.current) { ch.current.pause(); this.releasePiano(ch.current); ch.current = null; }
+    if (ch.next) { ch.next.pause(); this.releasePiano(ch.next); ch.next = null; }
+    ch.fadeProgress = 0;
+    this.clearGap();
+  }
+
+  /**
+   * The ambient remix's frame (ambientRemix.ts): the beds on their buses, the bus tone, the piano's room, the duck and
+   * the detail clocks. Called at 4 Hz by the driver; `cap` limits the live beds (6, or 4 on the lite tier).
+   */
+  setRemix(frame: RemixFrame | null, cap: number): void {
+    if (frame === null) {
+      for (const bed of BEDS) this.setLoop(bed.src, 0, bed.bus);
+      return;
+    }
+    const ctx = this.ctx;
+    if (!ctx || !this.outdoorBus || !this.outdoorLowpass || !this.interiorBus) return;
+    const t = ctx.currentTime;
+    this.outdoorBus.gain.setTargetAtTime(frame.outdoorGain, t, BUS_FADE_S);
+    this.outdoorLowpass.frequency.setTargetAtTime(frame.outdoorLowpass, t, BUS_FADE_S);
+    this.interiorBus.gain.setTargetAtTime(frame.interiorGain, t, BUS_FADE_S);
+    if (this.pianoLowpass) this.pianoLowpass.frequency.setTargetAtTime(frame.piano.cutoff, t, BUS_FADE_S);
+    if (this.pianoHigh) this.pianoHigh.gain.setTargetAtTime(frame.piano.highShelfDb, t, BUS_FADE_S);
+    if (this.pianoLow) this.pianoLow.gain.setTargetAtTime(frame.piano.lowShelfDb, t, BUS_FADE_S);
+    if (this.airSend) this.airSend.gain.setTargetAtTime(frame.piano.airWet, t, BUS_FADE_S);
+    if (this.roomSend) this.roomSend.gain.setTargetAtTime(frame.piano.roomWet, t, BUS_FADE_S);
+
+    // The duck: the piano bus's RMS dips the ambience by 1 dB, easing down over 0.4 s and back over 1 s.
+    const target = duckTarget(this.pianoRms());
+    const tc = target < this.duck ? DUCK_DOWN_S : DUCK_UP_S;
+    this.duck += (target - this.duck) * (1 - Math.exp(-REMIX_DT_S / tc));
+    this.applyChannelVolumes();
+
+    const gains = capBeds(frame.beds, cap);
+    for (const bed of BEDS) this.setLoop(bed.src, gains[bed.id] ?? 0, bed.bus);
+
+    // Details: one random clock each; at most 2 voices at once. The demo uses a seeded clock so a take repeats.
+    const now = ctx.currentTime, rand = this.demoRand ?? Math.random;
+    for (const detail of DETAILS) {
+      const s = frame.details[detail.id] ?? 0;
+      if (s <= 0) continue;
+      let next = this.detailNextAt.get(detail.id);
+      if (next === undefined) {
+        next = now + nextDetailDelay(detail.every, s, rand);
+        this.detailNextAt.set(detail.id, next);
+        for (const file of detail.srcs) this.loadDetail(file);
+      }
+      if (now < next || this.detailVoices >= 2) continue;
+      const index = pickVariant(detail.srcs, undefined, this.detailLast.get(detail.id), rand);
+      const buffer = this.detailBuffers.get(detail.srcs[index]);
+      if (!buffer) { this.loadDetail(detail.srcs[index]); continue; }
+      this.detailLast.set(detail.id, index);
+      this.playDetail(detail.gain * s, buffer, detailBus(detail, frame.interior), rand);
+      this.detailNextAt.set(detail.id, now + nextDetailDelay(detail.every, s, rand));
+    }
+  }
+
+  private loadDetail(src: string): void {
+    if (this.detailLoading.has(src) || this.detailBuffers.has(src) || !this.ctx) return;
+    this.detailLoading.add(src);
+    const ctx = this.ctx;
+    fetch(assetUrl(src)).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then(data => ctx.decodeAudioData(data))
+      .then(buffer => { this.detailBuffers.set(src, buffer); this.detailLoading.delete(src); })
+      .catch(() => { this.detailLoading.delete(src); this.markMissing(src); });
+  }
+
+  /** One detail voice: its take, pitch jitter, a random pan, and its bus. */
+  private playDetail(gain: number, buffer: AudioBuffer, bus: "outdoor" | "interior", rand: () => number): void {
+    const ctx = this.ctx, dest = bus === "interior" ? this.interiorBus : this.outdoorBus;
+    if (!ctx || !dest) return;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = pitchJitter();
+    const g = ctx.createGain();
+    g.gain.value = Math.min(1, gain);
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = -0.6 + 1.2 * rand();
+    source.connect(g);
+    g.connect(pan);
+    pan.connect(dest);
+    this.detailVoices++;
+    source.onended = () => { this.detailVoices = Math.max(0, this.detailVoices - 1); };
+    source.start();
+  }
+
+  /** The piano bus's RMS, from the analyser (0 when there is no context yet). */
+  private pianoRms(): number {
+    if (!this.analyser || !this.analyserData) return 0;
+    this.analyser.getFloatTimeDomainData(this.analyserData);
+    let sum = 0;
+    for (let i = 0; i < this.analyserData.length; i++) sum += this.analyserData[i] ** 2;
+    return Math.sqrt(sum / this.analyserData.length);
+  }
+
   private loopContext(): AudioContext | null {
     if (this.ctx) {
       if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => {});
@@ -474,12 +704,79 @@ export class AudioManagerImpl {
       ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return null;
     try {
-      this.ctx = new AC();
-      this.loopBus = this.ctx.createGain();
+      // 32 kHz where the browser allows it: a 30 s stereo bed decodes to about 7.7 MB.
+      try { this.ctx = new AC({ sampleRate: 32000 }); } catch { this.ctx = new AC(); }
+      const ctx = this.ctx;
+
+      // The music bus: the drum loops, at master × music × mute.
+      this.loopBus = ctx.createGain();
       this.loopBus.gain.value = this.targetVolume("music");
-      this.loopBus.connect(this.ctx.destination);
+      this.loopBus.connect(ctx.destination);
+
+      // The ambience: outdoor and interior buses into one master, at master × ambient × mute × duck.
+      this.ambienceBus = ctx.createGain();
+      this.ambienceBus.gain.value = this.targetVolume("ambient");
+      this.ambienceBus.connect(ctx.destination);
+      this.outdoorLowpass = ctx.createBiquadFilter();
+      this.outdoorLowpass.type = "lowpass";
+      this.outdoorLowpass.frequency.value = 18000;
+      this.outdoorLowpass.connect(this.ambienceBus);
+      this.outdoorBus = ctx.createGain();
+      this.outdoorBus.gain.value = 1;
+      this.outdoorBus.connect(this.outdoorLowpass);
+      this.interiorBus = ctx.createGain();
+      this.interiorBus.gain.value = 0;
+      this.interiorBus.connect(this.ambienceBus);
+
+      // The piano chain: tone, then dry plus the air and room reverbs, then the piano bus and its analyser.
+      this.pianoIn = ctx.createGain();
+      this.pianoLowpass = ctx.createBiquadFilter();
+      this.pianoLowpass.type = "lowpass";
+      this.pianoLowpass.frequency.value = 9000;
+      this.pianoHigh = ctx.createBiquadFilter();
+      this.pianoHigh.type = "highshelf";
+      this.pianoHigh.frequency.value = 6000;
+      this.pianoLow = ctx.createBiquadFilter();
+      this.pianoLow.type = "lowshelf";
+      this.pianoLow.frequency.value = 250;
+      this.pianoIn.connect(this.pianoLowpass);
+      this.pianoLowpass.connect(this.pianoHigh);
+      this.pianoHigh.connect(this.pianoLow);
+      this.pianoBus = ctx.createGain();
+      this.pianoBus.gain.value = this.demo || this.musicOverride === null ? PIANO_LEVEL : 1;
+      const dry = ctx.createGain();
+      dry.gain.value = 1;
+      this.pianoLow.connect(dry);
+      dry.connect(this.pianoBus);
+      this.airSend = ctx.createGain();
+      this.airSend.gain.value = 0.14;
+      this.pianoLow.connect(this.airSend);
+      const air = ctx.createConvolver();
+      air.buffer = this.impulse(ctx, AIR_IR);
+      this.airSend.connect(air);
+      air.connect(this.pianoBus);
+      this.roomSend = ctx.createGain();
+      this.roomSend.gain.value = 0;
+      this.pianoLow.connect(this.roomSend);
+      const room = ctx.createConvolver();
+      room.buffer = this.impulse(ctx, ROOM_IR);
+      this.roomSend.connect(room);
+      room.connect(this.pianoBus);
+      this.analyser = ctx.createAnalyser();
+      this.analyser.fftSize = 1024;
+      this.analyserData = new Float32Array(this.analyser.fftSize);
+      this.pianoBus.connect(this.analyser);
+      this.analyser.connect(ctx.destination);
     } catch { this.ctx = null; this.loopBus = null; }
     return this.ctx;
+  }
+
+  /** A stereo impulse from seeded noise: the left channel seed 1, the right seed 2. */
+  private impulse(ctx: AudioContext, ir: { seconds: number; preDelayS: number; dampHz: number }): AudioBuffer {
+    const buffer = ctx.createBuffer(2, Math.round((ir.seconds + ir.preDelayS) * ctx.sampleRate), ctx.sampleRate);
+    buffer.getChannelData(0).set(impulseSamples(ctx.sampleRate, ir.seconds, ir.preDelayS, ir.dampHz, 1));
+    buffer.getChannelData(1).set(impulseSamples(ctx.sampleRate, ir.seconds, ir.preDelayS, ir.dampHz, 2));
+    return buffer;
   }
 
   private loadLoop(src: string, layer: LoopLayer): void {
@@ -516,15 +813,17 @@ export class AudioManagerImpl {
   }
 
   private targetVolume(channel: ChannelName): number {
+    // The demo mix's fixed levels ignore the sliders and mute (spec section 4).
+    if (this.demo) return channel === "ambient" ? 0.42 : 0.7 * 0.55;
     if (channel === "ambient") return this.volumes.master * this.volumes.ambient * this.ambientSceneGain() * this.mutedGain();
     return this.volumes.master * this.volumes.music * this.mutedGain();
   }
 
-  /** A channel's volume: the music bed's share drops while a loop layer plays (the loudest one decides). */
+  /** A channel's volume: the music bed's share drops while a musical loop layer plays (the loudest one decides; beds never duck it). */
   private channelVolume(channel: ChannelName): number {
     if (channel === "ambient") return this.targetVolume(channel);
     let loudest = 0;
-    for (const layer of this.loops.values()) if (layer.source) loudest = Math.max(loudest, layer.target);
+    for (const layer of this.loops.values()) if (layer.bus === "music" && layer.source) loudest = Math.max(loudest, layer.target);
     return this.targetVolume(channel) * (1 - Math.min(1, loudest / DUCK_FULL));
   }
 
@@ -560,15 +859,27 @@ export class AudioManagerImpl {
   setMusic(input: { block: MusicBlock; phase: DayPhase; season?: Season | null; override?: MusicOverride }): void {
     const candidates = [...buildMusicSrcList(input.block, { season: input.season, override: input.override ?? null }), MANIFEST.ambient[input.phase]];
     const key = candidates.join("|");
+    const override = input.override ?? null;
+    if (this.demo) {
+      // Keep tracking the player's key; the demo keeps playing its own piano.
+      this.musicKey = key;
+      this.musicCandidates = candidates;
+      this.musicBlock = input.block;
+      this.musicOverride = override;
+      this.notify();
+      return;
+    }
     if (this.musicKey === key) {
       if (this.enabled && !this.musicCh.current && !this.musicCh.next) this.startChannel("music", candidates);
       return;
     }
+    this.clearGap();
+    this.musicOverride = override;
+    if (this.ctx && this.pianoBus) this.pianoBus.gain.setTargetAtTime(override === null ? PIANO_LEVEL : 1, this.ctx.currentTime, 0.05);
     const previousKey = this.musicKey;
     this.musicKey = key;
     this.musicCandidates = candidates;
     this.musicBlock = input.block;
-    this.musicOverride = input.override ?? null;
     if (this.enabled) {
       if (previousKey === null) this.startChannel("music", candidates);
       else this.crossfadeChannel("music", candidates);
@@ -625,10 +936,16 @@ export class AudioManagerImpl {
 
   private startChannel(name: ChannelName, candidates: string[]): void {
     if (typeof window === "undefined" || !candidates.length) return;
-    const el = this.newAudio(true);
+    const el = this.newAudio(name === "ambient" || (!this.demo && this.musicOverride !== null));
     if (!el) return;
     el.volume = this.channelVolume(name);
     this.channel(name).current = el;
+    if (name === "music") {
+      this.feedPiano(el);
+      this.pianoFadeIn(el);
+      this.pianoFadeOut(el);
+      if (!this.demo && this.musicOverride === null) this.onMusicEnded(el);
+    }
     this.playCascading(el, candidates, 0);
   }
 
@@ -642,13 +959,15 @@ export class AudioManagerImpl {
     }
     if (ch.next) {
       ch.next.pause();
+      this.releasePiano(ch.next);
       ch.next = null;
     }
 
-    const next = candidates.length ? this.newAudio(true) : null;
+    const next = candidates.length ? this.newAudio(name === "ambient" || (!this.demo && this.musicOverride !== null)) : null;
     if (!next) {
       if (ch.current) {
         ch.current.pause();
+        this.releasePiano(ch.current);
         ch.current = null;
       }
       return;
@@ -656,26 +975,104 @@ export class AudioManagerImpl {
     next.volume = 0;
     ch.next = next;
     ch.fadeProgress = 0;
+    if (name === "music") {
+      this.feedPiano(next);
+      this.pianoFadeIn(next);
+      this.pianoFadeOut(next);
+      if (!this.demo && this.musicOverride === null) this.onMusicEnded(next);
+    }
     this.playCascading(next, candidates, 0);
 
+    // A block change outdoors crossfades over the piano's fade-in, so the new track arrives as gently as it starts.
+    const fadeMs = name === "music" && !this.demo && this.musicOverride === null ? PIANO_FADE_IN_S * 1000 : CROSSFADE_MS;
     ch.fadeStart = performance.now();
     const fromTrack = ch.current;
 
     const tick = () => {
       const elapsed = performance.now() - ch.fadeStart;
-      const t = Math.min(1, elapsed / CROSSFADE_MS);
+      const t = Math.min(1, elapsed / fadeMs);
       ch.fadeProgress = t;
       this.applyChannelVolumes();
       if (t < 1) {
         ch.raf = requestAnimationFrame(tick);
       } else {
         ch.raf = null;
-        if (fromTrack) fromTrack.pause();
+        if (fromTrack) { fromTrack.pause(); this.releasePiano(fromTrack); }
         ch.current = ch.next;
         ch.next = null;
       }
     };
     ch.raf = requestAnimationFrame(tick);
+  }
+
+  /** Route a music element through its own envelope, then the piano bus's tone and room. */
+  private feedPiano(el: HTMLAudioElement): void {
+    const ctx = this.loopContext();
+    if (!ctx || !this.pianoIn) return;
+    try {
+      const env = ctx.createGain();
+      env.gain.value = 0;
+      ctx.createMediaElementSource(el).connect(env);
+      env.connect(this.pianoIn);
+      this.pianoEnvs.set(el, env);
+    } catch { /* already routed */ }
+  }
+
+  /** Each play starts silent and swells over PIANO_FADE_IN_S (spec section 4, "Crossfade in and out"). */
+  private pianoFadeIn(el: HTMLAudioElement): void {
+    this.pianoOut.delete(el);
+    const ctx = this.ctx, env = this.pianoEnvs.get(el);
+    if (!ctx || !env) return;
+    const t = ctx.currentTime;
+    env.gain.cancelScheduledValues(t);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(1, t + PIANO_FADE_IN_S);
+  }
+
+  /** The last PIANO_FADE_OUT_S of a play ramps to silence, once per play; a looping override never fades out. */
+  private pianoFadeOut(el: HTMLAudioElement): void {
+    el.addEventListener("timeupdate", () => {
+      if (el.loop || this.pianoOut.has(el)) return;
+      const remaining = el.duration - el.currentTime;
+      if (!Number.isFinite(remaining) || remaining <= 0 || remaining > PIANO_FADE_OUT_S) return;
+      const ctx = this.ctx, env = this.pianoEnvs.get(el);
+      if (!ctx || !env) return;
+      this.pianoOut.add(el);
+      const t = ctx.currentTime;
+      env.gain.cancelScheduledValues(t);
+      env.gain.setValueAtTime(env.gain.value, t);
+      env.gain.linearRampToValueAtTime(0, t + remaining);
+    });
+  }
+
+  /** An element that is done playing: drop its envelope from the graph and the map. */
+  private releasePiano(el: HTMLAudioElement): void {
+    const env = this.pianoEnvs.get(el);
+    if (env) {
+      try { env.disconnect(); } catch { /* already disconnected */ }
+      this.pianoEnvs.delete(el);
+    }
+    this.pianoOut.delete(el);
+  }
+
+  /** Outdoors a track plays once: after it ends, wait `pianoGap` before playing it again. */
+  private onMusicEnded(el: HTMLAudioElement): void {
+    el.addEventListener("ended", () => {
+      if (el !== this.musicCh.current || this.musicOverride !== null) return;
+      this.musicWasPlaying = false;
+      this.clearGap();
+      this.gapTimer = setTimeout(() => {
+        this.gapTimer = null;
+        if (el !== this.musicCh.current) return;
+        el.currentTime = 0;
+        this.pianoFadeIn(el);
+        void el.play().catch(() => {});
+      }, pianoGap() * 1000);
+    });
+  }
+
+  private clearGap(): void {
+    if (this.gapTimer !== null) { clearTimeout(this.gapTimer); this.gapTimer = null; }
   }
 
   /** A one-shot. `rate` plays it faster and higher (or slower and lower) so one CC0 file can serve distinct cues; `gain` scales it. `variant` picks a take (see `pickVariant`). */
@@ -706,6 +1103,9 @@ export class AudioManagerImpl {
 
   /** Stop world audio on route exit; keep the user’s sound preference for re-entry. */
   stop(): void {
+    this.clearGap();
+    this.musicWasPlaying = false;
+    this.detailVoices = 0;
     for (const ch of [this.ambientCh, this.musicCh]) {
       if (ch.raf !== null) {
         cancelAnimationFrame(ch.raf);
@@ -713,10 +1113,12 @@ export class AudioManagerImpl {
       }
       if (ch.current) {
         ch.current.pause();
+        this.releasePiano(ch.current);
         ch.current = null;
       }
       if (ch.next) {
         ch.next.pause();
+        this.releasePiano(ch.next);
         ch.next = null;
       }
       ch.fadeProgress = 0;
@@ -749,9 +1151,8 @@ export const AMBIENT_VARIANTS: ReadonlySet<string> = new Set<string>([]);
 
 /**
  * Ambient candidate list: a listed weather variant, then a listed season variant. The applicant island ends on its
- * scene track (on disk). The member island ends on its synthesised beds (sky-ambient round 3,
- * art/audio/synth_ambience.py, public/audio/sfx/SOURCES.md): the weather's (wind, rain, snow, fog), else the time of
- * day's (the sea, the breeze, birds by day, crickets at night).
+ * scene track (on disk). The member island's ambience is the remix (`ambientRemix.ts`, specs/audio/ambient-remix.md),
+ * so this channel only carries an authored variant.
  */
 export function ambientCandidates(input: { phase: AmbientPhase; weather?: IslandWeather; season?: Season }, variants: ReadonlySet<string> = AMBIENT_VARIANTS): string[] {
   const { phase, weather, season } = input;
@@ -759,10 +1160,6 @@ export function ambientCandidates(input: { phase: AmbientPhase; weather?: Island
   if (weather && weather !== "clear" && variants.has(`${phase}-${weather}`)) list.push(`/audio/ambient/${phase}-${weather}.ogg`);
   if (season && variants.has(`${phase}-${season}`)) list.push(`/audio/ambient/${phase}-${season}.ogg`);
   if (phase === "applicant-island" || phase === "applicant-hq") list.push(MANIFEST.ambient[phase]);
-  else {
-    if (weather && weather !== "clear") list.push(`/audio/ambient/bed-${weather}.ogg`);
-    list.push(`/audio/ambient/bed-${phase}.ogg`);
-  }
   return list;
 }
 

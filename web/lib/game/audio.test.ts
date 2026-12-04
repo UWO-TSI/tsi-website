@@ -57,8 +57,8 @@ describe("world audio lifecycle", () => {
     expect(FakeAudio.all.at(-1)?.src).toBe("/audio/ambient/applicant-willow-tree.ogg");
     expect(FakeAudio.all.at(-1)?.volume).toBeCloseTo(0.7 * 0.6 * 0.18);
     expect(manager.getState().volumes).toEqual({ master: 0.7, ambient: 0.6, music: 0.55, sfx: 0.8 });
-    manager.setAmbience({ phase: "day" }); frame(1600); // the member island's ambience: its own bed takes over from the applicant track
-    expect(FakeAudio.all.filter(track => !track.paused).map(track => track.src)).toEqual(["/audio/ambient/bed-day.ogg"]);
+    manager.setAmbience({ phase: "day" }); frame(1600); // the member island's ambience is the remix, not an element
+    expect(FakeAudio.all.filter(track => !track.paused).map(track => track.src)).toEqual([]);
     manager.stop();
   });
   it("keeps the applicant soundtrack muted across HQ transitions", () => {
@@ -68,19 +68,19 @@ describe("world audio lifecycle", () => {
     manager.stop();
   });
   it("keeps both bed tracks muted through the remainder of a crossfade", () => {
-    const manager = new AudioManagerImpl(); manager.setMusic({ block: "12", phase: "day" }); manager.enable(); manager.setMusic({ block: "12", phase: "night" }); frame(400);
+    const manager = new AudioManagerImpl(); manager.setMusic({ block: "12", phase: "day" }); manager.enable(); manager.setMusic({ block: "12", phase: "night" }); frame(1500);
     expect(FakeAudio.all.map(a => a.volume)).toEqual([0.1925, 0.1925].map(v => expect.closeTo(v)));
     manager.setVolumes({ master: 0 }); expect(FakeAudio.all.map(a => a.volume)).toEqual([0, 0]);
-    frame(600); frame(800);
+    frame(2000); frame(3000);
     expect(FakeAudio.all.map(a => a.volume)).toEqual([0, 0]);
     expect(FakeAudio.all[0].paused).toBe(true); expect(FakeAudio.all[1].paused).toBe(false);
     manager.stop();
   });
   it("applies volume changes proportionally to both tracks mid-fade", () => {
-    const manager = new AudioManagerImpl(); manager.setMusic({ block: "12", phase: "day" }); manager.enable(); manager.setMusic({ block: "12", phase: "night" }); frame(200);
+    const manager = new AudioManagerImpl(); manager.setMusic({ block: "12", phase: "day" }); manager.enable(); manager.setMusic({ block: "12", phase: "night" }); frame(750);
     manager.setVolumes({ master: 1, music: 0.8 });
     expect(FakeAudio.all[0].volume).toBeCloseTo(0.6); expect(FakeAudio.all[1].volume).toBeCloseTo(0.2);
-    frame(800); expect(FakeAudio.all[1].volume).toBeCloseTo(0.8); manager.stop();
+    frame(3000); expect(FakeAudio.all[1].volume).toBeCloseTo(0.8); manager.stop();
   });
   it("mutes already-playing one-shots and stops every sound and fade on exit", () => {
     const manager = new AudioManagerImpl(); manager.setMusic({ block: "12", phase: "day" }); manager.enable(); manager.playSFX("confirm"); manager.setMusic({ block: "12", phase: "night" });
@@ -93,7 +93,7 @@ describe("world audio lifecycle", () => {
   it("keeps only the newest fade when the phase changes rapidly", () => {
     const manager = new AudioManagerImpl(); manager.setMusic({ block: "12", phase: "day" }); manager.enable(); manager.setMusic({ block: "12", phase: "dusk" }); frame(200); manager.setMusic({ block: "12", phase: "night" });
     expect(FakeAudio.all[1].paused).toBe(true); expect(frames.size).toBe(1);
-    frame(1000); expect(FakeAudio.all.filter(a => !a.paused).map(a => a.src)).toEqual(["/audio/ambient/night.ogg"]); manager.stop();
+    frame(3500); expect(FakeAudio.all.filter(a => !a.paused).map(a => a.src)).toEqual(["/audio/ambient/night.ogg"]); manager.stop();
   });
   it("allows retry after autoplay rejection instead of treating the file as missing", async () => {
     const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
