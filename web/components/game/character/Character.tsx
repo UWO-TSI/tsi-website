@@ -547,7 +547,7 @@ export class ClipRig {
       this.queued = null;
       restart = this.oneShot !== null;
     }
-    const next = this.transition(resolveClip({ speed: motion.speed, walkSpeed, pose: motion.pose ?? null, oneShot: this.oneShot, move: motion.move, current: this.clip, gaits: this.clips.has("Jog") ? this.gaits : null }), motion, delta), want = next.clip;
+    const next = this.transition(resolveClip({ speed: motion.speed, walkSpeed, pose: motion.pose ?? null, oneShot: this.oneShot, move: motion.move, current: this.clip, gaits: this.clips.has("Jog") ? this.gaits : null }), motion, delta), want = this.directional(next.clip);
     const changed = want !== this.clip || restart;
     if (changed) this.play(want, next.at);
     const action = this.action!, length = action.getClip().duration;

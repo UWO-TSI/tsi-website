@@ -547,8 +547,8 @@ export default function ReflectionScene({ look, before, waves, clock, view, face
         {HER ? <>
           {/* Her body dressed from the look by lane face-hair's HerDress (inside ModelBody: skin, painted face, hair),
               approved by David on face-hair pages 1 and 2. */}
-          <group ref={youNow}><ModelBody build={HER} look={look} motion={youMotion} walkSpeed={1} /></group>
-          <group ref={youOld} visible={false}><ModelBody build={HER} look={before ?? look} motion={youMotion} walkSpeed={1} /></group>
+          <group ref={youNow}><ModelBody build={HER} look={look} motion={youMotion} /></group>
+          <group ref={youOld} visible={false}><ModelBody build={HER} look={before ?? look} motion={youMotion} /></group>
         </> : <>
           <group ref={youNow}><Character look={look} motion={youMotion} lod={false} faceSize={1024} /></group>
           <group ref={youOld} visible={false}><Character look={before ?? look} motion={youMotion} lod={false} faceSize={1024} /></group>
