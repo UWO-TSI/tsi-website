@@ -84,8 +84,8 @@ So:
 
 | Clips | Ambience (LUFS) | Note |
 |---|---|---|
-| Day clear | -54.5 (forest) to -46.5 (wharf) | |
-| Night clear | -50.8 to -47.8 | |
+| Day clear | -44.5 (forest) to -36.5 (wharf) | |
+| Night clear | -40.8 to -37.8 | |
 | Rain | 1 to 4 LU over clear | |
 
 - Piano over ambience: meadow +3.0 LU, house +5.8 LU, walk +7.3 LU (the walk's average includes the quiet cafe start and the forest).
