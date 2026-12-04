@@ -36,6 +36,7 @@ import { addGrassBender } from "@/lib/game/grassBenders";
 import { frameStats } from "@/lib/game/perf/frameStats";
 import { createHairAtlas } from "@/lib/game/character/hairAtlas";
 import { MOVE_TUNING } from "@/lib/game/movement/sim";
+import { strafeClip, strafeSector, type Sector } from "@/lib/game/movement/strafe";
 import FishingRig from "./FishingRig";
 import LanternGlow, { LANTERN_URL } from "./LanternGlow";
 import RodAura, { rodFxUrl } from "./RodAura";
@@ -278,6 +279,7 @@ export class ClipRig {
   gaits: HerGaits | null = null;
   /** Her sprint start or stop playing (ModelBody; today's body has neither clip, so it blends as before), and the speed a frame ago. */
   private transit: ClipName | null = null;
+  private sector: Sector = "F";
   private lastSpeed = 0;
   /** Eased crossfades: the clips fading out (each from its weight at the change), and the fade's clock and length. */
   private fading: { a: THREE.AnimationAction; w0: number }[] = [];
@@ -503,7 +505,7 @@ export class ClipRig {
     const loco = want === "Idle" || want === "Walk" || want === "Run" || want === "Jog", a = this.action;
     if (this.transit === "RunStart" && (!loco || !m.sprint || want === "Idle" || (this.clip === "RunStart" && a && a.time >= a.getClip().duration - 1e-3))) this.transit = null;
     if (this.transit && this.transit !== "RunStart" && (!loco || want === "Idle" || accel > 0)) this.transit = null;
-    if (loco && !this.transit && a) {
+    if (loco && !this.transit && a && !m.strafe) {
       const phase = a.time / a.getClip().duration;
       if (m.sprint && want !== "Idle" && this.clip === "Idle" && this.clips.has("RunStart")) {
         this.transit = "RunStart";
@@ -517,14 +519,21 @@ export class ClipRig {
     return { clip: this.transit ?? want, at: null };
   }
 
+  /** The strafe lock's clip for this sector where the body has it (her body); else the clip itself (today's body). */
+  private directional(clip: ClipName): ClipName {
+    const d = strafeClip(clip, this.sector);
+    return d !== clip && this.clips.has(d) ? d : clip;
+  }
+
   /** This frame's clip (one-shot > move > pose > locomotion), the mixer stepped, the hold and the upper body laid over it; returns the clip shown. */
   animate(delta: number, motion: CharacterMotion, walkSpeed: number): ClipName {
+    this.sector = motion.strafe ? strafeSector(motion.heading ?? motion.yaw, motion.yaw, this.sector) : "F";
     let restart = false;
     // A looping clip asked for as a one-shot (Dance) holds as a pose; moving ends any pose.
     if (motion.stop) { this.oneShot = null; this.queued = null; motion.stop = false; }
     if (motion.play && isLoop(motion.play)) { motion.pose = motion.play; motion.play = null; }
     if (motion.play) {
-      const next = this.chain(motion.play);
+      const next = this.chain(this.directional(motion.play));
       if (next) { this.oneShot = next; this.oneShotRate = motion.playRate ?? 1; restart = true; }
       motion.play = null;
     }

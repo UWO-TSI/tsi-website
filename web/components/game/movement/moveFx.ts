@@ -40,7 +40,7 @@ export const MOVE_JUICE = {
   // The slide (specs/movement-slide.md)
   slideTrail: 1, // dust off the heels, the ground's spray (flecks, sand) and scuffs
   slideBurst: 1, // the spray of a dash- or land-slide, the pop of a slide-jump
-  slideKick: 1.5, // degrees the FOV punches out as a slide starts
+  slideKick: 3, // degrees the FOV punches out as a slide starts
   slideDrop: 0.18, // how far the camera's focus drops while sliding (world units)
   // Milestone 2 (specs/movement-feel.md)
   prints: 1, // footprints on sand, wet sand and snow

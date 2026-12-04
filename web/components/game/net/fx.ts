@@ -55,8 +55,8 @@ export function remoteJuice(pool: ParticlePool, w: FxGround, f: FxState, kind: E
       takeoff(pool, groundAt(w, x, z), x, groundY, z, vx, vz, amount, true); return;
     case "slidejump":
       slidePop(pool, groundAt(w, x, z), x, groundY, z, vx, vz, amount); return;
-    case "dashslide": case "landslide":
-      slideBurst(pool, groundAt(w, x, z), x, groundY, z, vx, vz, amount * (kind === "landslide" ? 0.7 : 1)); return;
+    case "slide": case "dashslide": case "landslide":
+      slideBurst(pool, groundAt(w, x, z), x, groundY, z, vx, vz, amount * (kind === "dashslide" ? 1 : kind === "landslide" ? 0.7 : 0.6)); return;
     case "land": {
       if (next && TAKEOFF.has(next)) return;
       if (prev === "furl") { glideSetDown(pool, groundAt(w, x, z), x, groundY, z, amount); return; }

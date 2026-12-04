@@ -80,13 +80,14 @@ function keyStore<A extends string>(storageKey: string, defaults: Record<A, stri
   return { read, remap, assign, use };
 }
 
-export type MoveAction = "forward" | "left" | "back" | "right" | "jump" | "dash" | "sprint" | "crouch";
+export type MoveAction = "forward" | "left" | "back" | "right" | "jump" | "dash" | "sprint" | "crouch" | "lock";
 export const MOVE_ACTIONS: { id: MoveAction; name: string }[] = [
   { id: "forward", name: "Forward" }, { id: "left", name: "Left" }, { id: "back", name: "Back" }, { id: "right", name: "Right" },
   { id: "jump", name: "Jump" }, { id: "dash", name: "Dash" }, { id: "sprint", name: "Sprint" }, { id: "crouch", name: "Crouch / slide" },
+  { id: "lock", name: "Strafe lock" },
 ];
 /** The movement defaults on a platform: crouch/slide is Ctrl on macOS, C elsewhere (it replaces the old C sneak). */
-export const moveDefaults = (mac: boolean): Record<MoveAction, string> => ({ forward: "w", left: "a", back: "s", right: "d", jump: " ", dash: "q", sprint: "shift", crouch: mac ? "control" : "c" });
+export const moveDefaults = (mac: boolean): Record<MoveAction, string> => ({ forward: "w", left: "a", back: "s", right: "d", jump: " ", dash: "q", sprint: "shift", crouch: mac ? "control" : "c", lock: "y" });
 export const DEFAULT_MOVE_KEYS = moveDefaults(IS_MAC);
 // Q is the dash, and the dodge in the ruins (specs/movement.md), so the swap moved from Q to R.
 // Classes v2 (design sheet §1.13): key 5 and the ult on F (F decorates at home; the two never share a scene).

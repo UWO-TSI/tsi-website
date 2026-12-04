@@ -341,6 +341,32 @@ Object.assign(SESSIONS, {
   ] },
 });
 
+// Lane movement-tech: her dash set, slide and strafes, played by the game on the clear 20 m stretch from (23.5, 48.5)
+// toward -z, on the follow camera zoomed in (as you play). One clip a page load (the video drops frames under load, so
+// a clip is cut close to the video's end). `lock`: the strafe lock toggled with Y first (her facing follows the camera).
+const mtRun = (tag, at, keys, lock = false) => ({ jpg: true, vp: [960, 600], q: P1, steps: [
+  { teleport: at }, { orbit: { yaw: at[2], zoom: 0.5 } }, { wait: 2500 }, { hud: false }, ...(lock ? [{ keys: [["y", 60]] }] : []),
+  { wait: 1200 }, { clip: `mt-${tag}` }, { wait: 500 }, { traceOn: true }, { keys }, { wait: 1300 }, { traceOff: true }, { clip: null }] });
+const mtSide = (tag, keys, cam = {}) => ({ jpg: true, vp: [960, 600], q: P1, steps: [
+  { teleport: [22.5, 43, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+  { cam: { rel: true, world: true, dist: 4.4, off: PI, h: 1.1, look: 0.45, ...cam } }, { wait: 1500 }, { clip: `mt-${tag}` },
+  { wait: 500 }, { traceOn: true }, { keys }, { wait: 1000 }, { traceOff: true }, { clip: null }] });
+Object.assign(SESSIONS, {
+  "mt-dash": mtRun("dash", [23.5, 47, PI], [["q", 60], ["w", 500], ["s+q", 120], ["w", 600], ["a+q", 120], ["w", 600], ["d+q", 120]], true),
+    // The slides on the plaza's paving (no grass over her legs): along +x at z 43 (paved from x 22 to 39), the camera
+  // side-on from the open grass to the south (a fixed world angle that follows her; A runs her toward +x on it).
+  "mt-slide": mtSide("slide", [["a+Shift", 1100], ["a+Shift+Control", 800], ["a+Shift", 350]]),
+  "mt-dashslide": mtSide("dashslide", [["a+Shift", 250], ["a+q", 80], ["a+Control", 550], ["a+Shift", 350]]),
+  // A sprint into a slide since Shift is the 5.3 jog (round 3): a dash, the sprint it carries held, then the slide.
+  "mt-sprintslide": mtSide("sprintslide", [["a+Shift", 250], ["a+q", 80], ["a+Shift", 650], ["a+Shift+Control", 900], ["a+Shift", 300]]),
+  // Pulled back and raised over the grass so her whole body and the trail show; the slide starts early, on the wide paving.
+  "mt-sprintslide-s": mtSide("sprintslide-s", [["a+Shift", 250], ["a+q", 80], ["a+Shift", 200], ["a+Shift+Control", 550], ["a+Shift", 200]], { dist: 5.2, h: 3, look: 0.7 }),
+  "mt-strafe": mtRun("strafe", [23.5, 47, -PI / 2], [["d", 1400], ["a", 1400], ["d+Shift", 1000]], true),
+  "mt-diag": { q: P1, steps: [{ teleport: [23.5, 47, -PI / 2] }, { orbit: { yaw: -PI / 2, zoom: 0.5 } }, { wait: 3000 }, { keys: [["y", 60]] },
+    { wait: 800 }, { traceOn: true }, { wait: 300 }, { keys: [["d", 900]] }, { wait: 600 }, { traceOff: true }] },
+  "mt-back": mtRun("back", [23.5, 47, 0], [["s", 1300], ["s+Shift", 900]], true),
+});
+
 // Lane movement page 1 round 2: her three gaits by speed (clips.ts locomotion): in place on a side camera at the walk
 // (7.4), Shift's jog (12) and a dash's sprint (16, with the smear), then played on 20 m of open ground: a walk, a Shift
 // jog let go, a jog into two chained dashes (the sprint) let go into the stop. Each run is traced.
@@ -729,7 +755,7 @@ for (const name of want) {
     else if ("tripGo" in st) await page.evaluate(([a, b]) => window.__trip.start(a, b), st.tripGo);
     else if ("stamina" in st) await page.evaluate(v => { window.__move.sim.current.state.stamina = v; }, st.stamina);
     // Her motion sampled every 50 ms between traceOn and traceOff (speed, the sprint flag, an authored start or stop, stamina).
-    else if ("traceOn" in st) await page.evaluate(() => { const t = window.__trace = []; window.__traceId = setInterval(() => { const m = window.__body, s = window.__move.sim.current.state; t.push(`${m.speed.toFixed(1)}${m.sprint ? "S" : ""}${m.authored ? "A" : ""}${s.winded ? "W" : ""}${s.long ? "L" : ""}${s.mode === "ground" ? "" : ":" + s.mode}${window.__bodyClip ? "[" + window.__bodyClip + "]" : ""}@${s.x.toFixed(1)},${s.z.toFixed(1)}${s.mode === "ground" ? "" : ",y" + s.y.toFixed(2) + ",vy" + s.vy.toFixed(1)}`); }, window.__traceMs ?? 50); });
+    else if ("traceOn" in st) await page.evaluate(() => { const t = window.__trace = []; window.__traceFace = true; window.__traceId = setInterval(() => { const m = window.__body, s = window.__move.sim.current.state; t.push(`${m.speed.toFixed(1)}${m.sprint ? "S" : ""}${m.authored ? "A" : ""}${s.winded ? "W" : ""}${s.long ? "L" : ""}${s.mode === "ground" ? "" : ":" + s.mode}${window.__bodyClip ? "[" + window.__bodyClip + "]" : ""}@${s.x.toFixed(1)},${s.z.toFixed(1)}${s.mode === "ground" ? "" : ",y" + s.y.toFixed(2) + ",vy" + s.vy.toFixed(1)}${window.__traceFace ? ` f${Math.round(s.facing * 57.3)} c${Math.round(window.__orbit.orbit.view.yaw * 57.3)}` : ""}`); }, window.__traceMs ?? 50); });
     else if ("traceOff" in st) console.log(`[${name}] trace`, await page.evaluate(() => { clearInterval(window.__traceId); return window.__trace.join(" "); }));
     else if ("fish" in st) {
       // One real cast (site-island-clip/island-film.mjs): the reel bot holds while the fish is ahead of the window.

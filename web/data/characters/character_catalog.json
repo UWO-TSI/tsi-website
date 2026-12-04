@@ -1001,6 +1001,60 @@
    "frames": 20
   },
   {
+   "name": "StrafeL",
+   "length": 1.0,
+   "loop": true,
+   "frames": 60
+  },
+  {
+   "name": "StrafeR",
+   "length": 1.0,
+   "loop": true,
+   "frames": 60
+  },
+  {
+   "name": "WalkBack",
+   "length": 1.0,
+   "loop": true,
+   "frames": 60
+  },
+  {
+   "name": "StrafeJogL",
+   "length": 0.6,
+   "loop": true,
+   "frames": 36
+  },
+  {
+   "name": "StrafeJogR",
+   "length": 0.6,
+   "loop": true,
+   "frames": 36
+  },
+  {
+   "name": "JogBack",
+   "length": 0.6,
+   "loop": true,
+   "frames": 36
+  },
+  {
+   "name": "DashL",
+   "length": 0.533,
+   "loop": false,
+   "frames": 16
+  },
+  {
+   "name": "DashR",
+   "length": 0.533,
+   "loop": false,
+   "frames": 16
+  },
+  {
+   "name": "DashB",
+   "length": 0.533,
+   "loop": false,
+   "frames": 16
+  },
+  {
    "name": "Glide",
    "length": 2.0,
    "loop": true,

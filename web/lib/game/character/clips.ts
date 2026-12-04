@@ -15,6 +15,7 @@ import { isVbClip, VB_CLIPS, type VbClip } from "@/lib/game/volleyball/clips";
 type VillageClip = "Idle" | "Walk" | "Run" | "Jog" | "Sit" | "Study" | "Sleep" | "Fish" | "FishHold" | "Forage" | "Dig" | "Net" | "NetDown"
   | "Wave" | "Cheer" | "Laugh" | "Sad" | "Dance" | "AttackMelee" | "AttackBow" | "AttackCast" | "DodgeRoll" | "Hit" | "Defeat" | "Trace" | "Stretch"
   | "Jump" | "Air" | "AirFast" | "AirFlip" | "Fall" | "Land" | "LandHeavy" | "Roll" | "Mantle" | "Dash" | "Skid" | "Glide" | "RunStart" | "RunStopL" | "RunStopR"
+  | "StrafeL" | "StrafeR" | "WalkBack" | "StrafeJogL" | "StrafeJogR" | "JogBack" | "DashL" | "DashR" | "DashB"
   | "CrouchIdle" | "CrouchWalk" | "Slide" | "SlideIn" | "SlideInDash" | "SlideUp" | "SlideJump" | "SlideStand" | "SlideBonk"
   // Residents' idles (specs/polish/living-village.md): a look round, a standing stretch, talking with someone.
   | "LookAround" | "StretchUp" | "Chat"
@@ -110,9 +111,10 @@ export function layerWeight(t: number, length: number, fadeIn = 0.05, fadeOut = 
 type Family = "loco" | "air" | "land" | "move" | "seat" | "act" | "combat" | "ability";
 const FAMILY: Record<VillageClip, Family> = {
   Idle: "loco", Walk: "loco", Run: "loco", Jog: "loco", CrouchIdle: "loco", CrouchWalk: "loco", RunStart: "loco", RunStopL: "loco", RunStopR: "loco",
+  StrafeL: "loco", StrafeR: "loco", WalkBack: "loco", StrafeJogL: "loco", StrafeJogR: "loco", JogBack: "loco",
   Jump: "air", Air: "air", AirFast: "air", AirFlip: "air", Fall: "air", Glide: "air", SlideJump: "air",
   Land: "land", LandHeavy: "land", Roll: "land", Mantle: "land",
-  Dash: "move", Skid: "move", DodgeRoll: "move", Slide: "move", SlideIn: "move", SlideInDash: "move", SlideUp: "move", SlideStand: "move", SlideBonk: "move",
+  Dash: "move", DashL: "move", DashR: "move", DashB: "move", Skid: "move", DodgeRoll: "move", Slide: "move", SlideIn: "move", SlideInDash: "move", SlideUp: "move", SlideStand: "move", SlideBonk: "move",
   Sit: "seat", Study: "seat", Stretch: "seat", Sleep: "seat", SitGround: "seat", SitWarm: "seat",
   Fish: "act", FishHold: "act", Forage: "act", Dig: "act", Net: "act", NetDown: "act", Wave: "act", Cheer: "act", Laugh: "act", Sad: "act", Dance: "act", Trace: "act",
   LookAround: "act", StretchUp: "act", Chat: "act", Eat: "act", Pickup: "act", Shake: "act", Strike: "act", Craft: "act", DigAgain: "act", DigEnd: "act", StrikeAgain: "act", StrikeEnd: "act",
@@ -247,7 +249,11 @@ export interface CharacterMotion { speed: number; yaw: number; lift: number; pos
   /** The sprint held while steering on the ground (PlayerAvatar): her body's sprint start (ClipRig, RunStart). */
   sprint?: boolean;
   /** Her start or stop is playing (ModelBody): the clip carries its own weight, so the start and stop leans (PlayerAvatar, ModelBody) hold off. */
-  authored?: boolean }
+  authored?: boolean;
+  /** The strafe lock is on (PlayerAvatar, lib/game/movement/strafe.ts): gaits and the dash play the clip for her travel against her facing, where her body has it. */
+  strafe?: boolean;
+  /** Her travel's yaw (atan2 of the velocity), her facing when standing. */
+  heading?: number }
 
 export const isLoop = (clip: ClipName) => (isVbClip(clip) ? VB_CLIPS[clip] : CLIP_BY_NAME.get(clip) ?? VERB_BY_NAME.get(clip))?.loop ?? true;
 

@@ -23,6 +23,7 @@ import { loadFacePage, prepareFaceAtlas } from "@/lib/game/character/faceMateria
 import { HerDress, herHeadParts, todaysHead } from "@/lib/game/character/herDress";
 import { BODY_MATERIAL, CHARACTER_SCALE, ClipRig, COLOUR, HAIR, HeldGear, type HeldView, type WeaponView } from "./Character";
 import { LimbSmear } from "./limbSmear";
+import { leanEase, moveLean, strafeSector } from "@/lib/game/movement/strafe";
 
 export const MODEL_BODY_HEIGHT = 2.07;
 /** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
@@ -117,8 +118,12 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
 /**
  * Her gaits' ground speed at rate 1 (m/s, art/roblox/kit/HerLoco.luau `L.stride`; feet planted): Walk and Jog are
  * Raiden's walk and run (HerRaiden), Run the round 2 sprint (specs/movement/raiden-and-jump.md, page 3).
+ * The strafe gaits are their gait turned or reversed (art/roblox/kit/HerTech.luau): the same stride (the jog
+ * strafes a side-shuffle at 0.58 of it: HerTech `HANG.jog.reach`). CrouchWalk is
+ * still the round 2 clip (the round 2 walk's steps, 4.9416, at 0.6; approved on page 2).
  */
-const STRIDES = { Walk: 1.46, Jog: 7.5, Run: 16 } as const;
+const STRIDES = { Walk: 1.46, Jog: 7.5, Run: 16, StrafeL: 1.46, StrafeR: 1.46, WalkBack: 1.46,
+  StrafeJogL: 7.5 * 0.58, StrafeJogR: 7.5 * 0.58, JogBack: 7.5, CrouchWalk: 4.9416 * 0.6 } as const;
 /** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
 const FADE_K = 1.6;
 /** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */
@@ -130,11 +135,14 @@ type Spring = { x: number; v: number };
 interface Ease {
   ready: boolean; seated: boolean; settle: number; lift: number; yaw: number; ox: number; oz: number; px: number; pz: number;
   yawPrev: number; speedPrev: number; lean: Spring; bank: Spring; tilt: Spring; look: Spring; chest: THREE.Quaternion; head: THREE.Quaternion; bones: THREE.Object3D[] | null;
+  /** The move lean (degrees, eased) and the hips and thighs as the clip left them, put back before the next frame. */
+  tipP: number; tipR: number; hips: THREE.Object3D[] | null; hipsQ: THREE.Quaternion[] | null;
 }
 const newEase = (): Ease => ({ ready: false, seated: false, settle: 0, lift: 0, yaw: 0, ox: 0, oz: 0, px: 0, pz: 0, yawPrev: 0, speedPrev: 0,
-  lean: { x: 0, v: 0 }, bank: { x: 0, v: 0 }, tilt: { x: 0, v: 0 }, look: { x: 0, v: 0 }, chest: new THREE.Quaternion(), head: new THREE.Quaternion(), bones: null });
+  lean: { x: 0, v: 0 }, bank: { x: 0, v: 0 }, tilt: { x: 0, v: 0 }, look: { x: 0, v: 0 }, chest: new THREE.Quaternion(), head: new THREE.Quaternion(), bones: null, tipP: 0, tipR: 0, hips: null, hipsQ: null });
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const at = new THREE.Vector3();
+const dashDir = new THREE.Vector3();
 /**
  * Module scope (the react compiler forbids writing through hook values). The game puts her on a seat (and off it) in
  * one frame, its lift and facing with her; she is drawn from where she was, easing there over SETTLE.
@@ -155,9 +163,29 @@ function placeBody(e: Ease, g: THREE.Group, m: CharacterMotion, dt: number) {
   g.position.set(e.ox, e.lift, e.oz);
   g.rotation.y = e.yaw;
 }
-/** A dash on the ground plays her sprint through it, not today's stand-in Dash (the dash set, lane movement-tech, brings hers). */
+/**
+ * A forward dash on the ground plays her sprint through it (David's page 1 mark: dashing into the long strides); a back
+ * or side dash under the strafe lock plays her dash set (lane movement-tech), and so does an air dash.
+ */
 function groundDash(m: CharacterMotion) {
-  if (m.play === "Dash" && !m.move) m.play = null;
+  if (m.play === "Dash" && !m.move && (!m.strafe || strafeSector(m.heading ?? m.yaw, m.yaw) === "F")) m.play = null;
+}
+/**
+ * FlameMagicMoveset's lean (by RolfSpeaker), reused with credit (lib/game/movement/strafe.ts moveLean): her hips tip into the move, the
+ * thighs counter its roll so the legs stay under her. Laid over the clip after the mixer and taken off before the next
+ * frame (a clip that keys no hips, a wave, never drifts).
+ */
+function unLean(e: Ease) {
+  if (e.hips && e.hipsQ) e.hips.forEach((o, i) => o.quaternion.copy(e.hipsQ![i]));
+}
+function moveLeanOn(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: number) {
+  const b = e.hips ??= ["LowerTorso", "LeftUpperLeg", "RightUpperLeg"].map(n => root.getObjectByName(n)!);
+  if (b.some(o => !o)) return;
+  (e.hipsQ ??= b.map(() => new THREE.Quaternion())).forEach((q, i) => q.copy(b[i].quaternion));
+  const [p, r] = e.seated || m.pose ? [0, 0] : moveLean(m.heading ?? m.yaw, m.yaw, m.speed, !!m.strafe), k = leanEase(dt);
+  e.tipP += (p - e.tipP) * k; e.tipR += (r - e.tipR) * k;
+  const P = THREE.MathUtils.degToRad(e.tipP), R = THREE.MathUtils.degToRad(e.tipR);
+  b[0].rotateX(P).rotateZ(R); b[1].rotateZ(-R); b[2].rotateZ(-R);
 }
 function spring(s: Spring, to: number, dt: number) {
   s.v += (SPRING_K * (to - s.x) - SPRING_C * s.v) * dt;
@@ -250,10 +278,14 @@ export default function ModelBody({ build, look, motion, weapon = null, held = n
     const e = ease.current, step = Math.min(dt, 0.1);
     placeBody(e, g, m, step);
     unFollow(e, rig.root);
+    unLean(e);
     groundDash(m);
+    const dashed = m.play === "Dash"; // a dash her dash set plays (the back and side dashes under the strafe lock, an air dash)
     const clip = w.__bodyClip = rig.animate(step * (m.rate ?? 1), m, MODEL_BODY_GAIT.walkSpeed);
+    if (dashed) smear.trigger(0.2, dashDir.set(Math.sin(m.heading ?? m.yaw), 0, Math.cos(m.heading ?? m.yaw)), 18);
     // The streak on the sprint's swaps only once the sprint carries the pose (not while a jog blends into it).
     smear.update(step * (m.rate ?? 1), THREE.MathUtils.smoothstep(rig.weightOf("Run"), 0.5, 1));
+    moveLeanOn(e, rig.root, m, step);
     followThrough(e, rig.root, m, step, rig.current);
     palmAt(rig.sockets.R);
     dress.update(step, clip, m);
