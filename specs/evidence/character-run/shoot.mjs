@@ -422,7 +422,7 @@ Object.assign(SESSIONS, {
     { keys: [["Space", 100], ["", 250], ["Space", 100]] }, { wait: 1300 }, { up: "Shift+a" }, { wait: 1000 }]),
   "mv6-jog": mv5("mv6-jog", [["a+Shift", 2600]]),
   "mv6-runjump": mv6("mv6-runjump", [{ down: "a+Shift" }, { wait: 1800 }, { keys: [["Space", 160]] }, { wait: 1600 }, { up: "Shift+a" }, { wait: 800 }]),
-  "mv6-highjump": mv6("mv6-highjump", [{ wait: 300 }, { keys: [["Space", 1100]] }, { wait: 1600 }], [23.5, 48.5, PI], { dist: 7.5, off: -PI / 2, h: 2.4, look: 2.0 }),
+  "mv6-highjump": mv6("mv6-highjump", [{ wait: 1000 }, { keys: [["Space", 1100]] }, { wait: 1800 }], [23.5, 48.5, PI], { dist: 7.5, off: -PI / 2, h: 2.4, look: 2.0 }),
   "mv6-roll": { ...mv5("mv6-roll", [["a+Shift", 2600]], [5, -21, -PI / 2], 6.5, 1.4, 0.6, PI), path: "/lab/move", q: "body=girl" },
   "mv6-sprint": mv5("mv6-sprint", [["d+Shift", 700], ["d+Shift+q", 80], ["d+Shift", 450]], [8, 43, PI / 2], 4.0, 1.1, 0.9, PI),
   // her sprint in place on the side camera, screenshots as fast as they come: some land on the smear frames

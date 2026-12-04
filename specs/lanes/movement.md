@@ -142,6 +142,21 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 
 ## Status
 
+- **Page 4 work** (2026-12-04; spec `specs/movement/raiden-and-jump.md`, "Page 4"):
+  - Jog 6.5 to 5.3 m/s (f7fc021e8, sent to the coordinator for movement-tech): Raiden's run at rate 0.71; RunStart and
+    RunStopL/R re-exported.
+  - Jump (`MODEL_BODY_JUMP`): 1.75 m / 0.4 s, fall 1.1, hang 2.6 m/s at 0.16: held apex 1.78 to 2.55 m (2.52 measured in
+    game), airtime 1.2 to 2.0 s, float 0.72 to 1.42 s. The running-jump bug (trace `mv6-jumptrace`): every jog jump was
+    a long jump (0.45 m, 0.37 s, wind-up clip in mid-air then AirFast), and a held Space chained hops from the wind-up;
+    fixed with `longJumpAt` 2.78 (only at the round 2 sprint) as high as her jump, and PlayerAvatar `RUN_TAKEOFF`.
+  - Roll remade (HerLoco `roll`: `ROLL_KEYS`, `ROLL_SURF` measured skin points, `ROLL_BACK` carried against travel):
+    0.9 s, her `rollTime` 0.85; contact hand, forearm, back, left shin, right foot, never the head; mesh check within
+    2.6 cm except two 6.4 cm samples; fastest bone turn 34 degrees a 60 fps frame.
+  - Smear: the target's own white smear isolated (scratch `p4/sm/key.py`, `band.py`, `pack.py`) into
+    `web/public/assets/game/fx/sprint-smear.png` (credits in `CREDITS.md` beside it), played by `limbSmear.ts`
+    (`SHEET`, `flipbook`); the dash keeps the procedural crescents (`trigger`).
+  - Dev hook: `window.__bodyClip` (ModelBody) and the trace's clip, long flag, y and vy; shoot steps `eval`, `down`,
+    `up`, `burst`; sessions `mv6-*`.
 - **Page 3 published** (2026-11-29, https://claude.ai/artifact/61g2z6ikj2yPcFrRJymCXw, db `approvals` (empty at
   publish), comments; built with `mkpage.py` from scratch
   `mv/page3/spec.json`, untracked: its clips hold target frames). Cards: sprint-3 (smear strip and side-by-sides),
