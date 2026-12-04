@@ -562,7 +562,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
           f.punch = Math.max(f.punch, j.slideKick * (e.kind === "slide" ? 1 : 1.3)); f.sqv -= 3.5 * j.squash; f.dipV -= 1.1 * j.camDip; f.slideT = 0;
           slideBurst(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, j.slideBurst * (e.kind === "dashslide" ? 1 : e.kind === "landslide" ? 0.7 : 0.6));
           if (e.kind === "dashslide") playSFX("blip4", 0.8, 0.6);
-          playSFX("vb-dive", 1.15, 0.55); playSFX("footstep", 0.6, 0.6); break;
+          playSFX("vb-dive", 1.15, 0.55); playSFX("slide-scrape", 1, 0.5); playSFX("footstep", 0.6, 0.6); break;
         }
         case "stand": if (!m.play) m.play = state.crouch ? "SlideStand" : "SlideUp"; playSFX("footstep", 1.1, 0.55); break;
         case "jump": case "long": case "dashjump":

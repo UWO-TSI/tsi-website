@@ -78,3 +78,14 @@ fetched or sampled, released as CC0 1.0. Rebuild: `python3 art/audio/synth_awake
 | `aw-impact.ogg` | the hit at the burst: a sub boom dropping, a crack, a shimmer ringing out | synth_awaken.py | game/rod-gear (Tethos) | CC0 |
 | `aw-thunder.ogg` | a lightning strike: the crack, then the rumble rolling away | synth_awaken.py | game/rod-gear (Tethos) | CC0 |
 | `aw-wave.ogg` | a wave: the swell rushing in over the hush, the crash on the burst, its spray hissing back | synth_awaken.py | game/rod-gear (Tethos) | CC0 |
+
+## The slide's scrape (movement-tech round 5)
+
+Generated with ElevenLabs sound effects (`eleven_text_to_sound_v3`, one take, 17 credits, 2026-12-04, flow lGYdpkyCrCptPxcDJlNu) from the style sheet's
+opening (`art/audio/sfx-style.md`, shortened to fit the 450-character prompt) plus "Soft short scrape of rubber shoes sliding across stone and grass,
+one quick slide, about half a second." Softened before mastering (high shelf -6 dB at 4.5 kHz, a gentle 7 kHz low-pass: the take had 22.6% of its
+energy over 5 kHz, now 3.5%), then `art/audio/master.py` as actions (-18 LUFS, true peak -5 dBFS, 0.32 s after the silence trim).
+
+| File | What it is | Source | Author | Licence |
+|---|---|---|---|---|
+| `slide-scrape.ogg` | shoes scraping the ground as she drops into a slide, under the whoosh | ElevenLabs sound effects | game/movement-tech (Tethos) | ElevenLabs paid plan, commercial use |
