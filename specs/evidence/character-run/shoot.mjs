@@ -467,6 +467,11 @@ Object.assign(SESSIONS, {
   "mv7-walk": mv5("mv7-walk", [["a", 2600]]),
   "mv7-runjump": mv6("mv7-runjump", [{ down: "a+Shift" }, { wait: 1800 }, { keys: [["Space", 160]] }, { wait: 1600 }, { up: "Shift+a" }, { wait: 800 }]),
   "mv7-highjump": mv6("mv7-highjump", [{ wait: 1000 }, { keys: [["Space", 1100]] }, { wait: 1800 }], [23.5, 48.5, PI], { dist: 7.5, off: -PI / 2, h: 2.4, look: 2.0 }),
+  // the same from the other side (the sun behind the camera at that hour): d runs her toward -z there
+  "mv7-highjump-lit": mv6("mv7-highjump-lit", [{ wait: 1000 }, { keys: [["Space", 1100]] }, { wait: 1800 }], [23.5, 46, PI], { dist: 6, off: 0, h: 2.0, look: 1.5 }),
+  "mv7-highjump-lit2": mv6("mv7-highjump-lit2", [{ wait: 1000 }, { keys: [["Space", 1100]] }, { wait: 1800 }], [23.5, 46, PI], { dist: 6, off: PI, h: 2.0, look: 1.5 }),
+  "mv7-runjump-held": mv6("mv7-runjump-held", [{ down: "d+Shift" }, { wait: 1800 }, { keys: [["Space", 700]] }, { wait: 1000 }, { up: "Shift+d" }, { wait: 800 }], [23.5, 48.5, PI], { dist: 5.2, off: PI / 2, h: 1.6, look: 1.3 }),
+  "mv7-runjump-lit": mv6("mv7-runjump-lit", [{ down: "d+Shift" }, { wait: 1800 }, { keys: [["Space", 400]] }, { wait: 1600 }, { up: "Shift+d" }, { wait: 800 }], [23.5, 48.5, PI], { dist: 5.2, off: PI / 2, h: 1.6, look: 1.3 }),
 });
 
 // Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the

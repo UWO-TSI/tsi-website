@@ -315,3 +315,62 @@ laid along her heading and turned to face the camera; 10 and 19 alternate. Betwe
 carries one of the fringes (9, 11, 18) along it on its trailing side. The isolation carries no other part of the frame
 except where a streak crossed the target's grey torso on frame 19: those streaks keep their grey (they are the smear
 seen through the torso), so that piece is greyer than the rest.
+
+## Page 5: walk and jog a little faster, the jump short and quick, the smear's pre-frame and her colours (2026-12-04)
+
+David's page 4 marks: game-3 "make the actual speed of walking a bit faster and same with jog slightly faster ... when
+you upgrade your agility stats in the future and ur max speed goes up, you can unlock the 4th blur animation at top
+speed"; jump-4 "air time too long now, also height also too tall, shorter jump and shorter float. have it short and
+quick for beginning"; sprint-4 "they have a small preframe the fram before the blue where theres a little but of the
+blur on the legs and arms ... our blur should be the characters color".
+
+### Speeds (`MODEL_BODY_GAIT`, HerLoco `GAIT`)
+
+| | Page 4 | Page 5 | Clip rate (speed over its stride) |
+|---|---|---|---|
+| Walk | 1.8 m/s | **1.92 m/s** (+6.7%) | Raiden's walk, 1.46 at rate 1: 1.23 to 1.32 |
+| Jog (Shift) | 5.3 m/s | **5.65 m/s** (+6.6%) | Raiden's run, 7.5 at rate 1: 0.71 to 0.75 |
+| Sneak | 0.54 | 0.58 (0.3 of the walk) | |
+
+The clips' rates follow the speed (ClipRig `strides`), so the planted foot holds. Gaits by speed: Jog from 3.29 m/s
+(back to Walk under 2.96), Run from 9.51 (back to Jog under 8.75). RunStart and RunStopL/R re-derived from the jog
+(start end vs Jog frame 0: 0.00000 degrees; slips as page 4 within 10%). The long jump still starts at 14.7 m/s
+(`longJumpAt` 0.92 x 16 over her jog). Her Roll keeps its page 4 timing (approved "leave it"). In game: walk 1.9, jog
+5.7 m/s (trace).
+
+### The jump (`BASE_JUMP_HEIGHT`, `BASE_JUMP_HANG`: what a trait upgrade raises)
+
+| Space held, flat ground | Page 3 | Page 4 | Page 5 |
+|---|---|---|---|
+| jumpHeight, jumpApexTime | 1.45 m, 0.36 s | 1.75 m, 0.4 s | 1.25 m, 0.32 s |
+| apexHangSpeed, apexHangGravity | 2.6, 0.3 | 2.6, 0.16 | 2, 0.45 |
+| fallGravity | 1.15 | 1.1 | 1.2 |
+| Apex | 1.77 m | 2.53 m | **1.34 m** (in game 1.34) |
+| Airtime | 1.18 s | 1.97 s | **0.79 s** |
+| Float | 0.71 s | 1.41 s | 0.33 s |
+| Landing speed | 8.4 m/s | 9.2 m/s | 8.4 m/s |
+| A tap | 0.64 m | 0.77 m | 0.56 m, 0.33 s |
+
+The poses: the air pose scrubs on her vertical speed (`airPhase`) and reaches the landing pose 0.03 s before
+touchdown, as on page 4; the fall (0.38 s) is under the Fall clip's 0.6 s, so the air pose runs straight into the
+landing (page 4 held Fall for its last 0.4 s). The running jump leaves from the stride as on page 4.
+
+Reach (her apex plus `grabReach` 1.15): she catches a ledge up to about 2.5 m (page 4: 3.7). Against the world: the
+deck (1 m) a jump clears; the move lab's 1.5 m ledge a grab reaches (the jump alone tops out 0.16 m under it); the
+forest tiers (about 2.8 m) and the village step (3 m) are out of reach again, as before page 4. Gaps: about 1.5 m at a
+walk, 4.5 m at the jog, 12 m from the sprint's long jump. The obby is not built: its steps should be set at or under
+2.5 m (a grab) and 1.3 m (a clean jump), or her jump raised for it by a trait.
+
+### The smear (`limbSmear.ts`)
+
+- **The pre-frame:** a swap now plays two frames, as the target's 9 then 10 (18 then 19): first `SMEAR.hold` (0.04 s)
+  with her limbs drawn and every moving limb carrying the target's teeth (fringe cells 09 and 18) along its trailing
+  edge, from the limb's surface; then the full smear frame for `SMEAR.hold`.
+- **The 4th blur:** the full frame shows only when her top speed and her ground speed both reach `SMEAR_FULL_SPEED`
+  19 m/s, above `BASE_TOP_SPEED` (the sim's flat-ground ceiling, 18). Base play shows the pre-frame and the fringes;
+  downhill past 18 still not. `update(dt, weight, speed, topSpeed)`: a future agility stat passes a higher top speed.
+  The one-line switch: `SMEAR_FULL_SPEED = 0` shows the full frame in base play.
+- **Her colours:** each piece takes the colour of her limb's meshes, read from their materials every frame: within the
+  knee's (elbow's) radius of the hip (shoulder) the upper part's (thigh, upper arm), past it the lower part's (shin,
+  forearm). Tone mapped as her body is. The head and hair ghost with the torso in their own material's colour (lane
+  body-push, cda9cac2c, ported). Shown on beige, a dark skin and a red top with navy trousers (dev `__bodyRoot` recolours).
