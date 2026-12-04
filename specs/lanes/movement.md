@@ -168,6 +168,30 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 
 ## Status
 
+- **Page 5 published** (2026-12-04, https://claude.ai/artifact/KKzmDfK78hJvTa6GU4AJVD, db `approvals` (empty at publish),
+  comments; built with `mkpage.py` from scratch `mv/p5/page5/spec.py`, the approved page 4 cards merged in from page 4's
+  `index.html` and their clips copied server side). Cards: sprint-5 (stills of base and raised top speed on beige, dark
+  skin and a red top with navy trousers; quarter-time and real-time clips), game-5, jump-5 (obby numbers in plain words);
+  carried: jog-4, runjump-4, roll-4 (with David's note), sheet-4, walk-3, startstop-3, numbers-3, idle, numbers-2,
+  overlay-2, jump-poses, jump-stills. Coordinator QA passed. Awaiting David.
+- **Page 5 work** (head after 2b54f67dc; spec `specs/movement/raiden-and-jump.md`, "Page 5"):
+  - Walk 1.8 to 1.92 m/s, jog 5.3 to 5.65 (`MODEL_BODY_GAIT`, HerLoco `GAIT`), rates follow speed over stride; RunStart
+    and RunStopL/R re-exported. `longJumpAt` = 0.92 x 16 over the jog. Her Roll untouched (still keyed to 5.3, approved).
+  - Jump: `BASE_JUMP_HEIGHT` {1.25 m, 0.32 s}, `BASE_JUMP_HANG` {2, 0.45}, fall 1.2: held apex 1.34 m, airtime 0.79 s,
+    float 0.33 s; grab reach about 2.5 m (village step and forest tiers out of reach again).
+  - Smear (`limbSmear.ts`): the pre-frame (fringe cells 09/18 on every moving limb for `SMEAR.hold`, then the full
+    frame); the full frame gated by `SMEAR_FULL_SPEED` 19 over `BASE_TOP_SPEED` 18 (sim `momentumCeiling`), needing both
+    `update`'s `speed` and `topSpeed` (new optional args; `trigger` unchanged); per-limb colours (`colB`, `ring`
+    attributes: upper part's colour within the knee or elbow radius, lower part's past it), tone mapped; pre-frame teeth
+    lifted `PRE_LIFT` 0.12 toward white; flipbook pulled `PULL` 0.35 m toward the camera; fringes grow from the limb's
+    surface (`limb.half`).
+  - **For the body-push merge:** body-push's cda9cac2c (head and hair ghost with the torso) was cherry-picked, then its
+    ghost machinery removed in 2b54f67dc (`ghost()`, `ghosts`, `ghosted`, `TORSO`, `HEAD`, `HEAD_BONE`): any see-through
+    copy read as the sky's pale blue on every look (coordinator QA), so the torso, head and hair stay solid on the smear
+    frame. Its test is replaced by "keeps her torso, head and hair solid in their own materials".
+  - Dev hooks: `window.__smearTop` (her top speed for the smear), `window.__bodyRoot` (her rig, for recolouring).
+  - Gates: tsc clean, eslint clean on changed files, vitest limbSmear and gaits 14/14. Worker rounds: 0 (small
+    judgement edits by the lane).
 - **Page 4 published** (2026-12-04, https://claude.ai/artifact/FGbzSqa7iRv78i1mcaHF3p, db `approvals` (empty at
   publish), comments; built with `mkpage.py` from scratch `mv/p4/page4/spec.py`, the approved page 3 cards merged in from
   page 3's `index.html` and their clips copied server side). Cards: sprint-4 (target vs hers at real time and a quarter,
@@ -325,15 +349,22 @@ ints and floats.
 
 ## Next
 
-0. David's marks on page 4 (the coordinator relays them). Open for him: the jump against the obby (a held jump plus
-   the grab reaches about 3.7 m, over the 3 m village step); the walk, jog and jump numbers live on her body only
-   (`MODEL_BODY_GAIT`, `MODEL_BODY_JUMP`) until he says they are everyone's.
-1. Studio sync when tethos-kit is handed over (see Status; mind BodyAnims): HerLoco (jog 5.3, the new Roll), and
-   RBX_ANIMSAVES.Movement RunStart, RunStopL, RunStopR, Roll.
+0. David's marks on page 5 (the coordinator relays them). Open for him: whether the full smear frame should show in
+   base play (one constant: `SMEAR_FULL_SPEED = 0`); the obby's step heights against the 1.3 m jump and 2.5 m grab.
+1. Studio sync when tethos-kit is handed over (see Status; mind BodyAnims): HerLoco (GAIT walk 1.92, jog 5.65, the new
+   Roll), and RBX_ANIMSAVES.Movement RunStart, RunStopL, RunStopR, Roll.
 2. Then the M1 combo against the fight numbers in `target-breakdown.md`, hit reactions and hit-stop.
 
 ## Tools and gotchas
 
+- **Page 5 tools (scratch `mv/p5/`):** `jumpnum.ts` (`npx vite-node` from `web/`: held and tapped jump numbers for
+  candidate tunings, with the landing-pose timing), `tip.luau` (limb tip speed through the sprint clip), `sheet.py`
+  (contact sheet of a clip), `board.py` (rows of chosen frames, `|`-separated specs), `dbg.ts` (LimbSmear on her real
+  GLB in node: `npx vite-node --config vitest.config.ts`). Sessions `mv7-*` in shoot.mjs (`mv7-smear-base|full|dark|
+  clothed`, `mv7-cycles`, `mv7-walk`, `mv7-jog`, `mv7-highjump-lit2` (front, lit), `mv7-runjump-held`); an `eval` step now
+  prints a returned value. The in-game sun backlights the -PI/2 side of (23.5, 48.5) in the afternoon.
+- **A new sprite attribute must be in the flipbook's `needsUpdate` list** or it uploads once and goes stale (page 5's
+  arms read white until `colB` and `ring` were added).
 - **Page 4 tools (scratch `mv/p4/`):** `build.sh Clip...` (local export, keep only those rbxmx, rebuild her clip GLB),
   `chk.luau` (pops, planted slip, RunStart end vs Jog 0), `roll.luau` (the roll's contact point and slip per frame),
   `chk2.luau` (the roll's fastest bone), `minz.py` (headless Blender: her skinned mesh's lowest point per 1/60 s and
