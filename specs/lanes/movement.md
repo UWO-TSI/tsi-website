@@ -142,6 +142,12 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 
 ## Status
 
+- **Page 4 published** (2026-12-04, https://claude.ai/artifact/FGbzSqa7iRv78i1mcaHF3p, db `approvals` (empty at
+  publish), comments; built with `mkpage.py` from scratch `mv/p4/page4/spec.py`, the approved page 3 cards merged in from
+  page 3's `index.html` and their clips copied server side). Cards: sprint-4 (target vs hers at real time and a quarter,
+  the swap strip), sheet-4, jump-4 (page 3 vs page 4 numbers, the obby note), runjump-4, roll-4 (reference strip, 30 fps
+  side by side, the ledge in game), jog-4; carried: walk-3, startstop-3, game-3, numbers-3, idle, numbers-2, overlay-2,
+  jump-poses, jump-stills. Coordinator QA passed on the stills. Awaiting David.
 - **Page 4 work** (2026-12-04; spec `specs/movement/raiden-and-jump.md`, "Page 4"):
   - Jog 6.5 to 5.3 m/s (f7fc021e8, sent to the coordinator for movement-tech): Raiden's run at rate 0.71; RunStart and
     RunStopL/R re-exported.
@@ -293,14 +299,28 @@ ints and floats.
 
 ## Next
 
-0. David's marks on page 3 (the coordinator relays them). In particular the walk speed (1.8 or his number) and the
-   jog's 6.5: if he keeps them for everyone, they move from `MODEL_BODY_GAIT` into `MOVE_TUNING` (and `HerLoco` `GAIT`).
-1. Studio sync when tethos-kit is handed over (see Status; mind BodyAnims).
-2. David's running references for the jog and walk may arrive via the coordinator: rework Walk/Jog against them.
-3. Then the M1 combo against the fight numbers in `target-breakdown.md`, hit reactions and hit-stop.
+0. David's marks on page 4 (the coordinator relays them). Open for him: the jump against the obby (a held jump plus
+   the grab reaches about 3.7 m, over the 3 m village step); the walk, jog and jump numbers live on her body only
+   (`MODEL_BODY_GAIT`, `MODEL_BODY_JUMP`) until he says they are everyone's.
+1. Studio sync when tethos-kit is handed over (see Status; mind BodyAnims): HerLoco (jog 5.3, the new Roll), and
+   RBX_ANIMSAVES.Movement RunStart, RunStopL, RunStopR, Roll.
+2. Then the M1 combo against the fight numbers in `target-breakdown.md`, hit reactions and hit-stop.
 
 ## Tools and gotchas
 
+- **Page 4 tools (scratch `mv/p4/`):** `build.sh Clip...` (local export, keep only those rbxmx, rebuild her clip GLB),
+  `chk.luau` (pops, planted slip, RunStart end vs Jog 0), `roll.luau` (the roll's contact point and slip per frame),
+  `chk2.luau` (the roll's fastest bone), `minz.py` (headless Blender: her skinned mesh's lowest point per 1/60 s and
+  its bone), `surfpts.py` (her skin's extremes per bone in the Luau joint frames: `ROLL_SURF`), `strip.py` (a row of
+  cropped frames), `sm/key.py`, `sm/band.py`, `sm/pack.py` (the smear isolation and the sheet). Reference videos in
+  `p4/ref/` (yt-dlp, 480p): never commit them or their frames.
+- **The worktree was deleted once (2026-12-04, another lane's `rm -rf .*`)**: her rig GLBs in `art/characters/r15/out/`
+  are git-ignored; copy `r15_dl_*` (not `_clips`) from another worktree (character-run had them) and rebuild.
+- **Seeing a 0.04 s smear in a recording:** `__bodyForce = { speed: 16, rate: 0.25 }` runs her body (the mixer and the
+  smear) at a quarter time in place (`mv6-smearvid`); sped back up 4x it is the real-time version. A normal recording or
+  burst screenshots catch few swaps.
+- **The in-game straight from (23.5, 48.5) toward -z ends at a barrier at z 28.5:** a long trace hitting it reads as a
+  dead stop (speed 0 with keys held).
 - **Page 3 tools (scratch `mv/`):** `cycle3.sh <tag> Clip:frames:rate[:smear]` (export, keep this lane's rbxmx,
   `buildglb3.sh` with every studio/her clip, render), `p3/seqs.sh` (start, stop, roll on moving ground; travel from
   `p3/seq_env.sh`), `p3/strip.py` (target vs ours smear strip), `p3/chk3.luau` (world-space pops per bone, continuity
