@@ -111,6 +111,15 @@ So:
 
 ## David's decisions
 
+### Round 2 marks (2026-12-04, relayed by the coordinator)
+
+- amb-insects-2: approve, "2 is good now".
+- amb-rain-2: approve, "i mean yea i guess, 2 sounds like heavy rain now but the 4 an 5 exampels sound pretty good". Clip 2 is the light rain alone; it now reads as heavy. Give the light rain a lighter density (sparser drops, less body than the heavy) while staying deep and soft. The rain in the mix (clips 4 and 5) is right, so don't change its level in the mix.
+- amb-birds-2: redo, "https://www.youtube.com/watch?v=rV_ERKtNyNA just take clips of this and use it ro birds and isolate the bird sound". That video is commercially licensed (Nature Relaxation Films sells the licence), so we can't use it. David chose real CC0 field recordings instead.
+- amb-beach-2, amb-meadow-2, amb-forest-2, amb-plaza-2, amb-sea-2, amb-wharf-2 and amb-ruins-2: redo with no note. David confirmed the birds are the problem in all of them. Keep each place's other sounds (waves, fountain, wind, water, insects) and rebuild only the birds and gulls.
+
+Round 3 brief (coordinator): birds and gulls from real CC0 recordings only (Freesound "Creative Commons 0" or explicit CC0/public domain; no CC-BY-NC, no YouTube), every file credited (URL, author, licence, date). The character of David's video: a Pacific Northwest woodland and meadow dawn and day chorus, real songbirds at varied distances; the coast with real gulls and shorebirds. Isolated single-bird phrases and short chorus sections, hum, wind and traffic cleaned, light mastering; several one-shots per place on the random scheduler, a soft distant chorus bed where needed. Forest and meadow: songbirds; beach, sea and wharf: gulls and shorebirds; plaza: a few sparrow or finch types; ruins: sparse, distant. Keep round 2's levels (forest calm at midday, piano +3 outdoors). ElevenLabs only for anything else, under 3k credits.
+
 ### Marks on the review page (2026-12-04, relayed by the coordinator)
 
 Approved as is: amb-map, amb-mountain, amb-piano, amb-weather, amb-walk.
