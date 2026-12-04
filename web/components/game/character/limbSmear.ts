@@ -7,7 +7,7 @@
  * the shoulder and the legs' arcs round the hip, and the ragged fringes on a leg's trailing edge of frames 9, 11 and 18.
  *
  * Played as the target plays them: when her limbs' fastest tip crosses `SMEAR.fast` (the swap's whip), for `SMEAR.hold`
- * s (one frame of the target's 30) her moving limbs are hidden, her torso ghosted, and the smear frame's two pieces are
+ * s (one frame of the target's 30) her moving limbs are hidden (her torso and head stay, page 5), and the smear frame's two pieces are
  * drawn on her, the legs' piece pinned at her hips and the arms' at her shoulders, sized so the target's limb length is
  * hers and turned to her heading (frames 10 and 19 alternate swap by swap). Any other frame a limb faster than
  * `SMEAR.slow` carries a fringe on its trailing edge, along the limb. Each piece is a quad laid along her heading (or
@@ -50,8 +50,14 @@ export const SMEAR_FULL_SPEED = 19;
 const STRANDS = [0.6, 1.25, 1.9, 2.7] as const;
 /** A crescent's half-width (m) at its thickest, legs and arms; it tapers to a point at both ends. */
 const HALF = { leg: 0.085, arm: 0.06 } as const;
-/** Ghosted torso's opacity on a smear frame (the reference's torso shows through, streaked). */
-const GHOST = 0.45;
+/** The pre-frame's teeth lifted this far toward white, so they read against the limb of the same colour behind them. */
+export const PRE_LIFT = 0.12;
+/**
+ * The flipbook drawn this far (m) toward the camera from her limbs, so her body never hides it: the streaks cross her
+ * torso as the target's cross its torso. Page 5: her torso, head and hair stay solid on the smear frame (they were
+ * ghosted; any see-through copy read as the sky's pale blue, not her colour, on every look).
+ */
+const PULL = 0.35;
 
 /** The flipbook (scratch pack.py): sheet size, and each piece's rect on it and its anchor in the piece (px, y down). */
 export const SHEET = {
@@ -94,10 +100,6 @@ const LIMBS: ReadonlyArray<{ chain: readonly [string, string, string]; toe?: str
   { chain: ["LeftUpperArm", "LeftLowerArm", "LeftHand"], half: HALF.arm },
   { chain: ["RightUpperArm", "RightLowerArm", "RightHand"], half: HALF.arm },
 ];
-const TORSO = ["LowerTorso_Geo", "UpperTorso_Geo"];
-/** Ghosted with the torso: her head and whatever hangs on its bone (HerDress's hair, put on after this is built and
- * swapped with the look, so found on each smear frame). */
-const HEAD = "Head_Geo", HEAD_BONE = "Head";
 const N = STRANDS.length, S = SMEAR.samples;
 
 type Sample = { t: number; p: THREE.Vector3[] };
@@ -119,10 +121,6 @@ export class LimbSmear {
   private readonly mat: THREE.MeshBasicMaterial;
   private readonly brush: THREE.DataTexture;
   private readonly limbs: Found[] = [];
-  /** The torso's meshes; on a smear frame they, the head and the hair wear a see-through copy of their own material. */
-  private readonly torso: THREE.Mesh[] = [];
-  private readonly ghosts = new Map<THREE.Material, THREE.Material>();
-  private readonly ghosted: { mesh: THREE.Mesh; own: THREE.Material }[] = [];
   private time = 0;
   /** Armed again once every limb has slowed under `slow`. */
   private armed = true;
@@ -138,6 +136,8 @@ export class LimbSmear {
   private readonly spriteMat: THREE.MeshBasicMaterial;
   private readonly sheet: THREE.Texture;
   private swaps = 0;
+  private readonly tint = new THREE.Color();
+  private readonly tintB = new THREE.Color();
   /** A swap's two frames, seconds left: the pre-frame while over `SMEAR.hold`, then the smear frame. */
   private swap = 0;
   /** Her leg and arm, root to tip (root space): the target's limb length (`TARGET_LIMB_PX`) maps onto these. */
@@ -151,10 +151,6 @@ export class LimbSmear {
       const parts = spec.chain.map(n => root.getObjectByName(`${n}_Geo`));
       const meshes = parts.filter((o): o is THREE.Object3D => !!o);
       this.limbs.push({ chain, toe: toe ?? null, half: spec.half, meshes, history: [], speed: 0, upper: parts[0], lower: parts[1], knee: 0.5 });
-    }
-    for (const name of TORSO) {
-      const m = root.getObjectByName(name) as THREE.Mesh | undefined;
-      if (m?.isMesh) this.torso.push(m);
     }
     // Per vertex: the crescent's centre line (position), its direction there (dir) and the signed half-width (side).
     const count = this.limbs.length * N * S * 2;
@@ -223,6 +219,7 @@ vec3 ax = av / max(px, 1e-9);
 vec3 up = normalize(cross(normalize(-mvPosition.xyz), ax) + vec3(0.0, 1e-6, 0.0));
 if (dot(up, (modelViewMatrix * vec4(hint, 0.0)).xyz) < 0.0) up = -up;
 mvPosition.xyz += (ax * corner.x + up * corner.y) * px;
+mvPosition.xyz += normalize(-mvPosition.xyz) * ${PULL.toFixed(2)};
 gl_Position = projectionMatrix * mvPosition;
 vCorner = corner; vRing = ring; vColB = colB;`);
     };
@@ -250,13 +247,14 @@ vCorner = corner; vRing = ring; vColB = colB;`);
    * Quad `q` showing `cell`, its anchor at `at`, its +x along `dir` (unit, root space) at `perPx` root units a pixel, in
    * `limb`'s colours: its upper part's within `ring` px of its root joint (at `rootX` px along the quad's x), its lower's past.
    */
-  private quad(q: number, cell: Cell, at: THREE.Vector3, dir: THREE.Vector3, perPx: number, hint: THREE.Vector3, alpha: number, limb?: Found, rootX = 0) {
+  private quad(q: number, cell: Cell, at: THREE.Vector3, dir: THREE.Vector3, perPx: number, hint: THREE.Vector3, alpha: number, limb?: Found, rootX = 0, lift = 0) {
     const g = this.spriteGeo, { rect: [x, y, w, h], anchor: [ax, ay] } = SHEET.cells[cell], [W, H] = SHEET.size;
     const pos = g.getAttribute("position") as THREE.BufferAttribute, axis = g.getAttribute("axis") as THREE.BufferAttribute;
     const hintA = g.getAttribute("hint") as THREE.BufferAttribute, corner = g.getAttribute("corner") as THREE.BufferAttribute;
     const uv = g.getAttribute("uv") as THREE.BufferAttribute, col = g.getAttribute("color") as THREE.BufferAttribute;
     const colB = g.getAttribute("colB") as THREE.BufferAttribute, ring = g.getAttribute("ring") as THREE.BufferAttribute;
-    const ca = colourOf(limb?.upper), cb = colourOf(limb?.lower), r = limb ? limb.knee * TARGET_LIMB_PX : 0;
+    const ca = this.tint.copy(colourOf(limb?.upper)).lerp(WHITE, lift), cb = this.tintB.copy(colourOf(limb?.lower)).lerp(WHITE, lift);
+    const r = limb ? limb.knee * TARGET_LIMB_PX : 0;
     for (let i = 0; i < 4; i++) {
       const px = i & 1 ? w : 0, py = i & 2 ? h : 0, v = q * 4 + i;
       pos.setXYZ(v, at.x, at.y, at.z);
@@ -302,7 +300,7 @@ vCorner = corner; vRing = ring; vColB = colB;`);
       shown = Math.max(shown, alpha);
       const perPx = (limb.toe ? this.reach.leg : this.reach.arm) / TARGET_LIMB_PX;
       const cell = pre ? PRES[this.swaps % 2][limb.toe ? 0 : 1] : FRINGES[(this.swaps + l) % FRINGES.length];
-      this.quad(q++, cell, b, a, perPx, hint, alpha, limb, -len * 0.55 / perPx);
+      this.quad(q++, cell, b, a, perPx, hint, alpha, limb, -len * 0.55 / perPx, pre ? PRE_LIFT : 0);
     });
     for (; q < QUADS; q++) this.quad(q, "fringe09", a.set(0, 0, 0), back, 0, up, 0);
     for (const n of ["position", "axis", "hint", "corner", "uv", "color", "colB", "ring"]) (this.spriteGeo.getAttribute(n) as THREE.BufferAttribute).needsUpdate = true;
@@ -415,44 +413,11 @@ vCorner = corner; vRing = ring; vColB = colB;`);
     return out.copy(h[h.length - 1].p[s]);
   }
 
-  /** The smear frame: the moving limbs hidden and the torso ghosted, or everything back as it was. */
+  /** The smear frame: the moving limbs hidden, or back. */
   private show(full: boolean) {
     if (full === this.shown) return;
     this.shown = full;
     for (const limb of this.limbs) for (const m of limb.meshes) m.visible = !full || limb.speed < SMEAR.slow;
-    if (!full) {
-      for (const { mesh, own } of this.ghosted) mesh.material = own;
-      this.ghosted.length = 0;
-      return;
-    }
-    const parts = [...this.torso], head = this.root.getObjectByName(HEAD) as THREE.Mesh | undefined;
-    if (head?.isMesh) parts.push(head);
-    this.root.getObjectByName(HEAD_BONE)?.traverse(o => { if ((o as THREE.Mesh).isMesh && o !== this.mesh && o !== this.sprite) parts.push(o as THREE.Mesh); });
-    for (const mesh of parts) {
-      if (Array.isArray(mesh.material)) continue;
-      this.ghosted.push({ mesh, own: mesh.material });
-      mesh.material = this.ghost(mesh.material);
-    }
-  }
-
-  /**
-   * `own`'s see-through copy, made once, its colour taken from `own` each smear frame (a later look's skin). Its shader
-   * hooks and their uniforms (the painted face's, the hair atlas's) are `own`'s by reference: clone() alone would drop
-   * the hooks and deep-copy the face's uniforms.
-   */
-  private ghost(own: THREE.Material) {
-    let g = this.ghosts.get(own);
-    if (!g) {
-      const data = own.userData;
-      own.userData = {};
-      g = own.clone();
-      own.userData = data;
-      Object.assign(g, { transparent: true, opacity: GHOST, depthWrite: false, userData: data, onBeforeCompile: own.onBeforeCompile, customProgramCacheKey: own.customProgramCacheKey });
-      this.ghosts.set(own, g);
-    }
-    const c = (own as THREE.MeshBasicMaterial).color;
-    if (c) (g as THREE.MeshBasicMaterial).color.copy(c);
-    return g;
   }
 
   dispose() {
@@ -465,7 +430,5 @@ vCorner = corner; vRing = ring; vColB = colB;`);
     this.spriteGeo.dispose();
     this.spriteMat.dispose();
     this.sheet.dispose();
-    for (const g of this.ghosts.values()) g.dispose();
-    this.ghosts.clear();
   }
 }

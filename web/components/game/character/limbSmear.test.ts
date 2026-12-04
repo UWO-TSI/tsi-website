@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { BASE_TOP_SPEED, LimbSmear, SMEAR, SMEAR_FULL_SPEED } from "./limbSmear";
+import { BASE_TOP_SPEED, LimbSmear, PRE_LIFT, SMEAR, SMEAR_FULL_SPEED } from "./limbSmear";
 
 /** A root with one arm chain (LeftUpperArm, LeftLowerArm, LeftHand parented in a line, 0.3 apart on -y) and nothing else. */
 function armRoot() {
@@ -109,7 +109,6 @@ describe("LimbSmear (her sprint's smear frame, lane movement)", () => {
     expect(limb.visible).toBe(true); // the pre-frame first
     for (let t = 1 / 60; t < SMEAR.hold + 1 / 60; t += 1 / 60) { upper.rotation.x += 0.4; smear.update(1 / 60, 1, SMEAR_FULL_SPEED, top); }
     expect(limb.visible).toBe(false); // the smear frame
-    expect((torso.material as THREE.Material).transparent).toBe(true);
     expect(alphas(flip()).max).toBeGreaterThan(0.5);
     whip(smear, upper, SMEAR_FULL_SPEED, SMEAR.hold, top);
     expect(limb.visible).toBe(true); // still whipping: a fringe, not a second smear frame
@@ -127,28 +126,21 @@ describe("LimbSmear (her sprint's smear frame, lane movement)", () => {
     const g = flip().geometry, a = g.getAttribute("color") as THREE.BufferAttribute, b = g.getAttribute("colB") as THREE.BufferAttribute;
     const lit = [...Array(a.count).keys()].find(i => a.getW(i) > 0.5)!;
     expect(b.version).toBeGreaterThan(0); // sent to the GPU each frame, as the colour is
-    const want = (hex: number) => new THREE.Color(hex);
+    const want = (hex: number) => new THREE.Color(hex).lerp(new THREE.Color(1, 1, 1), PRE_LIFT); // the pre-frame's, lifted
     expect([a.getX(lit), a.getY(lit), a.getZ(lit)]).toEqual([want(0x3355aa).r, want(0x3355aa).g, want(0x3355aa).b].map(v => expect.closeTo(v, 5)));
     expect([b.getX(lit), b.getY(lit), b.getZ(lit)]).toEqual([want(0x2b1a12).r, want(0x2b1a12).g, want(0x2b1a12).b].map(v => expect.closeTo(v, 5)));
   });
-  it("ghosts the head and the hair on its bone with the torso, in the skin the look has now (lane body-push)", () => {
+  it("keeps her torso, head and hair solid in their own materials through the smear frame (page 5)", () => {
     const { root, upper } = armRoot();
-    const skin = new THREE.MeshBasicMaterial({ color: 0xffffff }), face = new THREE.MeshBasicMaterial(), hairMat = new THREE.MeshBasicMaterial();
-    const hook = () => {}, uniforms = { face: { value: 1 } };
-    Object.assign(face, { onBeforeCompile: hook, userData: uniforms });
+    const skin = new THREE.MeshBasicMaterial({ color: 0x884422 }), hairMat = new THREE.MeshBasicMaterial();
     const torso = new THREE.Mesh(new THREE.BufferGeometry(), skin); torso.name = "UpperTorso_Geo";
-    const head = new THREE.Mesh(new THREE.BufferGeometry(), face); head.name = "Head_Geo";
+    const head = new THREE.Mesh(new THREE.BufferGeometry(), skin); head.name = "Head_Geo";
     const bone = new THREE.Bone(); bone.name = "Head";
+    const hair = new THREE.Mesh(new THREE.BufferGeometry(), hairMat); bone.add(hair);
     root.add(torso, head, bone);
     const smear = new LimbSmear(root);
-    const hair = new THREE.Mesh(new THREE.BufferGeometry(), hairMat); bone.add(hair); // the dress hangs the hair after
-    skin.color.set(0x884422); face.color.set(0x884422); // a later setLook
-    whip(smear, upper, SMEAR_FULL_SPEED, SMEAR.hold + 1 / 60); // past the pre-frame
-    for (const m of [torso, head, hair]) expect((m.material as THREE.Material).transparent).toBe(true);
-    expect((torso.material as THREE.MeshBasicMaterial).color.getHex()).toBe(0x884422);
-    expect((head.material as THREE.Material).onBeforeCompile).toBe(hook);
-    expect((head.material as THREE.Material).userData).toBe(uniforms);
-    for (let t = 0; t < SMEAR.hold + 1 / 60; t += 1 / 60) smear.update(1 / 60, 1, SMEAR_FULL_SPEED, SMEAR_FULL_SPEED);
-    expect(torso.material).toBe(skin); expect(head.material).toBe(face); expect(hair.material).toBe(hairMat);
+    whip(smear, upper, SMEAR_FULL_SPEED, SMEAR.hold + 1 / 60); // past the pre-frame, into the smear frame
+    expect(torso.material).toBe(skin); expect(head.material).toBe(skin); expect(hair.material).toBe(hairMat);
+    expect(torso.visible && head.visible && hair.visible).toBe(true);
   });
 });

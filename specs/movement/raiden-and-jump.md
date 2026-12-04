@@ -372,5 +372,10 @@ walk, 4.5 m at the jog, 12 m from the sprint's long jump. The obby is not built:
   The one-line switch: `SMEAR_FULL_SPEED = 0` shows the full frame in base play.
 - **Her colours:** each piece takes the colour of her limb's meshes, read from their materials every frame: within the
   knee's (elbow's) radius of the hip (shoulder) the upper part's (thigh, upper arm), past it the lower part's (shin,
-  forearm). Tone mapped as her body is. The head and hair ghost with the torso in their own material's colour (lane
-  body-push, cda9cac2c, ported). Shown on beige, a dark skin and a red top with navy trousers (dev `__bodyRoot` recolours).
+  forearm). Tone mapped as her body is. The pre-frame's teeth are lifted 0.12 toward white so they read against the
+  limb of the same colour behind them. The flipbook is drawn 0.35 m toward the camera, so her body never hides it.
+- **Her torso, head and hair stay solid on the smear frame**, in their own materials (the streaks cross them, as the
+  target's cross its torso). They were ghosted (body-push's cda9cac2c, ported: the head and hair with the torso, each in
+  its material's colour); any see-through copy, lit at 0.45 or 0.8 or flat at 0.6, read as the sky's pale blue on
+  beige, a dark skin and a red top alike (measured: about two thirds of the set opacity reaches the screen), so the
+  ghost is gone. Shown on beige, a dark skin and a red top with navy trousers (dev `__bodyRoot` recolours).

@@ -458,6 +458,11 @@ Object.assign(SESSIONS, {
   "mv7-smear-full": mv7smear("smear-full", "beige", 22, 20),
   "mv7-smear-dark": mv7smear("smear-dark", "dark", 22, 20),
   "mv7-smear-clothed": mv7smear("smear-clothed", "clothed", 22, 20),
+  // what the ghosted torso and head wear on a smear frame (polls her body until the torso is see-through)
+  "mv7-ghostdbg": { ...mv7smear("ghostdbg", "dark", 22, 20), steps: [...mv7smear("ghostdbg", "dark", 22, 20).steps.slice(0, 10), { eval: `new Promise(res => { const r = window.__bodyRoot, t0 = performance.now(); const tick = () => {
+    const m = r.getObjectByName('UpperTorso_Geo').material, h = r.getObjectByName('Head_Geo').material;
+    if (m.transparent || performance.now() - t0 > 15000) { const d = x => ({ type: x.type, color: x.color && x.color.getHexString(), opacity: x.opacity, transparent: x.transparent, blending: x.blending, toneMapped: x.toneMapped, premult: x.premultipliedAlpha, depthWrite: x.depthWrite, emissive: x.emissive && x.emissive.getHexString(), envMap: !!x.envMap, envMapIntensity: x.envMapIntensity, roughness: x.roughness, metalness: x.metalness, side: x.side, map: !!x.map, vc: x.vertexColors, alphaHash: x.alphaHash, hook: String(x.onBeforeCompile).slice(0, 80) }); res({ torso: d(m), head: d(h), scene: { env: !!r.parent && (() => { let s = r; while (s.parent) s = s.parent; return { env: !!s.environment, envInt: s.environmentIntensity, bg: s.background && s.background.isColor ? s.background.getHexString() : typeof s.background }; })() } }); }
+    else requestAnimationFrame(tick); }; tick(); })` }, { force: null }] },
   "mv7-cycles": { jpg: true, vp: [960, 600], q: P1, steps: [
     { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
     { cam: { rel: true, dist: 4.6, off: PI / 2, h: 1.2, look: 0.9 } }, { wait: 1500 }, { clip: "mv7-cycles" },
@@ -584,7 +589,7 @@ for (const name of want) {
     else if ("play" in st) await page.evaluate(c => { window.__body.play = c; }, st.play);
     else if ("event" in st) await page.evaluate(([n, d]) => window.dispatchEvent(new CustomEvent(n, { detail: d })), st.event);
     else if ("wait" in st) await page.waitForTimeout(st.wait);
-    else if ("eval" in st) await page.evaluate(st.eval);
+    else if ("eval" in st) { const r = await page.evaluate(st.eval); if (r !== undefined) console.log(`[${name}] eval ${JSON.stringify(r)}`); }
     else if ("burst" in st) for (let i = 0; i < st.burst[1]; i++) await page.screenshot({ path: `${OUT}/${st.burst[0]}-${String(i).padStart(2, "0")}.jpg`, quality: 82 }); // as fast as it can
     else if ("down" in st) for (const x of st.down.split("+")) await page.keyboard.down(x); // held across steps (keys releases between its presses)
     else if ("up" in st) for (const x of st.up.split("+")) await page.keyboard.up(x);
