@@ -73,11 +73,16 @@ def eq(y, category, cen):
     g = -3 if cen > 5000 else 0
     hp = 30 if category == "ambience" else 60
     ch = 2 if y.ndim == 2 else 1
+    # An ambience bed is a loop: filter it wrapped round (2 s of each end on the other side), so the filters' start-up
+    # never lands on the seam.
+    w = min(len(y) // 2, 2 * SR) if category == "ambience" else 0
+    src = np.concatenate([y[len(y) - w:], y, y[:w]]) if w else y
     raw = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-f", "f32le", "-ar", str(SR), "-ac", str(ch),
                           "-i", "-", "-af", f"highpass=f={hp}" + ("" if category == "ambience" else ",afftdn=nr=15:nf=-55") + (f",treble=g={g}:f=8000" if g else ""), "-f", "f32le", "-"],
-                         input=y.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
+                         input=src.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
     y = np.frombuffer(raw, np.float32).astype(np.float64)
-    return y.reshape(-1, ch) if ch > 1 else y
+    y = y.reshape(-1, ch) if ch > 1 else y
+    return y[w:w + len(y) - 2 * w] if w else y
 
 
 def master(in_path, out_path, category):

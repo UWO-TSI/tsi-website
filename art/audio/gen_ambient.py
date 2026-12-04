@@ -8,7 +8,7 @@ Each sound POSTs the sound-generation endpoint, reads the subscription's charact
 gen_ambient.r<N>.log.tsv after). The key is
 read from the keychain here and handed to curl through the XI environment variable, so it never enters argv, a file
 or a log. Before a call the script stops when the run's credits plus the last call's cost would pass the budget,
-printing CAP (15k for round 1, 12k for round 2, each counted on its own log). A failed call is never retried: it may
+printing CAP (the API takes at most 450 characters of prompt; 15k for round 1, 12k for round 2, each counted on its own log). A failed call is never retried: it may
 still have charged.
 """
 import argparse
@@ -79,7 +79,7 @@ SOUNDS_R2 = [
     {"id": "amb-birds-afternoon", "kind": "bed", "seconds": None, "loop": True,
      "prompt": "Field recording on a warm still summer afternoon in an open countryside meadow: a few songbirds singing far away in the hedgerows, sparse irregular phrases with long quiet gaps, soft open air. No insects, no crickets, no wind, no water, no voices."},
     {"id": "amb-fountain", "kind": "bed", "seconds": None, "loop": True,
-     "prompt": "Field recording two metres from a three-tier stone fountain in a quiet village square, about two and a half metres tall: water bubbles up from the top and overflows a small upper bowl, ten thin streams fall about eighty centimetres from its rim into a wider middle bowl, and sixteen streams fall about a metre from the middle bowl's rim into a wide round stone pool seven metres across. Many overlapping streams splashing at two heights, a full soft curtain of falling water with bright splashes on the shallow pool, steady and gentle. No voices, no birds, no wind, no traffic."},
+     "prompt": "Field recording two metres from a three-tier stone fountain in a village square: water bubbles over a small top bowl, ten thin streams fall from its rim into a wider middle bowl, sixteen streams fall a metre from that rim into a wide round stone pool. Many overlapping streams splashing at two heights, a soft curtain of falling water on the shallow pool, steady and gentle. No voices, no birds, no wind."},
     {"id": "amb-cafe-few", "kind": "bed", "seconds": None, "loop": True,
      "prompt": "Field recording inside a small quiet cafe with only three or four customers: one or two soft indistinct conversations at nearby tables, long calm pauses, an occasional ceramic cup set down on a saucer, a spoon stirring. No music, no clear words, no espresso machine, no traffic."},
     {"id": "amb-cafe-busy", "kind": "bed", "seconds": None, "loop": True,
@@ -92,6 +92,12 @@ SOUNDS_R2 = [
      "prompt": "Room tone in a quiet wooden library reading room with a few people reading: a page turning now and then, a chair creaking softly, a book set down on a wooden table, a quiet warm hush. No voices, no music, no ventilation hum, no clock ticking."},
     {"id": "amb-library-busy", "kind": "bed", "seconds": None, "loop": True,
      "prompt": "Field recording in a busy library reading room with many people studying: pages turning, pencils writing on paper, soft footsteps on a wooden floor, books set on tables, quiet whispering, chairs moving. No clear words, no music, no keyboard typing, no clock ticking."},
+    # Take 2 of library-few (take 1 was near silence, -83 dB median, with a few page turns): a steady room tone first.
+    {"id": "amb-library-few-r", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Room tone in a quiet wooden library reading room: the soft steady hush of a large warm room, a page turning now and then, a chair creaking softly far away. No voices, no music, no ventilation hum, no clock ticking."},
+    # Take 2 of the fountain (take 1 was a low bubbling under 700 Hz with almost no splash): the splash first.
+    {"id": "amb-fountain-b", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording two metres from a tiered stone fountain in a village square: many thin streams of water falling from two round stone bowls and splashing into a wide shallow stone pool, a bright continuous splashing patter at two heights over gentle bubbling. Steady. No voices, no birds, no wind, no traffic."},
     {"id": "det-songbird-robin", "kind": "detail", "seconds": 8, "loop": False,
      "prompt": "A single European robin singing its varied, wistful warbling song from a branch nearby in a quiet garden, natural field recording, a few phrases then silence. No other birds."},
     {"id": "det-songbird-blackbird", "kind": "detail", "seconds": 8, "loop": False,
@@ -213,6 +219,72 @@ def run_finish():
         print(f"{sid}\ttake {take}\t{filt or '-'}\t{r.stdout.strip() or r.stderr.strip()}")
 
 
+# Round 2's finish: each output is one or more layers (a raw take in RAW, or a round 1 file saved in OLD before it was
+# replaced), cleaned by clean_bed.py, summed with the layer's gain in dB, then mastered. "Few people" rooms layer the
+# round 1 room tone under the new take's sparse events (footsteps, page turns): alone, those takes are near silence.
+OLD = "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/r2a/old"
+RAIN_EQ = "highpass=f=110:p=2,highshelf=f=2500:g=-6,lowpass=f=7500:p=2,equalizer=f=700:t=o:w=1.8:g=6"
+FINISH_R2 = {
+    # David: "rain 2 is good but theres a background buzz ... a lil crackly should sound deeper".
+    "amb-rain-light": {"layers": [("old:amb-rain-light.ogg", 0)], "decrackle": 1.8, "af": RAIN_EQ},
+    "amb-insects-night": {"layers": [("old:amb-insects-night.ogg", 0)]},
+    "amb-birds-morning": {"layers": [("amb-birds-morning-1.mp3", 0)], "xfade": 4},
+    "amb-birds-afternoon": {"layers": [("amb-birds-afternoon-1.mp3", 0)]},
+    # Take 2 (the splash-first prompt): a dense patter of many streams at 0.4 to 3.2 kHz; take 1 was a low bubbling.
+    "amb-fountain": {"layers": [("amb-fountain-b-1.mp3", 0)]},
+    "amb-cafe-few": {"layers": [("old:amb-room-cafe.ogg", 0)]},
+    "amb-cafe-busy": {"layers": [("amb-cafe-busy-1.mp3", 0)]},
+    "amb-museum-few": {"layers": [("old:amb-room-museum.ogg", 0), ("amb-museum-few-1.mp3", 34)]},
+    "amb-museum-busy": {"layers": [("amb-museum-busy-1.mp3", 0)]},
+    "amb-library-busy": {"layers": [("amb-library-busy-1.mp3", 0)]},
+    # Both library-few takes came back near silent with a few page turns and creaks: they ride on the cottage's tone.
+    "amb-library-few": {"layers": [("old:amb-room-house.ogg", 0), ("amb-library-few-1.mp3", 20), ("amb-library-few-r-1.mp3", 30)]},
+    # The kept beds with the 200 Hz buzz (the cards not approved as is): cleaned only.
+    "amb-room-house": {"layers": [("old:amb-room-house.ogg", 0)]},
+    "amb-forest-leaves": {"layers": [("old:amb-forest-leaves.ogg", 0)]},
+    "amb-ruins-air": {"layers": [("old:amb-ruins-air.ogg", 0)]},
+    "amb-village-murmur": {"layers": [("old:amb-village-murmur.ogg", 0)]},
+    "amb-wharf-pilings": {"layers": [("old:amb-wharf-pilings.ogg", 0)]},
+    # The songbirds: one-shots, mastered as the round 1 details were (mono, "actions"), no notches (a held note can sit
+    # on a 200 Hz multiple).
+    **{f"det-songbird-{b}": {"layers": [(f"det-songbird-{b}-1.mp3", 0)], "debuzz": False, "category": "actions"}
+       for b in ("robin", "blackbird", "wren", "greattit", "chaffinch", "thrush")},
+}
+
+
+def run_finish_r2(only):
+    here = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, here)
+    import numpy as np
+    import clean_bed
+    for sid, spec in FINISH_R2.items():
+        if only and sid not in only:
+            continue
+        mix, notes = None, []
+        for name, gain_db in spec["layers"]:
+            path = os.path.join(OLD, name[4:]) if name.startswith("old:") else os.path.join(RAW, name)
+            y = clean_bed.load(path)
+            if spec.get("debuzz", True):
+                y, rep = clean_bed.debuzz(y)
+                notes.append(f'{name} buzz {rep["worst_before"]}->{rep["worst_after"]} dB')
+            if spec.get("decrackle"):
+                y, rep = clean_bed.decrackle(y, spec["decrackle"])
+                notes.append(f'decrackle {rep["frames_softened_per_s"]}/s')
+            y = y * 10 ** (gain_db / 20)
+            mix = y if mix is None else mix[:min(len(mix), len(y))] + y[:min(len(mix), len(y))]
+        if spec.get("af"):
+            mix = clean_bed.ffmpeg_filter(mix, spec["af"])
+        if spec.get("xfade"):
+            mix = clean_bed.xfade(mix, spec["xfade"])
+        wav = os.path.join(RAW, f"{sid}-fin.wav")
+        clean_bed.write_wav(np.asarray(mix), wav)
+        out = os.path.join(ROOT, "web/public/audio/ambient", sid + ".ogg")
+        r = subprocess.run([sys.executable, "-I", os.path.join(here, "master.py"), wav, out, spec.get("category", "ambience")],
+                           capture_output=True, text=True)
+        os.unlink(wav)
+        print(f"{sid}\t{'; '.join(notes)}\t{r.stdout.strip() or r.stderr.strip()}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--round", type=int, default=2)
@@ -223,7 +295,10 @@ def main():
     args = ap.parse_args()
 
     if args.finish:
-        run_finish()
+        if args.round == 1:
+            run_finish()
+        else:
+            run_finish_r2({s for s in args.only.split(",") if s})
         return
 
     global LOG

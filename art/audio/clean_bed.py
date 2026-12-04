@@ -9,7 +9,10 @@
 --decrackle  Softens the sharp high ticks a crackly rain has: above 2.5 kHz, any 2 ms frame louder than R times the
              median of the 100 ms round it is turned down to R times (smoothed over 4 ms). The body below is untouched.
 --af         An ffmpeg filter chain run last (the EQ).
-Output: 48 kHz stereo float wav, for master.py.
+--xfade S    For a take whose ends differ (a chorus that swells): the last S seconds crossfade (equal power) into the
+             first S, so the file, S shorter, loops with no jump.
+The filters run on the take wrapped round (2 s of each end on the other side, cut off after), so a loop's seam stays
+a seam the filters never saw as an edge. Output: 48 kHz stereo float wav, for master.py.
 """
 import argparse
 import json
@@ -27,11 +30,22 @@ def load(path):
     return np.frombuffer(raw, np.float32).astype(np.float64).reshape(-1, 2)
 
 
-def ffmpeg_filter(y, chain):
+def ffmpeg_filter(y, chain, wrap_s=2.0):
+    w = min(len(y) // 2, int(wrap_s * SR))
+    padded = np.concatenate([y[len(y) - w:], y, y[:w]]) if w else y
     raw = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
-                          "-af", chain, "-f", "f32le", "-"], input=y.astype(np.float32).tobytes(),
+                          "-af", chain, "-f", "f32le", "-"], input=padded.astype(np.float32).tobytes(),
                          capture_output=True, check=True).stdout
-    return np.frombuffer(raw, np.float32).astype(np.float64).reshape(-1, 2)
+    out = np.frombuffer(raw, np.float32).astype(np.float64).reshape(-1, 2)
+    return out[w:w + len(y)]
+
+
+def xfade(y, seconds):
+    n = int(seconds * SR)
+    t = np.linspace(0, np.pi / 2, n)[:, None]
+    out = y[:len(y) - n].copy()
+    out[:n] = y[:n] * np.sin(t) + y[len(y) - n:] * np.cos(t)
+    return out
 
 
 def buzz_prominence(y):
@@ -100,6 +114,7 @@ def main():
     ap.add_argument("--debuzz", action="store_true")
     ap.add_argument("--decrackle", type=float, default=0)
     ap.add_argument("--af", default="")
+    ap.add_argument("--xfade", type=float, default=0)
     a = ap.parse_args()
     y = load(a.src)
     report = {}
@@ -109,6 +124,8 @@ def main():
         y, report["decrackle"] = decrackle(y, a.decrackle)
     if a.af:
         y = ffmpeg_filter(y, a.af)
+    if a.xfade:
+        y = xfade(y, a.xfade)
     write_wav(y, a.dst)
     print(json.dumps(report))
 
