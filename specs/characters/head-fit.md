@@ -296,7 +296,7 @@ LOD 1 is about half: `build_lod.py` welds the cards, splits their three-way junc
 
 **LOD 1 changes:**
 - Lock hair's LOD 1 may now sink 4 mm (was 3) into the head. On the v8 head, the default fringe and bob otherwise stayed whole.
-- Seven pieces are 1-73 triangles heavier at LOD 1 (`bangs_swept_back` 245 -> 318, `acc_flower_crown` 344 -> 380).
+- Seven pieces are 1-73 triangles heavier at LOD 1 (`bangs_swept_back` 245 -> 318, the flower crown 344 -> 380, since deleted).
 - The rest are lighter or the same.
 
 ## 9. Known limits
