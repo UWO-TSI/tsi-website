@@ -123,6 +123,12 @@ const ANTIC = DEV_BODY ? 0.1 : 0.06; // her body's deeper wind-up holds a beat l
 const AIR_JUMP_DIP = 1.0, AIR_JUMP_DIP_T = 0.5;
 /** Her big-fall shake (booderman529's day4 gravthrust: CameraShaker ShakeOnce(2.85, 25, 0, 0.45)), on a roll or a stagger only (David, page 2: "no ground shake when jumping"): world units at a heavy landing, and its decay a second (gone in about 0.45 s). */
 const LAND_SHAKE = 0.15, LAND_SHAKE_DECAY = 8.7;
+/**
+ * Her running take-off (page 4; David's jump-3 mark: "jump while running is buggy"): faster than this over the ground, a
+ * jump or hop leaves straight from the stride into Air's take-off stretch, with no wind-up crouch (the Jump clip) and no
+ * anticipation hold (the drawn body sat on the ground while the sim rose, then popped up), as from standing.
+ */
+const RUN_TAKEOFF = MODEL_BODY_GAIT.walkSpeed * 1.5;
 /** Streaks through a dash, a step apart (s); fainter ones at top speed. */
 const STREAK_EVERY = 0.05, FAST_STREAK_EVERY = 0.12;
 
@@ -542,6 +548,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
       switch (e.kind) {
         case "hop":
           // Touch down and straight back up: a quick squash that springs into the stretch, a light chained puff.
+          if (DEV_BODY) m.play = null; // her chained hop goes on in Air's stretch, not back into the wind-up crouch
           f.sq = Math.min(f.sq, -0.12 * j.squash); f.sqv = 6 * j.squash;
           takeoff(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, j.takeoff, true);
           f.jumped = true; f.vy0 = Math.max(2, state.vy); f.fallT = 0; playSFX("jump"); break;
@@ -558,12 +565,16 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
           playSFX("footstep", 0.6, 0.85); break;
         }
         case "stand": if (!m.play) m.play = state.crouch ? "SlideStand" : "SlideUp"; playSFX("footstep", 1.1, 0.55); break;
-        case "jump": case "long": case "dashjump":
+        case "jump": case "long": case "dashjump": {
           // Anticipation, visual only: the body holds a crouch on the ground for a few frames while the sim rises, then springs.
+          // Her body at a run leaves from the stride (RUN_TAKEOFF).
+          const runOff = DEV_BODY && Math.hypot(state.vx, state.vz) > RUN_TAKEOFF;
+          if (runOff) { m.play = null; f.sqv += 4.5 * j.squash; takeoff(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, j.takeoff); f.jumped = true; f.vy0 = Math.max(2, state.vy); f.fallT = 0; playSFX("jump"); break; }
           if (j.anticipation > 0) { f.antic = ANTIC; f.anticY = e.y; f.sq = -0.14 * j.squash * j.anticipation; f.sqv = 0; } else f.sqv += 4.5 * j.squash;
           if (DEV_BODY && j.anticipation > 0) f.dust = { t: ANTIC, x: e.x, y: e.y, z: e.z, vx: state.vx, vz: state.vz };
           else takeoff(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, j.takeoff);
           f.jumped = true; f.vy0 = Math.max(2, state.vy); f.fallT = 0; playSFX("jump"); break;
+        }
         case "airjump":
           // Her double jump: the flip (EVENT_CLIP), a light puff under her feet, the camera dropping and easing back up.
           takeoff(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, 0.6 * j.takeoff, true);

@@ -485,13 +485,13 @@ L.stopX = stopX
 local ROLL_LEN = 0.65
 local ROLL_V = 5.5 / 0.33693 -- studs a second: her speed through the roll (the landing's, at least rollSpeed 5)
 local ROLL_SURF = { -- {joint, point in its frame}: her skin's lowest candidates, studs (+Z her back)
-	{ "Head", { 0, 1.05, 0.05 } }, { "Head", { 0, 0.55, 0.5 } }, { "Head", { 0, 0.5, -0.5 } },
+	{ "Head", { 0, 1.25, 0.05 } }, { "Head", { 0, 0.7, 0.55 } }, { "Head", { 0, 0.85, -0.5 } }, { "Head", { 0, 0.45, -0.55 } },
 	{ "Chest", { 0, 0.3, 0.5 } }, { "Chest", { 0.45, 0.35, 0.35 } }, { "Chest", { -0.45, 0.35, 0.35 } }, { "Chest", { 0, 0.1, -0.5 } },
 	{ "UpperTorso", { 0, 0, 0.5 } }, { "LowerTorso", { 0, -0.2, 0.5 } }, { "LowerTorso", { 0.4, -0.35, 0.35 } }, { "LowerTorso", { -0.4, -0.35, 0.35 } },
 	{ "RightUpperArm", { 0.25, 0, 0 } }, { "LeftUpperArm", { -0.25, 0, 0 } }, { "RightLowerArm", { 0, 0, 0.2 } }, { "LeftLowerArm", { 0, 0, 0.2 } },
-	{ "RightHand", { 0, -0.35, 0 } }, { "LeftHand", { 0, -0.35, 0 } },
+	{ "RightHand", { 0, -0.7, 0 } }, { "LeftHand", { 0, -0.7, 0 } }, { "RightHand", { 0, -0.35, 0.2 } }, { "LeftHand", { 0, -0.35, 0.2 } },
 	{ "RightLowerLeg", { 0, 0, -0.3 } }, { "LeftLowerLeg", { 0, 0, -0.3 } }, { "RightLowerLeg", { 0, -0.6, -0.25 } }, { "LeftLowerLeg", { 0, -0.6, -0.25 } },
-	{ "RightFoot", { 0, -0.51, 0.25 } }, { "LeftFoot", { 0, -0.51, 0.25 } }, { "RightFoot", { 0, -0.45, -0.7 } }, { "LeftFoot", { 0, -0.45, -0.7 } },
+	{ "RightFoot", { 0, -0.57, 0.25 } }, { "LeftFoot", { 0, -0.57, 0.25 } }, { "RightFoot", { 0, -0.55, -0.75 } }, { "LeftFoot", { 0, -0.55, -0.75 } },
 	{ "RightFoot", { 0, 0.1, 0.45 } }, { "LeftFoot", { 0, 0.1, 0.45 } },
 }
 L.ROLL_SURF = ROLL_SURF
