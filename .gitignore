@@ -39,6 +39,7 @@ realtime/dist/
 !art/characters/palette.json
 # The Vanguard weapons' solved grips (art/props-enemies/solve_vanguard_grips.py): the wraps are built from them.
 !art/props-enemies/vanguard_grips.json
+!art/pipeline/concepts/**/*.blueprint.json
 .vercel
 *.jpeg
 .playwright-mcp/
@@ -57,3 +58,20 @@ art/meshy/raw/
 
 # Moderation evidence: the sample Discord payload (fake names)
 !specs/evidence/moderation/discord-payload-sample.json
+
+# The tool pipeline's measured dimensions (art/pipeline/profile.py, art/pipeline/tools.md)
+!art/pipeline/out/**/*.json
+
+# Evidence composites that hold a third-party reference picture (never committed; the review page links the local file)
+specs/evidence/**/*-vs-ref.*
+
+# SFX library (game/sfx-library): downloads stay out of the repo; candidates are built from them
+art/audio/staging/
+specs/evidence/sfx-library/r1/*.ogg
+specs/evidence/sfx-library/r2/*.ogg
+specs/evidence/sfx-library/r3/*.ogg
+!web/data/sfx-library.json
+!web/data/talk-voices.json
+specs/evidence/sfx-library/r4/
+specs/evidence/sfx-library/r5/
+art/audio/final/

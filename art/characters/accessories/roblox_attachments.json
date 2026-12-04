@@ -438,44 +438,6 @@
    }
   },
   {
-   "n": 14,
-   "key": "acc-14",
-   "id": "acc_bandage_blindfold",
-   "name": "Bandage blindfold",
-   "asset_id": 115599627815687,
-   "title": "Face Bandages Blindfold White",
-   "file": "face/14-Face-Bandages-Blindfold-White-115599627815687.glb",
-   "attachment": "FaceCenterAttachment",
-   "group": "face",
-   "fit": "band",
-   "hidesBackHair": false,
-   "position": [
-    -0.0,
-    0.16985,
-    -0.0
-   ],
-   "orientation": [
-    0,
-    0,
-    0
-   ],
-   "mesh_scale": [
-    1,
-    1,
-    1
-   ],
-   "provisional": true,
-   "source": "provisional: position from the fit on the v10 head and body (accessories/import_roblox.py, rule `fit`); orientation: the item's front (a brim, the lenses, a face opening, a scarf's tails) to the front, read off the raw mesh",
-   "override": {
-    "offset": [
-     0,
-     -0.08,
-     0
-    ],
-    "why": "David, 2026-10-17: lower"
-   }
-  },
-  {
    "n": 15,
    "key": "acc-15",
    "id": "acc_gold_rimless_shades",

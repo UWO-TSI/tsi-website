@@ -118,7 +118,7 @@ substrate, `web/data/island-map.json` is the map itself, and
 | `/lab/map`       | **The terrain drafting tool.** Draw islands, plan layouts.    |
 | `/lab/world`     | The game world on its own, without the dashboard around it    |
 | `/lab/item`      | Inspect a single GLB: scale, orientation, material count      |
-| `/lab/interior`, `/lab/furniture`, `/lab/fishing`, `/lab/icon` | Feature-specific harnesses |
+| `/lab/interior`, `/lab/furniture`, `/lab/fishing` | Feature-specific harnesses |
 | `/lab/tune`      | One asset at a time on a plain stage, every value on a slider |
 
 **Terrain is drawn, not coded.** `/lab/map` is where the layout of every island
@@ -166,7 +166,7 @@ numbers off a screenshot.
 4. Open a PR with screenshots/GIFs for UI changes
 
 Lint has a known baseline of pre-existing errors; the bar is not increasing it,
-not reaching zero. `specs/qa.md` records the current numbers.
+not reaching zero.
 
 Agents use the `[build]` / `[qa]` / `[review]` commit prefixes (see `CLAUDE.md`). Human contributors use conventional prefixes (`feat:`, `fix:`, `docs:`, `refactor:`).
 

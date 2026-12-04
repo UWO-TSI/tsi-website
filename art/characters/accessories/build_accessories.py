@@ -1,16 +1,15 @@
-"""Accessory library (deliverable 3): round + square glasses, sun hat, cap, backpack, shoulder bag;
-pass 2: the crafted straw hat, flower crown, crystal circlet and shell necklace (`item` = their economy slug); the
-Halloween costume closet's witch hat and cat ears. The beanie, scarf, pumpkin head and vampire cape were cut (David's
-wardrobe cut, playtest round 1, 2026-10-14).
+"""Accessory library (deliverable 3): round + square glasses, backpack, shoulder bag;
+pass 2: the crafted shell necklace (`item` = its economy slug); the
+Halloween costume closet's cat ears. The beanie, scarf, pumpkin head and vampire cape were cut (David's
+wardrobe cut, playtest round 1, 2026-10-14), and the in-house hats (sun hat, cap, straw hat, witch hat) with them
+(David, 2026-11-29: "remove all custom hats"; every hat now is a Roblox accessory); the flower crown, crystal circlet and
+bandage blindfold were deleted too (David, 2026-12-04: "delete flower crown and circlet", "delete the blind fold").
 
   /Applications/Blender.app/Contents/MacOS/Blender -b -P art/characters/accessories/build_accessories.py
 
 Same contract as the outfits (kit.build_parts): each GLB = CharacterRig + one skinned mesh, flat palette materials.
-Glasses and hats are built on head_shape.py and skinned to the Head bone. Glasses sit on the measured eye centre
-(face_on_head), which every eye variant is painted around. Hats set hidesBackHair (row 191) and carry a closed M_Hair
-tuck (the shared back cap at bob length, tinted with the hair colour at runtime), so the head never reads bald under
-the brim; the chosen bangs still show and tuck under it. Hats are closed solids sitting HAT_CLEAR over the hair
-volume (head_shape.hair_vol), brims closed slabs; bands (crown, circlet) rest on the hair (avatar-fit, row 242). Bags are worn, never held (row 136). Catalogue section "accessories"; `group`
+Glasses are built on head_shape.py and skinned to the Head bone, sitting on the measured eye centre
+(face_on_head), which every eye variant is painted around. The cat ears rest on the hair (avatar-fit, row 242). Bags are worn, never held (row 136). Catalogue section "accessories"; `group`
 says which accessories can stack: face, head, bag, neck (one of each).
 """
 import bpy, math, os, sys
@@ -20,10 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 import kit  # noqa: E402
 from kit import body as B, hair_point, HC  # noqa: E402
-from head_shape import head_point, HEAD_Z, HRZB, EYE_LAT, EYE_LON, hair_vol, hair_outer  # noqa: E402
-sys.path.insert(0, os.path.join(HERE, "..", "v7"))
-import locks  # noqa: E402  (avatar v7: hat tucks are sculpted locks, like every hair piece)
-import hair_styles  # noqa: E402
+from head_shape import head_point, HEAD_Z, HRZB, EYE_LAT, EYE_LON, hair_outer  # noqa: E402
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -31,15 +27,12 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 def band_off(lat, extra=0.0):
     """Height over the scalp a band rests at (head-roblox, row 309: the hair is David's whole Roblox styles, from a bald
     sprout to a 10 cm dome, so no band can rest on every one): the hair volume's outer shell, hair_outer, the height the
-    hats are fitted to as well. On a given style a band sits as a Roblox accessory does on its attachment: over the
+    Roblox hats are fitted to as well. On a given style a band sits as a Roblox accessory does on its attachment: over the
     hair, or in it."""
     return hair_outer(lat) + 0.003 + extra
 
 
 rig = kit.load_rig(bpy.context.scene)
-with bpy.data.libraries.load(os.path.join(HERE, "..", "skull", "head.blend"), link=False) as (_src, _dst):
-    _dst.objects = ["V8_Head"]
-HEAD_SURF = locks.Surface(_dst.objects[0])       # the head (v8 skull) the tuck locks rest on and bury their roots in
 PARTS, part = kit.registry()
 T, CL = B.torso_pt, B.CL
 WRAP = [30 * k for k in range(12)] + [360]
@@ -91,183 +84,6 @@ def glasses_round(pc):
 @part("acc_glasses_square", "accessory", "Square glasses", {"M_Main": ("outfit", 5)}, sharp=60, group="face")
 def glasses_square(pc):
     glasses(pc, SQUARE)
-
-
-# ================================================================ hats (hide the back hair, carry a hair tuck)
-HAT_CLEAR = 0.004            # the inside of a hat sits this far over the hair (avatar v7: the fuller lock hair, hair_outer;
-                             # the tuck and the bangs' crown locks are under it)
-LONS = kit.CAP_LONS          # 15 deg columns: a flat quad sags less than the clearance
-
-
-def hat_in(lat):
-    return hair_outer(lat) + HAT_CLEAR
-
-
-def dome(pc, edge, rows, thick, ribbon=None):
-    """Closed crown from edge(lon) up: rows(lon) -> lats; outer = hat_in + thick(lat, lon, ri), inner = hat_in.
-    ribbon = row index whose band is painted M_Accent (a hat ribbon as a colour band, no extra geometry)."""
-    pc.region = "head"
-    n0 = pc.mark()
-    g = pc.patch(LONS, rows, lambda lat, lon, ri: hat_in(lat) + thick(lat, lon, ri), wrap=True)
-    if ribbon is not None:
-        pc.bm.faces.ensure_lookup_table()
-        for f in pc.since(n0):
-            if any(v in (g[i][ribbon] for i in range(len(LONS))) for v in f.verts) and \
-                    any(v in (g[i][ribbon + 1] for i in range(len(LONS))) for v in f.verts):
-                pc.fmat[f] = "M_Accent"
-    apex = pc.hv(90, 0, hat_in(90) + thick(90, 0, len(rows(0)) - 1))
-    for i in range(len(LONS)):
-        pc.f([g[i][-1], g[i + 1][-1], apex], HC)
-    # closed with walls down to the hair and a fan inside the head: under the edge the hat meets the hair, no gap
-    pc.close_fan(pc.since(n0), lambda v: hair_point(*pc.sph[v], hat_in(pc.sph[v][0]) - HAT_CLEAR - 0.002))
-    return g
-
-
-def tuck(pc, edge):
-    """The hair under a hat (avatar v7: sculpted locks like the library): a matte under-cap band from bob length up 16
-    deg under the hat's edge, and bob-length locks (hair_styles.tuck) whose roots are buried under the edge, so the
-    head never reads bald under the brim and the bangs run under the hat as usual."""
-    t, _, _ = kit.hair_cap(lambda lon: -40 if abs(lon) >= 100 else -30, top=lambda lon: edge(lon) + 16,
-                           outer=hair_styles.cap_outer, hem=hair_styles.CAP_FLOOR, lons=[24 * k - 180 for k in range(15)])
-    for f in t.since(0):
-        t.fuv[f] = {v: (0.0, 0.5) for v in f.verts}           # matte: no gloss band between the locks
-    for lk in hair_styles.tuck(edge):
-        locks.sweep(t, locks.lock_of_seed(lk), HEAD_SURF)
-    keep = pc.mat
-    for f in t.fmat:
-        t.fmat[f] = "M_Hair"
-    pc.mat = "M_Hair"
-    kit.merge_piece(pc, t)
-    pc.mat = keep
-
-
-def outward(p):
-    d = Vector((p.x - HC.x, p.y - HC.y, 0))
-    return d.normalized()
-
-
-def brim(pc, rings, closed=True, thick=0.004):
-    """A brim or visor as a closed slab: the top sheet and its underside `thick` below, joined round every edge."""
-    pc.region = "head"
-    n0 = pc.mark()
-    pc.band(rings, closed=closed, refs=[HC - Vector((0, 0, 0.3))] * (len(rings) - 1))
-    pc.thicken(pc.since(n0), lambda v: v.co - Vector((0, 0, thick)))
-
-
-def hat_rows(edge, *band, span=15.0, low=None):
-    """Dome rows: the edge, the band rows above it (fold, ribbon) as offsets from the edge, then even steps to lat 84
-    no taller than `span` degrees where the edge is lowest (`low`), since a flat quad over the head sags by
-    R(1 - cos(step / 2)) and must stay above the hair."""
-    top0 = band[-1] if band else 0
-    k = max(1, math.ceil((84 - (low + top0)) / span))
-
-    def rows(lon):
-        e = edge(lon)
-        start = e + top0
-        return [e, *[e + b for b in band], *[start + (84 - start) * j / k for j in range(1, k + 1)]]
-    return rows
-
-
-@part("acc_sunhat", "accessory", "Sun hat", {"M_Main": ("outfit", 0), "M_Accent": ("outfit", 8), "M_Hair": ("hair", None)},
-      sharp=40, hidesBackHair=True, group="head")
-def sunhat(pc):
-    edge = lambda lon: 24 + 14 * math.cos(math.radians(lon))
-    dome(pc, edge, hat_rows(edge, 1, 9, low=10), lambda lat, lon, ri: 0.005, ribbon=1)
-    rim = [hair_point(edge(l), l, hat_in(edge(l)) + 0.004) for l in LONS]
-    brim(pc, [rim, [p + outward(p) * 0.06 - Vector((0, 0, 0.006)) for p in rim],
-              [p + outward(p) * 0.12 - Vector((0, 0, 0.022)) for p in rim]])
-    tuck(pc, edge)
-
-
-@part("acc_cap", "accessory", "Cap", {"M_Main": ("outfit", 11), "M_Accent": ("outfit", 1), "M_Hair": ("hair", None)},
-      sharp=40, hidesBackHair=True, group="head")
-def cap(pc):
-    edge = lambda lon: 14 + 26 * math.cos(math.radians(lon))
-    dome(pc, edge, hat_rows(edge, low=-12), lambda lat, lon, ri: 0.005)
-    lons = [-60, -45, -30, -15, 0, 15, 30, 45, 60]
-    base = [hair_point(edge(l), l, hat_in(edge(l)) + 0.004) for l in lons]
-    reach = [0.135 * math.cos(math.radians(l)) ** 0.6 for l in lons]
-    brim(pc, [base, [p + outward(p) * r * 0.5 - Vector((0, 0, 0.004)) for p, r in zip(base, reach)],
-              [p + outward(p) * r - Vector((0, 0, 0.022)) for p, r in zip(base, reach)]], closed=False)
-    pc.mat = "M_Accent"
-    pc.blob(hair_point(90, 0, hat_in(90) + 0.005) + Vector((0, 0, 0.004)), (0.014, 0.014, 0.008), segs=5, rings=3)
-    pc.mat = "M_Main"
-    tuck(pc, edge)
-
-
-@part("acc_straw_hat", "accessory", "Straw hat", {"M_Main": ("outfit", 6), "M_Accent": ("outfit", 7), "M_Hair": ("hair", None)},
-      sharp=40, hidesBackHair=True, group="head", item="acc-straw-hat")
-def straw_hat(pc):
-    """Round crown, wide flat brim with an upturned edge, a ribbon round the crown."""
-    edge = lambda lon: 20 + 10 * math.cos(math.radians(lon))
-    dome(pc, edge, hat_rows(edge, 1, 9, low=10), lambda lat, lon, ri: 0.006, ribbon=1)
-    rim = [hair_point(edge(l), l, hat_in(edge(l)) + 0.005) for l in LONS]
-    brim(pc, [rim, [p + outward(p) * 0.075 for p in rim], [p + outward(p) * 0.145 + Vector((0, 0, 0.014)) for p in rim]],
-         thick=0.005)
-    tuck(pc, edge)
-
-
-def blossom(pc, c, n, r=0.03, petals=5):
-    """Flat five-petal flower at c facing along n: petal star (current material) with an M_Centre heart, both closed
-    thin solids (no paper edges)."""
-    u = n.orthogonal().normalized()
-    w = n.cross(u).normalized()
-    n0 = pc.mark()
-    ring = [c + (u * math.cos(a) + w * math.sin(a)) * (r if k % 2 == 0 else r * 0.5) + n * (0.004 if k % 2 == 0 else 0)
-            for k, a in enumerate(math.tau * k / (2 * petals) for k in range(2 * petals))]
-    mid = pc.v(c + n * 0.002)
-    vs = [pc.v(p) for p in ring]
-    for k in range(len(vs)):
-        pc.f([vs[k], vs[(k + 1) % len(vs)], mid], c - n)
-    pc.thicken(pc.since(n0), lambda v: v.co - n * 0.004)
-    keep, pc.mat = pc.mat, "M_Centre"
-    heart = [pc.v(c + n * 0.003 + (u * math.cos(math.tau * k / 5) + w * math.sin(math.tau * k / 5)) * r * 0.36) for k in range(5)]
-    top = pc.v(c + n * 0.008)
-    for k in range(5):
-        pc.f([heart[k], heart[(k + 1) % 5], top], c - n)
-    pc.f(heart, c + n)                   # a closed little pyramid, its base inside the petals
-    pc.mat = keep
-
-
-@part("acc_flower_crown", "accessory", "Flower crown",
-      {"M_Main": ("outfit", 9), "M_Accent": ("outfit", 1), "M_Trim": ("outfit", 2), "M_Centre": ("outfit", 6)},
-      sharp=50, group="head", item="acc-flower-crown")
-def flower_crown(pc):
-    """A green vine ring resting on the hair behind the hairline, with eight blossoms alternating pink and white."""
-    pc.region = "head"
-    lat = lambda lon: 48 + 8 * math.cos(math.radians(lon))       # behind the bangs' roots, on the cap all round (v9: over
-                                                                  # the classic head's rim at the sides, not below it)
-    off = lambda lon: band_off(lat(lon))                          # on the hair volume's outer shell
-    pc.mat = "M_Trim"                                                       # (v9: a finer footprint and path over the rim)
-    pc.tube([hair_point(lat(l), l, off(l)) for l in range(0, 360, 9)], [(0.0065, 0.005)] * 40, sides=4, closed_loop=True)
-    for k, l0 in enumerate(range(0, 360, 45)):
-        pc.mat = "M_Main" if k % 2 == 0 else "M_Accent"
-        l = l0
-        c = hair_point(lat(l), l, off(l))
-        blossom(pc, c, (c - HC).normalized(), r=0.026)
-    pc.mat = "M_Main"
-
-
-@part("acc_crystal_circlet", "accessory", "Crystal circlet", {"M_Main": ("outfit", 6), "M_Accent": ("outfit", 10)},
-      sharp=35, group="head", item="acc-crystal-circlet")
-def crystal_circlet(pc):
-    """A thin gold band across the brow, over the bangs, dipping to a crystal at the front with two small side stones."""
-    pc.region = "head"
-    lat = lambda lon: 19 + 2 * math.cos(math.radians(lon)) - 3 * max(0.0, math.cos(math.radians(lon))) ** 8   # head fit: 3 deg higher, over the fringe's full roll
-    off = lambda lon: band_off(lat(lon))                          # on the hair volume's outer shell, as the hats
-    pc.tube([hair_point(lat(l), l, off(l)) for l in range(0, 360, 5)], [(0.0032, 0.0065)] * 72, sides=4, closed_loop=True)
-    pc.mat = "M_Accent"
-    for lon, h, wd in ((0, 0.05, 0.022), (-32, 0.022, 0.012), (32, 0.022, 0.012)):
-        c = hair_point(lat(lon) + (5 if lon == 0 else 0), lon, off(lon) + (0.016 if lon == 0 else 0.004))   # v9: clear of the fringe's roll
-        n = (c - HC).normalized()
-        u = Vector((0, 0, 1)).cross(n).normalized()
-        up = n.cross(u).normalized()
-        tip, foot = pc.v(c + up * h * 0.62), pc.v(c - up * h * 0.38)
-        mid = [pc.v(c + u * wd * 0.5 * math.cos(a) + n * wd * 0.42 * math.sin(a)) for a in (0, math.pi / 2, math.pi, 3 * math.pi / 2)]
-        for k in range(4):
-            pc.f([mid[k], mid[(k + 1) % 4], tip], c)
-            pc.f([mid[(k + 1) % 4], mid[k], foot], c)
-    pc.mat = "M_Main"
 
 
 # ================================================================ bags (worn)
@@ -332,29 +148,6 @@ def shell_necklace(pc):
         h, vs = pc.v(hinge), [pc.v(p) for p in fan]
         for k in range(6):
             pc.f([h, vs[k], vs[k + 1]], hinge - n)
-
-
-# ================================================================ Halloween costumes (the traditions calendar)
-# Free to wear while a tradition with the costume closet runs (web/lib/content/traditions.ts): `event` names it, the
-# wardrobe offers them only then, and they come off at its end (look.ts eventPartOpen). Matte like the rest.
-
-@part("acc_witch_hat", "accessory", "Witch hat", {"M_Main": ("outfit", 12), "M_Accent": ("outfit", 7), "M_Hair": ("hair", None)},
-      sharp=40, hidesBackHair=True, group="head", event="halloween")
-def witch_hat(pc):
-    """A wide drooping brim, an orange band round the cone's foot, and a tall cone that bends back over the crown."""
-    edge = lambda lon: 22 + 12 * math.cos(math.radians(lon))
-    dome(pc, edge, hat_rows(edge, 9, low=10), lambda lat, lon, ri: 0.005)
-    rim = [hair_point(edge(l), l, hat_in(edge(l)) + 0.004) for l in LONS]
-    brim(pc, [rim, [p + outward(p) * 0.07 - Vector((0, 0, 0.004)) for p in rim],
-              [p + outward(p) * 0.15 - Vector((0, 0, 0.03)) for p in rim]])
-    top = hair_point(90, 0, hat_in(90) + 0.005)
-    pc.region = "head"
-    # The band and the cone as one closed solid: the band's ring in M_Accent, six sides, bent back to a point. A hat stays
-    # within the headwear share of a look's ~4000 triangles (look.test.ts) and the skull's hat box (fit_check.py).
-    ring = lambda c, r: [c + Vector((math.cos(math.tau * k / 6) * r, math.sin(math.tau * k / 6) * r, 0)) for k in range(6)]
-    rings = [ring(top - Vector((0, 0, 0.03)), 0.083), ring(top + Vector((0, 0.002, 0.025)), 0.079), ring(top + Vector((0, 0.022, 0.08)), 0.036)]
-    pc.band(rings, caps=(top - Vector((0, 0, 0.032)), top + Vector((0, 0.056, 0.104))), mat=lambda i, k: "M_Accent" if i == 0 else None)
-    tuck(pc, edge)
 
 
 @part("acc_cat_ears", "accessory", "Cat ears", {"M_Main": ("outfit", 14), "M_Accent": ("outfit", 9)}, sharp=35, group="head", event="halloween")

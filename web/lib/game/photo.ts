@@ -7,7 +7,7 @@
  * vignette, the grain) are gradients both draw the same way.
  */
 import * as THREE from "three";
-import type { Occluder } from "./occluders";
+import { boxEntry, type Occluder } from "./occluders";
 
 // ── Filters ───────────────────────────────────────────────────────
 
@@ -174,18 +174,8 @@ export function firstHit(at: THREE.Vector3Like, pos: THREE.Vector3Like, occluder
   for (let i = 0; i < occluders.length; i++) {
     const o = occluders[i];
     if (o.canopy) continue;
-    let t0 = 0, t1 = 1, out = false;
-    for (let k = 0; k < 3 && !out; k++) {
-      const p = k === 0 ? at.x : k === 1 ? at.y : at.z, d = k === 0 ? dx : k === 1 ? dy : dz;
-      const lo = k === 0 ? o.x - o.hx : k === 1 ? o.y0 : o.z - o.hz, hi = k === 0 ? o.x + o.hx : k === 1 ? o.y1 : o.z + o.hz;
-      if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) out = true; continue; }
-      let u = (lo - p) / d, v = (hi - p) / d;
-      if (u > v) { const w = u; u = v; v = w; }
-      if (u > t0) t0 = u;
-      if (v < t1) t1 = v;
-      if (t0 > t1) out = true;
-    }
-    if (!out && t0 < best) best = t0;
+    const t = boxEntry(o, at.x, at.y, at.z, dx, dy, dz);
+    if (t >= 0 && t < best) best = t;
   }
   return best;
 }

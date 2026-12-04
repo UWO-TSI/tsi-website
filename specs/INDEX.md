@@ -6,15 +6,13 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 `game-world-development-plan.md` | Decision ledger; overrides every other spec | live
 `launch/v1-gameplay.md` | The current plan: gameplay items, David's answers, lanes (no launch date) | live
 `launch/terrain-v3.md` | The new world's zones, review rounds and post-launch list | live
-`development-roadmap.md` | Old build order (status board from 09-29) | stale
 `known-defects-2026-07.md` | Measured foundational defects, re-measure before acting | reference
 `david-decisions.md` | Open decisions waiting on David (Oct 3) | reference
 `lane-rules.md` | Rules for every coordinator lane | live
 `terrain-law.md` | ACNH grid law for terrain, water, cliffs, placement | live
 `design-bible.md` | The one canon for UI, art and models (UI and Models set 2026-10-28; Art in progress) | canon
+`vfx-library.md` | The VFX library: auras (energy, sun glint, pulse) and effects (water, electricity, embers, petals, gather, lightning and more) on any holder, their rules (no circle or ring glows) | live
 `design-principles.md` | Project vision and design principles, partly superseded | reference
-`launch/v1-launch.md` | v1 launch run sheet: freeze Oct 24, launch Oct 31 (row 317) | stale: no launch date (2026-10-27)
-`v1-drop.md` | v1 Arrival (Halloween) plan, scope, lane split | stale: superseded by row 318 and v1-gameplay
 
 ## Lanes and process (stay in place)
 `lanes/coordinator.md` | Coordinator handoff state | live
@@ -27,15 +25,15 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 ## World, terrain, lore
 `island-core.md` | Milestone 1 island core, look transfer | reference
 `island-painter.md` | Hand-painted village map tool and data | retired with the village
-`lore.md` | Tethos Island lore canon | live
+`lore.md` | Story canon: the Answer, the veil, the Keepers who escaped by forgetting, Wren the fisherman, the fork (rewritten 2026-11-26) | live
 `seasonal-events.md` | Four repeating club-goal seasonal events | reference
 `seasonal-palettes.md` | Monthly palette and content cadence | reference
 `terrain-blending.md` | Natural terrain blending inside the grid | reference
-`terrain-v2.md` | World island terrain v2 | stale: superseded by rows 308 and 318
 `world-editor.md` | 3D smooth terrain editor | live
 
 ## Look and rendering
 `acnh-system-reference.md` | ACNH rules behind the target look | reference
+`asset-pipeline.md` | Row 339's fixed frames: the shots per family, framing, prompt skeleton, model sheet, the blueprint (exploded view, dimensions, colours, moving parts, materials, textures, animation, effects; row 340), SFX, VFX, animation | live
 `look-development.md` | Sunny-not-flat look spec, sections 5 to 9 | live
 `look/applied.md` | Open-air sun applied, row 236 | reference
 `look/baseline.md` | Look baseline and flatness diagnosis | reference
@@ -75,11 +73,10 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 ## Arrival, onboarding, progression
 `hq-onboarding.md` | HQ onboarding after Bram's tour, row 312 | live
 `launch-routing.md` | New island becomes the member game route | reference
-`oracle-identity.md` | Oracle quiz, family, display names | reference
 `polish/arrival-wharf.md` | Arrival, wharf and home island polish | reference
 `polish/hud-first-login.md` | HUD frame and first login | reference
-`progression-systems.md` | Main quest, club goals, journal, letters | reference
-`ux-oracle-v2.md` | Oracle quiz as card-game NPC encounter | reference
+`progression.md` | The progression road: arrival, village, mountain obby, Oracle vision and class, forest, cooking, cave, ship crossing (row 345) | live
+`progression-systems.md` | Club goals, journal, letters (its four-chapter main quest is replaced by `progression.md`) | reference
 
 ## Interiors and study
 `cafe-polish.md` | Cafe polish, rows 268-269 | reference
@@ -94,9 +91,10 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 ## Peaceful life and NPCs
 `companion.md` | Phone companion lightweight mobile shell | reference
 `crafting.md` | Workshop, recipes, materials | reference
-`llm-npc-system.md` | LLM-driven NPC design | reference
+`llm-npc-system.md` | LLM-driven NPC design: an idea for later, its code deleted 2026-11-28 | idea
 `peaceful-loop.md` | Fishing, bugs, foraging, journal, museum | reference
 `polish/fishing.md` | Fishing polish | reference
+`fish-list.md` | Every fish: water, season, odds per rod, purposes, materials, new fish, modelling | draft for David (fish-list r1)
 `polish/forage-craft-museum.md` | Foraging, crafting, museum, shop polish | reference
 `polish/living-village.md` | Living village polish | reference
 `polish/reachability.md` | Reachability, resident talk, companion | reference
@@ -108,7 +106,6 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 `game-ui.md` | Tool wheel, held items, backpack, rows 279-281 | live
 `polish/flat-ui.md` | Flat UI: shop style across menus | history; the design bible's UI chapter wins
 `polish/ui-themes.md` | UI themes: one colour sheet per theme, how to add one | reference for theme files; the design bible's UI chapter wins
-`polish/gui-sheet.md` | Own GUI sheet from AC UI kit, row 285 | superseded by the design bible (row 320)
 `polish/menus.md` | Menus and sheets polish | reference
 `polish/README.md` | Polish plan index, rows 268, 273 | reference
 `polish/world-refinement.md` | Birds, trees, flowers, HUD stack, row 284 | reference
@@ -139,6 +136,7 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 
 ## Ops, launch, QA, security
 `admin-pass.md` | Admin tooling content control | reference
+`analytics.md` | Player analytics: the event log, the admin Players page, what is collected | live
 `api.md` | API contracts | reference
 `cleanup-and-game-security.md` | Game-side security cleanup | reference
 `hardening-questions.md` | Hardening open points | reference
@@ -154,6 +152,7 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 
 ## Recruitment portal and site
 `site/revamp.md` | tethos.ca redesign: structure, look, frame, home, /npo, /genesis (2026-11-11) | live
+`genesis-pass.md` | genesis.tethos.ca: GENESIS 2027 pass (NFC booth stickers, photobooth photos, vote, schedule, accounts) (2026-11-18) | plan
 `applicant-lighting-2026-09-16.md` | Applicant island lighting research | reference
 `recruitment-ui-kit.md` | Recruitment village UI kit | reference
 `tokens.md` | Design tokens for game and portal | reference
@@ -170,5 +169,5 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 `ux-shop.md` | Shop catalog | reference
 `ux-status.md` | UX design-debt backlog | reference
 
-## Superseded (to archive)
-ac-research.md, applicant-surfaces-and-lounge-2026-09-17.md, asset-flags.md, asset-research-prompt.md, clubhouse-refinement-2026-09-17.md, collab-design-track.md, cozy-lighting-and-adaptive-ui-2026-09-17.md, director-developer-round.md, economy-v2-currencies.md, game-default-island-checkpoint.md, geo-master-plan-v2.md, hq-interior-polish-2026-09-17.md, interiors-program-v1.md, investigation-2026-07-26-foundations.md, investigation-2026-07-26-systems.md, lighting-research.md, migration-status.md, park-bench-asset.md, park-clock-asset.md, phase0-plan.md, polish/audit-activities.md, polish/audit-spaces-life.md, polish/audit-ui-flows.md, ponytail-audit-2026-09-30.md, ponytail-audit.md, proxy-migration-plan.md, qa.md, recruitment-deployment-readiness-2026-09-17.md, research-ac-style-threejs.md, roadmap-game-world.md, rulings-2026-07-24-launch.md, shop-sign-asset.md, sprint-2026-05-game-look-feel.md, sprint-2026-06-admin-tooling.md, sprint-2026-06-llm-npc.md, sprint-2026-06-tier-1-followups.md, sprint-2026-07-community-loops.md, sprint-2026-07-refinement.md, sprint-2026-08-action-controls.md, sprint-2026-08-launch-track.md, sprint-2026-08-visual-overhaul.md, streetlamp-asset.md, ux-recruitment-plan.md, ux.md, wood-bench-asset.md
+## Archived
+The 45 specs this section used to list, plus `development-roadmap.md`, `launch/v1-launch.md`, `terrain-v2.md` and `polish/gui-sheet.md`, moved to `archive/specs/` on 2026-11-28 (lane old-cleanup), then `oracle-identity.md` and `ux-oracle-v2.md` with the Oracle quiz, and `v1-drop.md` (code comments still cite it by name).

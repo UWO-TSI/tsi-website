@@ -52,7 +52,7 @@ import JournalSheet from "@/components/progression/JournalSheet";
 import { useProgressionWorld, useCeremony, useChapterActions, type WorldGoalId } from "@/lib/game/progressionBridge";
 import confetti from "canvas-confetti";
 import type { InteriorStation } from "./interiorShared";
-import { villageIsland, villageSpawn, villageScale, landmark, landmarks, landmarkPoint, turn, wharfDecks, wharfDock, benchSeat, propFootprint, BENCH_SEAT_TOP, houseHalf, houseModel, type Landmark } from "@/lib/game/defaultIsland";
+import { buildingWalls, villageIsland, villageSpawn, villageScale, landmark, landmarks, landmarkPoint, turn, wharfDecks, wharfDock, benchSeat, propFootprint, BENCH_SEAT_TOP, houseHalf, houseModel, type Landmark } from "@/lib/game/defaultIsland";
 import { village, objectsOf, type Village } from "@/lib/game/villageMap";
 import { PILE_LANTERN, SELL_BARREL, boardsOf, tackleCounterOf } from "@/lib/game/wharf";
 import { CatchBoardSheet, CatchChalk, SellBinFish, TaskChalk } from "@/components/game/peaceful/CatchBoard";
@@ -97,18 +97,13 @@ import { equipClassKit } from "@/lib/game/combat/classRuntime";
 import { beastKit, setTamed } from "@/lib/game/combat/beasts";
 import { classKit } from "@/lib/combat/classes";
 import { subclassByKey } from "@/lib/combat/kits";
-import PathSheet from "./oracle/PathSheet";
 import { MISSIONS, WEAPONS } from "@/lib/game/combat/data";
 import { startMission } from "@/lib/game/combat/missions";
-import OracleQuizSheet from "./oracle/OracleQuizSheet";
-import { FamilyReveal } from "./oracle/OracleSheetEmbed";
 import SettingsSheet from "./oracle/SettingsSheet";
 import FamilyAura from "./oracle/FamilyAura";
 import SubclassAura from "./oracle/SubclassAura";
 import { FAMILIES } from "@/lib/game/oracle/family";
-import type { Family } from "@/lib/oracle/engine";
-import type { ResultView } from "@/lib/oracle/service";
-import { setFamily, useWorldIdentity, type WorldIdentity } from "@/lib/game/identity";
+import { useWorldIdentity, type WorldIdentity } from "@/lib/game/identity";
 import { actionForKey } from "@/lib/identity/settings";
 import { keyName, useAbilityKeys, useMoveKeys } from "@/lib/game/movement/keys";
 import { useCoarsePointer } from "@/lib/game/useMediaQuery";
@@ -118,7 +113,6 @@ import AudioController from "./AudioController";
 import { AudioManager, type DayPhase } from "@/lib/game/audio";
 import { useMusicDirector } from "@/lib/game/useAudio";
 import DonateSheet from "./peaceful/DonateSheet";
-import { TrophySheet } from "./peaceful/ShowcaseSheets";
 import type { MuseumWing } from "@/lib/collections/logic";
 import MemberFishing from "./fishing/MemberFishing";
 import RaidCall from "./fishing/RaidCall";
@@ -144,13 +138,15 @@ import { lastCall } from "@/lib/game/lastCall";
 import { loadGameWorld } from "@/lib/game/world/load";
 import { placeAt, type Place } from "@/lib/game/world/places";
 import TalkBox from "./TalkBox";
+import RodSellerTalk from "./RodSellerTalk";
 import { emptyTalkView, requestTalk, subscribeTalk, talkStore, talkView } from "@/lib/game/residentTalk";
 import DailyGift from "./DailyGift";
 import { markWelcomed, welcomeStep } from "@/lib/game/welcome";
 import Arrival from "./arrival/Arrival";
 import GuideArrow from "./GuideArrow";
 import ArrivalWorld, { crateSpots, placeWorld, withCrates } from "./arrival/ArrivalWorld";
-import { arrivalEvent, bramNear, bramPrompt, clearDock, useArrivalChip, useArrivalPhase, useArrivalTools, useDockCleared, useTutorialQuest } from "@/lib/game/arrival/arrivalStore";
+import { arrivalEvent, arrivalRun, bramNear, bramPrompt, clearDock, subscribeArrival, useArrivalChip, useArrivalPhase, useArrivalTools, useDockCleared, useTutorialQuest } from "@/lib/game/arrival/arrivalStore";
+import { setScreen, startSession, trackStep } from "@/lib/analytics/track";
 import { NEW_ROUTE } from "@/lib/game/arrival/routes/new";
 import { gateWheel } from "@/lib/game/arrival/tools";
 import { postArrival, useArrivalFlag } from "@/lib/game/arrival/arrivalFlag";
@@ -160,8 +156,6 @@ import { loadFriends } from "@/lib/game/friendship";
 import { isCampfireHour } from "@/lib/game/campfire";
 import { useHqOnboarding } from "./hq/useHqOnboarding";
 import { CheckInCard, FlyCard, LoreOverlay, PlaqueCard } from "./hq/HqCards";
-import IdCard from "./hq/IdCard";
-import PhoneSignup from "./hq/PhoneSignup";
 import KeyboardTour from "./hq/KeyboardTour";
 import type { HudPiece } from "@/lib/game/arrival/hq/uiTour";
 import HqInterior from "./hq/HqInterior";
@@ -186,7 +180,7 @@ import { clickAction, heldItem, toolNeeded, wheelContents, type Reach, type Whee
 import { holdItem, swapHeld, useHeld } from "@/lib/game/heldStore";
 import { useRuinsHand } from "@/lib/game/ruinsHand";
 import { useWheelKeys } from "@/lib/game/movement/keys";
-import { rig, rodByTier, withMeal } from "@/lib/game/rods";
+import { ROD_SELLER, heldRig, trainingQuest, withMeal } from "@/lib/game/rods";
 import { eatItem, localCollections, mergeWithLocal } from "@/lib/game/collections";
 import { capture } from "@/lib/game/orbitCamera";
 import { iconUrl } from "@/lib/icons/keys";
@@ -257,16 +251,16 @@ import styles from "./DefaultIslandWorld.module.css";
 /** How far from the water the HUD's biome tag still names it. */
 const BIOME_REACH = 8;
 type Biome = { water: WaterType | null; place: Place | null };
-type Near = "knock" | "shop_enter" | "counter" | "enter" | "exit" | "board" | "display" | "desk" | "shelf" | "clock" | "notice" | "catch" | "cafe" | "museum" | "ruins" | "mailbox" | "monument" | "home" | "house" | "village" | "buy" | "claim" | "donate" | "report" | "fish" | "forage" | "net" | "dig" | "mine" | "museum_enter" | "cafe_enter" | "curator" | "closet" | "fitting" | "oracle_enter" | "altar" | "missions" | "ruins_exit" | "lantern" | "bench" | "stool" | "bed" | "trophy" | "posters" | "cocoa" | "picnic" | "owner" | "chest" | "talk" | "bram" | "founder" | "coffee" | "aquarium" | "admin" | "sell" | "volley" | "leaderboard" | "catchboard" | "tasks" | "tackle" | "chef" | null;
-type Sheet = "counter" | "shopkeeper" | "notice" | "letters" | "journal" | "trophies" | "id" | "closet" | "fitting" | "oracle" | "path" | "settings" | "missions" | "tourney" | "posters" | "cafe" | "bag" | "wallet" | "chest" | "plaque" | "sell" | "monument" | "vboard" | "rods" | "outnow" | "tasks" | "tackle" | "chef" | "sushi" | "tank" | null;
+type Near = "knock" | "shop_enter" | "counter" | "enter" | "exit" | "board" | "desk" | "shelf" | "clock" | "notice" | "catch" | "cafe" | "museum" | "ruins" | "mailbox" | "monument" | "home" | "house" | "village" | "buy" | "claim" | "donate" | "report" | "fish" | "forage" | "net" | "dig" | "mine" | "museum_enter" | "cafe_enter" | "curator" | "closet" | "fitting" | "oracle_enter" | "altar" | "missions" | "ruins_exit" | "lantern" | "bench" | "stool" | "bed" | "trophy" | "posters" | "cocoa" | "picnic" | "owner" | "chest" | "talk" | "bram" | "founder" | "coffee" | "aquarium" | "admin" | "sell" | "volley" | "leaderboard" | "catchboard" | "tasks" | "tackle" | "chef" | null;
+type Sheet = "counter" | "shopkeeper" | "notice" | "letters" | "journal" | "closet" | "fitting" | "settings" | "missions" | "tourney" | "posters" | "cafe" | "bag" | "wallet" | "chest" | "plaque" | "sell" | "monument" | "vboard" | "rods" | "outnow" | "tasks" | "tackle" | "chef" | "sushi" | "tank" | "rodseller" | null;
 const DEV = process.env.NODE_ENV !== "production";
-const DEV_SHEETS: readonly Sheet[] = ["vboard", "counter", "shopkeeper", "notice", "letters", "journal", "trophies", "id", "closet", "fitting", "oracle", "path", "settings", "missions", "tourney", "posters", "cafe", "wallet", "chest"];
+const DEV_SHEETS: readonly Sheet[] = ["vboard", "counter", "shopkeeper", "notice", "letters", "journal", "closet", "fitting", "settings", "missions", "tourney", "posters", "cafe", "wallet", "chest"];
 /** Sheets opened at a station with E: E closes them again (the dialog system's opening key). */
 const STATION_KEY = "e";
 const PHASE_NAMES: Record<IslandPhase, string> = { dawn: "Dawn", day: "Daylight", evening: "Evening", night: "Night" };
 const NEAR_LABELS: Record<Exclude<Near, null>, string> = {
   enter: "Enter HQ", exit: "Return to the island", board: "Read the notice board",
-  display: "Look at the trophy case", desk: "Front desk · your ID", shelf: "Browse the library", clock: "Check the clock",
+  desk: "Front desk", shelf: "Browse the library", clock: "Check the clock",
   notice: "Read the notice board", catch: "Check the catch board", mailbox: "Check the mailbox", monument: "See the club goal",
   museum_enter: "Enter the museum", cafe_enter: "Enter the café", curator: "Talk to the curator", closet: "Open the closet", fitting: "Try on outfits", oracle_enter: "Enter the Oracle temple", altar: "Consult the crystal",
   home: "Take the boat home", fish: "Cast your line", forage: "Gather", net: "Swing the net", dig: "Dig", mine: "Break the rock", claim: "Claim your plot", donate: "Donate your first catch to the museum", report: "Report back to Alice", house: "Enter your house", village: "Take the boat to the village",
@@ -354,7 +348,8 @@ function villageLayout(v: Village) {
   const island = villageIsland(v), trees = objectsOf("tree", v).map((o): TreeSpot => ({ x: o.x, z: o.z, seed: o.seed ?? 0 }));
   // The residents' houses (the `house` kind; none on a map that places none) stand like the landmarks.
   const houses = objectsOf("house", v), houseBoxes = houses.map(o => ({ x: o.x, z: o.z, half: houseHalf(o.yaw, o.scale) }));
-  const buildings = [...marks.filter(l => l.half && Math.max(...l.half) >= 1), ...houseBoxes].map(l => boxOccluder(l.x, l.z, l.half![0], l.half![1], island.ground(l.x, l.z), 5));
+  // The buildings' own walls, turned with them (the monument, a sign or a low rock, hides no one).
+  const buildings = buildingWalls(v).map(w => boxOccluder(w.x, w.z, w.hw, w.hd, island.ground(w.x, w.z), 5, w.yaw));
   return {
     island,
     landmarks: marks,
@@ -501,7 +496,7 @@ function IslandScene({ held, identity, level, devAt, exitFrom, peaceful, fishSpo
   arriving: boolean;
   /** The keys Bram's hints name (the player's own bindings, or touch wording). */
   hintKeys: HintKeys;
-  chapter: { claim: boolean; donate: boolean; report: boolean };
+  chapter: { claim: boolean };
   /** Where the main quest keeps its people (useMainQuest). */
   questPosts: Readonly<Record<string, string>>;
   peaceful: { moment: WorldMoment; member: string; glider: boolean }; fishSpot: { current: FishingSpot | null }; fishing: boolean; exitFrom: "museum" | "oracle" | "ruins" | "cafe" | "shop" | null; devAt: [number, number, number] | null; identity: WorldIdentity; level?: number;
@@ -599,7 +594,7 @@ function IslandScene({ held, identity, level, devAt, exitFrom, peaceful, fishSpo
     // Before the café's drop Rosa sweeps out front: the café's prompt is hers.
     const sweeper: [number, number] | null = !DROPS.cafe && cafeSweeper.on ? [cafeSweeper.x, cafeSweeper.z] : null;
     // While Bram walks you round, HQ's door is only ever the way in (HQ first on the new world: Alice signs you in).
-    const door: [Near, [number, number] | null] = within(doors.hq, 2) ? [arrivalPhase ? "enter" : chapter.claim ? "claim" : chapter.report ? "report" : "enter", doors.hq]
+    const door: [Near, [number, number] | null] = within(doors.hq, 2) ? [arrivalPhase ? "enter" : chapter.claim ? "claim" : "enter", doors.hq]
       // Not while Bram brings you in and walks you round (the arrival): the boat home waits for after.
       : DROPS.homeIsland && within(doors.boat, 1.6) && !arrivalPhase ? ["home", doors.boat]
       : within(layout.fitting, 1.5) ? ["fitting", layout.fitting]
@@ -636,7 +631,7 @@ function IslandScene({ held, identity, level, devAt, exitFrom, peaceful, fishSpo
         if (opened && l.id !== "museum") continue;
         const d = footprintDistance(l, px, pz);
         if (opened && d < best) { best = d; next = "museum_enter"; continue; }
-        if (d < best) { best = d; next = l.id === "museum" && chapter.donate ? "donate" : l.id as Near; at = [l.x, l.z]; }
+        if (d < best) { best = d; next = l.id as Near; at = [l.x, l.z]; }
       }
       if (next) nextD = best;
     }
@@ -898,7 +893,6 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
   const [reset, setReset] = useState(0);
   // Dev: ?home=1 starts on the home island, ?home=inside in the house; ?decorate=1&place=<piece> opens decorating.
   const [devHome] = useState(() => (process.env.NODE_ENV !== "production" && typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams()));
-  const idPhone = devHome.get("idphone") === "1";
   const [site, setSite] = useState<"village" | "home" | "ruins">(devHome.get("home") ? "home" : devHome.get("ruins") ? "ruins" : "village");
   const [inside, setInside] = useState<"hq" | "house" | "museum" | "oracle" | "cafe" | "shop" | null>(devHome.get("home") === "inside" ? "house" : devHome.get("cafe") === "inside" ? "cafe" : devHome.get("museum") === "inside" ? "museum" : devHome.get("hq") === "inside" ? "hq" : devHome.get("temple") === "inside" ? "oracle" : devHome.get("shop") === "inside" ? "shop" : null);
   // Walking into HQ clears the tutorial dock for good (its box; David's v3 review).
@@ -969,8 +963,7 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
   const { loaded: progressionLoaded } = useProgression();
   const [arrived, setArrived] = useState(false);
   const [objectiveNew, setObjectiveNew] = useState(false);
-  const chapterFlags = useMemo(() => ({ claim: chapterActions.claim, donate: chapterActions.donate, report: chapterActions.report }),
-    [chapterActions.claim, chapterActions.donate, chapterActions.report]);
+  const chapterFlags = useMemo(() => ({ claim: chapterActions.claim }), [chapterActions.claim]);
   useEffect(() => { if (inside === "museum" && !loadMuseumRef.current) { loadMuseumRef.current = true; loadMuseum(); } if (inside !== "museum") loadMuseumRef.current = false; }, [inside, loadMuseum]);
   // The glider waits for the mountain expansion (lib/game/moveUnlocks.ts); the dash is everyone's from the start.
   const unlocks = useMoveUnlocks();
@@ -978,6 +971,8 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
   useEffect(loadFriends, []);
   const peacefulRaw = usePeacefulContext(weather, conditions.now);
   const peaceful = useMemo(() => ({ ...peacefulRaw, glider: peacefulRaw.glider && unlocks.glider }), [peacefulRaw, unlocks.glider]);
+  // Gary's quest (David 2026-11-04): 35 fish on the Flimsy rod, until the Training rod is yours.
+  const rodQuest = useMemo(() => trainingQuest(peaceful.catches, peaceful.owned), [peaceful.catches, peaceful.owned]);
   // Audio pass (row 169 / polish-ownership item 9): the hourly music player
   // follows the real clock everywhere on this island; cafe and other
   // interiors override the outdoor block with their own bed.
@@ -997,6 +992,18 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
   const arrivalPhase = useArrivalPhase();
   // Arriving (before the walk-along): the player holds still, so no prompt and no key hints; the HUD stands back.
   const welcoming = arrivalPhase !== null && arrivalPhase !== "tutorial";
+  // The event log (lib/analytics, specs/analytics.md): this visit, the opening's and the walk's beats as the arrival
+  // moves on (its store's change, never a frame), and the screen the player is on.
+  useEffect(() => {
+    const stop = startSession();
+    const off = subscribeArrival(() => {
+      const a = arrivalRun.current, t = arrivalRun.tutorial, id = t && arrivalRun.stops?.[t.stop]?.id;
+      if (a) trackStep(a.phase === "done" ? "arrived" : `arrival_${a.phase}`);
+      if (id) trackStep(`tut_${id.toLowerCase()}`);
+    });
+    return () => { off(); stop(); };
+  }, []);
+  useEffect(() => setScreen(welcoming ? "opening" : bagOpen ? "bag" : sheet ?? inside ?? site), [welcoming, bagOpen, sheet, inside, site]);
   // Golden hour for the crossing, whatever the real time (specs/v1-drop.md §1.4): the light, the sun and a clear sky.
   // From the boat's first beat: aboard and in the creator the island is paused under the reflection, so the golden
   // island mounts there unseen and is compiled before the crossing shows it (ArrivalWorld WarmCrossing).
@@ -1028,8 +1035,7 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
   // The clean HUD (row 283): the full one while its key is held, in the pause view, on touch, or always by the setting.
   const alwaysFullHud = useAlwaysFullHud();
   const [hudKey, setHudKey] = useState(false);
-  const [reveal, setReveal] = useState<{ family: Family; type: string; startedAt: number } | null>(null);
-  // Bumped by the Oracle's path sheet after a subclass, loadout or stat change so the encounter re-reads them.
+  // Bumped by the playtest controls after a subclass, loadout or stat change so the encounter re-reads them.
   const [pathTick, setPathTick] = useState(0);
   const [pathView, setPathView] = useState<ProgressionView | null>(null);
   // Classes v2 (§1.9): the subclass aura (its kit at its mastery, the equipped colour).
@@ -1082,10 +1088,6 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
     setDefaultWeapon(g.weapons.find(w => w.equipped)?.weapon_key ?? null);
     publishCombat();
   }); return () => { alive = false; }; }, [identity.family, pathTick]);
-  const onOracleResult = useCallback((result: ResultView) => {
-    setFamily(result.family); setSheet(null);
-    setReveal({ family: result.family, type: result.type, startedAt: performance.now() });
-  }, []);
   const fishSpot = useRef<FishingSpot | null>(null);
   const { data: residentRows } = useNPCPersonas({ permanentOnly: true });
   useCheer(ceremony, residentRows.map(r => r.id));
@@ -1149,8 +1151,8 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
   // A first arrival starts with an empty tool bag: the wheel holds only what Bram has handed over (lib/game/arrival/tools.ts).
   const arrivalTools = useArrivalTools();
   // After it (row 312), a new arrival's net and shovel come from residents: `taught`, and `owned` with what they've handed over.
-  const wheelItems = useMemo(() => gateWheel(wheelContents({ site: wheelSite, owned: hq.owned, chosen: heldState.chosen, weapons: weaponList.split(","), defaultWeapon, armed, pins: heldState.pins, stock, taught: hq.taught }), arrivalTools),
-    [wheelSite, hq.owned, hq.taught, heldState.chosen, weaponList, defaultWeapon, armed, heldState.pins, stock, arrivalTools]);
+  const wheelItems = useMemo(() => gateWheel(wheelContents({ site: wheelSite, owned: hq.owned, chosen: heldState.chosen, weapons: weaponList.split(","), defaultWeapon, armed, pins: heldState.pins, stock, taught: hq.taught, catches: peaceful.catches }), arrivalTools),
+    [wheelSite, hq.owned, hq.taught, heldState.chosen, weaponList, defaultWeapon, armed, heldState.pins, stock, arrivalTools, peaceful.catches]);
   // Indoors you walk with empty hands (the wheel is outdoors and in the ruins).
   const held = inside ? null : heldItem(heldState, wheelItems);
   const [eating, setEating] = useState(false);
@@ -1171,7 +1173,8 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
     if (action === "sell") { setSheet("sell"); return; }
     if (action === "catchboard") { setSheet("outnow"); return; }
     if (action === "tasks") { setSheet("tasks"); return; }
-    if (action === "tackle") { setSheet("tackle"); return; }
+    // Gary's quest (rods.ts trainingQuest): while it's on, the counter's E is his ask first.
+    if (action === "tackle") { setSheet(rodQuest ? "rodseller" : "tackle"); return; }
     if (action === "chef") { setSheet("chef"); return; }
     if (action === "owner") { window.dispatchEvent(new CustomEvent("tsi:cafe-owner-talk")); return; }
     if (action === "talk") { requestTalk(talkStore.near.id); return; }
@@ -1182,13 +1185,11 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
     if (action === "mailbox") { setSheet("letters"); return; }
     if (action === "monument") { setSheet("monument"); return; }
     if (action === "curator") { setDonateOpen(true); return; }
-    if (action === "display") { setSheet("trophies"); return; }
     // Reporting to Alice (the visit's first step): the desk is hers to talk at; otherwise your ID again.
-    if (action === "desk") { if (hq.waiting === "wren") hqEvent("wren"); else setSheet("id"); return; }
+    if (action === "desk") { if (hq.waiting === "wren") hqEvent("wren"); else toast(HQ_LINES.desk); return; }
     // Stepping into the fitting room: its curtain sweeps across (FittingRoom), then the wardrobe opens.
     if (action === "fitting") { window.dispatchEvent(new CustomEvent("tsi:fitting")); window.setTimeout(() => setSheet("fitting"), FITTING_STEP_MS); return; }
     if (action === "closet" || action === "chest") { setSheet(action); return; }
-    if (action === "altar") { setReveal(null); setSheet("oracle"); return; }
     if (action === "missions") { setSheet("missions"); return; }
     if (action === "trophy" || action === "posters") { setSheet(action === "trophy" ? "tourney" : "posters"); return; }
     // Winter lights and the spring picnic: a moment, not a reward (principle 3: no rewards for online activity).
@@ -1223,14 +1224,8 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
       if (bed) window.dispatchEvent(new CustomEvent("tsi:sit", { detail: bed }));
       return;
     }
-    if (action === "claim" || action === "donate" || action === "report") {
-      const step = action === "claim" ? "claim_plot" : action === "donate" ? "donate_catch" : "report_hq";
-      void chapterActions.run(step).then(error => {
-        if (error) toast(error);
-        else if (action === "claim") toast("Plot claimed. Your island is waiting at the end of the pier.");
-        else if (action === "donate") toast("Donated. The museum shell has its first exhibit.");
-        else toast("Chapter complete: welcome to the island.");
-      });
+    if (action === "claim") {
+      void chapterActions.run("claim_plot").then(error => toast(error ?? "Plot claimed. Your island is waiting at the end of the pier."));
       return;
     }
     if (action === "home" || action === "village") { if (!fading) { setNear(null); startTrip(atHome ? "home" : "village", action); } return; }
@@ -1257,7 +1252,7 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
       // A fresh warm-up probe for the next scene: the fade lifts when it has loaded and compiled.
       setSceneShown(n => n + 1);
     }, 320);
-  }, [fading, chapterActions, homeActions, inside, gate, layout, startTrip, atHome, hq.waiting, barSeated, barLook]);
+  }, [fading, chapterActions, homeActions, inside, gate, layout, startTrip, atHome, hq.waiting, barSeated, barLook, rodQuest]);
   // The arrival (components/game/arrival): it starts once the island is up on the village; the crossing is the boat's.
   const arrivalPlays = step === "arrival" && ready && !inside && site === "village";
   const startCrossing = useCallback(() => arriveByBoat("village", true, true), [arriveByBoat]);
@@ -1461,8 +1456,8 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
   const tutorialQuest = useTutorialQuest(hintKeys);
   // The main quest (t-next, m1 to m6): the member's chapter, its people's words, and the dropdown's guide arrow.
   const main = useMainQuest(player);
-  const quests = useMemo(() => [tutorialQuest ?? hq.quest, main.quest].filter((q): q is NonNullable<typeof q> => !!q),
-    [tutorialQuest, hq.quest, main.quest]);
+  const quests = useMemo(() => [tutorialQuest ?? hq.quest, main.quest, rodQuest].filter((q): q is NonNullable<typeof q> => !!q),
+    [tutorialQuest, hq.quest, main.quest, rodQuest]);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       // Arriving, the keys are the arrival's (components/game/arrival: a press skips the beat showing).
@@ -1497,7 +1492,7 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
       // The Esc that ended mouse-look is the browser's (it opened the UI view); a later one closes what's open, then
       // steps through the Esc layers, indoors too (playtest round 1: a room is left by its door; lib/game/sceneGate.ts).
       if (event.key === "Escape") {
-        const open = !!sheet || bagOpen || phoneUp || donateOpen || decor.decorating || !!(reveal && inside === "oracle") || studyHoldsPrompt() || !!document.querySelector('[role="dialog"]');
+        const open = !!sheet || bagOpen || phoneUp || donateOpen || decor.decorating || studyHoldsPrompt() || !!document.querySelector('[role="dialog"]');
         const locked = capture.state === "captured" && !!document.pointerLockElement;
         const esc = escapeAction({ captureEnded: escapeEndedCapture(), locked, fading, open });
         if (esc === "close") { if (!sheet && !bagOpen) setPhoneUp(false); setSheet(null); if (decor.selected) decor.cancel(); }
@@ -1510,7 +1505,7 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [act, near, inside, atHome, decor, identity.settings, welcoming, site, abilityKeys, sheet, bagOpen, donateOpen, reveal, fading, mapOpenable, layer, phoneUp]);
+  }, [act, near, inside, atHome, decor, identity.settings, welcoming, site, abilityKeys, sheet, bagOpen, donateOpen, fading, mapOpenable, layer, phoneUp]);
   // Development only (the old wrench panel, hud-first-login §4): Settings' Dev tab shows or hides it; it stays mounted
   // (the class playtest's harness and slow motion run from it) and stands on the left, clear of the minimap.
   const devTools = DEV ? <>
@@ -1528,12 +1523,12 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
         <Suspense fallback={null}>
           {site === "ruins" ? <RuinsScene key={`ruins-${ruinsRun}`} level={level} phase={phase} light={light} look={look} weather={weather} liteMode={liteMode} castShadows={castShadows} zoom={camZoom} player={player}
               onNear={n => setNear(n === "exit" ? "ruins_exit" : n)} onDefeat={onRuinsDefeat} start={ruinsRun <= 1 ? devAt : null} glider={peaceful.glider} />
-            : inside === "oracle" ? <OracleTemple frozen={fading || sheet === "oracle"} talking={sheet === "oracle"} light={light} player={player} onNear={n => setNear(n)} ceremony={reveal} />
+            : inside === "oracle" ? <OracleTemple frozen={fading} light={light} player={player} onNear={n => setNear(n)} />
             : inside === "cafe" ? <CafeInterior phase={phase} player={player} frozen={fading || !!sheet} identity={identity} level={level} onNear={setNear} />
             : inside === "shop" ? <ShopInterior frozen={fading || sheet === "counter" || sheet === "shopkeeper" || sheet === "fitting"} talking={sheet === "counter" || sheet === "shopkeeper"} light={light} playerPosRef={player}
               onNearestStation={s => setNear(s?.id === "counter" ? "counter" : s?.id === "exit" ? "exit" : s?.id.startsWith("fitting") ? "fitting" : null)} />
             : inside === "museum" ? <MuseumInterior wings={museumWings} frozen={fading || donateOpen} talking={donateOpen} light={light} player={player} onNear={n => setNear(n === "donate" ? "curator" : n)} />
-            : inside === "hq" ? <HqInterior light={light} player={player} frozen={fading} talking={sheet === "id" || hq.card !== null || (talking && talkNow.slug === WREN.slug)} member={peaceful.member} onNearestStation={hqStation} />
+            : inside === "hq" ? <HqInterior light={light} player={player} frozen={fading} talking={hq.card !== null || (talking && talkNow.slug === WREN.slug)} member={peaceful.member} onNearestStation={hqStation} />
             : inside === "house" ? <HomeInterior layout={layout} phase={phase} light={light} frozen={fading} player={player} onNear={(n: HouseNear) => setNear(n)}
               decorating={decor.decorating} selected={decor.selected} onPlace={decor.place} onPickUp={decor.pickUp} />
             : atHome ? <HomeIslandScene held={eating || trip.active ? null : held} identity={identity} level={level} peaceful={peaceful} fishSpot={fishSpot} fishing={fishing} phase={phase} light={light} look={look} weather={weather} liteMode={liteMode} castShadows={castShadows} zoom={camZoom}
@@ -1610,9 +1605,9 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
         </details>
         <button className={styles.return} onClick={() => setDevPanel(false)}>Close the dev panel</button>
       </section>}
-      {near && !toolNear && !sheet && !hq.card && !cinematic && !talking && !(reveal && inside === "oracle") && !(barSeated && near === "stool") && (CLOSED.includes(near)
+      {near && !toolNear && !sheet && !hq.card && !cinematic && !talking && !(barSeated && near === "stool") && (CLOSED.includes(near)
         ? <p className={styles.interact} data-closed="true" role="status">{NEAR_LABELS[near]}</p>
-        : fishing ? null : <button className={styles.interact} onClick={() => act(near)}><kbd>{touch ? "Tap" : "E"}</kbd>{near === "forage" ? targetLabel ?? NEAR_LABELS[near] : near === "talk" && talkNow.nearName ? `Talk to ${talkNow.nearName}` : near === "bram" ? bramPrompt() : near === "desk" && hq.waiting === "wren" ? `Talk to ${WREN.name}` : near === "bench" || near === "stool" || near === "bed" ? seatPrompt(NEAR_LABELS[near], seated) : NEAR_LABELS[near]}</button>)}
+        : fishing ? null : <button className={styles.interact} onClick={() => act(near)}><kbd>{touch ? "Tap" : "E"}</kbd>{near === "forage" ? targetLabel ?? NEAR_LABELS[near] : near === "talk" && talkNow.nearName ? `Talk to ${talkNow.nearName}` : near === "bram" ? bramPrompt() : near === "desk" && hq.waiting === "wren" ? `Talk to ${WREN.name}` : near === "tackle" && rodQuest ? `Talk to ${ROD_SELLER}` : near === "bench" || near === "stool" || near === "bed" ? seatPrompt(NEAR_LABELS[near], seated) : NEAR_LABELS[near]}</button>)}
       {/* Seated at the bar (tasting-book round 4, David: "remove menu and leave bar button, have menu be on the table, and character
           look down and press e to open"): looking down at the menu on the counter, E (a tap) reads it; moving gets you up. */}
       {barSeated && !sheet && !cinematic && !talking && (barLook
@@ -1623,7 +1618,7 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
       {!sheet && !cinematic && !talking && !fishing && !inside && site !== "ruins" && (toolAction && (toolAction.target && (toolNear || toolAction.verb === "eat"))
         ? <button className={styles.interact} data-use onPointerDown={e => { if (e.pointerType !== "mouse" || capture.state !== "captured") applyTool(); }}><kbd>{touch ? "Tap" : "Click"}</kbd>{toolAction.label}</button>
         : needTool && <p className={styles.interact} data-closed="true" role="status"><kbd>{touch ? "Wheel" : keyName(wheelKeys.wheel)}</kbd>Take out your {needTool === "rod" ? "fishing rod" : needTool}</p>)}
-      <MemberFishing rod={withMeal(held?.kind === "rod" && held.tier ? rig(rodByTier(held.tier), peaceful.tackle) : peaceful.rod, meal)} onActiveChange={setFishing} />
+      <MemberFishing rod={withMeal(held?.kind === "rod" ? heldRig(held.key, peaceful.tackle, peaceful.catches) : peaceful.rod, meal)} onActiveChange={setFishing} />
       {fishBosses() && !fishing && !inside && <RaidCall />}
       <ToolWheel items={wheelItems} held={heldState.held} wheelKey={wheelKeys.wheel} touch={touch} onEquip={holdItem} onSwap={() => swapHeld(wheelItems)}
         enabled={ready && !inMatch && !inside && !fishing && !sheet && !bagOpen && !cinematic && !talking && !fading && !decor.decorating && !(touch && uiView) && !barSeated} />
@@ -1668,12 +1663,7 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
         onFinish={(key, value) => decor.setRoomFinish(roomAt(player.current.x, layout.rooms.length), key, value)} onShop={() => toShop("More furniture")} />}
       <NoticeSheet open={sheet === "notice"} onClose={() => setSheet(null)} keys={STATION_KEY} />
       <BoardSheet open={sheet === "vboard"} onClose={() => setSheet(null)} me={identity.display_name} />
-      {/* The HQ visit's cards (row 312): your island ID, where the check-in code goes, the Founder's plaque, the fly cards. */}
-      <IdCard open={(hq.card === "id" && !idPhone) || sheet === "id"} name={identity.signedIn ? identity.display_name : null} signedIn={identity.signedIn} friendCode={friends.view?.code ?? null}
-        onDone={() => (sheet === "id" ? setSheet(null) : hqEvent("signed"))} />
-      {/* The phone pitch (round 13, dev only, ?idphone=1): Alice hands you the phone in place of the ID. Not shipped. */}
-      {idPhone && <PhoneSignup open={hq.card === "id"} name={identity.signedIn ? identity.display_name : null} signedIn={identity.signedIn} friendCode={friends.view?.code ?? null}
-        onDone={() => hqEvent("signed")} />}
+      {/* The HQ visit's cards (row 312): where the check-in code goes, the Founder's plaque, the fly cards. */}
       <FlyCard target={hq.fly} onDone={() => hqEvent("flown")} />
       <CheckInCard open={hq.card === "checkin"} onDone={() => hqEvent("checkin")} />
       <PlaqueCard open={sheet === "plaque"} onClose={() => setSheet(null)} />
@@ -1690,21 +1680,18 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
       <ChestSheet open={sheet === "chest"} onClose={() => setSheet(null)} keys={STATION_KEY} />
       <FishMarketSheet open={sheet === "sell"} onClose={() => setSheet(null)} keys={STATION_KEY} />
       <TaskBoardSheet open={sheet === "tasks"} onClose={() => setSheet(null)} keys={STATION_KEY} />
+      <RodSellerTalk open={sheet === "rodseller"} onClose={() => setSheet(null)} />
       <TackleCounterSheet open={sheet === "tackle"} onClose={() => setSheet(null)} onRods={() => setSheet("rods")} keys={STATION_KEY} />
       <ChefOrderDialog open={sheet === "chef"} onClose={() => setSheet(null)} keys={STATION_KEY} />
       <MenuPickup open={sheet === "sushi"} onClose={() => setSheet(null)} waters={catchWaters} />
       <TankSheet open={sheet === "tank"} onClose={() => setSheet(null)} />
       <CatchBoardSheet open={sheet === "outnow"} onClose={() => setSheet(null)} keys={STATION_KEY} waters={catchWaters} hour={peaceful.moment.hour} weather={conditions.weather} season={season.season} soon={peaceful.moment.soon} phase={phase} />
-      <ShopOverlay open={sheet === "rods"} title="Rod shop" section="rods" onClose={() => setSheet(null)} keys={STATION_KEY} />
+      <ShopOverlay open={sheet === "rods"} title="Tackle shop" section="rods" onClose={() => setSheet(null)} keys={STATION_KEY} />
       <WalletSheet open={sheet === "wallet"} onClose={() => setSheet(null)} keys={identity.settings.key_bindings.openWallet} />
       <WardrobeSheet open={sheet === "closet" || sheet === "fitting"} place={sheet === "closet" ? "closet" : "fitting"} onClose={() => { if (sheet === "fitting") window.dispatchEvent(new CustomEvent("tsi:fitting")); setSheet(null); }} onShop={() => { setSheet(null); toShop("More clothes"); }} />
       <PlayerCharacterUI creator={step === "creator"} />
       <JournalSheet open={sheet === "journal"} onClose={() => setSheet(null)} keys="j" />
-      <OracleQuizSheet open={sheet === "oracle"} onClose={() => setSheet(null)} onResult={onOracleResult} onPath={pathView?.family ? () => { setPathTick(n => n + 1); setSheet("path"); } : undefined} />
-      {pathView && DROPS.classes && <PathSheet open={sheet === "path"} view={pathView} onClose={() => setSheet(null)} onChanged={() => setPathTick(n => n + 1)} />}
       <SettingsSheet open={sheet === "settings"} onClose={() => setSheet(null)} detectedTier={detectedTier} dev={devTools} />
-      <FamilyReveal open={!!reveal && inside === "oracle"} family={reveal?.family ?? null} type={reveal?.type ?? ""} onContinue={() => setReveal(null)} />
-      <TrophySheet open={sheet === "trophies"} onClose={() => setSheet(null)} />
       <MissionBoardSheet open={sheet === "missions"} onClose={() => setSheet(null)} gateNote={gate.open ? null : gate.reason} />
       <TourneySheet open={sheet === "tourney"} onClose={() => setSheet(null)} />
       <PostersSheet open={sheet === "posters"} onClose={() => setSheet(null)} event={islandEvent} />

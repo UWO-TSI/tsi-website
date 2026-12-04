@@ -184,7 +184,7 @@ export default function ClubGoalEditor({ mode, initial, seasonal = false }: { mo
             <Field label="Limited-time catches" hint="Species keys that only bite during this event, e.g. fish_sturgeon">
               <input className={inputCls} value={form.catches} onChange={(e) => set("catches", e.target.value)} spellCheck={false} />
             </Field>
-            <Field label="Reward items" hint="Shop item slugs every active member gets once when the club completes this goal, e.g. acc-flower-crown, furn-beach-towel. Cosmetics only.">
+            <Field label="Reward items" hint="Shop item slugs every active member gets once when the club completes this goal, e.g. furn-beach-towel, furn-tree-cedar-snow. Cosmetics only.">
               <input className={inputCls} value={form.rewards} onChange={(e) => set("rewards", e.target.value)} spellCheck={false} />
             </Field>
             <Field label="Project posters" hint="One title per line (GENESIS week). The stage shows the first two; the poster sheet lists them all.">

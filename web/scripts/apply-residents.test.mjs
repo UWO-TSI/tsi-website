@@ -91,7 +91,7 @@ describe("apply-residents (the Residents page's export into the sources)", () =>
     refuses({ wren: { schedule: { home: "pond" } } }, /Home: pond is not a building/);
     refuses({ wren: { schedule: { noon: ["hq"] } } }, /noon is not a time of day/);
     refuses({ wren: { look: { ...base("wren").look, top: "top_spacesuit" } } }, /Look: something the catalogue doesn't have \(top/);
-    refuses({ wren: { look: { ...base("wren").look, acc: { face: "acc_cap" } } } }, /Look/);
+    refuses({ wren: { look: { ...base("wren").look, acc: { face: "acc_cowboy_hat" } } } }, /Look/);
     refuses({ "sushi-chef": { display_name: "Bancha" } }, /display_name is not editable/);
     refuses({ wren: { talk: [["a", "b", "c", "d", "e"]] } }, /.+/);
     refuses({ wren: { post: "mayor" } }, /Role/);

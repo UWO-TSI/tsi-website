@@ -7,11 +7,11 @@ Layout: `web/` (Next.js: app, components, lib, data, scripts, supabase), `realti
 
 | Surface | Routes | Code |
 |---|---|---|
-| Marketing | `/`, `/npo`, `/genesis`, `/globetest`, `/admin/npo` | `web/app/(site)/` (pages and their CSS), `components/site/` (frame, home sections, glyph field and seams, the NPO form), `lib/site/` (config, seasonal button), `lib/npo-*.ts`, `app/api/npo-applications/`, the globe in `components/ui/GlobeVisualizerWebGPU.tsx`. Spec: `specs/site/revamp.md` |
+| Marketing | `/`, `/npo`, `/genesis`, `/students`, `/contact`, `/admin/npo` | `web/app/(site)/` (pages and their CSS), `components/site/` (frame, home sections, glyph field and seams, the NPO form), `lib/site/` (config, seasonal button), `lib/npo-*.ts`, `app/api/npo-applications/`, the globe in `components/ui/GlobeVisualizerWebGPU.tsx`. Spec: `specs/site/revamp.md` |
 | Recruitment/apply | `/student/apply/*`, `/student/election`, `/finalround[/token]`, `/admin/recruit` | `app/student/apply/`, `components/{recruit,admin}/`, `lib/recruitment*.ts`, `app/finalround/FinalRound.tsx` |
 | Applicant island (3D) | `/student/apply/portal` | `components/recruit/{ApplicantIsland,ApplicantWorld}.tsx`, `lib/game/{applicantVillage,applicantTime}.ts` |
 | Member game (3D) | `/student/dashboard` (renders `DefaultIslandWorld`), `/student/go`, `/student/onboarding`, `/student/opening-soon` | `components/game/DefaultIslandWorld.tsx`, `lib/game/` |
-| Member portal + admin | `/student/dashboard/*` (bounty, calendar, directory, economy, jobs, kanban, leaderboard, oracle, quests, shop), `/student/dashboard/admin/*` | `app/student/dashboard/`, `components/portal/`, `lib/portal/`, `lib/content/` |
+| Member portal + admin | `/student/dashboard/*` (bounty, calendar, directory, economy, jobs, leaderboard, shop), `/student/dashboard/admin/*` | `app/student/dashboard/`, `components/portal/`, `lib/portal/`, `lib/content/` |
 | Companion/study | `/student/companion[/study]` | `components/{companion,study}/`, `lib/study/` |
 | Lab tools | `/lab/{avatar,classes,fishing,furniture,gui,hairthumbs,icon,icons,interior,island,item,look,map,move,tune,world}` | `app/lab/*/page.tsx`, `components/lab/`; map painter `app/lab/map/page.tsx` |
 | Dev pages | `/dev`, `/dev/{economy,playground,progression}` | `app/dev/` |
@@ -39,12 +39,12 @@ Logic `web/lib/game/` (flat, `foo.ts` + `foo.test.ts`). R3F `web/components/game
 | Interiors: HQ, shop | `C/{HQInterior,RoomShell,interiorShared}.tsx`, `C/hq/`, `C/Shop*.tsx`, `L/{clubhouse,interiorLight,shopLayout,shopCounter,shopDisplay}.ts` | `HQInterior.tsx`, `ShopInterior.tsx` | `clubhouse`, `shop*.test.ts` |
 | Interiors: home, museum, cafe, oracle, wharf | `C/home/`, `web/lib/homes{,-sync}/`, `L/homeIsland.ts`, `C/peaceful/MuseumInterior.tsx`, `C/study/Cafe*.tsx`, `L/cafe.ts`, `C/oracle/`, `web/lib/oracle/`, `C/wharf/`, `L/{wharf,boatTrip}.ts` | `C/home/HomeIslandScene.tsx` | `homeIsland`, `cafe`, `wharf`, `boatTrip` |
 | Villagers | `C/{NPC,Keeper}.tsx`, `C/peaceful/VillageLife.tsx`, `L/{residentRoutine,residentSpace,residentTalk,keepers}.ts`, `web/lib/npc/`, `api/npc/*` | `C/NPC.tsx` | `resident*`, `keepers` |
-| Fishing | `L/fishing*.ts`, `L/rods.ts`, `C/{FishingOverlay,FishingBobber,FishReveal}.tsx`, `C/character/FishingRig.tsx` | `L/fishing.ts` | `fishing*.test.ts` |
+| Fishing | `L/fishing*.ts`, `L/rods.ts`, `C/{FishingOverlay,FishingBobber,FishReveal}.tsx`, `C/character/FishingRig.tsx`, a rod's glow, aura and idle `C/character/RodAura.tsx`; the VFX library on any holder `C/fx/HolderFx.tsx`, `L/fx/holder.ts` (specs/vfx-library.md) | `L/fishing.ts` | `fishing*.test.ts` |
 | Forage, bugs, trees, collections | `L/{peaceful,forageWorld,bugFlee,treeFruit,drops,collections,bagStore}.ts`, `C/peaceful/`, `C/{Bag,CollectionBook}.tsx`, `web/lib/collections/`, `api/collections/*` | `C/peaceful/PeacefulLayer.tsx` | `peaceful`, `forage*`, `collections` |
 | Study tables | `C/study/`, `web/lib/study/`, `api/study/*` | `C/study/StudySeats.tsx` | `lib/study/*.test.ts` |
 | Multiplayer client | `web/lib/net/` (protocol.ts wire format), `C/net/` (NetWorld, RemoteAvatars, ChatDock), `web/lib/world/` (friends), `api/world/*`, `lib/server/realtimeNotify.ts` | `C/net/NetWorld.tsx` | `lib/net/*.test.ts`, `C/net/*.test.ts` |
 | Realtime server | `realtime/src/` (`rooms/{IslandRoom,chat,state,limits,sanity,views}.ts`, auth/, world.ts, internal.ts), `realtime/scripts/bots.ts` | `rooms/IslandRoom.ts` | `realtime/test/*.test.ts`, `soak.ts` |
-| UI, HUD, menus, GUI kit | `C/{TopCluster,MiniMap,ToolWheel,TalkBox,ToastHub,QuestTracker,EscLayers,RewardCard}.tsx`, `web/components/gui/`, `L/{hudStore,hudPrefs,escMenu,toolWheel,toastQueue}.ts`, design tokens `web/styles/game-tokens.css` | `C/TopCluster.tsx` | `hudStore`, `escMenu`, `toolWheel`, `MiniMap` |
+| UI, HUD, menus, GUI kit | `C/{TopCluster,MiniMap,ToolWheel,TalkBox,ToastHub,QuestTracker,EscLayers,RewardCard}.tsx`, `web/components/gui/` (the flat kit: one look, rows 334 and 335; showroom `/lab/gui`; guard `components/gui/flatOnly.test.ts`), `L/{hudStore,hudPrefs,escMenu,toolWheel,toastQueue}.ts`, tokens `web/styles/themes/` (UI packs, clean the base) via `web/styles/game-tokens.css`, paper `web/styles/paper.css` | `C/TopCluster.tsx` | `hudStore`, `escMenu`, `toolWheel`, `MiniMap` |
 | Economy (coins, gems, shop, prices) | `web/lib/wallet/` (rules, catalogue, service, shopShelves, merchShelf), `web/components/economy/`, `C/DailyGift.tsx`, `api/{economy,shop}/*` | `lib/wallet/service.ts`, `rules.ts` | `lib/wallet/*.test.ts` |
 | Progression, quests, crafting | `web/lib/progression/`, `web/components/progression/`, `web/lib/crafting/`, `L/{questTracker,progressionBridge}.ts`, `api/{progression,quests,crafting}/*` | `lib/progression/` | `lib/progression/*.test.ts` |
 | Perf budget | `L/perf/` (budget, governor, frameStats), `L/{mapBudget,qualityTier}.ts`, `C/{QualityGovernor,PerfProbe}.tsx`, `specs/perf/` (perf-check.mjs, budget.md, baseline.json), `web/scripts/map-budget.mjs` | `specs/perf/perf-check.mjs` | `perf/budget`, `governor` |
@@ -67,7 +67,7 @@ Logic `web/lib/game/` (flat, `foo.ts` + `foo.test.ts`). R3F `web/components/game
 
 ## 4. Art pipeline
 
-New models start in Meshy (`node art/meshy/meshy.mjs`, raw output in the untracked `art/meshy/raw/`, credits in `art/meshy/log.md`), then `art/meshy/clean.py`. Blender headless: `Blender -b -P art/<dir>/<script>.py`. Outputs GLB/PNG into `web/public/assets/{game,characters,acnh,fx,icons,nature,sky,buildings,fauna,audio}`.
+New models start in Meshy (`node art/meshy/meshy.mjs`, raw output in the untracked `art/meshy/raw/`, credits in `art/meshy/log.md`), then `art/meshy/clean.py`; Meshy is paused (David, 2026-11-02), so models are built in Blender from the concept's blueprints. New versions of tools, fish and gear follow `art/pipeline/tools.md`. Blender headless: `Blender -b -P art/<dir>/<script>.py`. Outputs GLB/PNG into `web/public/assets/{game,characters,acnh,fx,icons,nature,sky,buildings,fauna,audio}`.
 
 | `art/` dir | Contents |
 |---|---|
@@ -76,9 +76,10 @@ New models start in Meshy (`node art/meshy/meshy.mjs`, raw output in the untrack
 | `nature/`, `trees/`, `rocks/` | nature kit, trees, flowers, bushes, rocks |
 | `terrain/`, `water/`, `wharf/` | ground, fish, seabed, wharf |
 | `buildings/`, `interiors/`, `cafe/` | buildings, interiors (`shop_layout.json`), cafe (`cafekit.py`) |
+| `pipeline/` | new tool, fish and gear versions (`tools.md`): `profile.py` (views and dimensions of any GLB), `collage.py`, `families.sh`, `blueprint.py` (a turnaround sheet as blueprints, the match check), `{rod,fish,gear}-style.md`, image prompts in `prompts/`, sheets in `out/`; `build_rods.py` (the rods round 2: every rod and its effect `game/props/rodfx-<name>.glb`, renders) |
 | `barriers/`, `fx/`, `icons/`, `merch/`, `traditions/`, `audio/` | fences, FX packs, class icons, lanyard/keychain/sticker, pumpkin, key synth |
 
-Import scripts (`web/scripts/`, `node`): `extract-acnh-*`, `extract-{sky,road,grass}-*`, `derive-kit-mapping`, `organize-dump`, `sync-character-assets`, `convert-fbx-to-glb.js`, `convert-world.ts`, `bake-hair-thumbs`, `render-icons`, `finish-{trees,bushes,greenery}`, `fix-normal-maps`, `restore-*-assets`, `glb-bbox`, `character-inspect`. Root `scripts/`: `fbx_to_glb.py`, `prepare-hq-lamp.py`, `restore-hq-textures.py`. David supplies all art references.
+Import scripts (`web/scripts/`, `node`): `extract-acnh-*`, `extract-{sky,road,grass}-*`, `derive-kit-mapping`, `organize-dump`, `sync-character-assets`, `convert-world.ts`, `bake-hair-thumbs`, `render-icons`, `finish-{trees,bushes,greenery}`, `fix-normal-maps`, `restore-*-assets`, `glb-bbox`, `character-inspect`. Root `scripts/`: `prepare-hq-lamp.py`, `restore-hq-textures.py`. David supplies all art references.
 
 ## 5. Commands
 
@@ -88,7 +89,7 @@ Run in `web/`.
 |---|---|
 | Dev server | `npm run dev` |
 | Build | `npm run build` |
-| Lint | `npm run lint` (known baseline of old errors in `specs/qa.md`: don't raise it) |
+| Lint | `npm run lint` (there is a known baseline of old errors: don't raise it) |
 | Tests | `npm test` (script `test` = `vitest run`); one file `npx vitest run lib/game/grid.test.ts`; `npm run test:watch` |
 | Typecheck | no script; `npx tsc --noEmit` |
 | Perf check | `npm run perf:check` (once per rendering lane) |
@@ -106,7 +107,7 @@ Dev server only (`/lab` and `/dev` 404 in production builds). Member island `/st
 | Interiors | `?hq=inside`, `?museum=inside`, `?temple=inside`, `?home=1` or `?home=inside`, `?decorate=1&place=<piece>` |
 | Combat | `?ruins=1`, `?mission=<id>` |
 | Position | `?at=x,z`, `?spawnat=x,z`, `?aerial=1&ax&az&ah&dir` |
-| Signed-out demo data | `?collections=demo`, `?progression=demo`, `?oracle=demo` |
+| Signed-out demo data | `?collections=demo`, `?progression=demo` |
 | World switch (build env) | `NEXT_PUBLIC_GAME_WORLD=new` plays the new world (`web/data/world`) on the member island and in the server's catch checks; production sets it; the village fallback is being removed by `game/village-archive` (`lib/game/world/active.ts`) |
 | Maps | `/lab/world` edits the member world; `/lab/island?fixture=v2` walks the old v2 draft, `?fixture=terrain` opens the synthetic test island, `/lab/island?draft=1` walks the painter's draft |
 
@@ -142,4 +143,4 @@ Dev server only (`/lab` and `/dev` 404 in production builds). Member island `/st
 
 ## 7. Specs
 
-Specs live in `specs/`; `specs/INDEX.md` lists them by area. Ledger `specs/game-world-development-plan.md`, order `specs/development-roadmap.md`, rules `specs/lane-rules.md`.
+Specs live in `specs/`; `specs/INDEX.md` lists them by area. Ledger `specs/game-world-development-plan.md`, plan `specs/launch/v1-gameplay.md`, rules `specs/lane-rules.md`.
