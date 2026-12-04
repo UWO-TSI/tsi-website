@@ -103,6 +103,26 @@ So:
 
 ## David's decisions
 
+### Round 3 marks (2026-12-04, relayed by the coordinator)
+
+Approved: amb-ruins-3, amb-sea-3, amb-wharf-3, amb-notes-3.
+- amb-birds-3 (approve): "round 3 so much better, approve, gulls round 3 remove background hum". Notch or denoise the hum out of the gull cuts. Measure before and after.
+- amb-forest-3, amb-meadow-3 (approve): "just need to reblend with new rain". Re-render with this round's rain.
+- amb-rain-3 (approve): "2 has these splashes that needs to be removed, keep 1 but make it quiet to make it light rain and heavy rain slightly louder".
+  - Clip 1 was round 2's light rain, so it is the light rain again: drop the r3 drizzle and its splashes.
+  - Play it quieter as light rain, about 3 dB down in the mix.
+  - Raise the heavy rain about 1.5 dB.
+  - Re-measure the rain-over-clear numbers. Light rain may now sit under 1 LU in places; David's words override the 1 to 4 band, so report it, don't fight it.
+- amb-beach-3 (redo): "i dont hear the gulls in the beach blend". Make the gulls clearly audible at the beach: more frequent and louder, sitting over the waves, while staying natural.
+- amb-plaza-3 (redo): "the fountain sound effect is too loud, only this loud when next to it or else it fades based on distance". Steeper distance falloff: full level only within a few metres of the basin, down about 10 dB by the plaza's edge, gone by about 30 m. Check the plaza clips are rendered from the plaza's usual standing spots, not at the basin. Show one clip next to the fountain and one at the plaza edge.
+- amb-interiors-2 (redo): "no outside sound coming in like water, maybe rain sound is fine but very faint, everything sounds good, just make it long enough so that loop isnt obviousl also all audio clips start with a water sound, remove that, make the loop seamless, also cafe has a loud ding from plate, dim that". So:
+  - Indoors, cut the outdoor bleed entirely except rain, which stays very faint.
+  - Make each crowd bed long enough that the loop isn't obvious (60 s or more; chain or crossfade several takes), with seamless loop points.
+  - Find the water sound at the start of every interior clip (outdoor bleed or a render artefact) and remove it.
+  - Dim the loud plate ding in the cafe bed: find the transient and duck it about 10 dB, or cut it.
+
+Round 4 rules: ElevenLabs only for a longer interior take, cap 2k credits. The page keeps the coordinator's two-row clip layout (source at scratchpad/ambient-page/ambient-remix.html).
+
 ### Round 2 marks (2026-12-04, relayed by the coordinator)
 
 - amb-insects-2: approve, "2 is good now".
