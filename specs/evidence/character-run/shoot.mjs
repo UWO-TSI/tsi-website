@@ -438,6 +438,37 @@ Object.assign(SESSIONS, {
     { burst: ["mv6-smear", 40] }, { force: null }] },
 });
 
+// Lane movement page 5: her looks for the smear (window.__bodyRoot: the shared skin, or a short-sleeved top and trousers
+// as their own materials), her sprint in place at a quarter time at her base top speed (the pre-frame and the fringes)
+// and with it raised (window.__smearTop: the pre-frame, then the full smear frame), and the walk, jog and jump.
+const LOOK = {
+  beige: "", // the GLB's skin
+  dark: "window.__bodyRoot.getObjectByName('Head_Geo').material.color.setHex(0x5a3825)",
+  clothed: `(() => { const r = window.__bodyRoot, dye = (names, hex) => names.forEach(n => { const o = r.getObjectByName(n); o.material = o.material.clone(); o.material.color.setHex(hex); });
+    dye(['UpperTorso_Geo', 'LowerTorso_Geo', 'LeftUpperArm_Geo', 'RightUpperArm_Geo'], 0xd9534f);
+    dye(['LeftUpperLeg_Geo', 'RightUpperLeg_Geo', 'LeftLowerLeg_Geo', 'RightLowerLeg_Geo'], 0x2c3e66); })()`,
+};
+const mv7smear = (tag, look, top, speed) => ({ jpg: true, vp: [960, 600], q: P1, steps: [
+  { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+  ...(LOOK[look] ? [{ eval: LOOK[look] }] : []), { eval: `window.__smearTop = ${top}` },
+  { cam: { rel: true, dist: 4.2, off: PI / 2, h: 1.1, look: 0.9 } }, { wait: 1500 }, { force: { speed, rate: 0.25 } }, { wait: 1500 },
+  { clip: `mv7-${tag}` }, { wait: 8000 }, { clip: null }, { burst: [`mv7-${tag}`, 40] }, { force: null }] });
+Object.assign(SESSIONS, {
+  "mv7-smear-base": mv7smear("smear-base", "beige", 18, 16),
+  "mv7-smear-full": mv7smear("smear-full", "beige", 22, 20),
+  "mv7-smear-dark": mv7smear("smear-dark", "dark", 22, 20),
+  "mv7-smear-clothed": mv7smear("smear-clothed", "clothed", 22, 20),
+  "mv7-cycles": { jpg: true, vp: [960, 600], q: P1, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: 4.6, off: PI / 2, h: 1.2, look: 0.9 } }, { wait: 1500 }, { clip: "mv7-cycles" },
+    { wait: 800 }, { force: { speed: 1.92 } }, { wait: 2400 }, { force: { speed: 5.65 } }, { wait: 2200 }, { force: null }, { wait: 1200 }, { clip: null },
+  ] },
+  "mv7-jog": mv5("mv7-jog", [["a+Shift", 2600]]),
+  "mv7-walk": mv5("mv7-walk", [["a", 2600]]),
+  "mv7-runjump": mv6("mv7-runjump", [{ down: "a+Shift" }, { wait: 1800 }, { keys: [["Space", 160]] }, { wait: 1600 }, { up: "Shift+a" }, { wait: 800 }]),
+  "mv7-highjump": mv6("mv7-highjump", [{ wait: 1000 }, { keys: [["Space", 1100]] }, { wait: 1800 }], [23.5, 48.5, PI], { dist: 7.5, off: -PI / 2, h: 2.4, look: 2.0 }),
+});
+
 // Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the
 // wait, the yank, the reel, the catch held up), then an epic catch (the trophy: both arms up, the fish floating over
 // her head, the tag above it) on the follow camera.

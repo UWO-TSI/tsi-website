@@ -126,6 +126,7 @@ describe("LimbSmear (her sprint's smear frame, lane movement)", () => {
     upper.rotation.x += 0.4; smear.update(1 / 60, 1);
     const g = flip().geometry, a = g.getAttribute("color") as THREE.BufferAttribute, b = g.getAttribute("colB") as THREE.BufferAttribute;
     const lit = [...Array(a.count).keys()].find(i => a.getW(i) > 0.5)!;
+    expect(b.version).toBeGreaterThan(0); // sent to the GPU each frame, as the colour is
     const want = (hex: number) => new THREE.Color(hex);
     expect([a.getX(lit), a.getY(lit), a.getZ(lit)]).toEqual([want(0x3355aa).r, want(0x3355aa).g, want(0x3355aa).b].map(v => expect.closeTo(v, 5)));
     expect([b.getX(lit), b.getY(lit), b.getZ(lit)]).toEqual([want(0x2b1a12).r, want(0x2b1a12).g, want(0x2b1a12).b].map(v => expect.closeTo(v, 5)));

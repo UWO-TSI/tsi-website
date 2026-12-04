@@ -206,7 +206,8 @@ gl_Position = projectionMatrix * mvPosition;`);
       this.spriteGeo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(QUADS * 4 * n), n));
     this.sheet = typeof document === "undefined" ? new THREE.Texture() : new THREE.TextureLoader().load(SHEET.url); // no loader outside a page (tests)
     this.sheet.colorSpace = THREE.SRGBColorSpace;
-    this.spriteMat = new THREE.MeshBasicMaterial({ map: this.sheet, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    // Tone mapped as her body is, so her colours read the same in the smear.
+    this.spriteMat = new THREE.MeshBasicMaterial({ map: this.sheet, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     // Laid along `axis`, turned about it to face the camera, its up on the side of `hint`. Coloured `color` (the limb's
     // upper part) within `ring.z` sheet px of the limb's root joint (`ring.xy`, in corner px) and `colB` (its lower) past it.
     this.spriteMat.onBeforeCompile = shader => {
@@ -297,14 +298,14 @@ vCorner = corner; vRing = ring; vColB = colB;`);
       a.subVectors(now[2], now[N]); // the limb from its root joint to its end
       const len = a.length();
       a.multiplyScalar(1 / Math.max(1e-6, len));
-      b.copy(now[N]).addScaledVector(a, len * 0.55).addScaledVector(hint, 0.04 * (limb.toe ? 1.4 : 1) / (this.root.getWorldScale(c).x || 1));
+      b.copy(now[N]).addScaledVector(a, len * 0.55).addScaledVector(hint, limb.half / (this.root.getWorldScale(c).x || 1)); // its teeth from the limb's surface
       shown = Math.max(shown, alpha);
       const perPx = (limb.toe ? this.reach.leg : this.reach.arm) / TARGET_LIMB_PX;
       const cell = pre ? PRES[this.swaps % 2][limb.toe ? 0 : 1] : FRINGES[(this.swaps + l) % FRINGES.length];
       this.quad(q++, cell, b, a, perPx, hint, alpha, limb, -len * 0.55 / perPx);
     });
     for (; q < QUADS; q++) this.quad(q, "fringe09", a.set(0, 0, 0), back, 0, up, 0);
-    for (const n of ["position", "axis", "hint", "corner", "uv", "color"]) (this.spriteGeo.getAttribute(n) as THREE.BufferAttribute).needsUpdate = true;
+    for (const n of ["position", "axis", "hint", "corner", "uv", "color", "colB", "ring"]) (this.spriteGeo.getAttribute(n) as THREE.BufferAttribute).needsUpdate = true;
     this.sprite.visible = shown > 0.01;
   }
 
