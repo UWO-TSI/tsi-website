@@ -106,7 +106,7 @@ The old single beds (`bed-dawn`, `bed-day`, `bed-dusk`, `bed-night`, `bed-rain`,
 
 ### Weather intensities
 
-The scene's `IslandWeather` sets the intensities, 0 to 1: clear is wind 0.2; rain is rain 0.6 (mostly the light bed, a touch of the heavy); snow is snow 0.7; fog is fog 1; wind is wind 1. A storm can pass rain 1 later: the heavy bed takes over by itself.
+The scene's `IslandWeather` sets the intensities, 0 to 1: clear is wind 0.2; rain is rain 0.6 (mostly the light bed, a touch of the heavy); snow is snow 1; fog is fog 1; wind is wind 1. A storm can pass rain 1 later: the heavy bed takes over by itself.
 
 ## 3. Mixing
 
@@ -133,18 +133,41 @@ music elements             -> piano tone -> dry + air reverb + room reverb -> pi
 
 - **The slot.** The 12 hourly blocks in `web/public/assets/audio/music/{block}.mp3` (`MUSIC_FILES`, `musicSchedule.ts`) are where David's Suno piano tracks land. Until then the time-of-day track (`/audio/ambient/{dawn,day,dusk,night}.ogg`) is the placeholder that proves the blend.
 - **Routing.** Each music element feeds the piano bus through a `MediaElementAudioSourceNode`. The element's volume still carries the crossfades, and the bus carries the room.
-- **Low in the mix.** The piano bus runs at 0.7 of the music slider.
-- **The room character** blends by interiorness:
+- **Loudness against the beds.** `art/audio/master_piano.py <export> <block>.mp3` masters a Suno piano export:
+  - gain only, to **-22 LUFS integrated**, true peak at most -3 dBFS (a soft limiter only if the peak needs it, no compression, so the playing keeps its dynamics);
+  - 3 ms fades at each end, the silence trimmed to 0.5 s, 48 kHz MP3 at 192 kbps.
 
-| | Outdoors ("a touch of air") | Interiors ("close and warm") |
-|---|---|---|
-| Tone | low-pass 9 kHz, high shelf -2 dB at 6 kHz | low-pass 6 kHz, low shelf +2 dB at 250 Hz |
-| Reverb | air: 1.8 s decorrelated stereo tail, 25 ms pre-delay, dark (4 kHz) | room: 0.45 s tail |
-| Wet | 0.14 | 0.2 |
+  At the default sliders this puts the piano bus 2 to 4 LU over the ambience bus: present, but inside the ambience. The renders measure both buses and the page shows the difference. This replaces the README's -18 to -20 target for piano blocks only. The bar's jazz and other override tracks keep theirs.
+- **Low in the mix.** The piano bus runs at 0.7 of the music slider (`PIANO_LEVEL`) for the hourly blocks; overrides play at 1.
+- **Room character per environment.** Each environment has a preset. The piano's preset is the weighted blend of the outdoor presets at your position, then blended toward the interior's preset by interiorness. Cutoffs blend in log.
 
-  The impulse responses are made in code from seeded noise, so there are no files.
+| Env | Low-pass | High shelf (6 kHz) | Low shelf (250 Hz) | Air wet | Room wet | Why |
+|---|---|---|---|---|---|---|
+| beach | 9 kHz | -2 dB | 0 | 0.10 | 0 | open, little comes back |
+| sea | 9 kHz | -2 dB | 0 | 0.08 | 0 | open water |
+| wharf | 8.5 kHz | -2 dB | 0 | 0.10 | 0.04 | wood close by |
+| plaza | 9 kHz | -1.5 dB | 0 | 0.12 | 0.06 | the houses' walls |
+| meadow | 9 kHz | -2 dB | 0 | 0.14 | 0 | a touch of air |
+| forest | 7.5 kHz | -3 dB | +1 dB | 0.20 | 0 | trees diffuse and darken |
+| mountain | 9.5 kHz | -1.5 dB | 0 | 0.20 | 0 | wide air |
+| ruins | 7 kHz | -2.5 dB | +1 dB | 0.26 | 0.08 | stone |
+| house | 6 kHz | 0 | +2 dB | 0 | 0.20 | close and warm |
+| cafe | 6.5 kHz | 0 | +1.5 dB | 0 | 0.24 | a warm room with people |
+| museum | 7 kHz | -1 dB | +1 dB | 0.22 | 0.10 | a big stone hall |
+
+  The two impulse responses are made in code from seeded noise, so there are no files. Air is a 1.8 s decorrelated stereo tail with a 25 ms pre-delay, dark (4 kHz). Room is a 0.45 s tail.
 - **Ducking.** The ambience bus dips by 1 dB (x0.89) while the piano plays, measured by an analyser on the piano bus (RMS over 0.01). It ducks over a 1.2 s attack and recovers over a 3 s release, so it is barely there.
-- **Silence between tracks.** Outdoors, a block's track plays once. After it ends, 45 to 120 s of silence let the ambience carry before it plays again. The interior, cafe and bar overrides loop as before.
+- **Crossfade in and out.** Each play fades in over 3 s (`PIANO_FADE_IN_S`) and fades out over the last 5 s (`PIANO_FADE_OUT_S`), on a gain stage in the piano chain, so a track never starts or stops abruptly against the ambience. A block change crossfades over the same 3 s.
+- **Silence between plays.** Outdoors, a block's track plays once. After it ends, 45 to 120 s of silence let the ambience carry before it plays again. The interior, cafe and bar overrides loop as before.
+
+### The demo mix (for recording)
+
+`AudioManager.demoMix({ env, hour, weather, season, piano })`, with dev query `?demomix=<env>&demopiano=<src>&demohour=<h>&demoweather=<w>` and dev hook `window.__demoMix(opts)`, plays one environment's mix at fixed levels for the demo-videos lane.
+- It stands at that environment's `DEMO_SPOTS` point (the render positions) or inside its interior, at the given hour, weather and season (default 13, clear, summer).
+- Levels are fixed and ignore the sliders and mute: ambience bus 0.42 (the defaults' 0.7 x 0.6), piano bus 0.27 (0.7 x 0.55 x `PIANO_LEVEL`).
+- The piano plays from the start with its fades and no gap; details run with seed 7 so a take repeats.
+- `demoMix(null)` hands control back to the player's position.
+- A headless recorder still needs Chrome's `--autoplay-policy=no-user-gesture-required`, or one synthetic click.
 
 ## 5. Sounds and sources
 
@@ -154,7 +177,44 @@ The budget is 15,000 credits (the coordinator, 2026-12-04). Each bed gets 1 take
 
 ### Credits used per call
 
-(filled in by the generation run)
+| Id | Take | Seconds | Credits |
+|---|---|---|---|
+| amb-rain-light | 1 | 30 | 330 |
+| amb-rain-heavy | 1 | 30 | 330 |
+| amb-insects-night | 1 | 30 | 330 |
+| amb-room-house | 1 | 30 | 330 |
+| amb-room-cafe | 1 | 30 | 330 |
+| amb-room-museum | 1 | 30 | 330 |
+| amb-village-murmur | 1 | 30 | 330 |
+| amb-fountain | 1 | 30 | 330 |
+| amb-wharf-pilings | 1 | 30 | 330 |
+| amb-forest-leaves | 1 | 30 | 330 |
+| amb-mountain-wind | 1 | 30 | 330 |
+| amb-ruins-air | 1 | 30 | 330 |
+| amb-snow-hush | 1 | 30 | 330 |
+| det-gull | 1 | 4 | 44 |
+| det-songbird | 1 | 3 | 33 |
+| det-owl | 1 | 4 | 44 |
+| det-frog | 1 | 3 | 33 |
+| det-wood-creak | 1 | 2.5 | 28 |
+| det-gull | 2 | 4 | 44 |
+| det-songbird | 2 | 3 | 33 |
+| det-owl | 2 | 4 | 44 |
+| det-frog | 2 | 3 | 33 |
+| det-wood-creak | 2 | 2.5 | 28 |
+| amb-rain-light | 2 | 30 | 330 |
+| amb-rain-heavy | 2 | 30 | 330 |
+| amb-insects-night | 2 | 30 | 330 |
+| amb-room-house | 2 | 30 | 330 |
+| amb-room-cafe | 2 | 30 | 330 |
+| amb-room-museum | 2 | 30 | 330 |
+| amb-village-murmur | 2 | 30 | 330 |
+| amb-fountain | 2 | 30 | 330 |
+| amb-wharf-pilings | 2 | 30 | 330 |
+| amb-forest-leaves | 2 | 30 | 330 |
+| **Total** | | | **7954** |
+
+Second takes: made by the first run's check, which misread noise as clicks; picks were made from spectrograms (amb-rain-light 1, amb-rain-heavy 1, amb-insects-night 2, amb-room-house 2, amb-room-cafe 2, amb-room-museum 2, amb-village-murmur 1, amb-fountain 2, amb-wharf-pilings 1, amb-forest-leaves 2, amb-mountain-wind 1, amb-ruins-air 1, amb-snow-hush 1).
 
 ## 6. Evidence
 

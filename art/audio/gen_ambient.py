@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Generate the ambient remix's layers with the ElevenLabs sound-generation API (specs/audio/ambient-remix.md 2, 5).
+
+  python3 -I art/audio/gen_ambient.py [--only id1,id2] [--take N] [--seconds-bed S]
+
+Each sound POSTs the sound-generation endpoint, reads the subscription's character_count before and after the call
+(the difference is the call's credits) and appends one line per call to art/audio/gen_ambient.log.tsv. The key is
+read from the keychain here and handed to curl through the XI environment variable, so it never enters argv, a file
+or a log. Before a call the script stops when the run's credits plus the last call's cost would pass the budget,
+printing CAP. A failed call is never retried: it may still have charged.
+"""
+import argparse
+import json
+import os
+import shlex
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+RAW = "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/amb-raw"
+LOG = os.path.join(ROOT, "art/audio/gen_ambient.log.tsv")
+API = "https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128"
+SUB = "https://api.elevenlabs.io/v1/user/subscription"
+MODEL = "eleven_text_to_sound_v2"
+CAP = 15000
+ENV = dict(os.environ)
+
+SOUNDS = [
+    {"id": "amb-rain-light", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording of light, gentle rain falling steadily on leaves, grass and soft earth in a quiet countryside garden. A soft, even, rounded patter with a warm low body. No thunder, no wind, no gutters, no hiss, no crackle. Calm and natural."},
+    {"id": "amb-rain-heavy", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording of steady heavy rain on a forest canopy and soft ground: a deep, full, enveloping wash of rain with a warm low rumble of falling water. No thunder, no howling wind, no hiss or crackle, no close drips on hard surfaces."},
+    {"id": "amb-insects-night", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording on a warm summer night in a meadow at the edge of a forest: soft, distant crickets and katydids chirping gently in the grass, a calm layered texture of night insects far away. Quiet, soft and natural, no single loud cricket close to the microphone, no hiss, no wind, no birds."},
+    {"id": "amb-room-house", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Room tone recorded inside a quiet small wooden cottage in the daytime with a window slightly open: a soft warm hush of air and the faint distant outdoors through the window. No voices, no music, no ticking clock, no appliance hum."},
+    {"id": "amb-room-cafe", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording inside a small cozy seaside cafe: the soft, indistinct murmur of a few people talking quietly across the room, the occasional gentle clink of ceramic cups and spoons, a calm warm room. No music, no clear words, no espresso machine."},
+    {"id": "amb-room-museum", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Room tone in a large quiet stone museum hall: a soft spacious hush, very faint distant footsteps on stone, the faint low air of a big room. No voices, no music, no ventilation hum."},
+    {"id": "amb-village-murmur", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording from the edge of a small seaside village square on a calm day: the distant indistinct murmur of a few people, a far cart wheel rolling on stone, soft footsteps far away. Calm, quiet and distant. No clear words, no music, no traffic, no cars."},
+    {"id": "amb-fountain", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Close field recording of a small stone garden fountain: water trickling and splashing gently into a stone basin, steady, soft and bubbly. No voices, no birds, no wind."},
+    {"id": "amb-wharf-pilings", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording under a wooden pier on a calm sea: small waves lapping gently against wooden pilings, soft hollow water slaps, the occasional quiet creak of old wooden planks. No gulls, no voices, no boat engines."},
+    {"id": "amb-forest-leaves", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording in a broadleaf forest on a breezy afternoon: wind moving softly through the leaves of tall trees overhead, a gentle swelling rustle that rises and falls. No birds, no voices, no wind noise on the microphone."},
+    {"id": "amb-mountain-wind", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording on an open grassy mountain ridge: a soft steady high-altitude wind, a low airy rush that swells gently, distant and calm. No howling, no whistling, no wind buffeting on the microphone, no birds."},
+    {"id": "amb-ruins-air", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording inside the ruins of an old stone temple in a forest: a quiet hollow airy space, a faint breeze through stone archways, the forest far away, an occasional soft water drip. Calm, no voices, no music."},
+    {"id": "amb-snow-hush", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording in a snowy forest during gentle snowfall: an almost silent, muffled, soft hush, the faintest light wind, very quiet still winter air. No footsteps, no voices, no birds."},
+    {"id": "det-gull", "kind": "detail", "seconds": 4, "loop": False,
+     "prompt": "A single distant seagull calling twice over the sea, heard from a beach, soft surf far away."},
+    {"id": "det-songbird", "kind": "detail", "seconds": 3, "loop": False,
+     "prompt": "A single small songbird singing one short sweet phrase in a garden, close but soft, no other birds."},
+    {"id": "det-owl", "kind": "detail", "seconds": 4, "loop": False,
+     "prompt": "A single tawny owl hooting softly in a forest at night, heard from a distance, quiet night air, no other sounds."},
+    {"id": "det-frog", "kind": "detail", "seconds": 3, "loop": False,
+     "prompt": "A single small tree frog croaking a few times beside a pond at night, soft and close, quiet night."},
+    {"id": "det-wood-creak", "kind": "detail", "seconds": 2.5, "loop": False,
+     "prompt": "A single slow creak of an old wooden pier plank shifting under the swell, soft and low."},
+]
+
+# The beds' chosen takes and extra EQ (the review's spectrogram picks). --finish filters the raw into a 48 kHz stereo
+# wav and masters it; it makes no API call. Details stay as mastered.
+FINISH = {
+    "amb-rain-light": (1, "lowpass=f=9000,highshelf=f=4500:g=-5"),
+    "amb-rain-heavy": (1, "lowpass=f=10000,highshelf=f=5000:g=-4"),
+    "amb-insects-night": (2, "lowpass=f=9000,highshelf=f=6000:g=-4"),
+    "amb-room-house": (2, None),
+    "amb-room-cafe": (2, None),
+    "amb-room-museum": (2, None),
+    "amb-village-murmur": (1, None),
+    "amb-fountain": (2, "highshelf=f=6000:g=-3"),
+    "amb-wharf-pilings": (1, None),
+    "amb-forest-leaves": (2, "highshelf=f=7000:g=-3"),
+    "amb-mountain-wind": (1, "lowpass=f=3500"),
+    "amb-ruins-air": (1, None),
+    "amb-snow-hush": (1, None),
+}
+
+
+def read_key():
+    r = subprocess.run(["security", "find-generic-password", "-s", "elevenlabs-api-key", "-w"],
+                       capture_output=True, text=True)
+    if r.returncode != 0 or not r.stdout.strip():
+        sys.exit("cannot read elevenlabs-api-key from the keychain")
+    return r.stdout.strip()
+
+
+def run_curl(cmd, timeout):
+    full = f'curl -sS --max-time {timeout} ' + cmd
+    return subprocess.run(["bash", "-c", full], capture_output=True, text=True, env=ENV)
+
+
+def credits():
+    r = run_curl(f'{shlex.quote(SUB)} -H "xi-api-key: $XI" -w "\\n%{{http_code}}"', 60)
+    payload, _, code = r.stdout.rpartition("\n")
+    try:
+        if int(code.strip()) != 200:
+            return None
+        return int(json.loads(payload)["character_count"])
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def generate(prompt, seconds, loop, out_path):
+    body = {"text": prompt, "duration_seconds": seconds, "prompt_influence": 0.5, "loop": loop, "model_id": MODEL}
+    fd, body_path = tempfile.mkstemp(suffix=".json")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(body, f)
+        cmd = (f'-X POST {shlex.quote(API)} -H "xi-api-key: $XI" -H "Content-Type: application/json" '
+               f'--data-binary @{shlex.quote(body_path)} -o {shlex.quote(out_path)} -w "%{{http_code}}"')
+        r = run_curl(cmd, 180)
+        try:
+            return int(r.stdout.strip()[-3:])
+        except ValueError:
+            return 0
+    finally:
+        os.unlink(body_path)
+
+
+def wait_for_credits(before, interval=5, timeout=60):
+    """The counter updates a little after the call, so poll until it moves past `before` (or give up and use it)."""
+    if before is None:
+        return None
+    t0 = time.time()
+    after = credits()
+    while after is not None and after <= before and time.time() - t0 < timeout:
+        time.sleep(interval)
+        after = credits()
+    return after
+
+
+def logged_total():
+    total = 0
+    last = 0
+    if os.path.exists(LOG):
+        for line in open(LOG):
+            cols = line.rstrip("\n").split("\t")
+            if len(cols) >= 4:
+                try:
+                    c = int(cols[3])
+                except ValueError:
+                    continue
+                total += c
+                last = c
+    return total, last
+
+
+def run_finish():
+    master_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "master.py")
+    for sid, (take, filt) in FINISH.items():
+        raw = os.path.join(RAW, f"{sid}-{take}.mp3")
+        if not os.path.exists(raw):
+            print(f"{sid}: missing {raw}")
+            continue
+        wav = os.path.join(RAW, f"{sid}-{take}-fin.wav")
+        cmd = ["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", raw]
+        if filt:
+            cmd += ["-af", filt]
+        cmd += ["-ar", "48000", "-ac", "2", wav]
+        subprocess.run(cmd, check=True)
+        out = os.path.join(ROOT, "web/public/audio/ambient", sid + ".ogg")
+        r = subprocess.run([sys.executable, "-I", master_path, wav, out, "ambience"],
+                           capture_output=True, text=True)
+        print(f"{sid}\ttake {take}\t{filt or '-'}\t{r.stdout.strip() or r.stderr.strip()}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", default="")
+    ap.add_argument("--take", type=int, default=1)
+    ap.add_argument("--seconds-bed", type=float, default=30)
+    ap.add_argument("--finish", action="store_true")
+    args = ap.parse_args()
+
+    if args.finish:
+        run_finish()
+        return
+
+    only = {s for s in args.only.split(",") if s}
+    os.makedirs(RAW, exist_ok=True)
+    ENV["XI"] = read_key()
+    total, last = logged_total()
+
+    for sound in SOUNDS:
+        if only and sound["id"] not in only:
+            continue
+        seconds = args.seconds_bed if sound["kind"] == "bed" else sound["seconds"]
+        if total + last > CAP:
+            print(f"CAP {total}")
+            break
+        raw = os.path.join(RAW, f'{sound["id"]}-{args.take}.mp3')
+        before = credits()
+        status = generate(sound["prompt"], seconds, sound["loop"], raw)
+        after = wait_for_credits(before)
+        spent = (after - before) if (before is not None and after is not None) else 0
+        with open(LOG, "a") as f:
+            f.write(f'{sound["id"]}\t{args.take}\t{seconds}\t{spent}\t{status}\t{raw}\n')
+        total += spent
+        last = spent
+        print(f'{sound["id"]}\ttake {args.take}\t{seconds}s\t{spent} credits\thttp {status}\ttotal {total}')
+
+
+if __name__ == "__main__":
+    main()
