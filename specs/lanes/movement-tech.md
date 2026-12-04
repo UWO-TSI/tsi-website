@@ -132,7 +132,12 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
 
 ## Status
 
-- **Round 5 built, awaiting the coordinator's QA** (then page 5: slide-5, strafe-5, back-5, approved cards carried).
+- **Page 5 published** (2026-12-04): https://claude.ai/artifact/44CBBtVgcDcJN8JYkuPyiK (capabilities db and comments,
+  marks in `approvals`, empty at publish; cards slide-5, strafe-5, back-5, plus dash-set-2, lock-camera and crouch
+  carried). Built with mkpage.py from scratch `mt/page5src/spec.json`, then the slide card given an audio player for
+  `clips/slide-scrape.ogg` (mkpage has no audio field: an `audio` key on the item and one `i.audio ?` element patched
+  into the built page's card()). The coordinator passed QA on all of round 5. Full tsc clean. Awaiting David.
+- Round 5 detail (material in scratch `mt/r5`):
   Material in scratch `mt/r5` (never committed); `r5/before.glb` is page 4's four changed clips (from 2771c9079).
   Commits: 005373b12 (HerTech), 4dd608690 (slide FX).
   - Slide: the "circle" was the dash cooldown wisp (WISP swirls at the ankles) and the dash-ready swirl firing during
@@ -210,12 +215,12 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
 - Gates: tsc clean, eslint clean on changed files, vitest movement/character/net/perf 415 passed (RodAura's 3 failures
   predate this lane).
 - **Studio: MovementTech re-sync pending** until Studio is back: everything since place version 45 (round 2's list
-  plus rounds 3 and 4's strafes and backs: StrafeL/R, StrafeJogL/R, WalkBack, JogBack). No Studio instance was connected.
+  plus rounds 3 to 5's strafes and backs: StrafeL/R, StrafeJogL/R, WalkBack, JogBack). No Studio instance was connected.
 - Page 2: https://claude.ai/artifact/NvVwiMUF5avuJfNJE6GSe8. Page 1: https://claude.ai/artifact/AsLrRmQ82SwAV25HBZ3f3i.
 
 ## Next
 
-1. Wait for David's page 4 marks (the coordinator relays them). Redo cards per his marks; republish with new card ids.
+1. Wait for David's page 5 marks (the coordinator relays them). Redo cards per his marks; republish with new card ids.
 2. Studio re-sync, left pending until Studio is back (coordinator, 2026-12-04). When the coordinator hands over
    tethos-kit: re-sync `ReplicatedStorage.MovementTech.HerTech`
    and `ServerStorage.RBX_ANIMSAVES.MovementTech` as in round 1 (a temporary `MovementTech._build` folder, check key and
