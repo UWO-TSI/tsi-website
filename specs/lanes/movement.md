@@ -223,6 +223,46 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 - Delegation: the game wiring (gaits, strides, smear first draft) was worker-built (DeepSeek Flash, 1 round,
   brain-reviewed); the clips, the smear trigger, the dev double-mount fix and the evidence tools by the lane.
 
+## Roll references (page 4; reference only, nothing committed: videos and frames stay in scratch)
+
+Videos:
+- Endless Reference, "Forward Roll Animation Reference | Athletic Male | Realtime" (side and front, 25 fps):
+  https://www.youtube.com/watch?v=4_j3lt4Jg0c (grid overlay: https://www.youtube.com/watch?v=MWHP6Z5HRkU). The key
+  poses below are read off it.
+- StormFreerun, "Parkour Roll Tutorial | Learn Parkour": https://www.youtube.com/watch?v=7F2ghynVfMU (0:04, a drop off a
+  wall landing into a roll).
+- Ryan Doyle, "Parkour Roll Tutorial": https://www.youtube.com/watch?v=RgPd29MlHpg.
+- Freedom in Motion, "How to do a Parkour Roll!! (Shoulder Roll)": https://www.youtube.com/watch?v=W7hzLcckbpc (2:24,
+  a box drop into a roll).
+- Origins Parkour, "Ultimate Parkour Roll Tutorial": https://www.youtube.com/watch?v=m-rIsUMjq5U; TappBrothers, "How to
+  Land, Roll & Fall Safely": https://www.youtube.com/watch?v=2vSyoMoh1F4.
+
+Text:
+- JSSM 2013 (parkour roll vs precision and traditional landings): "an initial forefoot landing immediately followed by a
+  shoulder roll leading with one side of the body and finishing on the opposite side"; 0.75 m drop; peak force at about
+  80 ms (2.9 body weights, against 5.2 for a stiff landing). https://www.jssm.org/jssm-12-122.xml-Fulltext
+- Coach Jon Magno (Lost Art of Handbalancing, "Parkour From Scratch #1"): roll from the trap or scapula, not the
+  deltoid, "from your shoulder to your opposing hip", abs crunched. https://lostartofhandbalancing.com/4500-2/
+- The guides agree: hands in a diamond ahead, the lead shoulder drops, the chin tucks to the opposite armpit, the back
+  leg pushes over, the trailing leg folds under and its shin and heel land next, up from between the tailbone and hip
+  into the run. https://parkour.fandom.com/wiki/Breakfalls (search snippet), https://breakingmuscle.com/how-do-you-roll-gymnastics-vs-parkour/
+
+Key poses (Endless Reference, frame n at 25 fps; time from the fold) and hers (HerLoco `ROLL_KEYS`, u of 0.9 s):
+
+| Pose | Reference | Hers |
+|---|---|---|
+| fold: deep squat, chest over the front knee, arms reaching | n44, 0 | u 0.14, 0.13 s |
+| reach: hands to the floor ahead, back leg long behind, head turning in | n50, 0.24 s | u 0.26, 0.23 s |
+| hands: elbows give, hips rising over, back leg leaving the floor | n54, 0.40 s | u 0.31, 0.28 s |
+| shoulder: the back of the right shoulder down, legs over | n58, 0.56 s | u 0.38, 0.34 s |
+| back: across it on the diagonal, legs tucked | n62, 0.72 s | u 0.52, 0.47 s |
+| hip: onto the left buttock, chest coming up | n66, 0.88 s | u 0.66, 0.59 s |
+| up: on the folded left shin, right foot planted | n72, 1.12 s | u 0.82, 0.74 s |
+| run: rising off the right foot | n80, 1.44 s | u 1, 0.9 s |
+
+The reference enters from a walk; hers from a 5.3 m/s landing, so the same order runs in 0.9 s (the time her body
+takes to roll the distance her speed carries her: shorter and the ground contact skated).
+
 ## Source inventory (handoff `source/`)
 
 | File | What it has | Use |
