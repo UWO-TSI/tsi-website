@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { FIXED_KEYS, normalizeKey } from "@/lib/identity/settings";
 import { menuKeys } from "@/lib/game/identity";
 import type { AbilityId } from "@/lib/game/combat/runtime";
+import { playerBody } from "@/lib/game/character/herBody";
 
 export const keyName = (k: string) => (k === " " ? "Space" : k === "control" ? "Ctrl" : k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1));
 /** macOS (Cmd holds the browser's shortcuts, so Ctrl is free) or an iPad with a keyboard. */
@@ -84,7 +85,8 @@ export type MoveAction = "forward" | "left" | "back" | "right" | "jump" | "dash"
 export const MOVE_ACTIONS: { id: MoveAction; name: string }[] = [
   { id: "forward", name: "Forward" }, { id: "left", name: "Left" }, { id: "back", name: "Back" }, { id: "right", name: "Right" },
   { id: "jump", name: "Jump" }, { id: "dash", name: "Dash" }, { id: "sprint", name: "Sprint" }, { id: "crouch", name: "Crouch / slide" },
-  { id: "lock", name: "Strafe lock" },
+  // The strafe lock is her body's (lane movement-tech); today's body has no row for it.
+  ...(playerBody() ? [{ id: "lock" as const, name: "Strafe lock" }] : []),
 ];
 /** The movement defaults on a platform: crouch/slide is Ctrl on macOS, C elsewhere (it replaces the old C sneak). */
 export const moveDefaults = (mac: boolean): Record<MoveAction, string> => ({ forward: "w", left: "a", back: "s", right: "d", jump: " ", dash: "q", sprint: "shift", crouch: mac ? "control" : "c", lock: "y" });

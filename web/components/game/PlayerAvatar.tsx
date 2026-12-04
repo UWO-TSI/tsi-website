@@ -264,7 +264,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
         if (e.repeat) return;
         if (k === b.jump) presses.current.jump = true;
         if (k === b.dash) presses.current.dash = true;
-        if (k === b.lock) toggleStrafeLock();
+        if (DEV_BODY && k === b.lock) toggleStrafeLock(); // the strafe lock is her body's (movement-tech: today's body unchanged)
         if (walk.includes(k)) target.current = null;
       },
     });
@@ -508,7 +508,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
       // The step back out of someone's face as a talk opens: it walks you even while the talk holds you still.
       const back = backOff.current && performance.now() < backOff.current.until ? towards(s.state, backOff.current.x, backOff.current.z, t) : null;
       if (!back) backOff.current = null;
-      const lockOn = strafeLock.on || (inCombat && p.aimHold > 0);
+      const lockOn = !!DEV_BODY && (strafeLock.on || (inCombat && p.aimHold > 0));
       const faceYaw = inCombat && p.aimHold > 0 ? p.facing : Math.atan2(fwdX, fwdZ);
       const input: MoveInput = piloted ?? (back ? { ...NO_INPUT, x: back.x, z: back.z } : live ? {
         x: steer.x, z: steer.z,
@@ -565,11 +565,18 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
           slidePop(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, j.slideBurst);
           f.jumped = true; f.vy0 = Math.max(2, state.vy); f.fallT = 0; playSFX("jump", 0.92); break;
         case "slide": case "dashslide": case "landslide": {
-          // Into the slide: the FOV punches out, the camera dips with the drop, the body squashes, a spray of dust (more out of a dash), the slide's whoosh and scrape.
-          f.punch = Math.max(f.punch, j.slideKick * (e.kind === "slide" ? 1 : 1.3)); f.sqv -= 3.5 * j.squash; f.dipV -= 1.1 * j.camDip; f.slideT = 0;
-          slideBurst(pool, groundAt(groundSurface, world, e.x, e.z), e.x, e.y, e.z, state.vx, state.vz, j.slideBurst * (e.kind === "dashslide" ? 1 : e.kind === "landslide" ? 0.7 : 0.6));
+          // Into the slide: the FOV punches out and the camera drops with you. Her body (movement-tech): the camera dips, the
+          // body squashes, a puff of dust on every slide (more out of a dash), the whoosh and scrape; today's body as on main.
+          const g = groundAt(groundSurface, world, e.x, e.z);
           if (e.kind === "dashslide") playSFX("blip4", 0.8, 0.6);
-          playSFX("vb-dive", 1.15, 0.55); playSFX("slide-scrape", 1, 0.5); playSFX("footstep", 0.6, 0.6); break;
+          if (DEV_BODY) {
+            f.punch = Math.max(f.punch, 2 * j.slideKick * (e.kind === "slide" ? 1 : 1.3)); f.sqv -= 3.5 * j.squash; f.dipV -= 1.1 * j.camDip; f.slideT = 0;
+            slideBurst(pool, g, e.x, e.y, e.z, state.vx, state.vz, j.slideBurst * (e.kind === "dashslide" ? 1 : e.kind === "landslide" ? 0.7 : 0.6), true);
+            playSFX("vb-dive", 1.15, 0.55); playSFX("slide-scrape", 1, 0.5); playSFX("footstep", 0.6, 0.6); break;
+          }
+          f.punch = Math.max(f.punch, j.slideKick * (e.kind === "slide" ? 1 : 1.3)); f.sqv -= 2 * j.squash; f.slideT = 0;
+          if (e.kind !== "slide") slideBurst(pool, g, e.x, e.y, e.z, state.vx, state.vz, j.slideBurst * (e.kind === "landslide" ? 0.7 : 1));
+          playSFX("footstep", 0.6, 0.85); break;
         }
         case "stand": if (!m.play) m.play = state.crouch ? "SlideStand" : "SlideUp"; playSFX("footstep", 1.1, 0.55); break;
         case "jump": case "long": case "dashjump": {
@@ -692,7 +699,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
       if (f.slideT <= 0) {
         f.slideT = 0.5;
         const g = groundAt(groundSurface, world, x, z), fx0 = Math.sin(state.facing), fz0 = Math.cos(state.facing);
-        slideTrail(pool, g, x - state.vx * 0.015, groundY, z - state.vz * 0.015, x + fx0 * 0.36, z + fz0 * 0.36, state.vx, state.vz, f.slideBeat++ % 3 === 0, j.slideTrail);
+        slideTrail(pool, g, x - state.vx * 0.015, groundY, z - state.vz * 0.015, x + fx0 * 0.36, z + fz0 * 0.36, state.vx, state.vz, f.slideBeat++ % 3 === 0, j.slideTrail, !!DEV_BODY);
       }
     }
     // Streaks through a dash, and faintly at top speed; the second afterimage; the settle as a ground dash ends.
@@ -714,7 +721,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
     // The dash cooldown as wind at the heels: a wisp circling the feet that gathers as it fills, lifting away with a glint when it's back.
     const spent = !sitting && aloft && state.airDashes >= t.airDashes, dashReady = !!sitting || (state.dashCd <= 0 && !spent && state.mode !== "recover");
     // Not through a slide (round 5, David: "remove the circle effect thing in the very beginning"): no wisp, and the dash comes back quietly.
-    const sliding = state.mode === "slide";
+    const sliding = !!DEV_BODY && state.mode === "slide";
     if (!dashReady && !spent && state.dashT <= 0) {
       f.cdT += dt; f.wispT -= dt;
       if (f.wispT <= 0 && !sliding) { f.wispT = 0.06; cooldownWisp(pool, x, y, z, 1 - state.dashCd / Math.max(0.01, t.dashCooldown), f.cdT, j.cooldown); }

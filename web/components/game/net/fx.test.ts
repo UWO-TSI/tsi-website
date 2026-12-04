@@ -16,7 +16,7 @@ function thrown(kind: EvKind, value = 0, o: Partial<RemoteSample> = {}, prev: Ev
 
 describe("a remote's movement juice (spec §5.6)", () => {
   it("throws the take-off, the landing by its drop, the slide's spray, the leaf, the splash and the hands on a ledge", () => {
-    for (const kind of ["jump", "hop", "long", "dashjump", "slidejump", "slide", "dashslide", "landslide", "glide", "furl"] as const) expect(thrown(kind), kind).toBeGreaterThan(0);
+    for (const kind of ["jump", "hop", "long", "dashjump", "slidejump", "dashslide", "landslide", "glide", "furl"] as const) expect(thrown(kind), kind).toBeGreaterThan(0);
     expect(thrown("land", 1)).toBeGreaterThan(0);
     expect(thrown("land", 2.4)).toBeGreaterThan(thrown("land", 1));
     expect(thrown("splash", 1.2)).toBeGreaterThan(0);
@@ -41,7 +41,7 @@ describe("a remote's movement juice (spec §5.6)", () => {
   });
 
   it("leaves the rest of the kit's moves alone", () => {
-    for (const kind of ["stand", "roll", "skid", "bonk", "respawn"] as const) expect(thrown(kind, 1), kind).toBe(0);
+    for (const kind of ["slide", "stand", "roll", "skid", "bonk", "respawn"] as const) expect(thrown(kind, 1), kind).toBe(0);
   });
 
   it("is lighter than your own: 0.7 of it", () => {

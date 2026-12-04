@@ -13,6 +13,7 @@ import batch2Pricing from "@/data/characters/batch2-pricing.json";
 import { LOOK_MAX_BYTES } from "@/lib/net/protocol";
 import { hairShift, NO_SHIFT, oklabToHex, oklchToOklab, shiftedMedian, type HairShift, type Oklch } from "./hairColour";
 import type { DesignUse } from "./rig";
+import { HER_BODY_DEFAULT } from "./herBody";
 
 export const CHARACTER_ROOT = "/assets/characters/v6/";
 /** The world's character textures ship as lossless WebP (scripts/sync-character-assets.mjs): the art names the PNG. */
@@ -504,11 +505,12 @@ export const priceOf = (key: string | undefined): Batch2Price | null => (key ? B
  * Offered to players (the creator, the wardrobe, the shop; never random looks or residents): everything except a keyed
  * part, or a face part of a keyed whole face, that specs/wardrobe/batch2-pricing.json doesn't list yet. David hasn't
  * priced it, so it isn't free, it isn't offered at all (coordinator, 2026-10-27). Face Fit and the /lab sheets read the
- * catalogue directly and still list every part. This is the one place the rule lives.
+ * catalogue directly and still list every part. A `retired` part (face-hair: the round and square glasses, which her
+ * face does not wear) stays offered on today's body until HER_BODY_DEFAULT is on. This is the one place the rule lives.
  */
 export const offered = (id: string): boolean => {
   const p = PART_BY_ID.get(id);
-  if (p) return !p.retired && (!!p.members || !p.key || priceOf(p.key) !== null);   // a members-only part (the TSI zip hoodie) is never priced:
+  if (p) return !(p.retired && HER_BODY_DEFAULT) && (!!p.members || !p.key || priceOf(p.key) !== null);   // a members-only part (the TSI zip hoodie) is never priced:
   // offered free, to members alone (creatorCategories shownOptions `member`, forMember, the profile route)
   return !Object.entries(FACE.faces ?? {}).some(([key, f]) => priceOf(key) === null && (f.eyes === id || f.mouth === id || f.extras.includes(id)));
 };

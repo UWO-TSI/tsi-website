@@ -89,7 +89,7 @@ describe("what each move throws", () => {
 });
 
 describe("the slide's juice (specs/movement-slide.md)", () => {
-  const beat = (g: Parameters<typeof slideTrail>[1], scuffIt = true, amount = 1) => { const p = new ParticlePool(64); slideTrail(p, g, 0, 0, 0, 0, 0.36, 0, 14, scuffIt, amount); return thrown(p); };
+  const beat = (g: Parameters<typeof slideTrail>[1], scuffIt = true, amount = 1, her = true) => { const p = new ParticlePool(64); slideTrail(p, g, 0, 0, 0, 0, 0.36, 0, 14, scuffIt, amount, her); return thrown(p); };
   it("trails dust off the heels with the ground's own spray and scuffs: flecks on grass, sand on sand; pale dust at the seat and heel on built ground, a soft smoke behind her on all but water", () => {
     expect(beat("grass")).toEqual(expect.arrayContaining(["dustLow", "grass", "scuff"]));
     expect(beat("sand")).toEqual(expect.arrayContaining(["dustLow", "sand", "scuff"]));
@@ -97,6 +97,9 @@ describe("the slide's juice (specs/movement-slide.md)", () => {
     expect(beat("soil")).toEqual(expect.arrayContaining(["dust", "dustLow"]));
     expect(beat("grass", false)).not.toContain("scuff");
     expect(beat("stone")).toEqual(["dust", "dustLow", "dustLow"]);
+    // Today's body keeps main's trail: no smoke, only faint dust on built ground.
+    expect(beat("stone", true, 1, false)).toEqual(["dustLow"]);
+    expect(beat("soil", true, 1, false)).not.toContain("dust");
     expect(beat("water")).toEqual([]);
     expect(beat("grass", true, 0)).toEqual([]);
     // Seeded from the spot: the same slide throws the same trail on every client.
@@ -104,9 +107,12 @@ describe("the slide's juice (specs/movement-slide.md)", () => {
   });
   it("a slide's drop kicks a small low puff ahead and the ground's grains; the slide-jump pops a ring of dust", () => {
     const p = new ParticlePool(64);
-    slideBurst(p, "sand", 0, 0, 0, 0, 16);
+    slideBurst(p, "sand", 0, 0, 0, 0, 16, 1, true);
     expect(thrown(p)).toEqual(expect.arrayContaining(["dustLow", "sand"]));
     expect(thrown(p)).not.toContain("dust");
+    const today = new ParticlePool(64);
+    slideBurst(today, "sand", 0, 0, 0, 0, 16);
+    expect(thrown(today)).toEqual(expect.arrayContaining(["dust", "sand"]));
     const q = new ParticlePool(64);
     slidePop(q, "soil", 0, 0, 0, 0, 14);
     expect(new Set(thrown(q))).toEqual(new Set(["dustLow"]));

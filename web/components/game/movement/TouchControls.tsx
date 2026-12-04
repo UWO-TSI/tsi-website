@@ -3,6 +3,10 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { touchStick as stick } from "./moveFx";
 import { readStrafeLock, subscribeStrafeLock, toggleStrafeLock } from "@/lib/game/movement/strafe";
+import { playerBody } from "@/lib/game/character/herBody";
+
+/** The strafe lock is her body's (lane movement-tech: today's body unchanged). */
+const HER = playerBody() !== null;
 
 /**
  * Touch (specs/movement.md "Controls"): a joystick (push to the rim to sprint) and lock, jump, dash and slide buttons, into the avatar's touch stick; `left`/`bottom` clear a HUD. Slide is held: crouch at a walk, slide at speed (specs/movement-slide.md).
@@ -40,8 +44,8 @@ export default function TouchControls({ left = 24, bottom = 28, walkOnly = false
     </div>
     <div style={{ position: "absolute", right: "max(24px, var(--hud-edge, 0px))", bottom, display: "flex", gap: "calc(14px * var(--touch-scale, 1))", alignItems: "flex-end", zIndex: 20 }}>
       {!walkOnly && <>
-        <button aria-label="Strafe lock" aria-pressed={locked} style={{ width: "calc(56px * var(--touch-scale, 1))", height: "calc(56px * var(--touch-scale, 1))", padding: 0, borderRadius: "50%", border: 0, background: locked ? "var(--ui-accent)" : "color-mix(in srgb, var(--ui-card) 92%, transparent)", color: locked ? "var(--ui-accent-ink)" : "var(--ui-ink)", boxShadow: "0 6px 16px rgb(var(--ui-shade) / 0.18)", font: "700 14px var(--gui-font)", touchAction: "none" }}
-          onPointerDown={e => { e.preventDefault(); toggleStrafeLock(); }}>Lock</button>
+        {HER && <button aria-label="Strafe lock" aria-pressed={locked} style={{ width: "calc(56px * var(--touch-scale, 1))", height: "calc(56px * var(--touch-scale, 1))", padding: 0, borderRadius: "50%", border: 0, background: locked ? "var(--ui-accent)" : "color-mix(in srgb, var(--ui-card) 92%, transparent)", color: locked ? "var(--ui-accent-ink)" : "var(--ui-ink)", boxShadow: "0 6px 16px rgb(var(--ui-shade) / 0.18)", font: "700 14px var(--gui-font)", touchAction: "none" }}
+          onPointerDown={e => { e.preventDefault(); toggleStrafeLock(); }}>Lock</button>}
         {button("slide", "Slide", 60)}{button("dash", "Dash", 64)}{button("jump", "Jump", 84)}
       </>}
     </div>

@@ -136,12 +136,11 @@ function makeLine() {
   return { line, pos, nor };
 }
 
-/** `body` is the angler's height and `gear` the size of what it holds against today's (ModelBody grows both). */
-
 /** A bigger angler with a bigger rod throws farther (her 2 m body: about twice as far). Module scope: the react compiler forbids writing through hook values. */
 function setReach(f: FishingState | null | undefined, body: number, gear: number) {
   if (f && f.phase === "charging") f.reach = (body / 1.36) * Math.sqrt(gear);
 }
+/** `body` is the angler's height and `gear` the size of what it holds against today's (ModelBody grows both). */
 export default function FishingRig({ motion, rod, hands, body = 1.36, gear = 1 }: {
   motion: RefObject<CharacterMotion>; rod: THREE.Object3D; hands: { R: THREE.Object3D; L: THREE.Object3D }; body?: number; gear?: number }) {
   const scene = useThree(s => s.scene);
