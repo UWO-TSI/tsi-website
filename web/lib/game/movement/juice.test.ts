@@ -90,12 +90,13 @@ describe("what each move throws", () => {
 
 describe("the slide's juice (specs/movement-slide.md)", () => {
   const beat = (g: Parameters<typeof slideTrail>[1], scuffIt = true, amount = 1) => { const p = new ParticlePool(64); slideTrail(p, g, 0, 0, 0, 0, 0.36, 0, 14, scuffIt, amount); return thrown(p); };
-  it("trails dust off the heels with the ground's own spray and scuffs: flecks on grass, sand on sand; pale dust at the seat and heel on built ground", () => {
+  it("trails dust off the heels with the ground's own spray and scuffs: flecks on grass, sand on sand; pale dust at the seat and heel on built ground, a soft smoke behind her on all but water", () => {
     expect(beat("grass")).toEqual(expect.arrayContaining(["dustLow", "grass", "scuff"]));
     expect(beat("sand")).toEqual(expect.arrayContaining(["dustLow", "sand", "scuff"]));
     expect(beat("snow")).toEqual(expect.arrayContaining(["dustLow", "snow"]));
+    expect(beat("soil")).toEqual(expect.arrayContaining(["dust", "dustLow"]));
     expect(beat("grass", false)).not.toContain("scuff");
-    expect(beat("stone")).toEqual(["dustLow", "dustLow"]);
+    expect(beat("stone")).toEqual(["dust", "dustLow", "dustLow"]);
     expect(beat("water")).toEqual([]);
     expect(beat("grass", true, 0)).toEqual([]);
     // Seeded from the spot: the same slide throws the same trail on every client.

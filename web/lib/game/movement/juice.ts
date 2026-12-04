@@ -86,7 +86,7 @@ const HARD = new Set<GroundKind>(["stone", "wood"]);
 
 /** Salts keep two bursts of one event apart. */
 const SALT = { step: 1, rain: 2, kick: 3, extra: 4, ring: 5, plume: 6, dash: 7, side: 8, air: 9, swirl: 10, streak: 11, trail: 12, settle: 13, wisp: 14, ready: 15, splash: 16, ripple: 17, leaf: 18, mantle: 19, scuff: 20, sit: 21,
-  slide: 24, slideSpray: 25, slideScuff: 26, slideBurst: 27, slidePop: 28, print: 29, skid: 30, roll: 31 };
+  slide: 24, slideSpray: 25, slideScuff: 26, slideBurst: 27, slidePop: 28, print: 29, skid: 30, roll: 31, slideSmoke: 32 };
 
 /**
  * A foot comes down: flecks and a mote on grass, a sand kick, a snow puff, a dust puff on soil; nothing on stone or
@@ -264,6 +264,10 @@ export function defeatPuff(pool: ParticlePool, x: number, y: number, z: number, 
 // ── The slide (specs/movement-slide.md) ──────────────────────────────
 /** Low dust off the heels, trailing; the ground's own spray (flecks on grass, a sand spray, snow) thrown up and out from the lead heel; scuffs left on the ground. */
 const SLIDE_DUST: Recipe = { sprite: "dustLow", count: [1, 1], life: [0.42, 0.55], size: [0.5, 0.62], grow: 1.6, speed: [0.3, 0.7], spread: 0.9, up: [0.05, 0.2], gravity: 0, drag: 4, wind: 0.5, lift: 0.08, alpha: 0.8, face: FACE.standing, jitter: 0.08 };
+/** The slide's smoke: soft dust lifted behind her that hangs low, drifts back and fades over 0.6 to 1 s. */
+const SLIDE_SMOKE: Recipe = { sprite: "dust", count: [1, 1], life: [0.65, 0.95], size: [0.5, 0.62], grow: 2.1, speed: [0.15, 0.35], spread: 1.1, up: [0.03, 0.1], gravity: 0, drag: 2.5, wind: 0.8, lift: 0.1, alpha: 0.4, face: B, jitter: 0.14, rise: [0.05, 0.12], fadeIn: 5 };
+/** How much smoke each ground lifts: [size, alpha]. Thicker on soil and sand, paler on built ground, none on water. */
+const SLIDE_SMOKE_BY: Record<GroundKind, readonly [number, number]> = { soil: [1.15, 1], sand: [1.15, 1], wetSand: [0.95, 0.75], grass: [0.95, 0.7], snow: [1, 0.85], stone: [0.9, 0.55], wood: [0.9, 0.55], water: [0, 0] };
 const SLIDE_FLECKS: Recipe = { ...STEP_FLECKS, count: [2, 2], speed: [1.2, 2], spread: 1.3, up: [1.5, 2.3], size: [0.42, 0.5] };
 const SLIDE_SAND: Recipe = { ...STEP_SAND, count: [1, 2], size: [0.7, 0.85], speed: [1.2, 1.9], spread: 1.1, up: [0.9, 1.5] };
 const SLIDE_SNOW: Recipe = { ...STEP_SNOW, count: [1, 2], speed: [1, 1.6], spread: 1.2, up: [0.6, 1] };
@@ -276,10 +280,14 @@ const SLIDE_SPRAY: Partial<Record<GroundKind, Recipe>> = { grass: SLIDE_FLECKS, 
  * One beat of the slide's trail (the caller spaces them by speed): dust low off the heels at (x, z) blowing back,
  * the ground's spray up and out from the lead heel at (hx, hz), and every `scuff`th beat a scuff on the ground.
  * On stone and boards only pale dust, at the seat and the lead heel; nothing on water.
+ * Behind the seat a soft smoke lifts and drifts back, thicker on soil and sand, paler on stone and boards.
  */
 export function slideTrail(pool: ParticlePool, g: GroundKind, x: number, y: number, z: number, hx: number, hz: number, vx: number, vz: number, scuffIt: boolean, amount = 1) {
   if (amount <= 0 || g === "water") return;
   const fx = GROUND[g], hard = HARD.has(g), speed = Math.hypot(vx, vz), k = amount * (0.75 + Math.min(speed, 18) * 0.02);
+  // The smoke, a little behind the seat, drifting back the way she came.
+  const [ss, sa] = SLIDE_SMOKE_BY[g], back = speed > 1e-6 ? 0.35 / speed : 0;
+  pool.burst(SLIDE_SMOKE, x - vx * back, y, z - vz * back, y, -vx, -vz, ss * amount, fx.dust, seedAt(x, z, SALT.slideSmoke), sa);
   pool.burst(SLIDE_DUST, x, y, z, y, -vx, -vz, k, fx.dust, seedAt(x, z, SALT.slide));
   if (hard) { pool.burst(SLIDE_DUST, hx, y, hz, y, -vx, -vz, k * 0.8, fx.dust, seedAt(hx, hz, SALT.slideSpray), 0.8); return; }
   const spray = SLIDE_SPRAY[g];
