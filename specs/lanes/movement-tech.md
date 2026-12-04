@@ -85,6 +85,19 @@ The coordinator checks before anything goes on a page.
 
 ## David's decisions
 
+Page 4 marks (2026-12-04, https://claude.ai/artifact/8vpcTnGQKAYQQnhUrfo3eQ, relayed by the coordinator), verbatim:
+- Approved: crouch, dash-set-2, lock-camera.
+- back-4 (redo): "walk back toomuch movement now, slightly less, jogging back arm movement too much , and arms swinging too mich, make it the same arm movement as jogging forward"
+- slide-4 (redo): "remove the circle effect thing in the very beginning and make something more subtle thats satisfying"
+- strafe-4 (redo): "this is perfect, make the jog arm movement slightly less erratic and we are perfect"
+
+Coordinator's round 5 reading: walk back chest twist between page 3 and round 4, about +-18 to 20 deg. Jog back arms
+exactly the forward jog's arm swing (amplitude and elbow), twist about +-25. Slide: remove the ring or circle burst at
+the start; instead a small low puff of dust kicked forward and sideways at the heel as she drops, plus a short skid
+sound cue if one exists or a brief scrape streak; keep the approved trail. Jog strafe only: smooth the arm swing, a
+little less amplitude, no jitter (her-pops on the arm bones); walk strafe as is. Cards slide-5, strafe-5, back-5;
+stills or clips to the coordinator before republishing.
+
 Page 3 marks (2026-12-04, https://claude.ai/artifact/7AawkjQCg2VjPoiMmZBx79, relayed by the coordinator), verbatim:
 - crouch, dash-set-2, lock-camera: approve. Keep them as they are.
 - slide-3: redo. "dust behind bigger but lighter less opacity and fades quicker"
