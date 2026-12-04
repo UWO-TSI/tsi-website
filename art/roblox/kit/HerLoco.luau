@@ -470,29 +470,39 @@ L.STOP_LEN = STOP_N / 30
 L.stopX = stopX
 
 -- The landing roll (page 4; David's roll-3 mark: "needs to be completely remade properly look and research what normally
--- human anatomy looks like dyuring jump roll and find reference videos to use"). A parkour shoulder roll, keyed on real
+-- human anatomy looks like dyuring jump roll and find reference videos to use"). A parkour shoulder roll keyed on real
 -- references (lane file, "Roll references"): Endless Reference's forward roll (side view, 25 fps) for the poses and
--- order, the parkour tutorials (StormFreerun, Ryan Doyle, Origins Parkour) for the drop entry. Off a fall at speed:
--- the forefeet take the landing and the knees fold deep as the chest pitches over them (0 to 0.09 s); both arms reach
--- ahead and down, the right leading, the head turned to the left and the chin tucked to the left armpit (0.17 s); the
--- hands touch and the back leg drives her hips up and over (0.25 s); the back of the right shoulder meets the ground
--- and she rolls along the diagonal across her back to the left hip, legs tucked (0.25 to 0.45 s); she comes up on the
--- left shin folded under her and the right foot planted (0.55 s), and rises into a low run (0.65 s). The body is
--- turned 30 degrees about its front (roll) through the middle so the right shoulder to left hip line is what rolls.
--- Ground contact every frame: the lowest of her surface points (head, back, shoulders, hips, elbows, fists, knees,
--- shins, heels and toes, measured on her body) rests on the floor; and the clip carries her back against her own
--- travel (`ROLL_V`, the game keeps her landing speed) so whatever touches the ground stays where it touched.
-local ROLL_LEN = 0.65
-local ROLL_V = 5.5 / 0.33693 -- studs a second: her speed through the roll (the landing's, at least rollSpeed 5)
-local ROLL_SURF = { -- {joint, point in its frame}: her skin's lowest candidates, studs (+Z her back)
-	{ "Head", { 0, 1.25, 0.05 } }, { "Head", { 0, 0.7, 0.55 } }, { "Head", { 0, 0.85, -0.5 } }, { "Head", { 0, 0.45, -0.55 } },
-	{ "Chest", { 0, 0.3, 0.5 } }, { "Chest", { 0.45, 0.35, 0.35 } }, { "Chest", { -0.45, 0.35, 0.35 } }, { "Chest", { 0, 0.1, -0.5 } },
-	{ "UpperTorso", { 0, 0, 0.5 } }, { "LowerTorso", { 0, -0.2, 0.5 } }, { "LowerTorso", { 0.4, -0.35, 0.35 } }, { "LowerTorso", { -0.4, -0.35, 0.35 } },
-	{ "RightUpperArm", { 0.25, 0, 0 } }, { "LeftUpperArm", { -0.25, 0, 0 } }, { "RightLowerArm", { 0, 0, 0.2 } }, { "LeftLowerArm", { 0, 0, 0.2 } },
-	{ "RightHand", { 0, -0.7, 0 } }, { "LeftHand", { 0, -0.7, 0 } }, { "RightHand", { 0, -0.35, 0.2 } }, { "LeftHand", { 0, -0.35, 0.2 } },
-	{ "RightLowerLeg", { 0, 0, -0.3 } }, { "LeftLowerLeg", { 0, 0, -0.3 } }, { "RightLowerLeg", { 0, -0.6, -0.25 } }, { "LeftLowerLeg", { 0, -0.6, -0.25 } },
-	{ "RightFoot", { 0, -0.57, 0.25 } }, { "LeftFoot", { 0, -0.57, 0.25 } }, { "RightFoot", { 0, -0.55, -0.75 } }, { "LeftFoot", { 0, -0.55, -0.75 } },
-	{ "RightFoot", { 0, 0.1, 0.45 } }, { "LeftFoot", { 0, 0.1, 0.45 } },
+-- their order, the parkour tutorials (StormFreerun, Ryan Doyle) for the drop entry. Off a fall at speed: the forefeet
+-- take the landing and the knees fold deep as the chest comes over them (0 to 0.11 s); both arms reach ahead and down,
+-- the right leading, the head turned and bent to the left, out of the way (0.21 s); the hands meet the ground and the
+-- elbows give (0.25 s) as the back leg drives her hips up and over; she rolls over the outside of the right forearm and
+-- across her back on the diagonal to the left hip, legs tucked (0.31 to 0.45 s), the body turned 56 degrees about its
+-- front so the right shoulder to left hip line is what rolls; she comes up on the left shin folded under her and the
+-- right foot planted (0.54 to 0.67 s) and rises into a low run (0.82 s). Ground contact every frame: the lowest of her
+-- skin's points (ROLL_SURF, measured on her body) rests on the floor, the head never among them; and the clip carries
+-- her back against her own travel (`ROLL_V`) so whatever touches the ground stays where it touched. 0.82 s is the time
+-- her body takes to roll the distance her landing speed carries her (shorter, and her contact skated).
+local ROLL_LEN = 0.82
+local ROLL_V = 5.3 / 0.33693 -- studs a second: her speed through the roll (her jog's off a ledge; rollSpeed 5 at least)
+local ROLL_A = 0
+L.ROLL_V, L.ROLL_A = ROLL_V, ROLL_A
+local ROLL_SURF = { -- {joint, point in its frame}: her skin's extremes in 26 directions per bone (studs, +Z her back),
+	-- measured on her body's rest pose in Blender (r15_dl_girl_g15_h115.glb)
+	{ "Head", { -0.38, 0.30, -0.61 } }, { "Head", { -0.75, 0.47, -0.07 } }, { "Head", { -0.12, -0.03, 0.17 } }, { "Head", { -0.51, 0.63, -0.58 } }, { "Head", { -0.80, 0.59, -0.05 } }, { "Head", { -0.50, 0.80, 0.45 } }, { "Head", { -0.44, 1.21, -0.54 } }, { "Head", { -0.56, 1.31, -0.07 } }, { "Head", { -0.47, 1.24, 0.35 } }, { "Head", { -0.00, 0.14, -0.61 } }, { "Head", { -0.00, -0.09, -0.06 } }, { "Head", { -0.00, -0.04, 0.19 } }, { "Head", { 0.26, 0.45, -0.71 } }, { "Head", { -0.00, 0.81, 0.60 } }, { "Head", { -0.00, 1.30, -0.61 } }, { "Head", { -0.00, 1.50, -0.07 } }, { "Head", { -0.00, 1.32, 0.45 } }, { "Head", { 0.38, 0.30, -0.61 } }, { "Head", { 0.75, 0.47, -0.07 } }, { "Head", { 0.12, -0.03, 0.17 } }, { "Head", { 0.51, 0.63, -0.58 } }, { "Head", { 0.80, 0.59, -0.05 } }, { "Head", { 0.50, 0.80, 0.45 } }, { "Head", { 0.44, 1.21, -0.54 } }, { "Head", { 0.56, 1.31, -0.07 } }, { "Head", { 0.47, 1.24, 0.35 } },
+	{ "UpperTorso", { -0.40, 0.07, -0.31 } }, { "UpperTorso", { -0.44, 0.04, -0.05 } }, { "UpperTorso", { -0.36, 0.15, 0.38 } }, { "UpperTorso", { -0.51, 0.16, 0.07 } }, { "UpperTorso", { -0.43, 1.04, 0.42 } }, { "UpperTorso", { -0.28, 1.23, -0.14 } }, { "UpperTorso", { -0.42, 1.29, 0.30 } }, { "UpperTorso", { -0.38, 1.29, 0.41 } }, { "UpperTorso", { -0.00, 0.03, -0.39 } }, { "UpperTorso", { -0.00, -0.08, -0.07 } }, { "UpperTorso", { -0.28, 0.06, 0.35 } }, { "UpperTorso", { -0.00, 0.93, -0.41 } }, { "UpperTorso", { -0.00, 1.11, 0.52 } }, { "UpperTorso", { -0.00, 1.15, -0.34 } }, { "UpperTorso", { -0.00, 1.50, 0.20 } }, { "UpperTorso", { -0.00, 1.45, 0.40 } }, { "UpperTorso", { 0.40, 0.07, -0.31 } }, { "UpperTorso", { 0.44, 0.04, -0.05 } }, { "UpperTorso", { 0.36, 0.15, 0.38 } }, { "UpperTorso", { 0.51, 0.16, 0.07 } }, { "UpperTorso", { 0.43, 1.04, 0.42 } }, { "UpperTorso", { 0.28, 1.23, -0.14 } }, { "UpperTorso", { 0.42, 1.29, 0.30 } }, { "UpperTorso", { 0.38, 1.29, 0.41 } },
+	{ "LowerTorso", { -0.55, -0.06, -0.42 } }, { "LowerTorso", { -0.54, -0.13, -0.02 } }, { "LowerTorso", { -0.53, -0.05, 0.30 } }, { "LowerTorso", { -0.67, 0.05, 0.00 } }, { "LowerTorso", { -0.52, 0.09, 0.41 } }, { "LowerTorso", { -0.35, 0.39, -0.38 } }, { "LowerTorso", { -0.47, 0.47, 0.11 } }, { "LowerTorso", { -0.47, 0.34, 0.39 } }, { "LowerTorso", { 0.00, -0.27, -0.44 } }, { "LowerTorso", { -0.16, -0.30, -0.16 } }, { "LowerTorso", { -0.11, -0.21, 0.33 } }, { "LowerTorso", { -0.00, 0.04, -0.51 } }, { "LowerTorso", { 0.25, 0.10, 0.50 } }, { "LowerTorso", { -0.00, 0.43, -0.37 } }, { "LowerTorso", { -0.00, 0.60, 0.08 } }, { "LowerTorso", { -0.21, 0.53, 0.32 } }, { "LowerTorso", { 0.55, -0.06, -0.42 } }, { "LowerTorso", { 0.54, -0.13, -0.02 } }, { "LowerTorso", { 0.53, -0.05, 0.30 } }, { "LowerTorso", { 0.67, 0.05, 0.00 } }, { "LowerTorso", { 0.52, 0.09, 0.41 } }, { "LowerTorso", { 0.35, 0.39, -0.38 } }, { "LowerTorso", { 0.47, 0.47, 0.11 } }, { "LowerTorso", { 0.47, 0.34, 0.39 } },
+	{ "RightUpperArm", { 0.26, -0.89, -0.21 } }, { "RightUpperArm", { 0.20, -0.91, -0.09 } }, { "RightUpperArm", { 0.26, -0.91, 0.16 } }, { "RightUpperArm", { -0.07, -0.09, -0.14 } }, { "RightUpperArm", { -0.15, -0.13, 0.07 } }, { "RightUpperArm", { -0.10, -0.13, 0.19 } }, { "RightUpperArm", { -0.03, 0.03, -0.13 } }, { "RightUpperArm", { -0.08, 0.02, 0.08 } }, { "RightUpperArm", { -0.02, 0.03, 0.19 } }, { "RightUpperArm", { 0.37, -0.87, -0.23 } }, { "RightUpperArm", { 0.31, -0.97, 0.03 } }, { "RightUpperArm", { 0.37, -0.90, 0.25 } }, { "RightUpperArm", { -0.02, 0.07, 0.09 } }, { "RightUpperArm", { 0.48, -0.90, -0.14 } }, { "RightUpperArm", { 0.54, -0.90, 0.07 } }, { "RightUpperArm", { 0.51, -0.87, 0.21 } }, { "RightUpperArm", { 0.49, -0.85, -0.17 } }, { "RightUpperArm", { 0.58, -0.84, -0.06 } }, { "RightUpperArm", { 0.15, 0.00, -0.08 } }, { "RightUpperArm", { 0.18, 0.02, 0.09 } },
+	{ "LeftUpperArm", { -0.48, -0.90, -0.14 } }, { "LeftUpperArm", { -0.54, -0.90, 0.07 } }, { "LeftUpperArm", { -0.51, -0.87, 0.21 } }, { "LeftUpperArm", { -0.49, -0.85, -0.17 } }, { "LeftUpperArm", { -0.58, -0.84, -0.06 } }, { "LeftUpperArm", { -0.15, 0.00, -0.08 } }, { "LeftUpperArm", { -0.18, 0.02, 0.09 } }, { "LeftUpperArm", { -0.37, -0.87, -0.23 } }, { "LeftUpperArm", { -0.31, -0.97, 0.03 } }, { "LeftUpperArm", { -0.37, -0.90, 0.25 } }, { "LeftUpperArm", { 0.03, 0.03, -0.13 } }, { "LeftUpperArm", { 0.02, 0.07, 0.09 } }, { "LeftUpperArm", { 0.02, 0.03, 0.19 } }, { "LeftUpperArm", { -0.26, -0.89, -0.21 } }, { "LeftUpperArm", { -0.20, -0.91, -0.09 } }, { "LeftUpperArm", { -0.26, -0.91, 0.16 } }, { "LeftUpperArm", { 0.07, -0.09, -0.14 } }, { "LeftUpperArm", { 0.15, -0.13, 0.07 } }, { "LeftUpperArm", { 0.10, -0.13, 0.19 } }, { "LeftUpperArm", { 0.08, 0.02, 0.08 } },
+	{ "RightLowerArm", { 0.20, -0.67, -0.31 } }, { "RightLowerArm", { 0.14, -0.71, -0.13 } }, { "RightLowerArm", { 0.24, -0.71, 0.20 } }, { "RightLowerArm", { -0.12, -0.04, -0.21 } }, { "RightLowerArm", { -0.17, -0.06, -0.09 } }, { "RightLowerArm", { -0.11, -0.07, 0.16 } }, { "RightLowerArm", { -0.15, -0.00, -0.07 } }, { "RightLowerArm", { -0.09, -0.01, 0.13 } }, { "RightLowerArm", { 0.29, -0.63, -0.36 } }, { "RightLowerArm", { 0.29, -0.77, -0.01 } }, { "RightLowerArm", { 0.16, -0.37, 0.25 } }, { "RightLowerArm", { -0.01, 0.03, -0.19 } }, { "RightLowerArm", { 0.10, 0.06, -0.03 } }, { "RightLowerArm", { -0.01, 0.00, 0.20 } }, { "RightLowerArm", { 0.42, -0.59, -0.34 } }, { "RightLowerArm", { 0.48, -0.67, -0.01 } }, { "RightLowerArm", { 0.44, -0.65, 0.18 } }, { "RightLowerArm", { 0.50, -0.61, 0.01 } }, { "RightLowerArm", { 0.12, 0.01, -0.17 } }, { "RightLowerArm", { 0.20, 0.02, -0.06 } }, { "RightLowerArm", { 0.13, -0.02, 0.21 } },
+	{ "LeftLowerArm", { -0.42, -0.59, -0.34 } }, { "LeftLowerArm", { -0.48, -0.67, -0.01 } }, { "LeftLowerArm", { -0.44, -0.65, 0.18 } }, { "LeftLowerArm", { -0.50, -0.61, 0.01 } }, { "LeftLowerArm", { -0.12, 0.01, -0.17 } }, { "LeftLowerArm", { -0.20, 0.02, -0.06 } }, { "LeftLowerArm", { -0.13, -0.02, 0.21 } }, { "LeftLowerArm", { -0.29, -0.63, -0.36 } }, { "LeftLowerArm", { -0.29, -0.77, -0.01 } }, { "LeftLowerArm", { -0.24, -0.71, 0.20 } }, { "LeftLowerArm", { -0.16, -0.37, 0.25 } }, { "LeftLowerArm", { 0.01, 0.03, -0.19 } }, { "LeftLowerArm", { -0.10, 0.06, -0.03 } }, { "LeftLowerArm", { 0.01, 0.00, 0.20 } }, { "LeftLowerArm", { -0.20, -0.67, -0.31 } }, { "LeftLowerArm", { -0.14, -0.71, -0.13 } }, { "LeftLowerArm", { 0.12, -0.04, -0.21 } }, { "LeftLowerArm", { 0.17, -0.06, -0.09 } }, { "LeftLowerArm", { 0.11, -0.07, 0.16 } }, { "LeftLowerArm", { 0.15, -0.00, -0.07 } }, { "LeftLowerArm", { 0.09, -0.01, 0.13 } },
+	{ "RightHand", { -0.02, -0.41, -0.36 } }, { "RightHand", { 0.20, -0.65, -0.19 } }, { "RightHand", { 0.24, -0.59, 0.17 } }, { "RightHand", { -0.05, -0.35, -0.38 } }, { "RightHand", { -0.17, -0.10, -0.04 } }, { "RightHand", { -0.08, -0.10, 0.25 } }, { "RightHand", { -0.12, -0.01, -0.14 } }, { "RightHand", { -0.12, 0.01, -0.01 } }, { "RightHand", { -0.09, -0.04, 0.21 } }, { "RightHand", { 0.24, -0.66, -0.21 } }, { "RightHand", { 0.24, -0.68, 0.05 } }, { "RightHand", { 0.31, -0.66, 0.13 } }, { "RightHand", { -0.01, -0.35, -0.41 } }, { "RightHand", { 0.11, -0.18, 0.29 } }, { "RightHand", { 0.07, -0.01, -0.22 } }, { "RightHand", { 0.03, 0.05, -0.03 } }, { "RightHand", { -0.02, -0.02, 0.23 } }, { "RightHand", { 0.31, -0.58, -0.27 } }, { "RightHand", { 0.37, -0.66, 0.05 } }, { "RightHand", { 0.36, -0.64, 0.11 } }, { "RightHand", { 0.41, -0.45, -0.02 } }, { "RightHand", { 0.37, -0.46, 0.19 } }, { "RightHand", { 0.11, -0.10, -0.30 } }, { "RightHand", { 0.15, -0.00, -0.08 } }, { "RightHand", { 0.20, -0.15, 0.24 } },
+	{ "LeftHand", { -0.31, -0.58, -0.27 } }, { "LeftHand", { -0.37, -0.66, 0.05 } }, { "LeftHand", { -0.36, -0.64, 0.11 } }, { "LeftHand", { -0.41, -0.45, -0.02 } }, { "LeftHand", { -0.37, -0.46, 0.19 } }, { "LeftHand", { -0.11, -0.10, -0.30 } }, { "LeftHand", { -0.15, -0.00, -0.08 } }, { "LeftHand", { -0.20, -0.15, 0.24 } }, { "LeftHand", { -0.24, -0.66, -0.21 } }, { "LeftHand", { -0.24, -0.68, 0.05 } }, { "LeftHand", { -0.31, -0.66, 0.13 } }, { "LeftHand", { 0.01, -0.35, -0.41 } }, { "LeftHand", { -0.11, -0.18, 0.29 } }, { "LeftHand", { -0.07, -0.01, -0.22 } }, { "LeftHand", { -0.03, 0.05, -0.03 } }, { "LeftHand", { 0.02, -0.02, 0.23 } }, { "LeftHand", { 0.02, -0.41, -0.36 } }, { "LeftHand", { -0.20, -0.65, -0.19 } }, { "LeftHand", { -0.24, -0.59, 0.17 } }, { "LeftHand", { 0.05, -0.35, -0.38 } }, { "LeftHand", { 0.17, -0.10, -0.04 } }, { "LeftHand", { 0.08, -0.10, 0.25 } }, { "LeftHand", { 0.12, -0.01, -0.14 } }, { "LeftHand", { 0.12, 0.01, -0.01 } }, { "LeftHand", { 0.09, -0.04, 0.21 } },
+	{ "RightUpperLeg", { -0.17, -1.34, -0.49 } }, { "RightUpperLeg", { -0.36, -1.33, -0.02 } }, { "RightUpperLeg", { -0.31, -1.32, 0.15 } }, { "RightUpperLeg", { -0.26, -0.45, -0.50 } }, { "RightUpperLeg", { -0.39, -0.27, -0.22 } }, { "RightUpperLeg", { -0.33, -0.23, 0.34 } }, { "RightUpperLeg", { -0.15, -0.09, -0.49 } }, { "RightUpperLeg", { -0.31, -0.09, -0.01 } }, { "RightUpperLeg", { -0.13, -0.04, 0.37 } }, { "RightUpperLeg", { -0.06, -1.33, -0.51 } }, { "RightUpperLeg", { -0.05, -1.41, -0.31 } }, { "RightUpperLeg", { -0.04, -1.30, 0.29 } }, { "RightUpperLeg", { -0.03, -0.64, -0.58 } }, { "RightUpperLeg", { -0.09, -0.12, 0.45 } }, { "RightUpperLeg", { 0.14, -0.03, -0.43 } }, { "RightUpperLeg", { 0.15, 0.10, 0.15 } }, { "RightUpperLeg", { 0.11, 0.06, 0.41 } }, { "RightUpperLeg", { 0.07, -1.33, -0.49 } }, { "RightUpperLeg", { 0.24, -1.31, -0.04 } }, { "RightUpperLeg", { 0.13, -1.30, 0.24 } }, { "RightUpperLeg", { 0.20, -0.63, -0.48 } }, { "RightUpperLeg", { 0.32, -0.35, -0.04 } }, { "RightUpperLeg", { 0.26, 0.05, -0.01 } },
+	{ "LeftUpperLeg", { -0.07, -1.33, -0.49 } }, { "LeftUpperLeg", { -0.24, -1.31, -0.04 } }, { "LeftUpperLeg", { -0.13, -1.30, 0.24 } }, { "LeftUpperLeg", { -0.20, -0.63, -0.48 } }, { "LeftUpperLeg", { -0.32, -0.35, -0.04 } }, { "LeftUpperLeg", { -0.11, 0.06, 0.41 } }, { "LeftUpperLeg", { -0.14, -0.03, -0.43 } }, { "LeftUpperLeg", { -0.26, 0.05, -0.01 } }, { "LeftUpperLeg", { 0.06, -1.33, -0.51 } }, { "LeftUpperLeg", { 0.05, -1.41, -0.31 } }, { "LeftUpperLeg", { 0.04, -1.30, 0.29 } }, { "LeftUpperLeg", { 0.03, -0.64, -0.58 } }, { "LeftUpperLeg", { 0.09, -0.12, 0.45 } }, { "LeftUpperLeg", { -0.15, 0.10, 0.15 } }, { "LeftUpperLeg", { 0.17, -1.34, -0.49 } }, { "LeftUpperLeg", { 0.36, -1.33, -0.02 } }, { "LeftUpperLeg", { 0.31, -1.32, 0.15 } }, { "LeftUpperLeg", { 0.26, -0.45, -0.50 } }, { "LeftUpperLeg", { 0.39, -0.27, -0.22 } }, { "LeftUpperLeg", { 0.33, -0.23, 0.34 } }, { "LeftUpperLeg", { 0.15, -0.09, -0.49 } }, { "LeftUpperLeg", { 0.31, -0.09, -0.01 } }, { "LeftUpperLeg", { 0.13, -0.04, 0.37 } },
+	{ "RightLowerLeg", { -0.16, -1.30, -0.42 } }, { "RightLowerLeg", { -0.21, -1.37, 0.08 } }, { "RightLowerLeg", { -0.18, -1.30, 0.56 } }, { "RightLowerLeg", { -0.31, -0.06, 0.08 } }, { "RightLowerLeg", { -0.18, -0.82, 0.56 } }, { "RightLowerLeg", { -0.12, -0.06, -0.39 } }, { "RightLowerLeg", { -0.27, -0.00, 0.07 } }, { "RightLowerLeg", { -0.15, -0.02, 0.36 } }, { "RightLowerLeg", { 0.11, -1.38, -0.45 } }, { "RightLowerLeg", { 0.11, -1.44, -0.16 } }, { "RightLowerLeg", { 0.06, -1.37, 0.56 } }, { "RightLowerLeg", { 0.11, -1.31, -0.51 } }, { "RightLowerLeg", { 0.07, -0.80, 0.66 } }, { "RightLowerLeg", { -0.00, -0.06, -0.41 } }, { "RightLowerLeg", { 0.10, 0.09, 0.20 } }, { "RightLowerLeg", { 0.01, -0.01, 0.40 } }, { "RightLowerLeg", { 0.34, -1.37, -0.37 } }, { "RightLowerLeg", { 0.41, -1.37, 0.10 } }, { "RightLowerLeg", { 0.32, -1.30, 0.57 } }, { "RightLowerLeg", { 0.37, -1.30, -0.41 } }, { "RightLowerLeg", { 0.48, -1.07, 0.13 } }, { "RightLowerLeg", { 0.33, -0.80, 0.57 } }, { "RightLowerLeg", { 0.13, -0.06, -0.38 } }, { "RightLowerLeg", { 0.26, 0.03, 0.06 } }, { "RightLowerLeg", { 0.25, -0.12, 0.42 } },
+	{ "LeftLowerLeg", { -0.34, -1.37, -0.37 } }, { "LeftLowerLeg", { -0.41, -1.37, 0.10 } }, { "LeftLowerLeg", { -0.32, -1.30, 0.57 } }, { "LeftLowerLeg", { -0.37, -1.30, -0.41 } }, { "LeftLowerLeg", { -0.48, -1.07, 0.13 } }, { "LeftLowerLeg", { -0.33, -0.80, 0.57 } }, { "LeftLowerLeg", { -0.13, -0.06, -0.38 } }, { "LeftLowerLeg", { -0.26, 0.03, 0.06 } }, { "LeftLowerLeg", { -0.25, -0.12, 0.42 } }, { "LeftLowerLeg", { -0.11, -1.38, -0.45 } }, { "LeftLowerLeg", { -0.11, -1.44, -0.16 } }, { "LeftLowerLeg", { -0.06, -1.37, 0.56 } }, { "LeftLowerLeg", { -0.11, -1.31, -0.51 } }, { "LeftLowerLeg", { -0.07, -0.80, 0.66 } }, { "LeftLowerLeg", { 0.00, -0.06, -0.41 } }, { "LeftLowerLeg", { -0.10, 0.09, 0.20 } }, { "LeftLowerLeg", { -0.01, -0.01, 0.40 } }, { "LeftLowerLeg", { 0.16, -1.30, -0.42 } }, { "LeftLowerLeg", { 0.21, -1.37, 0.08 } }, { "LeftLowerLeg", { 0.18, -1.30, 0.56 } }, { "LeftLowerLeg", { 0.31, -0.06, 0.08 } }, { "LeftLowerLeg", { 0.18, -0.82, 0.56 } }, { "LeftLowerLeg", { 0.12, -0.06, -0.39 } }, { "LeftLowerLeg", { 0.27, -0.00, 0.07 } }, { "LeftLowerLeg", { 0.15, -0.02, 0.36 } },
+	{ "RightFoot", { -0.28, -0.45, -0.68 } }, { "RightFoot", { -0.32, -0.48, -0.30 } }, { "RightFoot", { -0.27, -0.45, 0.43 } }, { "RightFoot", { -0.35, -0.45, -0.30 } }, { "RightFoot", { -0.28, -0.27, 0.44 } }, { "RightFoot", { -0.28, -0.27, -0.62 } }, { "RightFoot", { -0.32, -0.11, 0.01 } }, { "RightFoot", { -0.24, -0.11, 0.42 } }, { "RightFoot", { 0.01, -0.48, -0.78 } }, { "RightFoot", { -0.26, -0.48, -0.66 } }, { "RightFoot", { -0.04, -0.45, 0.54 } }, { "RightFoot", { 0.01, -0.45, -0.80 } }, { "RightFoot", { 0.01, -0.27, -0.75 } }, { "RightFoot", { 0.00, 0.02, 0.02 } }, { "RightFoot", { -0.04, -0.11, 0.48 } }, { "RightFoot", { 0.27, -0.45, -0.68 } }, { "RightFoot", { 0.31, -0.48, -0.29 } }, { "RightFoot", { 0.23, -0.45, 0.44 } }, { "RightFoot", { 0.35, -0.27, -0.26 } }, { "RightFoot", { 0.27, -0.27, -0.62 } }, { "RightFoot", { 0.33, -0.11, 0.03 } }, { "RightFoot", { 0.19, -0.11, 0.43 } },
+	{ "LeftFoot", { -0.27, -0.45, -0.68 } }, { "LeftFoot", { -0.31, -0.48, -0.29 } }, { "LeftFoot", { -0.23, -0.45, 0.44 } }, { "LeftFoot", { -0.35, -0.27, -0.26 } }, { "LeftFoot", { -0.27, -0.27, -0.62 } }, { "LeftFoot", { -0.33, -0.11, 0.03 } }, { "LeftFoot", { -0.19, -0.11, 0.43 } }, { "LeftFoot", { -0.01, -0.48, -0.78 } }, { "LeftFoot", { -0.30, -0.48, -0.02 } }, { "LeftFoot", { 0.04, -0.45, 0.54 } }, { "LeftFoot", { -0.01, -0.45, -0.80 } }, { "LeftFoot", { -0.01, -0.27, -0.75 } }, { "LeftFoot", { -0.00, 0.02, 0.02 } }, { "LeftFoot", { 0.04, -0.11, 0.48 } }, { "LeftFoot", { 0.28, -0.45, -0.68 } }, { "LeftFoot", { 0.32, -0.48, -0.30 } }, { "LeftFoot", { 0.27, -0.45, 0.43 } }, { "LeftFoot", { 0.35, -0.45, -0.30 } }, { "LeftFoot", { 0.28, -0.27, 0.44 } }, { "LeftFoot", { 0.28, -0.27, -0.62 } }, { "LeftFoot", { 0.32, -0.11, 0.01 } }, { "LeftFoot", { 0.24, -0.11, 0.42 } },
 }
 L.ROLL_SURF = ROLL_SURF
 local function surf(p, i) local s = ROLL_SURF[i]; local at, R = K.fk(p, s[1]); return K.add(at, K.app(R, s[2])) end
@@ -518,11 +528,13 @@ local ROLL_KEYS = {
 	-- the fold: a deep squat over the feet, chest well over the knees, both arms reaching down ahead (the right further)
 	{ 0.14, rollPose(legs(100, -122, 34, 92, -116, 30, 0), rollArm("Right", 112, 6, 18), rollArm("Left", 96, 2, 30), { -38, 8, -4 }, { -22, 22, 0 }) },
 	-- the reach: hands to the ground ahead, the head turned left and tucked, the left leg pushing back long
-	{ 0.26, rollPose(legs(46, -40, 30, 108, -128, 30, 0), rollArm("Right", 128, 14, 72), rollArm("Left", 116, 6, 82), { -40, 12, -8 }, { -50, 34, 14 }) },
+	{ 0.26, rollPose(legs(46, -40, 30, 108, -128, 30, 0), rollArm("Right", 138, 12, 34), rollArm("Left", 124, 6, 46), { -40, 12, -10 }, { -24, 24, 56 }) },
+	-- the arms give: elbows folding as the right shoulder goes down between the hands
+	{ 0.31, rollPose(legs(66, -80, 28, 96, -120, 28, 0), rollArm("Right", 96, 10, 108), rollArm("Left", 92, 8, 104), { -40, 12, -10 }, { -24, 24, 58 }) },
 	-- the shoulder: hips driven up and over, legs folding up behind, the right arm sweeping through along the roll
-	{ 0.38, rollPose(legs(92, -128, 24, 70, -110, 24, 0), rollArm("Right", 24, 64, 112), rollArm("Left", 36, 44, 112), { -36, 14, -10 }, { -58, 36, 20 }) },
+	{ 0.38, rollPose(legs(92, -128, 24, 70, -110, 24, 0), rollArm("Right", 150, 70, 130), rollArm("Left", 140, 60, 126), { -44, 12, -10 }, { -26, 24, 58 }) },
 	-- the back: tucked tight, knees to chest, rolling along the diagonal
-	{ 0.52, rollPose(legs(118, -142, 22, 108, -136, 22, 0), rollArm("Right", 74, 26, 92), rollArm("Left", 70, 20, 96), { -28, 4, 0 }, { -40, 16, 0 }) },
+	{ 0.52, rollPose(legs(118, -142, 22, 108, -136, 22, 0), rollArm("Right", 74, 26, 92), rollArm("Left", 70, 20, 96), { -26, 4, 0 }, { -40, 16, 20 }) },
 	-- the hip: sitting up out of it, the left leg folding under, the right foot coming down in front, the left hand back
 	{ 0.66, rollPose(legs(96, -156, -30, 104, -124, 16, 0), rollArm("Right", 64, 24, 50), rollArm("Left", 20, 30, 40), { -30, -4, 4 }, { -18, 0, 0 }) },
 	-- up: the left shin under her, the right foot planted, leaning over it to drive up, arms forward
@@ -532,10 +544,12 @@ local ROLL_KEYS = {
 }
 -- The root's turn through it (degrees, by u): pitch the forward roll, roll the diagonal (the right shoulder over the
 -- left hip), a little yaw leading with the right side.
-local ROLL_PITCH = { { 0, 0 }, { 0.14, -22 }, { 0.26, -62 }, { 0.38, -140 }, { 0.52, -230 }, { 0.66, -300 }, { 0.82, -346 }, { 1, -360 } }
-local ROLL_TILT = { { 0, 0 }, { 0.2, 18 }, { 0.34, 38 }, { 0.62, 34 }, { 0.76, 14 }, { 0.9, 0 }, { 1, 0 } }
+L.ROLL_KEYS = ROLL_KEYS
+local ROLL_PITCH = { { 0, 0 }, { 0.14, -22 }, { 0.26, -62 }, { 0.31, -96 }, { 0.38, -140 }, { 0.52, -230 }, { 0.66, -300 }, { 0.82, -346 }, { 1, -360 } }
+local ROLL_TILT = { { 0, 0 }, { 0.2, 24 }, { 0.32, 56 }, { 0.48, 52 }, { 0.62, 34 }, { 0.76, 14 }, { 0.9, 0 }, { 1, 0 } }
 local ROLL_YAW = { { 0, 0 }, { 0.22, 14 }, { 0.5, 12 }, { 0.8, 0 }, { 1, 0 } }
-local function rollRaw(u) -- the pose on the ground, before carrying it back against her travel
+L.ROLL_PITCH = ROLL_PITCH
+local function rollKeyed(u) -- the keyed pose, its root turned by the schedules
 	local p = {}
 	for name, v0 in pairs(ROLL_KEYS[1][2]) do
 		local v = {}
@@ -547,6 +561,10 @@ local function rollRaw(u) -- the pose on the ground, before carrying it back aga
 		p[name] = v
 	end
 	p.LowerTorso = { curve(ROLL_PITCH, u, false), curve(ROLL_YAW, u, false), curve(ROLL_TILT, u, false), 0, 0, 0 }
+	return p
+end
+local function rollRaw(u) -- the pose on the ground (its lowest point on the floor), before carrying it back against her travel
+	local p = rollKeyed(u)
 	p.LowerTorso[5] = K.ground - lowest(p)
 	return p
 end
@@ -563,12 +581,13 @@ local ROLL_BACK = (function()
 		local z = surf(p, at)[3]
 		if i > 0 then
 			local dz = at == prevAt and (z - prevZ) or (z - surf(rollRaw((i - 1) / n), at)[3])
-			off += ROLL_V * ROLL_DT - dz
+			off += math.max(0, ROLL_V - ROLL_A * i * ROLL_DT) * ROLL_DT - dz
 			out[i + 1] = off
 		end
 		prevAt, prevZ = at, z
 	end
 	L.ROLL_SLIDE = off
+	L.ROLL_RAW = table.clone(out)
 	for i = 0, n do out[i + 1] -= off * smoothstep(0, 1, i / n) end
 	return out
 end)()

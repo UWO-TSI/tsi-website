@@ -32,12 +32,13 @@ export const MODEL_BODY_RADIUS = 0.26;
  * buggy"): with Space held the apex 1.78 to 2.55 m, the airtime 1.2 to 2.0 s and the float (rising or falling under
  * apexHangSpeed, gravity at apexHangGravity) 0.72 to 1.42 s; a tap still cuts it short. Her Shift jog is the sim's sprint,
  * so every jog jump was a long jump (0.5 m, 0.37 s in the air, the arms-up AirFast): her long jump now starts at 0.92 of
- * the round 2 sprint (16 m/s, longJumpAt 2.78 of her jog) and goes as high as her jump. Her roll 0.6 s (HerLoco Roll
- * 0.65 s: the last of it is the rise into the run).
+ * the round 2 sprint (16 m/s, longJumpAt 2.78 of her jog) and goes as high as her jump. roll-3 ("needs to be completely
+ * remade"): her roll 0.78 s (HerLoco Roll 0.82 s, the time her body takes to roll the distance her landing speed
+ * carries her; the last of it is the rise into the run).
  */
 export const MODEL_BODY_JUMP = {
   jumpHeight: 1.75, jumpApexTime: 0.4, fallGravity: 1.1, apexHangSpeed: 2.6, apexHangGravity: 0.16,
-  longJumpAt: 2.78, longJumpHeight: 1.75, longJumpApexTime: 0.4, airJumps: 0, rollBelow: 1, rollTime: 0.6,
+  longJumpAt: 2.78, longJumpHeight: 1.75, longJumpApexTime: 0.4, airJumps: 0, rollBelow: 1, rollTime: 0.78,
 } as const;
 /**
  * Her gait speeds (lane movement page 3; David: "walk slowed and normal strides", "raiden run slowed down should be
