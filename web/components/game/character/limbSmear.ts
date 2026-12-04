@@ -13,13 +13,24 @@
  * `SMEAR.slow` carries a fringe on its trailing edge, along the limb. Each piece is a quad laid along her heading (or
  * the limb) and turned about it to face the camera, so it reads full from the side and narrows from behind.
  *
- * Two ways in: `update(dt, weight)` every frame, gated by `weight` (her body passes the sprint clip's blend weight); and
+ * Page 5 (David's sprint-4 mark: "in the reference they have a small preframe the fram before the blue where theres a
+ * little but of the blur on the legs and arms, have that, also our blur should be the characters color"; game-3: "when
+ * ur max speed goes up, you can unlock the 4th blur animation at top speed"): a swap now plays two frames, as the
+ * target's 9 then 10 (18 then 19). First the pre-frame for `SMEAR.hold`: her limbs stay drawn and each moving one
+ * carries a fringe of the target's teeth along its trailing edge (frames 9 and 18). Then the full smear frame above for
+ * `SMEAR.hold`, but only once her top speed (`update`'s `topSpeed`, today `BASE_TOP_SPEED`) and her ground speed both reach
+ * `SMEAR_FULL_SPEED`: base play shows the pre-frame and the fringes. Every piece takes her colours: a limb's pieces the
+ * colour of the mesh on its upper part (thigh, upper arm) nearer the hip or shoulder and of its lower part (shin,
+ * forearm) further out, read from their materials each frame, so a skin tone or clothes carry into the smear.
+ *
+ * Two ways in: `update(dt, weight, speed)` every frame, gated by `weight` (her body passes the sprint clip's blend weight); and
  * `trigger(duration, dir, speed)` for a move that should streak whatever its limbs do (a dash): for `duration` s every
  * limb trails the procedural white crescents of page 3, fading out, back along `dir` (world, any length) as if the body
  * moved that way at `speed` m/s. Neither changes for callers (lane movement-tech's dash calls `trigger`; the dash keeps
  * the procedural streak).
  */
 import * as THREE from "three";
+import { MOVE_TUNING } from "@/lib/game/movement/sim";
 
 /**
  * span: seconds a dash's crescents cover; samples: points along each crescent;
@@ -28,6 +39,13 @@ import * as THREE from "three";
  * how far a crescent bows out from the limb's root joint, over its chord; reach: the longest a crescent runs (m).
  */
 export const SMEAR = { span: 0.07, samples: 10, slow: 5, fast: 10, hold: 0.04, stretch: 1.1, bow: 0.3, reach: 0.8 } as const;
+/** Her top speed today: the sim's flat-ground ceiling. A future agility stat raises her top speed (`update`'s `topSpeed`) past it. */
+export const BASE_TOP_SPEED = MOVE_TUNING.momentumCeiling;
+/**
+ * The full smear frame (the 4th blur) needs her top speed and her ground speed at this (m/s), above `BASE_TOP_SPEED`, so
+ * base play never shows it. Set it to 0 to show it in base play again.
+ */
+export const SMEAR_FULL_SPEED = 19;
 /** Crescents per limb: at these points along its chain (0 its root joint, 1 the middle, 2 the end, 3 the tip). */
 const STRANDS = [0.6, 1.25, 1.9, 2.7] as const;
 /** A crescent's half-width (m) at its thickest, legs and arms; it tapers to a point at both ends. */
@@ -50,6 +68,8 @@ type Cell = keyof typeof SHEET.cells;
 const TARGET_LIMB_PX = 144;
 const SMEARS: ReadonlyArray<readonly [Cell, Cell]> = [["legs10", "arms10"], ["legs19", "arms19"]];
 const FRINGES: readonly Cell[] = ["fringe09", "fringe11", "fringe18"];
+/** The pre-frame's fringes (legs, arms), the target's frame 9 before its smear frame 10 and 18 before 19. */
+const PRES: ReadonlyArray<readonly [Cell, Cell]> = [["fringe09", "fringe18"], ["fringe18", "fringe09"]];
 /** Quads the flipbook draws at most at once (two smear pieces, or a fringe per limb). */
 const QUADS = 4;
 
@@ -81,7 +101,17 @@ const HEAD = "Head_Geo", HEAD_BONE = "Head";
 const N = STRANDS.length, S = SMEAR.samples;
 
 type Sample = { t: number; p: THREE.Vector3[] };
-type Found = { chain: THREE.Object3D[]; toe: THREE.Object3D | null; half: number; meshes: THREE.Object3D[]; history: Sample[]; speed: number };
+type Found = {
+  chain: THREE.Object3D[]; toe: THREE.Object3D | null; half: number; meshes: THREE.Object3D[]; history: Sample[]; speed: number;
+  /** Its upper and lower part's meshes (their colours), and its upper part's share of its reach. */
+  upper?: THREE.Object3D; lower?: THREE.Object3D; knee: number;
+};
+const WHITE = new THREE.Color(1, 1, 1);
+/** A mesh's own colour now (its material's), white for none. */
+const colourOf = (o?: THREE.Object3D) => {
+  const m = (o as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined;
+  return m && !Array.isArray(m) && m.color ? m.color : WHITE;
+};
 
 export class LimbSmear {
   private readonly mesh: THREE.Mesh;
@@ -94,8 +124,7 @@ export class LimbSmear {
   private readonly ghosts = new Map<THREE.Material, THREE.Material>();
   private readonly ghosted: { mesh: THREE.Mesh; own: THREE.Material }[] = [];
   private time = 0;
-  /** The smear frame: seconds left; armed again once every limb has slowed under `slow`. */
-  private full = 0;
+  /** Armed again once every limb has slowed under `slow`. */
   private armed = true;
   private shown = false;
   /** A triggered streak: seconds left, its length, its trail (root space, units a second). */
@@ -109,6 +138,8 @@ export class LimbSmear {
   private readonly spriteMat: THREE.MeshBasicMaterial;
   private readonly sheet: THREE.Texture;
   private swaps = 0;
+  /** A swap's two frames, seconds left: the pre-frame while over `SMEAR.hold`, then the smear frame. */
+  private swap = 0;
   /** Her leg and arm, root to tip (root space): the target's limb length (`TARGET_LIMB_PX`) maps onto these. */
   private readonly reach = { leg: 1, arm: 1 };
 
@@ -117,8 +148,9 @@ export class LimbSmear {
       const chain = spec.chain.map(n => root.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o);
       const toe = spec.toe ? root.getObjectByName(spec.toe) : null;
       if (chain.length !== 3 || (spec.toe && !toe)) continue;
-      const meshes = spec.chain.map(n => root.getObjectByName(`${n}_Geo`)).filter((o): o is THREE.Object3D => !!o);
-      this.limbs.push({ chain, toe: toe ?? null, half: spec.half, meshes, history: [], speed: 0 });
+      const parts = spec.chain.map(n => root.getObjectByName(`${n}_Geo`));
+      const meshes = parts.filter((o): o is THREE.Object3D => !!o);
+      this.limbs.push({ chain, toe: toe ?? null, half: spec.half, meshes, history: [], speed: 0, upper: parts[0], lower: parts[1], knee: 0.5 });
     }
     for (const name of TORSO) {
       const m = root.getObjectByName(name) as THREE.Mesh | undefined;
@@ -170,15 +202,19 @@ gl_Position = projectionMatrix * mvPosition;`);
     const quads: number[] = [];
     for (let q = 0; q < QUADS; q++) quads.push(q * 4, q * 4 + 1, q * 4 + 2, q * 4 + 2, q * 4 + 1, q * 4 + 3);
     this.spriteGeo.setIndex(quads);
-    for (const [name, n] of [["position", 3], ["axis", 3], ["hint", 3], ["corner", 2], ["uv", 2], ["color", 4]] as const)
+    for (const [name, n] of [["position", 3], ["axis", 3], ["hint", 3], ["corner", 2], ["uv", 2], ["color", 4], ["colB", 3], ["ring", 3]] as const)
       this.spriteGeo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(QUADS * 4 * n), n));
     this.sheet = typeof document === "undefined" ? new THREE.Texture() : new THREE.TextureLoader().load(SHEET.url); // no loader outside a page (tests)
     this.sheet.colorSpace = THREE.SRGBColorSpace;
     this.spriteMat = new THREE.MeshBasicMaterial({ map: this.sheet, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-    // Laid along `axis`, turned about it to face the camera, its up on the side of `hint`.
+    // Laid along `axis`, turned about it to face the camera, its up on the side of `hint`. Coloured `color` (the limb's
+    // upper part) within `ring.z` sheet px of the limb's root joint (`ring.xy`, in corner px) and `colB` (its lower) past it.
     this.spriteMat.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec2 vCorner;\nvarying vec3 vRing;\nvarying vec3 vColB;")
+        .replace("#include <color_fragment>", `diffuseColor *= vec4(mix(vColor.rgb, vColB, smoothstep(vRing.z - 6.0, vRing.z + 6.0, length(vCorner - vRing.xy))), vColor.a);`);
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", "#include <common>\nattribute vec3 axis;\nattribute vec3 hint;\nattribute vec2 corner;")
+        .replace("#include <common>", "#include <common>\nattribute vec3 axis;\nattribute vec3 hint;\nattribute vec2 corner;\nattribute vec3 colB;\nattribute vec3 ring;\nvarying vec2 vCorner;\nvarying vec3 vRing;\nvarying vec3 vColB;")
         .replace("#include <project_vertex>", `vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
 vec3 av = (modelViewMatrix * vec4(axis, 0.0)).xyz;
 float px = length(av);
@@ -186,7 +222,8 @@ vec3 ax = av / max(px, 1e-9);
 vec3 up = normalize(cross(normalize(-mvPosition.xyz), ax) + vec3(0.0, 1e-6, 0.0));
 if (dot(up, (modelViewMatrix * vec4(hint, 0.0)).xyz) < 0.0) up = -up;
 mvPosition.xyz += (ax * corner.x + up * corner.y) * px;
-gl_Position = projectionMatrix * mvPosition;`);
+gl_Position = projectionMatrix * mvPosition;
+vCorner = corner; vRing = ring; vColB = colB;`);
     };
     this.sprite = new THREE.Mesh(this.spriteGeo, this.spriteMat);
     this.sprite.frustumCulled = false;
@@ -202,14 +239,23 @@ gl_Position = projectionMatrix * mvPosition;`);
     // the leg to the sole (its ankle's height again a little), the arm to the fist's end (a hand's length)
     if (legs.length) this.reach.leg = length(legs[0]) * 1.1;
     if (arms.length) this.reach.arm = length(arms[0]) * 1.25;
+    for (const l of this.limbs) {
+      const [a, b] = l.chain.slice(0, 2).map(o => root.worldToLocal(o.getWorldPosition(new THREE.Vector3())));
+      l.knee = a.distanceTo(b) / (l.toe ? this.reach.leg : this.reach.arm);
+    }
   }
 
-  /** Quad `q` showing `cell`, its anchor at `at`, its +x along `dir` (unit, root space) at `perPx` root units a pixel. */
-  private quad(q: number, cell: Cell, at: THREE.Vector3, dir: THREE.Vector3, perPx: number, hint: THREE.Vector3, alpha: number) {
+  /**
+   * Quad `q` showing `cell`, its anchor at `at`, its +x along `dir` (unit, root space) at `perPx` root units a pixel, in
+   * `limb`'s colours: its upper part's within `ring` px of its root joint (at `rootX` px along the quad's x), its lower's past.
+   */
+  private quad(q: number, cell: Cell, at: THREE.Vector3, dir: THREE.Vector3, perPx: number, hint: THREE.Vector3, alpha: number, limb?: Found, rootX = 0) {
     const g = this.spriteGeo, { rect: [x, y, w, h], anchor: [ax, ay] } = SHEET.cells[cell], [W, H] = SHEET.size;
     const pos = g.getAttribute("position") as THREE.BufferAttribute, axis = g.getAttribute("axis") as THREE.BufferAttribute;
     const hintA = g.getAttribute("hint") as THREE.BufferAttribute, corner = g.getAttribute("corner") as THREE.BufferAttribute;
     const uv = g.getAttribute("uv") as THREE.BufferAttribute, col = g.getAttribute("color") as THREE.BufferAttribute;
+    const colB = g.getAttribute("colB") as THREE.BufferAttribute, ring = g.getAttribute("ring") as THREE.BufferAttribute;
+    const ca = colourOf(limb?.upper), cb = colourOf(limb?.lower), r = limb ? limb.knee * TARGET_LIMB_PX : 0;
     for (let i = 0; i < 4; i++) {
       const px = i & 1 ? w : 0, py = i & 2 ? h : 0, v = q * 4 + i;
       pos.setXYZ(v, at.x, at.y, at.z);
@@ -217,7 +263,9 @@ gl_Position = projectionMatrix * mvPosition;`);
       hintA.setXYZ(v, hint.x, hint.y, hint.z);
       corner.setXY(v, px - ax, ay - py);
       uv.setXY(v, (x + px) / W, 1 - (y + py) / H);
-      col.setXYZW(v, 1, 1, 1, alpha);
+      col.setXYZW(v, ca.r, ca.g, ca.b, alpha);
+      colB.setXYZ(v, cb.r, cb.g, cb.b);
+      ring.setXYZ(v, rootX, 0, r);
     }
   }
 
@@ -226,7 +274,7 @@ gl_Position = projectionMatrix * mvPosition;`);
    * target faces left: its +x is her back); otherwise a fringe on each fast limb, along it from root to tip, its teeth
    * on the trailing side. Empty quads are drawn at no alpha.
    */
-  private flipbook(full: boolean, weight: number) {
+  private flipbook(full: boolean, pre: boolean, weight: number) {
     let q = 0, shown = 0;
     const [a, b, c] = this.tmp, hint = new THREE.Vector3(), back = new THREE.Vector3(0, 0, -1), up = new THREE.Vector3(0, 1, 0);
     const mid = (limbs: Found[], at: THREE.Vector3) => {
@@ -237,10 +285,12 @@ gl_Position = projectionMatrix * mvPosition;`);
     if (full && weight > 0.01) {
       const [legs, arms] = SMEARS[this.swaps % 2];
       shown = weight;
-      this.quad(q++, legs, mid(this.limbs.filter(l => l.toe), a), back, this.reach.leg / TARGET_LIMB_PX, up, weight);
-      this.quad(q++, arms, mid(this.limbs.filter(l => !l.toe), b), back, this.reach.arm / TARGET_LIMB_PX, up, weight);
+      const legL = this.limbs.filter(l => l.toe), armL = this.limbs.filter(l => !l.toe);
+      this.quad(q++, legs, mid(legL, a), back, this.reach.leg / TARGET_LIMB_PX, up, weight, legL[0]);
+      this.quad(q++, arms, mid(armL, b), back, this.reach.arm / TARGET_LIMB_PX, up, weight, armL[0]);
     } else this.limbs.forEach((limb, l) => {
-      const alpha = limb.speed >= SMEAR.slow ? smearIntensity(limb.speed) * weight : 0, h = limb.history;
+      // On the pre-frame every moving limb carries its fringe in full; otherwise only a fast one, by its speed.
+      const alpha = (pre && limb.speed > 1 ? 1 : limb.speed >= SMEAR.slow ? smearIntensity(limb.speed) : 0) * weight, h = limb.history;
       if (alpha < 0.01 || h.length < 2 || q >= QUADS) return;
       const now = h[h.length - 1].p, was = h[h.length - 2].p;
       hint.subVectors(was[N - 1], now[N - 1]).normalize(); // trailing: back the way the tip came
@@ -249,7 +299,9 @@ gl_Position = projectionMatrix * mvPosition;`);
       a.multiplyScalar(1 / Math.max(1e-6, len));
       b.copy(now[N]).addScaledVector(a, len * 0.55).addScaledVector(hint, 0.04 * (limb.toe ? 1.4 : 1) / (this.root.getWorldScale(c).x || 1));
       shown = Math.max(shown, alpha);
-      this.quad(q++, FRINGES[(this.swaps + l) % FRINGES.length], b, a, (limb.toe ? this.reach.leg : this.reach.arm) / TARGET_LIMB_PX, hint, alpha);
+      const perPx = (limb.toe ? this.reach.leg : this.reach.arm) / TARGET_LIMB_PX;
+      const cell = pre ? PRES[this.swaps % 2][limb.toe ? 0 : 1] : FRINGES[(this.swaps + l) % FRINGES.length];
+      this.quad(q++, cell, b, a, perPx, hint, alpha, limb, -len * 0.55 / perPx);
     });
     for (; q < QUADS; q++) this.quad(q, "fringe09", a.set(0, 0, 0), back, 0, up, 0);
     for (const n of ["position", "axis", "hint", "corner", "uv", "color"]) (this.spriteGeo.getAttribute(n) as THREE.BufferAttribute).needsUpdate = true;
@@ -265,14 +317,17 @@ gl_Position = projectionMatrix * mvPosition;`);
     else this.burstV.set(0, 0, 0);
   }
 
-  /** Sample the limbs now and redraw; `weight` gates the smear frame and the fringes (the sprint clip's blend weight). */
-  update(dt: number, weight: number) {
+  /**
+   * Sample the limbs now and redraw; `weight` gates the smear and the fringes (the sprint clip's blend weight). `speed` is
+   * her ground speed and `topSpeed` her top speed (m/s): the full smear frame shows once both reach `SMEAR_FULL_SPEED`.
+   */
+  update(dt: number, weight: number, speed = 0, topSpeed = BASE_TOP_SPEED) {
     // React's dev double mount disposes it once and keeps the same instance: three uploads its buffers again on the next draw.
     if (!this.mesh.parent) this.root.add(this.mesh);
     if (!this.sprite.parent) this.root.add(this.sprite);
     this.time += dt;
     this.burst = Math.max(0, this.burst - dt);
-    this.full = Math.max(0, this.full - dt);
+    this.swap = Math.max(0, this.swap - dt);
     const boost = this.burstLen > 0 ? THREE.MathUtils.smoothstep(this.burst / this.burstLen, 0, 0.5) : 0;
     this.root.updateWorldMatrix(true, true);
     const k = this.root.getWorldScale(this.tmp[4]).x || 1;
@@ -290,10 +345,11 @@ gl_Position = projectionMatrix * mvPosition;`);
       while (h.length > 2 && h[1].t < this.time - SMEAR.span * 1.5) h.shift();
       fastest = Math.max(fastest, limb.speed);
     }
-    // The smear frame fires once a swap's whip crosses `fast`, and again only after every limb has slowed.
+    // A swap fires once its whip crosses `fast`, and again only after every limb has slowed: the pre-frame, then the
+    // smear frame at her top speed.
     if (fastest < SMEAR.slow) this.armed = true;
-    if (this.armed && weight > 0.5 && fastest >= SMEAR.fast) { this.full = SMEAR.hold; this.armed = false; this.swaps++; }
-    const full = this.full > 0;
+    if (this.armed && weight > 0.5 && fastest >= SMEAR.fast) { this.swap = 2 * SMEAR.hold; this.armed = false; this.swaps++; }
+    const pre = this.swap > SMEAR.hold, full = !pre && this.swap > 0 && Math.min(topSpeed, speed) >= SMEAR_FULL_SPEED;
     this.show(full);
     const pos = this.geo.getAttribute("position") as THREE.BufferAttribute, dirA = this.geo.getAttribute("dir") as THREE.BufferAttribute;
     const sideA = this.geo.getAttribute("side") as THREE.BufferAttribute, col = this.geo.getAttribute("color") as THREE.BufferAttribute;
@@ -343,7 +399,7 @@ gl_Position = projectionMatrix * mvPosition;`);
     });
     pos.needsUpdate = dirA.needsUpdate = sideA.needsUpdate = col.needsUpdate = uv.needsUpdate = true;
     this.mesh.visible = maxAlpha > 0.01;
-    this.flipbook(full, weight);
+    this.flipbook(full, pre, weight);
   }
 
   /** Strand `s`'s point at time t, between the two samples round it (the oldest if t is before them). */
