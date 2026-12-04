@@ -175,6 +175,18 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 
 ## Status
 
+- **Page 6 published** (2026-12-04, https://claude.ai/artifact/EAiSWzhx35yzReQmF1C342, db `approvals` (empty at
+  publish), comments; built with `mkpage.py` from scratch `mv/p6/page6/spec.py`, page 5's cards merged in, clips copied
+  server side). New: sprint-6 (the smear timed on the swing: pose-aligned before/after strip, quarter-time, real-time and
+  dash clips); carried as approved: game-5, jump-5 and everything carried on page 5. Coordinator QA passed. Awaiting David.
+- **Page 6 work** (head after 4b79e0cc1; spec "Page 6"): the swap now plays on the sprint clip's own frames. The whips
+  peak at Run frames 0.75 and 10.75 (`SWAP_PEAKS`); the full frame starts `SMEAR_LEAD` 1 frame before each and lasts 1.2
+  frames, the pre-frame the 1.2 frames before. Before: the full frame started 23 ms after the peak (raised, rate 1.25),
+  the pre-frame 19 to 24 ms before it; after: full from 26 ms before to 7 ms after, pre-frame 59 to 73 ms before.
+  **For the movement-tech merge:** `LimbSmear.update(dt, weight, speed?, topSpeed?, phase?)` (5th optional argument, the
+  sprint clip's phase; without it the old fast-tip trigger), `LimbSmear.stage` (public), and `ClipRig.phaseOf(name)` in
+  `Character.tsx`; ModelBody passes `body.r.phaseOf("Run")`. Dev `window.__smearLog` (each stage's start with the Run
+  frame). Gates: tsc, eslint clean; vitest limbSmear 10/10.
 - **Page 5 published** (2026-12-04, https://claude.ai/artifact/KKzmDfK78hJvTa6GU4AJVD, db `approvals` (empty at publish),
   comments; built with `mkpage.py` from scratch `mv/p5/page5/spec.py`, the approved page 4 cards merged in from page 4's
   `index.html` and their clips copied server side). Cards: sprint-5 (stills of base and raised top speed on beige, dark
@@ -356,14 +368,20 @@ ints and floats.
 
 ## Next
 
-0. David's marks on page 5 (the coordinator relays them). Open for him: whether the full smear frame should show in
-   base play (one constant: `SMEAR_FULL_SPEED = 0`); the obby's step heights against the 1.3 m jump and 2.5 m grab.
+0. David's marks on page 6 (the coordinator relays them). Still open for him: the full smear frame in base play (one
+   constant, `SMEAR_FULL_SPEED = 0`); the obby's step heights against the 1.3 m jump and the 2.5 m grab.
 1. Studio sync when tethos-kit is handed over (see Status; mind BodyAnims): HerLoco (GAIT walk 1.92, jog 5.65, the new
    Roll), and RBX_ANIMSAVES.Movement RunStart, RunStopL, RunStopR, Roll.
 2. Then the M1 combo against the fight numbers in `target-breakdown.md`, hit reactions and hit-stop.
 
 ## Tools and gotchas
 
+- **Page 6 tools (scratch `mv/p6/`, `mv/p5/ang.luau`):** `ang.luau` (the limbs' fastest world turn through the
+  sprint at 240 Hz: the whip peaks), sessions `mv8-smear-base|full` (quarter time, logs `__smearLog`), `mv8-dash`;
+  `strip6.py` tried to label tiles from the log, but the recorded video's clock drifts from the page clock by a few
+  frames: align before/after rows on the pose by eye instead (`p5/board.py`, every frame).
+- **The devserver lock can be held 20+ minutes by other lanes:** `withlock.sh` exits 75; loop the shoot up to 3 tries
+  in one background command.
 - **Page 5 tools (scratch `mv/p5/`):** `jumpnum.ts` (`npx vite-node` from `web/`: held and tapped jump numbers for
   candidate tunings, with the landing-pose timing), `tip.luau` (limb tip speed through the sprint clip), `sheet.py`
   (contact sheet of a clip), `board.py` (rows of chosen frames, `|`-separated specs), `dbg.ts` (LimbSmear on her real
