@@ -176,9 +176,9 @@ describe("looks", () => {
     }
   });
   it("tints each material from the palette: hair colour, chosen outfit colour, catalogue defaults", () => {
-    const look = { ...wear(DEFAULT_LOOK, "accessory", "acc_flower_crown"), hair: 4, colors: { acc_flower_crown: 12 } };
-    const crown = resolveParts(look).find(p => p.id === "acc_flower_crown")!;
-    expect(crown.tints).toEqual({ M_Main: PALETTE.outfit[12], M_Accent: PALETTE.outfit[1], M_Trim: PALETTE.outfit[2], M_Centre: PALETTE.outfit[6] });
+    const look = { ...wear(DEFAULT_LOOK, "accessory", "acc_shell_necklace"), hair: 4, colors: { acc_shell_necklace: 12 } };
+    const necklace = resolveParts(look).find(p => p.id === "acc_shell_necklace")!;
+    expect(necklace.tints).toEqual({ M_Main: PALETTE.outfit[12], M_Accent: PALETTE.outfit[5], M_Trim: PALETTE.outfit[15] });
     const unhatted = { ...DEFAULT_LOOK, hair: 4 };
     const bob = PART_BY_ID.get(DEFAULT_LOOK.back)!.map!.natural.a!;      // round 2: the under-cap takes the texture's median, shifted
     expect(resolveParts(unhatted).find(p => p.id === DEFAULT_LOOK.back)!.tints).toEqual({ M_Hair: shiftedMedian(bob, hairShift(bob, PALETTE.hair[4])) });
@@ -197,7 +197,7 @@ describe("looks", () => {
     // a hat hides the hairstyle and carries its own tuck (a hood does too: the stand-in pair above)
     expect(wornParts(wear(look, "accessory", "acc_bear_hood")).some(p => p.slot === "back")).toBe(false);
     // a band does not
-    expect(wornParts(wear(look, "accessory", "acc_flower_crown")).some(p => p.id === hair[3].id)).toBe(true);
+    expect(wornParts(wear(look, "accessory", "acc_cat_ears")).some(p => p.id === hair[3].id)).toBe(true);
   });
   it("loads a saved look's old fringe and back as the nearest of the 21 (head-roblox)", () => {
     const old = ["bangs_straight", "bangs_straight_long", "bangs_bowl", "bangs_wispy", "bangs_swept_l", "bangs_swept_r", "bangs_curtain",
@@ -311,7 +311,7 @@ describe("David's wardrobe cut (playtest round 1, 2026-10-14)", () => {
       "M2.1", "M3.2", "M4.2", "M4.3", "M5.2", "M5.3", "M6.1", "M6.3", "cat_w", "grin_curl"],
     parts: ["onepiece_jumpsuit", "onepiece_raincape", "onepiece_raincape_hood", "onepiece_robe", "acc_beanie", "acc_pumpkin_head", "acc_scarf", "acc_vampire_cape"],
   };
-  const CRAFT_ONLY = ["acc_flower_crown", "acc_shell_necklace", "outfit_koi_kimono", "outfit_monarch_cape", "outfit_silk_sweater"];
+  const CRAFT_ONLY = ["acc_shell_necklace", "outfit_koi_kimono", "outfit_monarch_cape", "outfit_silk_sweater"];
 
   it("is gone from the face atlas and the catalogue, with its GLBs; the craft-only parts stay", () => {
     for (const id of CUT.eyes) expect(FACE.layers.eyes.items[id], id).toBeUndefined();
@@ -345,7 +345,7 @@ describe("David's wardrobe cut (playtest round 1, 2026-10-14)", () => {
     expect(resolveParts(look).map(p => p.id).sort()).toEqual(["acc_glasses_round", "bottom_shorts", "hair_wispy_ponytail", "shoes_boots", "top_tee"]);
     // a removed hood and a Halloween costume fall back too; a craft-only part still parses
     expect(parseLook({ onepiece: "onepiece_raincape_hood", acc: { head: "acc_pumpkin_head", neck: "acc_vampire_cape" } })).toMatchObject({ onepiece: null, top: "top_tee", bottom: "bottom_shorts", acc: {} });
-    expect(parseLook({ ...DEFAULT_LOOK, onepiece: "outfit_koi_kimono", top: null, bottom: null, acc: { head: "acc_flower_crown" } })).toMatchObject({ onepiece: "outfit_koi_kimono", acc: { head: "acc_flower_crown" } });
+    expect(parseLook({ ...DEFAULT_LOOK, onepiece: "outfit_koi_kimono", top: null, bottom: null, acc: { neck: "acc_shell_necklace" } })).toMatchObject({ onepiece: "outfit_koi_kimono", acc: { neck: "acc_shell_necklace" } });
   });
 });
 
@@ -362,11 +362,11 @@ describe("wardrobe batch 2 (specs/playtest-round1.md \"New wardrobe batch\"; Dav
   }
 
   // wardrobe batch 3 (specs/lanes/wardrobe-b3.md): David priced what's left on the shelf page, 2026-10-27
-  const B3_REMOVED = ["hair-33", "hair-35", "hair-37", "hair-40", "hair-42", "acc-26", "face-30"];   // David: fluffy crop, long windswept, tousled spikes, space buns, messy with a braid, cross bandage, moody face (keys stay unused)
-  it("imports every item David didn't skip, by its pricing key: hairs #23, #25-31 and #22's hat, accessories #01-24 but #16 (and #12 and #13, deleted) and #07 in silver, faces #20-25, and batch 3's priced ones", () => {
+  const B3_REMOVED = ["hair-33", "hair-35", "hair-37", "hair-40", "hair-42", "acc-26", "face-30", "acc-14"];   // David: fluffy crop, long windswept, tousled spikes, space buns, messy with a braid, cross bandage, moody face (keys stay unused); acc-14, the bandage blindfold, 2026-12-04
+  it("imports every item David didn't skip, by its pricing key: hairs #23, #25-31 and #22's hat, accessories #01-24 but #16 (and #12, #13 and #14, deleted) and #07 in silver, faces #20-25, and batch 3's priced ones", () => {
     const keys = Object.keys(BATCH2_PRICES);
-    expect(keys).toHaveLength(38 + 18);                                              // batch 3: 18 priced
-    expect(keys.some(k => k === "acc-12" || k === "acc-13")).toBe(false);           // row 314: duplicates of #10 and #07
+    expect(keys).toHaveLength(37 + 18);                                              // batch 3: 18 priced; the blindfold (acc-14) is deleted
+    expect(keys.some(k => k === "acc-12" || k === "acc-13")).toBe(false);           // row 314: duplicates of #10 and #07 (and #14, the blindfold, is gone too)
     expect(PART_BY_ID.has("acc_wheat_sprig") || PART_BY_ID.has("acc_round_wire_glasses")).toBe(false);
     expect(keys.filter(k => BATCH2_PRICES[k].mode === "skip")).toEqual(["acc-16"]);
     const imported = [...keyed.map(p => p.key!), ...Object.keys(FACE.faces)].sort();
@@ -375,7 +375,7 @@ describe("wardrobe batch 2 (specs/playtest-round1.md \"New wardrobe batch\"; Dav
     expect(new Set(imported).size).toBe(imported.length);
     // round 2: hair-22 is #22's ushanka and goggles alone (its hair is gone)
     expect(keyed.filter(p => p.key!.startsWith("hair-")).every(p => (p.slot === "back" && p.full) || p.id === "acc_ushanka_goggles")).toBe(true);
-    expect(keyed.filter(p => p.key!.startsWith("acc-"))).toHaveLength(24);   // batch 3's two, less nothing: the cross bandage (acc-26) is removed
+    expect(keyed.filter(p => p.key!.startsWith("acc-"))).toHaveLength(23);   // batch 3's two, less nothing: the cross bandage (acc-26) is removed, and the blindfold (acc-14)
     for (const k of keys) expect(priceOf(k), k).toEqual(BATCH2_PRICES[k]);
     expect(priceOf(undefined)).toBeNull();
   });

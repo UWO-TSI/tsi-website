@@ -62,7 +62,7 @@ describe("creator categories (read from the catalogue)", () => {
 });
 
 describe("the starting creator after the wardrobe cut (playtest round 1)", () => {
-  const CRAFT_ONLY = ["acc_flower_crown", "acc_shell_necklace", "outfit_koi_kimono", "outfit_monarch_cape", "outfit_silk_sweater"];
+  const CRAFT_ONLY = ["acc_shell_necklace", "outfit_koi_kimono", "outfit_monarch_cape", "outfit_silk_sweater"];
   const shown = (mode: "create" | "wardrobe", owned: ReadonlySet<string>) => new Set(CATEGORIES.flatMap(c => c.sections.flatMap(s =>
     shownOptions(s, mode, id => { const ref = id && partRef(id); return !ref || owned.has(ref); }))));
 

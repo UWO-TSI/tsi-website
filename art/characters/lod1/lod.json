@@ -7,14 +7,6 @@
   "tris": 264,
   "lod1": 176
  },
- "accessories/accessory/acc_crystal_circlet.glb": {
-  "tris": 680,
-  "lod1": 392
- },
- "accessories/accessory/acc_flower_crown.glb": {
-  "tris": 784,
-  "lod1": 464
- },
  "accessories/accessory/acc_glasses_round.glb": {
   "tris": 288,
   "lod1": 288
@@ -42,10 +34,6 @@
  "accessories/roblox/acc_apple_stem.glb": {
   "tris": 640,
   "lod1": 360
- },
- "accessories/roblox/acc_bandage_blindfold.glb": {
-  "tris": 422,
-  "lod1": 302
  },
  "accessories/roblox/acc_bear_hood.glb": {
   "tris": 1256,

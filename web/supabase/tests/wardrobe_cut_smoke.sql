@@ -18,13 +18,12 @@ BEGIN
   ASSERT (SELECT count(*) FROM shop_items WHERE starter_qty > 0 AND slug LIKE 'wear-%') = 8, 'eight starter clothes';
   ASSERT (SELECT active FROM shop_items WHERE slug = 'wear-top-cardigan') AND (SELECT active FROM shop_items WHERE slug = 'wear-acc-backpack'), 'kept clothes still sold';
 
-  -- The craft-only parts keep their crafted items, recipes and the flower crown's recipe card as they were.
-  ASSERT (SELECT count(*) FROM shop_items WHERE slug IN ('acc-flower-crown', 'acc-shell-necklace', 'outfit-koi-kimono', 'outfit-monarch-cape', 'outfit-silk-sweater')
-          AND catalogue_ref IN ('acc_flower_crown', 'acc_shell_necklace', 'outfit_koi_kimono', 'outfit_monarch_cape', 'outfit_silk_sweater') AND NOT active) = 5,
-    'the five crafted items stay, craft-only (never sold)';
-  ASSERT (SELECT count(*) FROM crafting_recipes WHERE active AND output_item IN ('acc-flower-crown', 'acc-shell-necklace', 'outfit-koi-kimono', 'outfit-monarch-cape', 'outfit-silk-sweater')) = 5,
+  -- The craft-only parts keep their crafted items and recipes as they were (the flower crown went 2026-12-04, remove_headwear).
+  ASSERT (SELECT count(*) FROM shop_items WHERE slug IN ('acc-shell-necklace', 'outfit-koi-kimono', 'outfit-monarch-cape', 'outfit-silk-sweater')
+          AND catalogue_ref IN ('acc_shell_necklace', 'outfit_koi_kimono', 'outfit_monarch_cape', 'outfit_silk_sweater') AND NOT active) = 4,
+    'the four crafted items stay, craft-only (never sold)';
+  ASSERT (SELECT count(*) FROM crafting_recipes WHERE active AND output_item IN ('acc-shell-necklace', 'outfit-koi-kimono', 'outfit-monarch-cape', 'outfit-silk-sweater')) = 4,
     'their recipes stay active';
-  ASSERT (SELECT active FROM shop_items WHERE slug = 'card-acc-flower-crown'), 'the flower crown recipe card is still sold';
 
   -- A new account's starters: no rain-cape.
   ASSERT (SELECT granted FROM economy_grant_starters(N)), 'starters granted';
@@ -71,9 +70,9 @@ BEGIN
   ASSERT NOT EXISTS (SELECT 1 FROM shop_items WHERE slug IN ('wear-onepiece-raincape', 'wear-onepiece-robe', 'wear-onepiece-jumpsuit', 'wear-acc-beanie', 'wear-acc-scarf')
                      AND (active OR special_pool OR starter_qty > 0)), 'the cut rows still retired after the visor seed';
   ASSERT (SELECT count(*) FROM shop_items WHERE starter_qty > 0 AND slug LIKE 'wear-%') = 8, 'still eight starter clothes';
-  ASSERT NOT EXISTS (SELECT 1 FROM shop_items WHERE slug IN ('acc-flower-crown', 'acc-shell-necklace', 'outfit-koi-kimono', 'outfit-monarch-cape', 'outfit-silk-sweater') AND active),
+  ASSERT NOT EXISTS (SELECT 1 FROM shop_items WHERE slug IN ('acc-shell-necklace', 'outfit-koi-kimono', 'outfit-monarch-cape', 'outfit-silk-sweater') AND active),
     'the craft-only parts still unsold';
-  ASSERT NOT EXISTS (SELECT 1 FROM shop_items WHERE catalogue_ref IN ('acc_flower_crown', 'acc_shell_necklace', 'outfit_koi_kimono', 'outfit_monarch_cape', 'outfit_silk_sweater')
+  ASSERT NOT EXISTS (SELECT 1 FROM shop_items WHERE catalogue_ref IN ('acc_shell_necklace', 'outfit_koi_kimono', 'outfit_monarch_cape', 'outfit_silk_sweater')
                      AND slug LIKE 'wear-%'), 'no shop row sells a craft-only part';
   ASSERT (SELECT position FROM shop_items WHERE slug = 'dye-wheat-blonde') = 233 AND (SELECT position FROM shop_items WHERE slug = 'furn-beach-towel') = 272,
     'the dyes and furniture one place on';
