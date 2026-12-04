@@ -142,10 +142,18 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
     exists in `public/audio/sfx` (vb-dive and footstep still play).
   - Jog strafe: arms averaged over +-0.06 s (`armAt`, 7 samples, `square`), the peak arm turn 36 to 26 deg per 1/59 s
     step; her-pops StrafeJogL/R now 31 (a foot). Walk strafe untouched (rbxmx unchanged).
-  - Walk back twist 1.2 (chest +-19). Jog back twist 0.47 (chest +-24) and `armLift` 28: the arms are the forward
-    jog's own swing in the world, raised 28 of the chest's 46 deg uprighting (the full 46 put the pump at her face;
-    23 brought a hand to 0.37 from her waist). Pelvis margin 0.72 (Jog 0.93).
-  - juice.test 19 passed; eslint clean on juice.ts, juice.test.ts, PlayerAvatar.tsx.
+  - Walk back twist 1.2 (chest +-19): passed QA. Jog back (QA: hands still at chin height): twist 0.47 (chest +-24),
+    `arms = { lift = 20, amp = 0.7, out = 8 }`: the forward jog's own arm swing in the world at 0.7 about its mean
+    (`swingAbout`), raised 20 of the chest's 46 deg uprighting, opened 8 deg; hands peak about 0.6 under the shoulder
+    (the forward jog 0.26 over it), waist margin 0.94 (Jog 0.93). fbb3544c1. `r5/still-back-jog.png` has the forward
+    jog column (scratch `mt/jogsheet.py`).
+  - Slide scrape (QA asked for it): `slide-scrape.ogg`, ElevenLabs `eleven_text_to_sound_v3`, one take, 17 credits
+    (flow lGYdpkyCrCptPxcDJlNu; prompts cap at 450 characters, so the style sheet is shortened). Raw 22.6% over 5 kHz,
+    centroid 3.5 kHz: high shelf -6 dB at 4.5 kHz and a 7 kHz low-pass, then master.py actions: -18 LUFS, true peak
+    -5, 0.32 s, 3.5% over 5 kHz, centroid 1.95 kHz. Plays at the drop (1, 0.5) under vb-dive. SOURCES.md and
+    MANIFEST.md rows. 530d848ba. Scratch `mt/spec.py` measures a wav.
+  - juice.test 19 passed, audio.test and audioFiles.test 22 passed; eslint clean on juice.ts, juice.test.ts,
+    PlayerAvatar.tsx, audio.ts.
 - **Page 4 published** (2026-12-04): https://claude.ai/artifact/8vpcTnGQKAYQQnhUrfo3eQ (capabilities db and comments,
   marks in `approvals`, empty at publish; cards slide-4, strafe-4, back-4, plus dash-set-2, lock-camera and crouch
   carried as approved). Built with mkpage.py (`~/Developer/claudebrain-tools/review-page/`) from scratch
