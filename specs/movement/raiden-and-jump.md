@@ -181,15 +181,16 @@ animation needs to be redone, roll only if falling from higher level, no ground 
 |---|---|---|---|
 | Walk | 7.4 m/s | **1.8 m/s** | Raiden's walk, 1.46 m/s at rate 1: rate 1.23, 2.5 steps a second, 0.72 m a step |
 | Sneak (C) | 2.2 (0.3 of a walk) | 0.54 (0.3 of her walk) | |
-| Shift (the jog) | 12 m/s | **6.5 m/s** | Raiden's run, 7.5 m/s at rate 1: rate 0.87, 3.65 steps a second, 1.78 m a step |
+| Shift (the jog) | 12 m/s | **6.5 m/s**, page 4: **5.3 m/s** | Raiden's run, 7.5 m/s at rate 1: rate 0.87, 3.65 steps a second (page 4: rate 0.71, 2.98 steps a second), 1.78 m a step |
 | Sprint (a dash, chained moves) | 16 to 18 | unchanged | round 2's sprint, 16 m/s at rate 1 |
 
 At 7.4 Raiden's walk played 5.07 times its speed (10 steps a second). At rate 1.23 it is an ordinary walk for a body
 2.07 m tall. The walk is the default pace of the whole game, so 1.8 is on the page for David: crossing the village
 takes about four times as long at a walk; Shift's jog covers ground at about the old walk's pace.
 
-The gaits by speed (`clips.ts` `locomotion` with `HerGaits`): Jog above the walk and jog's geometric mean (3.42 m/s),
-back to Walk below 3.08; Run (the sprint) above the jog and sprint's (10.2), back to the Jog below 9.4. Each clip plays
+The gaits by speed (`clips.ts` `locomotion` with `HerGaits`): Jog above the walk and jog's geometric mean (3.42 m/s,
+page 4: 3.09), back to Walk below 0.9 of it (3.08, page 4: 2.78); Run (the sprint) above the jog and sprint's (10.2,
+page 4: 9.21), back to the Jog below 0.92 of it (9.4, page 4: 8.47). Each clip plays
 within about 1.4 times its own rate either side of its gait. Today's body keeps Walk and Run as before.
 
 Raiden's walk lifted: her chest 7 degrees and her head 5 back (`HerRaiden` `G.walk.chest`, `head`). Both Raiden loops

@@ -32,10 +32,11 @@ export const MODEL_BODY_RADIUS = 0.26;
 export const MODEL_BODY_JUMP = { jumpHeight: 1.45, jumpApexTime: 0.36, fallGravity: 1.15, apexHangSpeed: 2.6, apexHangGravity: 0.3, airJumps: 0, rollBelow: 1, rollTime: 0.5 } as const;
 /**
  * Her gait speeds (lane movement page 3; David: "walk slowed and normal strides", "raiden run slowed down should be
- * jog"): Raiden's walk at an ordinary walk (1.8 m/s, rate 1.23 of its own 1.46) and his run as the Shift jog (6.5 m/s,
- * rate 0.87 of its own 7.5). Today's walk is 7.4 and Shift 12. The sneak keeps today's 0.3 of a walk. Her body only.
+ * jog"): Raiden's walk at an ordinary walk (1.8 m/s, rate 1.23 of its own 1.46) and his run as the Shift jog. Page 3
+ * mark (2026-12-04, jog-3: "should still slow down a bit more"): the jog 6.5 to 5.3 m/s, rate 0.71 of its own 7.5 (3 steps
+ * a second, the feet planted). Today's walk is 7.4 and Shift 12. The sneak keeps today's 0.3 of a walk. Her body only.
  */
-export const MODEL_BODY_GAIT = { walkSpeed: 1.8, sneakSpeed: 0.54, sprintSpeed: 6.5 } as const;
+export const MODEL_BODY_GAIT = { walkSpeed: 1.8, sneakSpeed: 0.54, sprintSpeed: 5.3 } as const;
 /**
  * What she holds against today's size in the world (lane body-2m phase 3, audit item 4: 1.3 to 1.5x; David 2026-11-28:
  * "the fishing rod and tools need to be bigger in the avatars hand"; page 2: "even bigger by 10%", so 1.54): the rod (with its own ROD_SCALE), net, shovel,
