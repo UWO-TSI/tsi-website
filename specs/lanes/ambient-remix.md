@@ -72,34 +72,32 @@ So:
 
 ## Status
 
-- **Round 3 published, awaiting David's marks:** https://claude.ai/artifact/T8sqqi7ETcHuwqvHz1wk2r (version 7, 17 cards).
-  - New: amb-rain-3, amb-birds-3 (with the source table), amb-{forest,meadow,plaza,ruins,beach,sea,wharf}-3, amb-notes-3.
-  - Carried with their ids: amb-map, amb-insects-2, amb-mountain, amb-interiors-2, amb-weather, amb-piano, amb-walk.
-  - The page builds from `scratchpad/r3/page3/build_spec3.py` with mkpage.py, out to `r3/page3/out`.
-  - A single publish of all 132 files failed twice on an SSL error; three batches of about 45 worked.
-- Coordinator QA passed. The coordinator spot-checked licences 745273, 818829 and 616969: CC0.
-- Commits:
-  - 1805e99ca: marks;
-  - d768895e8: light rain;
-  - 9b68c5c09: recorded birds and code (worker, 1 round);
-  - 9a79e8723: levels and evidence;
-  - 3db0fc31a: spec.
-- Birds: 43 cuts from 20 Freesound CC0 recordings (HQ previews, no login needed).
-  - `art/audio/birds_r3.py` lists every cut and prints the credit rows. Credits are in `web/public/audio/CREDITS.md`, "Ambient birds (CC0)".
-  - The downloads are in `scratchpad/r3/fs/dl`, with each page's licence and date in `r3/fs/meta.tsv`.
-- Details per place:
-  - songbird (15): forest and meadow;
-  - finch (7): plaza;
-  - farbird (8): ruins;
-  - gull (6): beach, sea, wharf;
-  - shorebird (5): beach, and wharf at 0.3.
-- Beds: two stretches of a coniferous forest dawn chorus. Morning base 0.52; the beds are off the plaza and beach.
-- Light rain: an ElevenLabs drizzle (330 credits, `gen_ambient.r3.log.tsv`) over round 2's light rain at -9 dB.
-- Loudness (LUFS):
-  - day clear: -44.0 (forest) to -37.4 (plaza);
-  - piano: +3.3 outdoors, +5.7 indoors;
-  - rain over a clear day: +1.2 (wharf) to +3.9 (forest; forest rain x0.95).
-- Gates: vitest ambientRemix 16 passed, tsc clean, eslint clean.
+- **Round 4 published, awaiting David's marks:** https://claude.ai/artifact/T8sqqi7ETcHuwqvHz1wk2r (version 11, 18 cards).
+  - New: amb-beach-4, amb-plaza-4, amb-interiors-4, amb-loops-4 (the interiors split in two), amb-rain-4 (rain-over-clear table), amb-birds-4 (gull table plus credits), amb-forest-4, amb-meadow-4, amb-notes-4 (replaces amb-notes-3).
+  - Carried with their ids: amb-ruins-3, amb-sea-3, amb-wharf-3, amb-map, amb-insects-2, amb-mountain, amb-weather, amb-piano, amb-walk.
+  - The page builds from `scratchpad/r4/page4/build_spec4.py`, which runs mkpage.py and patches in the coordinator's two-row `.vids` grid; out to `r4/page4/out`. Published in three batches (`r4/page4/fm_{a,b,c}.json`).
+- Commits (round 4):
+  - 29d9a5277: marks;
+  - da4b0cd3f: crowd beds level-matched;
+  - 2924bd5fe: levels, beach gulls, renders;
+  - 81a065037: compare clips;
+  - da8e0af2a: the four 57 s beds to 68 s;
+  - 494f760f2: re-renders;
+  - d7355f436: the first-frame bus fix, the indoor rain, the spec.
+- What round 4 did:
+  - **Gulls:** hum gated out and the whine notched. The low band between calls is 8 to 24 dB lower per cut.
+  - **Rain:** round 2's light rain again at base 0.32 (-3 dB), heavy rain at 0.65 (+1.5 dB).
+    - Light rain over clear: -1.9 (beach by day, where it damps the gulls) to +4.3 LU (plaza at night), mostly 0 to 2.
+    - Heavy rain over clear: +3.5 to +9.6 LU (beach by day +0.3).
+  - **Beach gulls:** their own detail at gain 0.9, every 2 to 6 s. Their loudest moments stand 20 dB over the waves (round 3: 7.7).
+  - **Fountain:** full within 5 m, -6 dB at 11 m, -12.6 dB at 16 m, silent at 30 m (r0 5, r1 30, power 2.5). Plaza scenes stand 11 m away; two new scenes sit at 5 m and 16 m.
+  - **Interiors:**
+    - Only the rain comes through (`heardIndoors`), on the interior bus at gain 0.5 under a 1.2 kHz low-pass: 16 LU under the house's room tone. At 0.18 and 700 Hz it was 28 LU under, which is inaudible.
+    - The "water at the start" was the buses easing from their outdoor defaults on the first frame, in game too. audio.ts now sets them outright on the first frame (`remixPrimed`, test in audio.music.test.ts), and render_remix.py starts its one-poles at frame 0.
+    - Crowd beds run 67.5 to 86 s with clean seams. The cafe clinks are ducked 10 dB (the loudest moment in the few bed is +17 dB over its median; round 3: +26).
+  - ElevenLabs: 1,980 of the round's 2k credits (`gen_ambient.r4.log.tsv`).
+- Gates: vitest on audio.music, audio and ambientRemix, 56 passed; tsc clean; eslint clean on the 4 TS files.
+- Coordinator QA passed on round 3. The coordinator spot-checked licences 745273, 818829 and 616969: CC0.
 
 ## David's decisions
 
@@ -175,11 +173,10 @@ Round 2 cap: 12k credits. Never repeat a generation call to retry.
 
 ## Next
 
-1. Wait for David's round 3 marks (the coordinator relays them). Then:
+1. Wait for David's round 4 marks (the coordinator relays them). Then:
    - apply them;
-   - re-cut birds in `birds_r3.py` (sources in `scratchpad/r3/fs/dl`; re-download from `r3/fs/meta.tsv` if the scratchpad was cleared);
-   - rerun `art/audio/render_all.sh` and `scratchpad/r3/cmp3.py`;
-   - republish with build_spec3.py: new ids for redone cards, approved ids kept, the files in batches.
+   - re-render with `art/audio/render_all.sh` and `python3 -I scratchpad/r4/cmp4.py`;
+   - copy build_spec4.py to a new round's file: new ids for redone cards, approved ids kept, the files in batches.
 2. When the coordinator sends David's Suno piano file:
    - master it into its slot with `python3 -I art/audio/master_piano.py <export> web/public/assets/audio/music/<block>.mp3`;
    - add it to `MUSIC_FILES` in `musicSchedule.ts`;
@@ -201,4 +198,7 @@ Round 2 cap: 12k credits. Never repeat a generation call to retry.
 - Freesound: the search page (`/search/?q=...&f=license:"Creative Commons 0"`) and the sound pages work without a login. `cdn.freesound.org/previews/<id/1000>/<id>_<user>-hq.ogg` is the 192 kbps full-band preview. Downloads run at about 50 KB/s; fetch in parallel (xargs -P 6).
 - Many CC0 field recordings carry surf, traffic or cicadas under the bird. Check a spectrogram sheet of every cut and drop the ones where the bird sits under the noise.
 - The Artifact publish can fail with `SSLV3_ALERT_BAD_RECORD_MAC` on a 20 MB upload; publish the files in batches.
-
+- Heavy rain has no evidence scene: game "rain" is intensity 0.6, mostly the light bed. To measure heavy rain, render a scratch scene list with `weather: {rain: 1, snow: 0, fog: 0, wind: 0}` through `ambientRender.ts` and `render_remix.py` (`scratchpad/r4/heavy`). The two heavy clips on the page sit in `compare/`, because render_all.sh rebuilds `clips/` whole.
+- Interior scenes stand at (30, 50), the fountain's spot. Anything that bleeds outdoors shows up there first.
+- Measurement scripts: `scratchpad/r4/{gullband,gullmeas,bedmeas,medlev,startmeas}.py` (gull floor, bed seams and length, level per 10 s, the first 2 s of a clip).
+- With swap over 9 GB the heavy lock waits for the devserver lock. A vitest run can sit for several minutes before it starts.
