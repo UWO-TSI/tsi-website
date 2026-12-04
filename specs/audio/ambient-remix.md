@@ -57,8 +57,8 @@ clamped to 0..1. `hour` is the Toronto hour of the sky's instant (`conditions.sk
 | sea-deep | `amb-open-sea.ogg` (audit pick) | 0.33 (round 2: "too loud, bring it down a bit") | sea 1 | flat | | |
 | shore-edge | `amb-shore-1.ogg` (audit pick) | 0.6 | by `shore` | flat | | |
 | shore-beach | `amb-shore-2.ogg` (audit pick) | 0.75 | beach 1 | flat | | |
-| birds-morning | `amb-birds-morning.ogg` (round 2) | 0.4 | meadow 1, forest 0.9, ruins 0.7, plaza 0.5, mountain 0.4, beach 0.2 | DAWN | BIRDS | rain x0.25, snow x0.5, fog x0.6 |
-| birds-afternoon | `amb-birds-afternoon.ogg` (round 2) | 0.4 | meadow 1, forest 0.6, plaza 0.6, beach 0.2 | AFTERNOON | BIRDS | rain x0.25, snow x0.5 |
+| birds-morning | `amb-birds-morning.ogg` (round 3: a recorded coniferous forest dawn chorus, CC0) | 0.52 | meadow 1, forest 0.9, ruins 0.3, mountain 0.4 | DAWN | BIRDS | rain x0.25, snow x0.5, fog x0.6 |
+| birds-afternoon | `amb-birds-afternoon.ogg` (round 3: a sparser stretch of the same recording) | 0.4 | meadow 1, forest 0.6 | AFTERNOON | BIRDS | rain x0.25, snow x0.5 |
 | insects-night | `amb-insects-night.ogg` | 0.28, with pauses | meadow 1, forest 1, plaza 0.6, ruins 0.7, mountain 0.4, beach 0.3 | NIGHT | INSECTS | rain x0.2, snow x0 |
 | forest-leaves | `amb-forest-leaves.ogg` | 0.7 | forest 1, ruins 0.5 | flat | | x(0.6 + 0.6 wind), max 1 |
 | mountain-wind | `amb-mountain-wind.ogg` | 0.5 | mountain 1 | flat | | x(0.7 + 0.5 wind), max 1 |
@@ -83,8 +83,11 @@ The old single beds (`bed-dawn`, `bed-day`, `bed-dusk`, `bed-night`, `bed-rain`,
 
 | Detail | Files | Gain | Every (s) | Environments | Time | Season | Weather |
 |---|---|---|---|---|---|---|---|
-| gull | `det-gull-{1,2}.ogg` | 0.35 | 12 to 35 | wharf 1, beach 1, sea 0.6 | ACTIVITY | | rain x0.4 |
-| songbird | `det-songbird-{robin,blackbird,wren,greattit,chaffinch,thrush}.ogg` (round 2, 4 to 8 s each) | 0.3 | 8 to 24 | meadow 1, forest 1, ruins 0.6, plaza 0.4 | DAWN | BIRDS | rain x0.2, snow x0.5 |
+| gull | `det-gull-{1..6}.ogg` (round 3: herring gulls, a wheeling gull, recorded) | 0.35 | 12 to 35 | wharf 1, beach 1, sea 0.6 | ACTIVITY | | rain x0.4 |
+| songbird | `det-song-*.ogg` (15 recorded phrases: Swainson's thrush, robin, white-crowned and song sparrows, junco, chickadee, towhee) | 0.3 | 8 to 24 | meadow 1, forest 1 | DAWN | BIRDS | rain x0.2, snow x0.5 |
+| finch | `det-finch-*.ogg` (house finches and house sparrows) | 0.25 | 6 to 18 | plaza 1 | ACTIVITY | BIRDS | rain x0.2, snow x0.5 |
+| farbird | `det-farbird-{1..8}.ogg` (distant birds; 5 to 8 are songbird phrases low-passed with a short stone echo) | 0.22 | 16 to 45 | ruins 1 | DAWN | BIRDS | rain x0.2, snow x0.5 |
+| shorebird | `det-shore-*.ogg` (killdeer, oystercatchers) | 0.25 | 15 to 40 | beach 1, wharf 0.3 | ACTIVITY | | rain x0.4 |
 | owl | `det-owl-{1,2}.ogg` | 0.28 | 30 to 80 | forest 1, ruins 1, meadow 0.3 | NIGHT | | rain x0.3 |
 | frog | `det-frog-{1,2}.ogg` | 0.3 | 14 to 40 | meadow 0.5, forest 0.4, ruins 0.3 | NIGHT | FROGS | |
 | wood-creak | `det-wood-creak-{1,2}.ogg` | 0.3 | 7 to 22 | wharf 1, house 0.4 | flat | | |
@@ -245,6 +248,13 @@ The log is `art/audio/gen_ambient.r2.log.tsv` (4,158 credits). The API takes at 
 - The light rain ("a lil crackly should sound deeper"): `--decrackle 1.8` turns the 2 ms frames above 2.5 kHz that stand over 1.8 times their 100 ms median down to it (the high ticks fall from 3.4 to 0.9 a second, the heavy rain's rate), then a 110 Hz high-pass, -6 dB above 2.5 kHz, a 7.5 kHz low-pass and +6 dB round 700 Hz.
 - The morning chorus swells over its 30 s, so its last 4 s crossfade into its start (`--xfade`).
 - Filters run on the bed wrapped round (2 s of each end on the other side), in `clean_bed.py` and in `master.py` for ambience, so a loop's seam never meets a filter's start-up.
+
+### Round 3 (David's round 2 marks, 2026-12-04)
+
+- **The birds are real recordings.** David: "take clips of this and use it for birds and isolate the bird sound" (a commercially licensed YouTube film, so not usable); he chose CC0 field recordings instead. 43 cuts from 20 Freesound recordings whose pages state Creative Commons 0, from their high-quality previews (Ogg Vorbis 192 kbps, full band). `art/audio/birds_r3.py` lists every cut (source, start, length, high-pass) and prints the credit rows; the credits are in `web/public/audio/CREDITS.md`, "Ambient birds (CC0)". Each cut is high-passed under the birds (1 to 2 kHz for songbirds, 500 Hz for gulls), lightly denoised (`afftdn`, tracking the floor) and levelled like the round 2 details. Cuts where the bird sat under the noise were dropped after a spectrogram check (a noisy distant chickadee, surf-covered sandpipers and a beach gull, a garden sparrow, one oystercatcher, a Lost Coast thrush).
+- **Per place:** forest and meadow, the songbirds and the chorus beds; the plaza, finches and sparrows only; the ruins, distant birds and a little of the chorus; the beach, sea and wharf, gulls and shorebirds, no songbirds.
+- **The light rain** (David: "2 sounds like heavy rain now"): one ElevenLabs drizzle take (330 credits, `gen_ambient.r3.log.tsv`), its drops softened (`--decrackle 4`) and darkened (5 kHz low-pass, +6 dB round 600 Hz), over round 2's light rain 9 dB down as a faint wash, each levelled to -26 LUFS first, so its place in the mix is the same. Its 50 ms level now swings 5.7 dB (the heavy rain 1.6): drops, not a wash.
+- **Levels:** the morning chorus at 0.52 keeps the piano +3.3 LU over the meadow at dawn; forest rain x0.95 keeps rain at +3.9 LU over a clear forest day. Day clear ambience: -44.0 (forest) to -37.4 (plaza) LUFS.
 
 ## 6. Evidence
 
