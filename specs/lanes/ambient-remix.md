@@ -95,6 +95,38 @@ So:
   - Marks are stored in the `approvals` collection, read with `ArtifactData list approvals`.
   - The page is built by `~/Developer/claudebrain-tools/review-page/mkpage.py` from the spec builder in this session's scratchpad (`page/build_spec.py`).
 
+## David's decisions
+
+### Marks on the review page (2026-12-04, relayed by the coordinator)
+
+Approved as is: amb-map, amb-mountain, amb-piano, amb-weather, amb-walk.
+
+The Questions card, his answers:
+1. Piano +3 out, +6 in: "its fine"
+2. Forest calm at midday: "keep calm"
+3. Light rain 1 to 4 LU over a clear day: "1-4"
+4. Piano silence 45 to 120 s: "yea"
+5. Delete the old rain on approval: "yes"
+
+So: keep these numbers, and delete the old rain asset and its references.
+
+Approved with a change, and the redos (his words):
+- amb-rain: "number 3 rain is the best, keep that rain sound effect, rain 2 is good but theres a background buzz sound that needs to isolate the sound, and stuill a lil crackly should sound deeper." Clip 3 is cmp-rain-heavy: keep it. Clip 2 is the light rain: remove the background buzz (find it in a spectrum and notch or regenerate), less crackle, a deeper body.
+- amb-insects (redo): "2,3,4 good". Clip 1, the old picked crickets (meadow and plaza), goes. Use the new soft insects bed everywhere at night (or a new take in its style).
+- amb-ruins: "the cricket sound is super loud and obnoxious, tone it down for all night cricket sound and make it stop once in a while". Lower every night insect bed. Give it natural pauses: the chorus drops out for a few seconds at random intervals.
+- amb-meadow: "the bird chip needs to be redone on eleven labs to be realistic, it doesnt sound like real birds"
+- amb-forest: "the bird sound effect needs to be longer with mroe randomized sounds loop". Longer bird takes, several of them, picked at random with random gaps, so no loop is audible.
+- amb-beach (redo): "the tweets in the backgound base sound effect needs to be redone, repromt with eleven labs"
+- amb-plaza (redo): "fountain sound effects needs redone, its sounds liek a single stream, look at the foundtain asset then make the prompt based on the asset to eleven labs". Look at the plaza fountain model first: count the tiers, the spouts and the basins, and the drop heights. Then write the prompt from that.
+- amb-sea (redo): "the deep sea gurgling effect is too loud, nring it down a bit"
+- amb-wharf: "the water splash sound on the wharf is too loud tone it down"
+- amb-interiors (redo): "interior for cafe should have people murmuring sound effect, like in a cafe, based on how many ppl, like theres a less ppl and a more ppl sound effect for how many ppl are in it, museum has a museum ambient sound effect, hq has library sound effect, that kinda thing, adn it has. versions based on how many ppl are there"
+  - Each interior gets its own crowd bed: cafe murmur, museum hall ambience, HQ library.
+  - Each has at least two density layers (few people, busy), crossfaded by how many players are in that interior, from the real presence count.
+  - The house stays a quiet room tone. The shop and the Oracle temple: the closest bed, named in the spec.
+
+Round 2 cap: 12k credits. Never repeat a generation call to retry.
+
 ## Coordinator's decisions (2026-12-04)
 
 - Row 339 replaces sky-ambient's synthesised-or-CC0 rule: ElevenLabs with literal field-recording prompts.
