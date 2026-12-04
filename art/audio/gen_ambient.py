@@ -26,7 +26,7 @@ LOG = os.path.join(ROOT, "art/audio/gen_ambient.log.tsv")  # round 1; main() poi
 API = "https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128"
 SUB = "https://api.elevenlabs.io/v1/user/subscription"
 MODEL = "eleven_text_to_sound_v2"
-CAPS = {1: 15000, 2: 12000, 3: 3000}
+CAPS = {1: 15000, 2: 12000, 3: 3000, 4: 2000}
 ENV = dict(os.environ)
 
 SOUNDS = [
@@ -112,12 +112,20 @@ SOUNDS_R2 = [
      "prompt": "A single song thrush singing bright short phrases, each repeated two or three times, from a treetop in a quiet garden in the evening, natural field recording. No other birds."},
 ]
 
-# Round 3 (David, round 2 marks: the light rain alone "sounds like heavy rain now"): a sparser drizzle. The birds come
+# Round 3 (David, round 2 marks: the light rain alone "sounds like heavy rain now"): a sparser drizzle. Dropped in
+# round 4 (its drops read as splashes); the take stays logged. The birds come
 # from CC0 field recordings this round (art/audio/birds_r3.py), not from here.
 SOUNDS_R3 = [
     {"id": "amb-rain-light-r3", "kind": "bed", "seconds": None, "loop": True,
      "prompt": "Field recording of a light, sparse drizzle in a quiet garden: scattered single raindrops pattering softly on leaves and a wooden porch roof, gentle and slow, with small gaps between the drops, a soft low warm tone. No downpour, no wind, no thunder, no hiss, no gutters."},
 ]
+
+# Round 4 (David: the interiors' loops are obvious): a second take of each crowd bed, so each runs 60 s from two
+# takes. Same prompts as before (run with --take 2); the cafe's few-people bed uses round 1's cafe prompt, which made
+# the murmur round 2's prompt did not.
+_R2 = {x["id"]: x for x in SOUNDS_R2}
+SOUNDS_R4 = [_R2["amb-cafe-busy"], _R2["amb-museum-busy"], _R2["amb-library-busy"], _R2["amb-museum-few"],
+             {**next(x for x in SOUNDS if x["id"] == "amb-room-cafe"), "id": "amb-room-cafe"}]
 
 # The beds' chosen takes and extra EQ (the review's spectrogram picks). --finish filters the raw into a 48 kHz stereo
 # wav and masters it; it makes no API call. Details stay as mastered.
@@ -230,6 +238,7 @@ def run_finish():
 # replaced), cleaned by clean_bed.py, summed with the layer's gain in dB, then mastered. "Few people" rooms layer the
 # round 1 room tone under the new take's sparse events (footsteps, page turns): alone, those takes are near silence.
 OLD = "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/r2a/old"
+RAIN_EQ = "highpass=f=110:p=2,highshelf=f=2500:g=-6,lowpass=f=7500:p=2,equalizer=f=700:t=o:w=1.8:g=6"
 FINISH_R2 = {
     # David: "rain 2 is good but theres a background buzz ... a lil crackly should sound deeper".
     "amb-insects-night": {"layers": [("old:amb-insects-night.ogg", 0)]},
@@ -250,11 +259,8 @@ FINISH_R2 = {
     "amb-ruins-air": {"layers": [("old:amb-ruins-air.ogg", 0)]},
     "amb-village-murmur": {"layers": [("old:amb-village-murmur.ogg", 0)]},
     "amb-wharf-pilings": {"layers": [("old:amb-wharf-pilings.ogg", 0)]},
-    # Round 3 (David: the light rain alone "sounds like heavy rain now"): a sparse drizzle's drops, softened and darkened,
-    # over round 2's light rain 9 dB down as a faint wash. Each layer is levelled to -26 LUFS first.
-    "amb-rain-light": {"layers": [
-        ("amb-rain-light-r3-1.mp3", 0, {"decrackle": 4, "lufs": -26, "af": "lowpass=f=5000:p=2,highshelf=f=2000:g=-3,equalizer=f=600:t=o:w=2:g=6"}),
-        ("old:amb-rain-light-r2.ogg", -9, {"debuzz": False, "decrackle": 0, "lufs": -26})]},
+    # Round 4 (David: "2 has these splashes that needs to be removed, keep 1"): round 2's light rain again, as it was.
+    "amb-rain-light": {"layers": [("old:amb-rain-light.ogg", 0)], "decrackle": 1.8, "af": RAIN_EQ},
     # Approved as is, but carrying the hum David called the buzz (17 and 16 dB): the notches only (coordinator's QA).
     "amb-rain-heavy": {"layers": [("old:amb-rain-heavy.ogg", 0)]},
     "amb-snow-hush": {"layers": [("old:amb-snow-hush.ogg", 0)]},
@@ -305,6 +311,62 @@ def run_finish_r2(only):
         print(f"{sid}\t{'; '.join(notes)}\t{r.stdout.strip() or r.stderr.strip()}")
 
 
+def run_finish_r4(only):
+    """Round 4 (David: "make it long enough so that loop isnt obvious", "cafe has a loud ding from plate, dim that"):
+    each crowd bed is two 30 s takes, each cleaned and levelled to -26 LUFS, crossfaded end to end over 1 s into a 57 s
+    bed whose last 2 s crossfade into its start (a third take each would pass the round's 2k credits). The few-people
+    museum and library keep their round 2 recipe (events over a room tone): three copies of the steady tone, each
+    started at a different point, with a different events take at 0 and 36 s, so 72 s with quiet stretches between. The cafe beds' clinks that
+    stand 18 dB over the room are turned down 10 dB."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, here)
+    import numpy as np
+    import clean_bed
+    import sfxlib
+
+    def take(name, lufs=-26.0, gain_db=0.0, roll_s=0.0):
+        path = os.path.join(OLD, name[4:]) if name.startswith("old:") else os.path.join(RAW, name)
+        y, _ = clean_bed.debuzz(clean_bed.load(path))
+        if lufs is not None:
+            y = y * 10 ** ((lufs - sfxlib.lufs(y, True)) / 20)
+        return np.roll(y, int(roll_s * clean_bed.SR), axis=0) * 10 ** (gain_db / 20)
+
+    def over(base, *events):
+        out = base.copy()
+        for at, ev in events:
+            a = int(at * clean_bed.SR)
+            n = min(len(ev), len(out) - a)
+            out[a:a + n] += ev[:n]
+        return out
+
+    beds = {
+        "amb-cafe-few": lambda: clean_bed.chain([take("old:amb-room-cafe.ogg"), take("amb-room-cafe-2.mp3")], 1.0),
+        "amb-cafe-busy": lambda: clean_bed.chain([take("amb-cafe-busy-1.mp3"), take("amb-cafe-busy-2.mp3")], 1.0),
+        "amb-museum-busy": lambda: clean_bed.chain([take("amb-museum-busy-1.mp3"), take("amb-museum-busy-2.mp3")], 1.0),
+        "amb-library-busy": lambda: clean_bed.chain([take("amb-library-busy-1.mp3"), take("amb-library-busy-2.mp3")], 1.0),
+        # The round 2 gains (footsteps +34 dB, page turns +20 and +30 dB) over the round 1 room tones, unlevelled.
+        "amb-museum-few": lambda: over(clean_bed.chain([take("old:amb-room-museum.ogg", None, roll_s=r) for r in (0, 11, 21)], 1.0),
+                                      (0.0, take("amb-museum-few-1.mp3", None, 34)), (36.0, take("amb-museum-few-2.mp3", None, 34))),
+        "amb-library-few": lambda: over(clean_bed.chain([take("old:amb-room-house.ogg", None, roll_s=r) for r in (0, 11, 21)], 1.0),
+                                       (0.0, take("amb-library-few-1.mp3", None, 20)), (36.0, take("amb-library-few-r-1.mp3", None, 30))),
+    }
+    for sid, build in beds.items():
+        if only and sid not in only:
+            continue
+        y = build()
+        note = ""
+        if sid.startswith("amb-cafe"):
+            y, hits = clean_bed.duck_dings(y)
+            note = f"clinks ducked at {hits}"
+        y = clean_bed.xfade(y, 2.0)
+        wav = os.path.join(RAW, f"{sid}-fin.wav")
+        clean_bed.write_wav(y, wav)
+        out = os.path.join(ROOT, "web/public/audio/ambient", sid + ".ogg")
+        r = subprocess.run([sys.executable, "-I", os.path.join(here, "master.py"), wav, out, "ambience"], capture_output=True, text=True)
+        os.unlink(wav)
+        print(f"{sid}\t{len(y) / clean_bed.SR:.1f}s\t{note}\t{r.stdout.strip() or r.stderr.strip()}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--round", type=int, default=2)
@@ -315,17 +377,20 @@ def main():
     args = ap.parse_args()
 
     if args.finish:
+        only = {s for s in args.only.split(",") if s}
         if args.round == 1:
             run_finish()
+        elif args.round == 4:
+            run_finish_r4(only)
         else:
-            run_finish_r2({s for s in args.only.split(",") if s})
+            run_finish_r2(only)
         return
 
     global LOG
     if args.round > 1:
         LOG = os.path.join(ROOT, f"art/audio/gen_ambient.r{args.round}.log.tsv")
     cap = CAPS[args.round]
-    sounds = {1: SOUNDS, 2: SOUNDS_R2, 3: SOUNDS_R3}[args.round]
+    sounds = {1: SOUNDS, 2: SOUNDS_R2, 3: SOUNDS_R3, 4: SOUNDS_R4}[args.round]
     only = {s for s in args.only.split(",") if s}
     os.makedirs(RAW, exist_ok=True)
     ENV["XI"] = read_key()

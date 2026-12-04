@@ -102,6 +102,96 @@ def decrackle(y, ratio):
     return out, {"frames_softened_per_s": round(reduced / 2 / (n / SR), 1)}
 
 
+def denoise_profile(y, floor_db=-22.0, over=1.6, tone_db=15.0):
+    """Spectral gating against the take's own floor: the noise profile is each bin's 20th percentile magnitude over the
+    take, subtracted (x over) with a floor of floor_db, smoothed over 3 frames. Steady tones above 6 kHz standing
+    tone_db over their neighbours in that profile (a recorder whine) are cut to the floor too. For one-shots between
+    whose calls the background hums; a bed keeps its air and does not use this."""
+    from scipy import signal
+    out = np.empty_like(y)
+    for c in range(y.shape[1]):
+        f, _, X = signal.stft(y[:, c], SR, nperseg=2048, noverlap=1536)
+        mag = np.abs(X)
+        noise = np.percentile(mag, 20, axis=1, keepdims=True)
+        g = np.maximum(10 ** (floor_db / 20), 1 - over * noise / (mag + 1e-12))
+        prof = 20 * np.log10(noise[:, 0] + 1e-12)
+        med = np.array([np.median(prof[max(0, i - 40):i + 41]) for i in range(len(prof))])
+        tones = (f > 6000) & (prof - med > tone_db)
+        g[tones] = 10 ** (floor_db / 20)
+        g = signal.convolve2d(g, np.ones((1, 3)) / 3, mode="same", boundary="symm")
+        _, z = signal.istft(X * g, SR, nperseg=2048, noverlap=1536)
+        out[:, c] = z[:len(y)] if len(z) >= len(y) else np.pad(z, (0, len(y) - len(z)))
+    return out
+
+
+def notch_tones(y, lo=6000.0, max_db=12.0, rounds=6):
+    """Narrow notches on steady tones above lo Hz (a recorder or camera whine) until none stands max_db over the
+    spectrum beside it. Returns the take and the tones notched."""
+    from numpy.lib.stride_tricks import sliding_window_view as sw
+    notched = []
+    for _ in range(rounds):
+        m = y.mean(1)
+        n = 16384
+        f = np.fft.rfftfreq(n, 1 / SR)
+        s = np.zeros(n // 2 + 1)
+        for i in range(0, max(1, len(m) - n), n // 4):
+            seg = m[i:i + n]
+            if len(seg) < n:
+                break
+            s += np.abs(np.fft.rfft(seg * np.hanning(n))) ** 2
+        db = 10 * np.log10(s + 1e-20)
+        pr = db - np.median(sw(np.pad(db, 60, mode="edge"), 121), axis=1)
+        pr[f < lo] = 0
+        i = int(np.argmax(pr))
+        if pr[i] < max_db:
+            break
+        notched.append(int(round(f[i])))
+        y = ffmpeg_filter(y, f"bandreject=f={f[i]:.1f}:width_type=h:w=40,bandreject=f={f[i]:.1f}:width_type=h:w=40", wrap_s=0)
+    return y, notched
+
+
+def chain(takes, seconds=2.0):
+    """Takes end to end, each crossfading (equal power, `seconds`) into the next: a longer bed from several takes."""
+    n = int(seconds * SR)
+    t = np.linspace(0, np.pi / 2, n)[:, None]
+    out = takes[0]
+    for y in takes[1:]:
+        out = np.concatenate([out[:len(out) - n], out[len(out) - n:] * np.cos(t) + y[:n] * np.sin(t), y[n:]])
+    return out
+
+
+def duck_dings(y, over_db=18.0, duck_db=10.0):
+    """Turns down the sharp, ringing clinks (a plate, a cup on a saucer) that stand over_db above the 1 s median of the
+    1.5 to 9 kHz band: duck_db down from 10 ms before the hit until the band settles within 6 dB of its median (at least
+    0.3 s), with 20 ms ramps. Returns the take and the hits' times."""
+    m = y.mean(1)
+    n = len(m)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    spec = np.fft.rfft(m)
+    h = np.fft.irfft(np.where((f > 1500) & (f < 9000), spec, 0), n)
+    hop = 480
+    frames = n // hop
+    e = 10 * np.log10((h[:frames * hop].reshape(frames, hop) ** 2).mean(1) + 1e-12)
+    med = np.median(np.lib.stride_tricks.sliding_window_view(np.pad(e, 50, mode="edge"), 101), axis=1)
+    g = np.ones(frames)
+    hits = []
+    i = 0
+    while i < frames:
+        if e[i] - med[i] > over_db:
+            a = max(0, i - 1)
+            b = i + 30
+            while b < frames and e[b] - med[b] > 6:
+                b += 1
+            g[a:b] = 10 ** (-duck_db / 20)
+            hits.append(round(i * hop / SR, 2))
+            i = b
+        else:
+            i += 1
+    g = np.convolve(g, np.ones(2) / 2, mode="same")
+    gain = np.interp(np.arange(n), np.arange(frames) * hop + hop / 2, g)
+    return y * gain[:, None], hits
+
+
 def write_wav(y, path):
     subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
                     "-c:a", "pcm_f32le", path], input=y.astype(np.float32).tobytes(), check=True)

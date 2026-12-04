@@ -95,12 +95,22 @@ describe("remixFrame", () => {
     expect(at(2)).toBeGreaterThan(at(15));
     expect(at(15)).toBeGreaterThan(at(31));
     expect(at(31)).toBe(0);
+    // Full beside the basin, about 10 dB down at the plaza's edge (15 m), gone by 30 m.
+    expect(at(2)).toBeCloseTo(remixFrame(input({ x: 30, z: 50 })).beds.fountain, 6);
+    const edgeDb = 20 * Math.log10(at(15) / at(2));
+    expect(edgeDb).toBeLessThan(-9);
+    expect(edgeDb).toBeGreaterThan(-13);
   });
 
   it("moves indoors: the room tone, the muffled outside, and the piano close and warm", () => {
     const inside = remixFrame(input({ x: 30, z: 50, interior: "house", interiorness: 1 }));
     expect(inside.beds["room-house"]).toBeGreaterThan(0);
     expect(inside.interiorGain).toBe(1);
+    for (const bed of BEDS) if (bed.bus === "outdoor" && !bed.heardIndoors) expect(inside.beds[bed.id]).toBe(0);
+    const rainyInside = remixFrame(input({ x: 30, z: 50, interior: "house", interiorness: 1, weather: weatherMix("rain") }));
+    expect(rainyInside.beds["rain-light"]).toBeGreaterThan(0);
+    expect(rainyInside.outdoorGain).toBeCloseTo(0.18, 6);
+    expect(remixFrame(input({ ...DEMO_SPOTS.beach, interior: "house", interiorness: 1 })).details["gull-beach"]).toBe(0);
     expect(Math.abs(inside.outdoorLowpass - 700)).toBeLessThanOrEqual(1);
     expect(interiorOf("oracle")).toBe("museum");
     expect(interiorOf("shop")).toBe("library");
@@ -180,7 +190,7 @@ describe("remixFrame", () => {
     expect(at(DEMO_SPOTS.ruins).farbird).toBeGreaterThan(0);
     expect(at(DEMO_SPOTS.ruins).songbird).toBeLessThan(at(DEMO_SPOTS.ruins).farbird);
     expect(at(DEMO_SPOTS.beach).shorebird).toBeGreaterThan(0);
-    expect(at(DEMO_SPOTS.beach).gull).toBeGreaterThan(0);
+    expect(at(DEMO_SPOTS.beach)["gull-beach"]).toBeGreaterThan(0);
     for (const d of DETAILS) for (const s of d.srcs) expect(existsSync(join(__dirname, "../../public", s))).toBe(true);
   });
 });

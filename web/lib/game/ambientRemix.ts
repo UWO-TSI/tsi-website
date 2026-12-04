@@ -288,7 +288,7 @@ export function crowdMix(others: number): { few: number; busy: number } {
 }
 
 type Bus = "outdoor" | "interior";
-type Point = { x: number; z: number; r0: number; r1: number };
+type Point = { x: number; z: number; r0: number; r1: number; pow?: number };
 type Damp = { rain?: number; snow?: number; fog?: number };
 
 export interface BedLayer {
@@ -306,6 +306,8 @@ export interface BedLayer {
   pauses?: boolean;
   /** An interior crowd layer: the few-people or the busy bed, crossfaded by crowdMix. */
   crowd?: "few" | "busy";
+  /** Heard indoors (only the rain, faint through the roof); every other outdoor bed is silent inside. */
+  heardIndoors?: boolean;
   bus: Bus;
 }
 
@@ -340,10 +342,10 @@ export const BEDS: readonly BedLayer[] = [
   { id: "mountain-wind", src: src("amb-mountain-wind.ogg"), base: 0.5, envs: { mountain: 1 }, weather: w => Math.min(1, 0.7 + 0.5 * w.wind), bus: "outdoor" },
   { id: "ruins-air", src: src("amb-ruins-air.ogg"), base: 0.45, envs: { ruins: 1 }, bus: "outdoor" },
   { id: "village-murmur", src: src("amb-village-murmur.ogg"), base: 0.4, envs: { plaza: 1 }, curve: "ACTIVITY", damp: { rain: 0.5 }, bus: "outdoor" },
-  { id: "fountain", src: src("amb-fountain.ogg"), base: 0.5, point: { x: 30, z: 50, r0: 4, r1: 30 }, bus: "outdoor" },
+  { id: "fountain", src: src("amb-fountain.ogg"), base: 0.5, point: { x: 30, z: 50, r0: 5, r1: 30, pow: 2.5 }, bus: "outdoor" },
   { id: "wharf-pilings", src: src("amb-wharf-pilings.ogg"), base: 0.25, envs: { wharf: 1 }, bus: "outdoor" },
-  { id: "rain-light", src: src("amb-rain-light.ogg"), base: 0.45, envs: RAIN_ENVS, weather: w => smoothstep(0, 0.3, w.rain) * (1 - 0.5 * smoothstep(0.6, 1, w.rain)), bus: "outdoor" },
-  { id: "rain-heavy", src: src("amb-rain-heavy.ogg"), base: 0.55, envs: RAIN_ENVS, weather: w => smoothstep(0.55, 1, w.rain), bus: "outdoor" },
+  { id: "rain-light", src: src("amb-rain-light.ogg"), base: 0.32, envs: RAIN_ENVS, weather: w => smoothstep(0, 0.3, w.rain) * (1 - 0.5 * smoothstep(0.6, 1, w.rain)), heardIndoors: true, bus: "outdoor" },
+  { id: "rain-heavy", src: src("amb-rain-heavy.ogg"), base: 0.65, envs: RAIN_ENVS, weather: w => smoothstep(0.55, 1, w.rain), heardIndoors: true, bus: "outdoor" },
   { id: "wind-gusts", src: src("bed-wind.ogg"), base: 0.6, weather: w => smoothstep(0.4, 1, w.wind), bus: "outdoor" },
   { id: "snow-hush", src: src("amb-snow-hush.ogg"), base: 0.5, weather: w => w.snow, bus: "outdoor" },
   { id: "room-house", src: src("amb-room-house.ogg"), base: 0.5, envs: { house: 1 }, bus: "interior" },
@@ -357,7 +359,8 @@ export const BEDS: readonly BedLayer[] = [
 
 /** The details (spec section 2, "Details"): short one-shots on their own random clocks. */
 export const DETAILS: readonly DetailLayer[] = [
-  { id: "gull", srcs: [1, 2, 3, 4, 5, 6].map(n => src(`det-gull-${n}.ogg`)), gain: 0.35, every: [12, 35], envs: { wharf: 1, beach: 1, sea: 0.6 }, curve: "ACTIVITY", damp: { rain: 0.4 }, bus: "outdoor" },
+  { id: "gull", srcs: [1, 2, 3, 4, 5, 6].map(n => src(`det-gull-${n}.ogg`)), gain: 0.35, every: [12, 35], envs: { wharf: 1, sea: 0.6 }, curve: "ACTIVITY", damp: { rain: 0.4 }, bus: "outdoor" },
+  { id: "gull-beach", srcs: [1, 2, 3, 4, 5, 6].map(n => src(`det-gull-${n}.ogg`)), gain: 0.55, every: [5, 14], envs: { beach: 1 }, curve: "ACTIVITY", damp: { rain: 0.4 }, bus: "outdoor" },
   { id: "songbird", srcs: ["thrush-1", "thrush-2", "thrush-3", "robin-1", "robin-2", "robin-3", "wcsparrow-1", "wcsparrow-2", "songsparrow-1", "songsparrow-2", "junco-1", "junco-2", "chickadee-1", "towhee-1", "bellingham-1"].map(b => src(`det-song-${b}.ogg`)), gain: 0.3, every: [8, 24], envs: { meadow: 1, forest: 1 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.2, snow: 0.5 }, bus: "outdoor" },
   { id: "finch", srcs: ["house-1", "house-2", "house-3", "house-4", "sparrow-1", "sparrow-2", "sparrow-3"].map(b => src(`det-finch-${b}.ogg`)), gain: 0.25, every: [6, 18], envs: { plaza: 1 }, curve: "ACTIVITY", season: "BIRDS", damp: { rain: 0.2, snow: 0.5 }, bus: "outdoor" },
   { id: "farbird", srcs: [1, 2, 3, 4, 5, 6, 7, 8].map(n => src(`det-farbird-${n}.ogg`)), gain: 0.22, every: [16, 45], envs: { ruins: 1 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.2, snow: 0.5 }, bus: "outdoor" },
@@ -387,7 +390,7 @@ function dampFactor(damp: Damp | undefined, w: WeatherMix): number {
 
 function pointFalloff(point: Point, x: number, z: number): number {
   const t = clamp01((Math.hypot(x - point.x, z - point.z) - point.r0) / (point.r1 - point.r0));
-  return (1 - t) ** 2;
+  return (1 - t) ** (point.pow ?? 2);
 }
 
 /** The environment term: outdoor weights, the water or shore field, a point's falloff, or one indoors. */
@@ -483,11 +486,14 @@ export function remixFrame(input: RemixInput): RemixFrame {
     let factor = indoor ? envFactor(bed, input) : layerStrength(bed, input);
     if (bed.crowd) factor *= crowdMix(input.crowd)[bed.crowd];
     if (bed.pauses) factor *= chorusGate(input.t);
+    // Indoors only the rain comes through (David, round 3: "no outside sound coming in like water, maybe rain sound is fine but very faint").
+    if (!indoor && !bed.heardIndoors) factor *= 1 - input.interiorness;
     beds[bed.id] = clamp01(bed.base * factor);
   }
   const details: Record<string, number> = {};
   for (const detail of DETAILS) {
-    const s = clamp01(layerStrength(detail, input));
+    let s = clamp01(layerStrength(detail, input));
+    if (detailBus(detail, input.interior) === "outdoor") s *= 1 - input.interiorness;
     details[detail.id] = s < 0.05 ? 0 : s;
   }
   const i = input.interiorness;
@@ -497,7 +503,7 @@ export function remixFrame(input: RemixInput): RemixFrame {
   return {
     beds,
     details,
-    outdoorGain: 1 + (0.25 - 1) * i,
+    outdoorGain: 1 + (0.18 - 1) * i,
     outdoorLowpass: logLerp(Math.min(logLerp(18000, 9000, input.weather.fog), logLerp(18000, 7000, input.weather.snow)), 700, i),
     interiorGain: i,
     interior: input.interior,
@@ -535,7 +541,7 @@ export const DEMO_SPOTS: Record<OutdoorEnv, { x: number; z: number }> = {
   beach: { x: 3, z: 102 },
   sea: { x: 3, z: 130 },
   wharf: { x: 85, z: 46 },
-  plaza: { x: 30, z: 50 },
+  plaza: { x: 30, z: 61 },
   meadow: { x: -60, z: -48 },
   forest: { x: 36, z: -8 },
   mountain: { x: 1, z: -47 },

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The ambient remix's birds from real CC0 field recordings (round 3; David: "isolate the bird sound").
 
-  python3 -I art/audio/birds_r3.py <downloads dir>          cut, clean and master every file in CUTS
+  python3 -I art/audio/birds_r3.py <downloads dir> [--only=<prefix>]   cut, clean and master the files in CUTS
   python3 -I art/audio/birds_r3.py <downloads dir> --credits print the CREDITS.md rows
 
 The downloads are the Freesound high-quality previews (Ogg Vorbis 192 kbps, 44.1 or 48 kHz, full band) of the
@@ -53,7 +53,8 @@ SOURCES = {
     "818829": ("Sandy-Ogilvie", "Herring Gulls overhead", "https://freesound.org/people/Sandy-Ogilvie/sounds/818829/", "August 7th, 2025"),
 }
 
-# (file, source id, start s, seconds, high-pass Hz, "one" | "far" | "bed"). Dropped after the spectrogram check (the
+# (file, source id, start s, seconds, high-pass Hz, "one" | "far" | "gull" | "bed"; a gull is a one-shot whose
+# background is also gated out, clean_bed.denoise_profile). Dropped after the spectrogram check (the
 # bird under the noise): the Lost Coast thrush, a garden sparrow (511849), the noisy distant chickadee (568804), a
 # Rocky Mountain phrase (288899), the Heceta beach gull (792315, surf only), one oystercatcher take (400068) and the Alaskan
 # sandpipers (854132, the
@@ -81,12 +82,12 @@ CUTS = [
     ("det-finch-sparrow-1", "404663", 3.7, 3.5, 2000, "one"),
     ("det-finch-sparrow-2", "404663", 10.6, 3.0, 2000, "one"),
     ("det-finch-sparrow-3", "670176", 4.2, 3.5, 2000, "one"),
-    ("det-gull-1", "818829", 6.4, 3.5, 500, "one"),
-    ("det-gull-2", "818829", 56.2, 3.5, 500, "one"),
-    ("det-gull-3", "818829", 101.1, 3.5, 500, "one"),
-    ("det-gull-4", "331685", 5.8, 3.5, 500, "one"),
-    ("det-gull-5", "331685", 17.4, 3.5, 500, "one"),
-    ("det-gull-6", "524269", 1.5, 3.2, 600, "one"),
+    ("det-gull-1", "818829", 6.4, 3.5, 700, "gull"),
+    ("det-gull-2", "818829", 56.2, 3.5, 700, "gull"),
+    ("det-gull-3", "818829", 101.1, 3.5, 700, "gull"),
+    ("det-gull-4", "331685", 5.8, 3.5, 700, "gull"),
+    ("det-gull-5", "331685", 17.4, 3.5, 700, "gull"),
+    ("det-gull-6", "524269", 1.5, 3.2, 700, "gull"),
     ("det-shore-oyster-1", "348211", 17.4, 3.0, 1500, "one"),
     ("det-shore-killdeer-1", "572732", 6.3, 4.2, 1500, "one"),
     ("det-shore-killdeer-2", "572732", 24.0, 1.5, 1500, "one"),
@@ -109,13 +110,18 @@ def cut(src_dir, name, sid, start, seconds, hp, kind):
     af = f"atrim={start}:{start + seconds},asetpts=N/SR/TB,highpass=f={hp}:p=2,afftdn=nr=10:nf=-45:tn=1"
     if kind == "far":  # a close phrase heard from across the ruins: darker, with a little stone around it
         af += ",lowpass=f=4500:p=2,aecho=0.8:0.5:70|130:0.22|0.12"
-    if kind in ("one", "far"):
+    if kind in ("one", "far", "gull"):
         af += f",afade=t=in:d=0.02,afade=t=out:st={max(0.0, seconds - 0.12)}:d=0.12"
     raw = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", os.path.join(src_dir, f"{sid}.ogg"), "-af", af,
                           "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
     y = np.frombuffer(raw, np.float32).astype(np.float64).reshape(-1, 2)
     if kind == "bed":
         y = clean_bed.xfade(y, 3.0)
+    if kind == "gull":  # round 4: a second high-pass makes it 24 dB an octave under the calls, where the harbour hums
+        y = clean_bed.ffmpeg_filter(y, f"highpass=f={hp}:p=2", wrap_s=0)
+    if kind == "gull":  # round 4 (David: "gulls round 3 remove background hum"): the floor between calls gated out
+        y = clean_bed.denoise_profile(y, floor_db=-30, over=2.2)
+        y, _ = clean_bed.notch_tones(y)
     wav = os.path.join(src_dir, f"{name}.wav")
     clean_bed.write_wav(y, wav)
     out = os.path.join(OUT, name + ".ogg")
@@ -135,8 +141,10 @@ def main():
             author, title, page, date = SOURCES[sid]
             print(f"| {', '.join(files)} | [{title}]({page}) | {author} | {date} | CC0 |")
         return
+    only = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--only=")), "")
     for c in CUTS:
-        print(c[0], json.dumps(cut(src_dir, *c)))
+        if c[0].startswith(only):
+            print(c[0], json.dumps(cut(src_dir, *c)))
 
 
 if __name__ == "__main__":
