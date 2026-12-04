@@ -26,7 +26,7 @@ LOG = os.path.join(ROOT, "art/audio/gen_ambient.log.tsv")  # round 1; main() poi
 API = "https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128"
 SUB = "https://api.elevenlabs.io/v1/user/subscription"
 MODEL = "eleven_text_to_sound_v2"
-CAPS = {1: 15000, 2: 12000}
+CAPS = {1: 15000, 2: 12000, 3: 3000}
 ENV = dict(os.environ)
 
 SOUNDS = [
@@ -110,6 +110,13 @@ SOUNDS_R2 = [
      "prompt": "A single chaffinch singing its cheerful descending rattling song twice from a branch in a quiet wood, natural field recording. No other birds."},
     {"id": "det-songbird-thrush", "kind": "detail", "seconds": 8, "loop": False,
      "prompt": "A single song thrush singing bright short phrases, each repeated two or three times, from a treetop in a quiet garden in the evening, natural field recording. No other birds."},
+]
+
+# Round 3 (David, round 2 marks: the light rain alone "sounds like heavy rain now"): a sparser drizzle. The birds come
+# from CC0 field recordings this round (art/audio/birds_r3.py), not from here.
+SOUNDS_R3 = [
+    {"id": "amb-rain-light-r3", "kind": "bed", "seconds": None, "loop": True,
+     "prompt": "Field recording of a light, sparse drizzle in a quiet garden: scattered single raindrops pattering softly on leaves and a wooden porch roof, gentle and slow, with small gaps between the drops, a soft low warm tone. No downpour, no wind, no thunder, no hiss, no gutters."},
 ]
 
 # The beds' chosen takes and extra EQ (the review's spectrogram picks). --finish filters the raw into a 48 kHz stereo
@@ -223,10 +230,8 @@ def run_finish():
 # replaced), cleaned by clean_bed.py, summed with the layer's gain in dB, then mastered. "Few people" rooms layer the
 # round 1 room tone under the new take's sparse events (footsteps, page turns): alone, those takes are near silence.
 OLD = "/private/tmp/claude-501/-Users-DavidLiu/62203045-4999-4738-af95-c4357660b05d/scratchpad/r2a/old"
-RAIN_EQ = "highpass=f=110:p=2,highshelf=f=2500:g=-6,lowpass=f=7500:p=2,equalizer=f=700:t=o:w=1.8:g=6"
 FINISH_R2 = {
     # David: "rain 2 is good but theres a background buzz ... a lil crackly should sound deeper".
-    "amb-rain-light": {"layers": [("old:amb-rain-light.ogg", 0)], "decrackle": 1.8, "af": RAIN_EQ},
     "amb-insects-night": {"layers": [("old:amb-insects-night.ogg", 0)]},
     "amb-birds-morning": {"layers": [("amb-birds-morning-1.mp3", 0)], "xfade": 4},
     "amb-birds-afternoon": {"layers": [("amb-birds-afternoon-1.mp3", 0)]},
@@ -245,6 +250,11 @@ FINISH_R2 = {
     "amb-ruins-air": {"layers": [("old:amb-ruins-air.ogg", 0)]},
     "amb-village-murmur": {"layers": [("old:amb-village-murmur.ogg", 0)]},
     "amb-wharf-pilings": {"layers": [("old:amb-wharf-pilings.ogg", 0)]},
+    # Round 3 (David: the light rain alone "sounds like heavy rain now"): a sparse drizzle's drops, softened and darkened,
+    # over round 2's light rain 9 dB down as a faint wash. Each layer is levelled to -26 LUFS first.
+    "amb-rain-light": {"layers": [
+        ("amb-rain-light-r3-1.mp3", 0, {"decrackle": 4, "lufs": -26, "af": "lowpass=f=5000:p=2,highshelf=f=2000:g=-3,equalizer=f=600:t=o:w=2:g=6"}),
+        ("old:amb-rain-light-r2.ogg", -9, {"debuzz": False, "decrackle": 0, "lufs": -26})]},
     # Approved as is, but carrying the hum David called the buzz (17 and 16 dB): the notches only (coordinator's QA).
     "amb-rain-heavy": {"layers": [("old:amb-rain-heavy.ogg", 0)]},
     "amb-snow-hush": {"layers": [("old:amb-snow-hush.ogg", 0)]},
@@ -264,15 +274,22 @@ def run_finish_r2(only):
         if only and sid not in only:
             continue
         mix, notes = None, []
-        for name, gain_db in spec["layers"]:
+        for layer in spec["layers"]:
+            name, gain_db = layer[0], layer[1]
+            opts = {**spec, **(layer[2] if len(layer) > 2 else {})}
             path = os.path.join(OLD, name[4:]) if name.startswith("old:") else os.path.join(RAW, name)
             y = clean_bed.load(path)
-            if spec.get("debuzz", True):
+            if opts.get("debuzz", True):
                 y, rep = clean_bed.debuzz(y)
                 notes.append(f'{name} buzz {rep["worst_before"]}->{rep["worst_after"]} dB')
-            if spec.get("decrackle"):
-                y, rep = clean_bed.decrackle(y, spec["decrackle"])
+            if opts.get("decrackle"):
+                y, rep = clean_bed.decrackle(y, opts["decrackle"])
                 notes.append(f'decrackle {rep["frames_softened_per_s"]}/s')
+            if len(layer) > 2 and layer[2].get("af"):
+                y = clean_bed.ffmpeg_filter(y, layer[2]["af"])
+            if len(layer) > 2 and layer[2].get("lufs") is not None:
+                import sfxlib
+                y = y * 10 ** ((layer[2]["lufs"] - sfxlib.lufs(y, True)) / 20)
             y = y * 10 ** (gain_db / 20)
             mix = y if mix is None else mix[:min(len(mix), len(y))] + y[:min(len(mix), len(y))]
         if spec.get("af"):
@@ -308,7 +325,7 @@ def main():
     if args.round > 1:
         LOG = os.path.join(ROOT, f"art/audio/gen_ambient.r{args.round}.log.tsv")
     cap = CAPS[args.round]
-    sounds = SOUNDS if args.round == 1 else SOUNDS_R2
+    sounds = {1: SOUNDS, 2: SOUNDS_R2, 3: SOUNDS_R3}[args.round]
     only = {s for s in args.only.split(",") if s}
     os.makedirs(RAW, exist_ok=True)
     ENV["XI"] = read_key()
