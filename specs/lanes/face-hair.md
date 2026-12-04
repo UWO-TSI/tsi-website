@@ -33,7 +33,7 @@ Face and hair on her 2 m body come before the reflection creator. The creator-v2
 
 ## Status
 
-- **Pages 1 (the face) and 2 (the hair) approved; page 3 round 3 marked 2026-12-04 (glasses-3, glasses-today-3, hats-all-styles-3b approved); round 4 published at the same URL, stopped for David's marks** (see the page 3 round 4 section). origin/main d0fc558de (blindfold, flower crown, crystal circlet removed) is merged in. Page 1: https://claude.ai/artifact/HtS1NY67LVc9bmqKSAHPQS, page 2: https://claude.ai/artifact/GXcnEC6ffK34kNLQiTmr4H, page 3: https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm. Evidence `specs/evidence/face-hair/page-N/` (spec.json and the card webps are committed; index.html and the r* stills stay local).
+- **All three pages approved (page 3 round 4: every card approved by David, 2026-12-04). Lane wrapped for merge: origin/main merged in, gates run (see Wrap-up).** The clothes remodel is next, in a fresh lane (see Clothes remodel, handoff). origin/main d0fc558de (blindfold, flower crown, crystal circlet removed) is merged in. Page 1: https://claude.ai/artifact/HtS1NY67LVc9bmqKSAHPQS, page 2: https://claude.ai/artifact/GXcnEC6ffK34kNLQiTmr4H, page 3: https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm. Evidence `specs/evidence/face-hair/page-N/` (spec.json and the card webps are committed; index.html and the r* stills stay local).
 - **The module** ("look in, dressed body out"): `web/lib/game/character/herDress.ts` `HerDress(root, atlas)`, then `setLook(look)` and `update(dt, clip, motion)` each frame. One per drawn rig: it re-materials the rig it is given, so build it in the same memo as the rig (Strict Mode runs memos twice; a second memo dressed the same rig twice and showed the unused dress's white materials).
   - Skin: every part and the head take the look's skin colour (MATTE physical, as the face).
   - Face: today's painted face (face.ts slots, faceMaterial.ts shader) on her own `Head_Geo`, no shell, no seam. David's `Face_*` meshes hidden. Blink, talk, expressions as today; `keepFace` for players.
@@ -44,6 +44,8 @@ Face and hair on her 2 m body come before the reflection creator. The creator-v2
 - Not done yet: brows layer (face_v7 `brows`) is not drawn by faceSlots today, on any head; left as is. creator-v2 has not slotted the module in.
 
 ## David's decisions
+
+Page 3 round 4 marks (2026-12-04, relayed by the coordinator): every card approved, no notes: face-pieces-4, fixes-close-4, hats-all-styles-4a, hats-all-styles-4b, hats-before-after-4, hats-over-hair-4, hats-short-4. With the carried cards (glasses-3, glasses-today-3, close-dots, glasses-hair-a/b, hats-long, hats-volume, hats-buns, woven) all of page 3 is approved, so pages 1, 2 and 3 are all approved.
 
 Page 3 round 3 marks (2026-12-04, relayed by the coordinator), verbatim:
 - glasses-3, glasses-today-3, hats-all-styles-3b: approved.
