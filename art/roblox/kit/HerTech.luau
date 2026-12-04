@@ -91,8 +91,32 @@ end
 -- instead of strght forward or backward"): each arm is the gait's own (its swing counter to the legs, its elbow), its
 -- swing plane yawed SWING_YAW into the travel and carried up `armLift` of the chest's `lift` (all of it put the jog's
 -- forward pump at her chin once the chest was upright).
+-- Round 5 (David: "make the jog arm movement slightly less erratic"): the jog's arm snaps through its swing and holds
+-- at the ends, which read as jerky turned 45 degrees, so the jog strafe's arms are the gait's averaged over `smooth`
+-- seconds either side (a box filter: the snap spread out, the swing about a tenth smaller).
 local CHEST_YAW, SWING_YAW = 12, 45
-local HANG = { walk = { lift = 0, headLift = 0 }, jog = { lift = 40, armLift = 20, headLift = 22, reach = 0.58, hop = 0.5 } }
+local HANG = { walk = { lift = 0, headLift = 0 }, jog = { lift = 40, armLift = 20, headLift = 22, reach = 0.58, hop = 0.5, smooth = 0.06, len = L.clips.Jog.len } }
+-- A rotation made square again (its Y, the bone's line, kept).
+local function square(m)
+	local x, y = { m[1], m[4], m[7] }, K.unit({ m[2], m[5], m[8] })
+	x = K.unit(K.sub(x, K.scale(y, x[1] * y[1] + x[2] * y[2] + x[3] * y[3])))
+	local z = { x[2] * y[3] - x[3] * y[2], x[3] * y[1] - x[1] * y[3], x[1] * y[2] - x[2] * y[1] }
+	return { x[1], y[1], z[1], x[2], y[2], z[2], x[3], y[3], z[3] }
+end
+-- An arm of a looping gait at `t`: the upper arm's world turn and the elbow's and hand's angles, averaged over `win`
+-- seconds either side (7 samples) when `win` is set.
+local function armAt(base, len, t, sd, win)
+	local b = base(t)
+	if not win then return select(2, K.fk(b, sd .. "UpperArm")), copy(b[sd .. "LowerArm"]), copy(b[sd .. "Hand"]) end
+	local M, lo, hd = { 0, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }
+	for i = -3, 3 do
+		local q = base((t + win * i / 3) % len)
+		local R = select(2, K.fk(q, sd .. "UpperArm"))
+		for k = 1, 9 do M[k] += R[k] / 7 end
+		for k = 1, 3 do lo[k] += (q[sd .. "LowerArm"][k] or 0) / 7; hd[k] += (q[sd .. "Hand"][k] or 0) / 7 end
+	end
+	return square(M), lo, hd
+end
 local function strafeFix(strafe, base, sign, arms)
 	return function(t)
 		local p, b = strafe(t), base(t)
@@ -105,8 +129,9 @@ local function strafeFix(strafe, base, sign, arms)
 		p.Head = K.angles(mul(T3(Rch), mul(K.euler({ arms.headLift, 0, 0 }), select(2, K.fk(b, "Head")))))
 		for _, sd in { "Left", "Right" } do
 			local Rcl = select(2, K.fk(p, sd .. "Clavicle"))
-			p[sd .. "UpperArm"] = K.angles(mul(T3(Rcl), mul(yawM(SWING_YAW * sign), mul(K.euler({ arms.armLift or arms.lift, 0, 0 }), select(2, K.fk(b, sd .. "UpperArm"))))))
-			p[sd .. "LowerArm"], p[sd .. "Hand"] = copy(b[sd .. "LowerArm"]), copy(b[sd .. "Hand"])
+			local Rua, lo, hd = armAt(base, arms.len, t, sd, arms.smooth)
+			p[sd .. "UpperArm"] = K.angles(mul(T3(Rcl), mul(yawM(SWING_YAW * sign), mul(K.euler({ arms.armLift or arms.lift, 0, 0 }), Rua))))
+			p[sd .. "LowerArm"], p[sd .. "Hand"] = lo, hd
 		end
 		return p
 	end
@@ -120,7 +145,10 @@ local function yawOf(R) local f = K.app(R, { 0, 0, 1 }); return math.deg(math.at
 -- The shoulders (round 4, David: "walk back needs to move shoulders more like right shoulder bit forward adn left, same
 -- with runnign back, the shoulder needs to move naturally"): the chest yaws a further `twist` times her hips' own yaw
 -- (the gait's, so it follows the stride, the shoulder opposite the leading leg forward); the head keeps its facing.
-local function reversed(base, len, lean, twist)
+-- `armLift` (round 5, David: "jogging back arm movement too much ... make it the same arm movement as jogging forward"):
+-- the arms then keep the gait's own swing in the world, turned with the extra twist and carried up only `armLift` of
+-- the chest's uprighting (the jog's 56 degree lean brought to about 10), as the jog strafe does.
+local function reversed(base, len, lean, twist, armLift)
 	return function(t)
 		local b = base(len - t)
 		local legs = {}
@@ -142,6 +170,12 @@ local function reversed(base, len, lean, twist)
 		local ut = K.angles(mul(mul(T3(Rlt), mul(yawM(twist * yawOf(Rlt)), Rch)), T3(Rsc)))
 		p.UpperTorso = { ut[1], ut[2], ut[3] }
 		p.Head = K.angles(mul(T3(select(2, K.fk(p, "Chest"))), Rhd))
+		if armLift then
+			for _, sd in { "Left", "Right" } do
+				local Rcl = select(2, K.fk(p, sd .. "Clavicle"))
+				p[sd .. "UpperArm"] = K.angles(mul(T3(Rcl), mul(yawM(twist * yawOf(Rlt)), mul(K.euler({ armLift, 0, 0 }), select(2, K.fk(b, sd .. "UpperArm"))))))
+			end
+		end
 		for _, sd in { "Left", "Right" } do
 			local g = legs[sd]
 			K.leg(p, sd, g[1], g[2], g[3])
@@ -470,8 +504,8 @@ T.clips = {
 	StrafeR = { loop = true, len = W, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Walk.fn, -1, HANG.walk.lift), L.clips.Walk.fn, -1, HANG.walk) },
 	StrafeJogL = { loop = true, len = J, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Jog.fn, 1, HANG.jog.lift, { len = J, reach = HANG.jog.reach, hop = HANG.jog.hop }), L.clips.Jog.fn, 1, HANG.jog) },
 	StrafeJogR = { loop = true, len = J, step = 1 / 60, steady = true, fn = strafeFix(turned(L.clips.Jog.fn, -1, HANG.jog.lift, { len = J, reach = HANG.jog.reach, hop = HANG.jog.hop }), L.clips.Jog.fn, -1, HANG.jog) },
-	WalkBack = { loop = true, len = W, step = 1 / 60, steady = true, fn = reversed(L.clips.Walk.fn, W, 8, 2.5) },
-	JogBack = { loop = true, len = J, step = 1 / 60, steady = true, fn = reversed(L.clips.Jog.fn, J, 13, 1.35) },
+	WalkBack = { loop = true, len = W, step = 1 / 60, steady = true, fn = reversed(L.clips.Walk.fn, W, 8, 1.2) },
+	JogBack = { loop = true, len = J, step = 1 / 60, steady = true, fn = reversed(L.clips.Jog.fn, J, 13, 0.47, 28) },
 	Dash = dashClip(DASH_KEYS, L.clips.Run.fn(0)),
 	DashB = dashClip(BACK_KEYS, L.NEUTRAL),
 	DashL = dashClip(LEFT_KEYS, L.NEUTRAL),
