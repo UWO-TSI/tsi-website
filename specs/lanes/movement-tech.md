@@ -108,8 +108,14 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
 
 ## Status
 
-- **Round 3 (page 3) in progress** (2026-12-04). Head: see `git log` (8c3ea8e50 jog strafes stood up, 9ff7c781d arms,
-  strafes re-derived, slide smoke; merges 7f167be8b of game/movement a4e72361f and 11026a1df of f7fc021e8).
+- **Page 3 published** (2026-12-04): https://claude.ai/artifact/7AawkjQCg2VjPoiMmZBx79 (capabilities db and comments,
+  marks in `approvals`; cards slide-3, strafe-3, plus dash-set-2, lock-camera and crouch carried as approved). Built with
+  mkpage.py from scratch `mt/page3src/spec.json`; its clips and stills are in scratch `mt/page3src` (never committed).
+  The coordinator passed QA on the stills (after two fixes: the jog side-shuffle and the pulled-back slide shot).
+  Awaiting David.
+- **Head:** see `git log` (63d872f79 slide shot, the jog side-shuffle commit before it, ba2114167 smoke step, 8c3ea8e50
+  jog strafes stood up, 9ff7c781d arms, strafes re-derived, slide smoke; merges 7f167be8b of game/movement a4e72361f
+  and 11026a1df of f7fc021e8).
 - **Merged game/movement** at f7fc021e8 (Raiden's walk 1.46 stride, played at 1.8 m/s; the jog Raiden's run, 7.5
   stride, at 5.3 m/s). Conflicts: BodyAnims (HerRaiden now inside HerLoco), mods.sh, Character (`gaits` plus
   `directional`), ModelBody (MODEL_BODY_GAIT; STRIDES: strafes 1.46, jog strafes and JogBack 7.5, CrouchWalk keeps the
@@ -118,6 +124,10 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
   13, back 3, sway 6 timed to the gait's own arm swing, elbow 14; jog 14, 2, 10, 30), hands in line; no guard, no
   cross-body swing. Chest and head as round 2. The jog leans 56 deg (hips and chest), so the jog strafes get `lift` 40
   (hips before the legs are re-solved, chest by the same) and `headLift` 22: 16 deg lean, head 3 to 10 down.
+- **Jog strafes are a side-shuffle** (coordinator: the turned jog split her legs "like a jumping jack"): `turned`'s
+  `shuffle` scales each foot's reach along the travel from the hips by `reach` 0.58 (spread 4.23 to 2.45 studs) and the
+  hips' and feet's rise over their lowest by `hop` 0.5; stride 7.5 x 0.58 (`T.stride`, ModelBody STRIDES), so at 5.3
+  m/s the rate is 1.22. The knee pole comes from the gait's own foot (from the scaled one it flipped the leg 180 deg).
 - **Re-derived:** StrafeL/R and WalkBack from the approved walk; StrafeJogL/R and JogBack from the 5.3 jog.
   CrouchWalk, Dash and the slide clips keep their committed (approved) rbxmx: the local export now writes them about
   1 deg different (HerLoco's new run feeds them). **Coordinator (2026-12-04): the Studio sync carries the committed,
@@ -127,9 +137,12 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
   wet sand 0.75, snow 0.85, stone and boards 0.75 at 0.95, water none; the first values, 0.4 and 0.55, barely read
   on the paving). DeepSeek worker, 2 rounds (one a redo after the
   worktree was deleted by another lane's script), brain-reviewed.
-- **In game:** `mt-sprintslide` (new: a dash, the sprint held, the slide at about 9 m/s; Shift alone tops out at the
-  5.3 jog, so `mt-slide` only slides 1.7 m now), `mt-dashslide` (16 m/s), `mt-strafe` (lock on, walk and Shift jog).
-- **Self-QA:** her-pops StrafeL/R 9 (Walk 8), StrafeJogL/R 64/62 at rate 1 (the Jog itself 53; the lower leg);
+- **In game:** `mt-sprintslide-s` (the page's shot: a dash, the sprint held 0.2 s, a 0.55 s slide on the wide paving,
+  the camera south, pulled back and raised over the grass: dist 5.2, h 3; trimmed to 1.45 s and the bottom strip cropped,
+  where a resident walked past). `mt-sprintslide` (the low camera), `mt-dashslide` (16 m/s), `mt-strafe` (lock on, walk
+  and Shift jog). Shift alone tops out at the 5.3 jog, so `mt-slide` only slides 1.7 m now. From the north side the
+  plaza's lamps, benches and walls block the shot.
+- **Self-QA:** her-pops StrafeL/R 9 (Walk 8), StrafeJogL/R 31 at rate 1 (the Jog itself 53);
   no leg misses; ankles within 0.11 studs of the gait's.
 - Gates: tsc clean, eslint clean on changed files, vitest movement/character/net/perf 415 passed (RodAura's 3 failures
   predate this lane).
@@ -139,10 +152,9 @@ Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
 
 ## Next
 
-1. Send the coordinator the stills (strafes before and after, in-game slide and strafe), then publish page 3 (cards
-   slide-3, strafe-3; carry dash-set-2, crouch and lock-camera as approved).
-2. When the coordinator hands over tethos-kit (second in the queue): re-sync `ReplicatedStorage.MovementTech.HerTech` and
-   `ServerStorage.RBX_ANIMSAVES.MovementTech` as in round 1 (a temporary `MovementTech._build` folder, check key and
+1. Wait for David's page 3 marks (the coordinator relays them). Redo cards per his marks; republish with new card ids.
+2. When the coordinator hands over tethos-kit (second in the queue): re-sync `ReplicatedStorage.MovementTech.HerTech`
+   and `ServerStorage.RBX_ANIMSAVES.MovementTech` as in round 1 (a temporary `MovementTech._build` folder, check key and
    pose counts against the local export, remove the build folder). For CrouchWalk, Dash and the slide set, load the
    committed rbxmx files, not clips built from HerTech's source (about 1 deg drift).
 
