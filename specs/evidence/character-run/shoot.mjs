@@ -314,6 +314,124 @@ Object.assign(SESSIONS, {
     { teleport: [23.5, 48.5, PI / 2] }, { wait: 1500 }, ...near("pg3-idle", 0.5, 3.6, 1.6, 1.0), ...near("pg3-idle-side", 1.57, 3.6, 1.6, 1.0)] },
 });
 
+// Lane movement page 1: the run 1:1 to David's reference and the jog, played by the game at speed / stride (ModelBody
+// STRIDES): in place at 7.4 and 12 u/s on a side camera, then walked and sprinted on the follow camera.
+Object.assign(SESSIONS, {
+  "mv1-loco": { jpg: true, q: P1, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: 4.6, off: PI / 2, h: 1.2, look: 0.9 } }, { wait: 800 }, { clip: "mv1-cycles-side" },
+    { wait: 1000 }, { force: { speed: 7.4 } }, { wait: 2600 }, { force: { speed: 12 } }, { wait: 2600 }, { force: null }, { wait: 1500 }, { clip: null },
+    { teleport: [30, 40, 0] }, { cam: null }, { orbit: { yaw: 0, zoom: 0.6 } }, { wait: 1500 }, { clip: "mv1-play" },
+    { wait: 1000 }, { keys: [["w", 2200]] }, { wait: 500 }, { keys: [["w+Shift", 2600]] }, { wait: 1200 }, { clip: null },
+  ] },
+});
+
+// Lane movement page 2: her sprint start and stop and the skid, played by the game (ClipRig transition), on a side
+// camera at a fixed angle that follows her, on 20 m of open ground: a sprint from standing and let go, a walk into a
+// sprint and let go, a sprint turned back. Each run is traced (speed, S sprint held, A her start or stop playing).
+Object.assign(SESSIONS, {
+  "mv2-startstop": { jpg: true, q: P1, steps: [
+    { teleport: [23.5, 48.5, PI] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, world: true, dist: 4.2, off: -PI / 2, h: 1.0, look: 0.9 } }, { wait: 1200 }, { clip: "mv2-start-stop" },
+    { wait: 800 }, { traceOn: true }, { keys: [["a+Shift", 1500]] }, { wait: 1500 }, { traceOff: true }, { clip: null },
+    { teleport: [23.5, 48.5, PI] }, { wait: 1500 }, { clip: "mv2-walk-sprint-stop" },
+    { wait: 600 }, { traceOn: true }, { keys: [["a", 600], ["a+Shift", 1100]] }, { wait: 1500 }, { traceOff: true }, { clip: null },
+    { teleport: [23.5, 48.5, PI] }, { wait: 1500 }, { clip: "mv2-skid" },
+    { wait: 600 }, { traceOn: true }, { keys: [["a+Shift", 1000], ["d+Shift", 700]] }, { wait: 1200 }, { traceOff: true }, { clip: null },
+  ] },
+});
+
+// Lane movement page 1 round 2: her three gaits by speed (clips.ts locomotion): in place on a side camera at the walk
+// (7.4), Shift's jog (12) and a dash's sprint (16, with the smear), then played on 20 m of open ground: a walk, a Shift
+// jog let go, a jog into two chained dashes (the sprint) let go into the stop. Each run is traced.
+const MV3_RUN = [{ teleport: [23.5, 48.5, PI] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false }];
+const mv3Run = (clip, keys, dist = 4.2) => ({ jpg: true, vp: [960, 600], q: P1, steps: [...MV3_RUN,
+  { cam: { rel: true, world: true, dist, off: -PI / 2, h: 1.0, look: 0.9 } }, { wait: 1500 }, { clip },
+  { wait: 600 }, { traceOn: true }, { keys }, { wait: 1500 }, { traceOff: true }, { clip: null }] });
+Object.assign(SESSIONS, {
+  "mv3-cycles": { jpg: true, vp: [960, 600], q: P1, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: 4.6, off: PI / 2, h: 1.2, look: 0.9 } }, { wait: 1500 }, { clip: "mv3-cycles-side" },
+    { wait: 800 }, { force: { speed: 7.4 } }, { wait: 2200 }, { force: { speed: 12 } }, { wait: 2200 }, { force: { speed: 16 } }, { wait: 2200 },
+    { force: null }, { wait: 1200 }, { clip: null },
+  ] },
+  // One clip a page load: the context's video drops frames under load, so a clip is cut close to the video's end.
+  "mv3-walk": mv3Run("mv3-walk", [["a", 2200]]),
+  "mv3-jog": mv3Run("mv3-jog", [["a+Shift", 1600]]),
+  "mv3-dash": mv3Run("mv3-dash-sprint-stop", [["a+Shift", 200], ["a+Shift+q", 80], ["a+Shift", 420], ["a+Shift+q", 80]], 3.4),
+});
+
+// Lane movement page 2: Raiden's retargeted gaits played by the game (?bodybase=raiden: RaidenWalk as her Walk,
+// RaidenRun as her Jog and Run, at their own ground speeds), and her jump set (the wind-up, the double jump's flip, the
+// sprint's hands-up leap, the landing), each one clip a page load on the side camera that follows her, the double jump
+// also on the follow camera (its camera drop and the landing shake are the follow camera's).
+const mv4 = (clip, keys, q = P1, dist = 4.2, h = 1.0, look = 0.9, off = -PI / 2) => ({ jpg: true, vp: [960, 600], q, steps: [...MV3_RUN,
+  { cam: { rel: true, world: true, dist, off, h, look } }, { wait: 1500 }, { clip },
+  { wait: 600 }, { traceOn: true }, { keys }, { wait: 1600 }, { traceOff: true }, { clip: null }] });
+const RAIDEN = `${P1}&bodybase=raiden`;
+Object.assign(SESSIONS, {
+  "mv4-raiden-cycles": { jpg: true, vp: [960, 600], q: RAIDEN, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: 4.6, off: PI / 2, h: 1.2, look: 0.9 } }, { wait: 1500 }, { clip: "mv4-raiden-cycles-side" },
+    { wait: 800 }, { force: { speed: 7.4 } }, { wait: 2200 }, { force: { speed: 12 } }, { wait: 2200 }, { force: { speed: 16 } }, { wait: 2200 },
+    { force: null }, { wait: 1200 }, { clip: null },
+  ] },
+  "mv4-raiden-walk": mv4("mv4-raiden-walk", [["a", 2200]], RAIDEN),
+  "mv4-raiden-jog": mv4("mv4-raiden-jog", [["a+Shift", 1600]], RAIDEN),
+  "mv4-raiden-sprint": mv4("mv4-raiden-sprint", [["a+Shift", 200], ["a+Shift+q", 80], ["a+Shift", 420], ["a+Shift+q", 80]], RAIDEN, 3.4),
+  "mv4-jump": mv4("mv4-jump", [["Space", 250], ["", 1500], ["a", 400], ["a+Space", 250], ["a", 700]], P1, 6.0, 2.2, 1.9, PI / 2),
+  "mv4-double": mv4("mv4-double", [["Space", 320], ["", 30], ["Space", 90], ["", 1800], ["a", 300], ["a+Space", 320], ["a", 30], ["a+Space", 90], ["a", 700]], P1, 6.0, 2.4, 2.1, PI / 2),
+  "mv4-sprint-jump": mv4("mv4-sprint-jump", [["a+Shift", 300], ["a+Shift+q", 80], ["a+Shift", 120], ["a+Shift+Space", 250], ["a+Shift", 700]], P1, 6.0, 2.2, 1.8, PI / 2),
+  "mv4-double-follow": { jpg: true, vp: [960, 600], q: P1, steps: [...MV3_RUN, { cam: null }, { orbit: { yaw: 0, zoom: 0.6 } }, { wait: 1500 },
+    { clip: "mv4-double-follow" }, { wait: 600 }, { traceOn: true },
+    { keys: [["Space", 320], ["", 30], ["Space", 90], ["", 2000], ["a", 300], ["a+Space", 320], ["a", 30], ["a+Space", 90], ["a", 900]] },
+    { wait: 1500 }, { traceOff: true }, { clip: null }] },
+});
+
+// Lane movement page 3: her gaits (Raiden's walk at 1.8 and run as Shift's jog at 6.5, the round 2 sprint at 16 with the
+// smear) in place on the side camera, then on 20 m of open ground: a walk, a Shift jog from standing let go (the start
+// and the stop), a jog into chained dashes let go (the sprint's stop), a running jump that lands on her feet, and a jog
+// off the move lab's 1.5 m cliff (its drop-roll spot; the member world's level changes are slopes here) into the roll. One clip a page load, each traced.
+const mv5 = (clip, keys, at = [23.5, 48.5, PI], dist = 4.2, h = 1.0, look = 0.9, off = -PI / 2) => ({ jpg: true, vp: [960, 600], q: P1, steps: [
+  { teleport: at }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+  { cam: { rel: true, world: true, dist, off, h, look } }, { wait: 1500 }, { clip },
+  { wait: 600 }, { traceOn: true }, { keys }, { wait: 1800 }, { traceOff: true }, { clip: null }] });
+Object.assign(SESSIONS, {
+  "mv5-sprint": mv5("mv5-dash-sprint-stop", [["d+Shift", 700], ["d+Shift+q", 80], ["d+Shift", 450]], [8, 43, PI / 2], 4.0, 1.1, 0.9, PI),
+  "mv5-sprint-a": mv5("mv5-dash-sprint-stop-a", [["a+Shift", 700], ["a+Shift+q", 80], ["a+Shift", 450]], [8, 43, PI / 2], 4.0, 1.1, 0.9, PI),
+  "mv5-roll": { ...mv5("mv5-ledge-roll", [["a+Shift", 2000]], [5, -21, -PI / 2], 6.5, 1.4, 0.6, PI), path: "/lab/move", q: "body=girl" },
+  "mv5-cycles": { jpg: true, vp: [960, 600], q: P1, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: 4.6, off: PI / 2, h: 1.2, look: 0.9 } }, { wait: 1500 }, { clip: "mv5-cycles-side" },
+    { wait: 800 }, { force: { speed: 1.8 } }, { wait: 2400 }, { force: { speed: 6.5 } }, { wait: 2200 }, { force: { speed: 16 } }, { wait: 2200 },
+    { force: null }, { wait: 1200 }, { clip: null },
+  ] },
+  "mv5-walk": mv5("mv5-walk", [["a", 2600]]),
+  "mv5-jog": mv5("mv5-jog-start-stop", [["a+Shift", 2200]]),
+  "mv5-jump": mv5("mv5-running-jump", [["a+Shift", 1300], ["a+Shift+Space", 250], ["a+Shift", 1000]], [23.5, 48.5, PI], 5.2, 1.6, 1.3),
+});
+
+// Lane movement page 4: the running jump traced every frame (the clip she shows, the sim's mode, the long-jump flag, y
+// and vy): Shift and a held throughout; a tap of Space at the jog, Space held through the landing, two presses in a row.
+const mv6 = (clip, steps, at = [23.5, 48.5, PI], cam = { dist: 5.2, off: -PI / 2, h: 1.6, look: 1.3 }, more = {}) => ({ jpg: true, vp: [960, 600], q: P1, ...more, steps: [
+  { teleport: at }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+  { cam: { rel: true, world: true, ...cam } }, { wait: 1500 }, { clip }, { wait: 600 }, { eval: "window.__traceMs = 16" }, { traceOn: true },
+  ...steps, { traceOff: true }, { clip: null }] });
+Object.assign(SESSIONS, {
+  "mv6-jumptrace": mv6("mv6-jumptrace", [{ down: "a+Shift" }, { wait: 2000 }, { keys: [["Space", 120]] }, { wait: 1300 }, { keys: [["Space", 700]] }, { wait: 1300 },
+    { keys: [["Space", 100], ["", 250], ["Space", 100]] }, { wait: 1300 }, { up: "Shift+a" }, { wait: 1000 }]),
+  "mv6-jog": mv5("mv6-jog", [["a+Shift", 2600]]),
+  "mv6-runjump": mv6("mv6-runjump", [{ down: "a+Shift" }, { wait: 1800 }, { keys: [["Space", 160]] }, { wait: 1600 }, { up: "Shift+a" }, { wait: 800 }]),
+  "mv6-highjump": mv6("mv6-highjump", [{ wait: 1000 }, { keys: [["Space", 1100]] }, { wait: 1800 }], [23.5, 48.5, PI], { dist: 7.5, off: -PI / 2, h: 2.4, look: 2.0 }),
+  "mv6-roll": { ...mv5("mv6-roll", [["a+Shift", 2600]], [5, -21, -PI / 2], 6.5, 1.4, 0.6, PI), path: "/lab/move", q: "body=girl" },
+  "mv6-sprint": mv5("mv6-sprint", [["d+Shift", 700], ["d+Shift+q", 80], ["d+Shift", 450]], [8, 43, PI / 2], 4.0, 1.1, 0.9, PI),
+  // her sprint in place on the side camera, screenshots as fast as they come: some land on the smear frames
+  "mv6-smear": { jpg: true, vp: [960, 600], q: P1, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: 4.2, off: PI / 2, h: 1.1, look: 0.9 } }, { wait: 1500 }, { force: { speed: 16 } }, { wait: 1500 },
+    { burst: ["mv6-smear", 40] }, { force: null }] },
+});
+
 // Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the
 // wait, the yank, the reel, the catch held up), then an epic catch (the trophy: both arms up, the fish floating over
 // her head, the tag above it) on the follow camera.
@@ -503,7 +621,9 @@ for (const name of want) {
           // Frame off the body's own heading (the model group ModelBody turns), else the sim's facing.
           const g = b?.children[0]?.children[0], dir = g && new cam.position.constructor();
           if (g) g.getWorldDirection(dir);
-          const a = (g ? Math.atan2(dir.x, dir.z) : (s?.facing ?? 0)) + c.off;
+          // `world`: a fixed world angle that only follows her position (the input steers by this camera, so a heading-relative
+          // one would turn her in circles).
+          const a = c.world ? c.off : (g ? Math.atan2(dir.x, dir.z) : (s?.facing ?? 0)) + c.off;
           // Round the head (its bone, when the body has one) for close-ups; round the feet otherwise.
           let hx = p.x, hy = p.y + c.look, hz = p.z;
           if (c.head && b) { let hb = null; b.traverse(o => { if (!hb && /^head$/i.test(o.name)) hb = o; }); if (hb) { const q = new cam.position.constructor(); hb.getWorldPosition(q); hx = q.x; hy = q.y + c.head; hz = q.z; } }
@@ -536,8 +656,13 @@ for (const name of want) {
     else if ("play" in st) await page.evaluate(c => { window.__body.play = c; }, st.play);
     else if ("event" in st) await page.evaluate(([n, d]) => window.dispatchEvent(new CustomEvent(n, { detail: d })), st.event);
     else if ("wait" in st) await page.waitForTimeout(st.wait);
+    else if ("eval" in st) await page.evaluate(st.eval);
+    else if ("burst" in st) for (let i = 0; i < st.burst[1]; i++) await page.screenshot({ path: `${OUT}/${st.burst[0]}-${String(i).padStart(2, "0")}.jpg`, quality: 82 }); // as fast as it can
+    else if ("down" in st) for (const x of st.down.split("+")) await page.keyboard.down(x); // held across steps (keys releases between its presses)
+    else if ("up" in st) for (const x of st.up.split("+")) await page.keyboard.up(x);
     else if ("shot" in st) { await page.screenshot({ path: `${OUT}/${st.shot}.${S.jpg ? "jpg" : "png"}`, ...(S.jpg ? { quality: 82 } : {}) }); console.log(`${OUT}/${st.shot}`); }
     else if ("keys" in st) for (const [k, ms] of st.keys) {
+      if (!k) { await page.waitForTimeout(ms); continue; } // "" is a pause between presses
       const ks = k.split("+"); for (const x of ks) await page.keyboard.down(x); await page.waitForTimeout(ms); for (const x of ks.reverse()) await page.keyboard.up(x);
     }
     else if ("clip" in st) st.clip ? await startClip(st.clip) : await stopClip();
@@ -603,6 +728,9 @@ for (const name of want) {
     else if ("act" in st) await page.evaluate(() => window.dispatchEvent(new CustomEvent("tsi:peaceful-act", { detail: { id: window.__gather } })));
     else if ("tripGo" in st) await page.evaluate(([a, b]) => window.__trip.start(a, b), st.tripGo);
     else if ("stamina" in st) await page.evaluate(v => { window.__move.sim.current.state.stamina = v; }, st.stamina);
+    // Her motion sampled every 50 ms between traceOn and traceOff (speed, the sprint flag, an authored start or stop, stamina).
+    else if ("traceOn" in st) await page.evaluate(() => { const t = window.__trace = []; window.__traceId = setInterval(() => { const m = window.__body, s = window.__move.sim.current.state; t.push(`${m.speed.toFixed(1)}${m.sprint ? "S" : ""}${m.authored ? "A" : ""}${s.winded ? "W" : ""}${s.long ? "L" : ""}${s.mode === "ground" ? "" : ":" + s.mode}${window.__bodyClip ? "[" + window.__bodyClip + "]" : ""}@${s.x.toFixed(1)},${s.z.toFixed(1)}${s.mode === "ground" ? "" : ",y" + s.y.toFixed(2) + ",vy" + s.vy.toFixed(1)}`); }, window.__traceMs ?? 50); });
+    else if ("traceOff" in st) console.log(`[${name}] trace`, await page.evaluate(() => { clearInterval(window.__traceId); return window.__trace.join(" "); }));
     else if ("fish" in st) {
       // One real cast (site-island-clip/island-film.mjs): the reel bot holds while the fish is ahead of the window.
       await page.evaluate(() => {
@@ -750,12 +878,15 @@ for (const name of want) {
       await stopClip();
     }
   }
-  const vid = video ? await page.video().path() : null;
+  const vid = video ? await page.video().path() : null, tEnd = (Date.now() - t0) / 1000;
   await ctx.close();
+  // The video starts with the context, before the page's clock (t0), by a few seconds that grow with the machine's load:
+  // it ends at the close, so its length less the page's time is that lead.
+  const lead = vid ? Math.max(0, Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", vid]).stdout) - tEnd) : 0;
   for (const c of clips) {
-    const r = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-ss", String(c.from), "-to", String(c.to), "-i", vid, "-vf", "scale=960:-2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26", "-an", "-movflags", "+faststart", `${OUT}/${c.name}.mp4`]);
+    const r = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-ss", String(c.from + lead), "-to", String(c.to + lead), "-i", vid, "-vf", "scale=960:-2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26", "-an", "-movflags", "+faststart", `${OUT}/${c.name}.mp4`]);
     console.log(`${OUT}/${c.name}.mp4 ${r.status}`);
   }
-  if (vid) rmSync(vid, { force: true });
+  if (vid && !process.env.KEEPVID) rmSync(vid, { force: true });
 }
 await browser.close();

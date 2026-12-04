@@ -22,10 +22,38 @@ import { gltfsOf } from "@/lib/game/gltfsOf";
 import { loadFacePage, prepareFaceAtlas } from "@/lib/game/character/faceMaterial";
 import { HerDress, herHeadParts, todaysHead } from "@/lib/game/character/herDress";
 import { BODY_MATERIAL, CHARACTER_SCALE, ClipRig, COLOUR, HAIR, HeldGear, type HeldView, type WeaponView } from "./Character";
+import { LimbSmear } from "./limbSmear";
 
 export const MODEL_BODY_HEIGHT = 2.07;
 /** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
 export const MODEL_BODY_RADIUS = 0.26;
+/**
+ * Her jump (lane movement page 2; David's page 3 mark: "longer airtime and hover in air longer before landing"): higher,
+ * slower to the top, a longer float at the apex while the button is held, a gentler fall. Page 2 marks (2026-11-29):
+ * "no double jump yet" (airJumps 0; the double jump stays in the sim behind the flag), "roll only if falling from higher
+ * level" (rollBelow: 1 m under where she left the ground, half the smallest step between the world's levels, the deck
+ * at 1 and the village at 3; a running jump on level ground lands on her feet). Laid over the movement tuning for her
+ * body only (PlayerAvatar), as her collision column is.
+ *
+ * Page 3 marks (2026-12-04, jump-3: "allow jump to jump higher and float in the air air time more ... jump while running is
+ * buggy"): with Space held the apex 1.78 to 2.55 m, the airtime 1.2 to 2.0 s and the float (rising or falling under
+ * apexHangSpeed, gravity at apexHangGravity) 0.72 to 1.42 s; a tap still cuts it short. Her Shift jog is the sim's sprint,
+ * so every jog jump was a long jump (0.5 m, 0.37 s in the air, the arms-up AirFast): her long jump now starts at 0.92 of
+ * the round 2 sprint (16 m/s, longJumpAt 2.78 of her jog) and goes as high as her jump. roll-3 ("needs to be completely
+ * remade"): her roll 0.85 s (HerLoco Roll 0.9 s, the time her body takes to roll the distance her landing speed
+ * carries her; the last of it is the rise into the run).
+ */
+export const MODEL_BODY_JUMP = {
+  jumpHeight: 1.75, jumpApexTime: 0.4, fallGravity: 1.1, apexHangSpeed: 2.6, apexHangGravity: 0.16,
+  longJumpAt: 2.78, longJumpHeight: 1.75, longJumpApexTime: 0.4, airJumps: 0, rollBelow: 1, rollTime: 0.85,
+} as const;
+/**
+ * Her gait speeds (lane movement page 3; David: "walk slowed and normal strides", "raiden run slowed down should be
+ * jog"): Raiden's walk at an ordinary walk (1.8 m/s, rate 1.23 of its own 1.46) and his run as the Shift jog. Page 3
+ * mark (2026-12-04, jog-3: "should still slow down a bit more"): the jog 6.5 to 5.3 m/s, rate 0.71 of its own 7.5 (3 steps
+ * a second, the feet planted). Today's walk is 7.4 and Shift 12. The sneak keeps today's 0.3 of a walk. Her body only.
+ */
+export const MODEL_BODY_GAIT = { walkSpeed: 1.8, sneakSpeed: 0.54, sprintSpeed: 5.3 } as const;
 /**
  * What she holds against today's size in the world (lane body-2m phase 3, audit item 4: 1.3 to 1.5x; David 2026-11-28:
  * "the fishing rod and tools need to be bigger in the avatars hand"; pages 2 and 3: "even bigger by 10%" twice, so 1.7): the rod (with its own ROD_SCALE), net, shovel,
@@ -53,14 +81,14 @@ if (DEV_BODY) Object.assign(bodyBag, { Pickup: 2.25, Forage: 2.25 });
 /**
  * Dev evidence hooks (lane body-2m): ?bodyheld=<tool key> puts that tool in her hand and ?bodyleaf=1 gives her the leaf
  * (?bodyleafold=1: today's leaf, scaled up, to compare);
- * window.__body is her motion (set `play` for a one-shot) and window.__bodyForce is laid over it every frame (a pose,
- * a move, the leaf's size).
+ * window.__body is her motion (set `play` for a one-shot), window.__bodyClip the clip she shows, and window.__bodyForce
+ * is laid over it every frame (a pose, a move, the leaf's size).
  */
 const DEV_HELD = (() => {
   const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null, t = toolByKey(q?.get("bodyheld"));
   return { held: t ? { url: t.model, hold: t.kind } as HeldView : null, leaf: q?.get("bodyleaf") === "1", oldLeaf: q?.get("bodyleafold") === "1" };
 })();
-type DevWindow = { __body?: CharacterMotion; __bodyForce?: Partial<CharacterMotion> };
+type DevWindow = { __body?: CharacterMotion; __bodyForce?: Partial<CharacterMotion>; __bodyClip?: string | null };
 
 /**
  * Where each seat clip puts her seat above her feet (m): the lowest point of her hips and thighs (her back, lying) in
@@ -86,6 +114,11 @@ function measureSeats(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
   m.stopAllAction();
 }
 
+/**
+ * Her gaits' ground speed at rate 1 (m/s, art/roblox/kit/HerLoco.luau `L.stride`; feet planted): Walk and Jog are
+ * Raiden's walk and run (HerRaiden), Run the round 2 sprint (specs/movement/raiden-and-jump.md, page 3).
+ */
+const STRIDES = { Walk: 1.46, Jog: 7.5, Run: 16 } as const;
 /** Her crossfades: each clips.ts crossfade this many times as long, eased (ClipRig.fadeK): a 2 m body moves with weight. */
 const FADE_K = 1.6;
 /** After she sits or stands, her root eases onto the seat or off it (s, and its rate a second) instead of snapping there. */
@@ -122,13 +155,18 @@ function placeBody(e: Ease, g: THREE.Group, m: CharacterMotion, dt: number) {
   g.position.set(e.ox, e.lift, e.oz);
   g.rotation.y = e.yaw;
 }
+/** A dash on the ground plays her sprint through it, not today's stand-in Dash (the dash set, lane movement-tech, brings hers). */
+function groundDash(m: CharacterMotion) {
+  if (m.play === "Dash" && !m.move) m.play = null;
+}
 function spring(s: Spring, to: number, dt: number) {
   s.v += (SPRING_K * (to - s.x) - SPRING_C * s.v) * dt;
   s.x += s.v * dt;
   return s.x;
 }
 /**
- * Follow-through laid over the clip (after the mixer): the chest lags a start and carries on over a stop, banks into a
+ * Follow-through laid over the clip (after the mixer): the chest lags a start and carries on over a stop (not over her
+ * sprint start and stop, which carry their own), banks into a
  * turn, and the head looks into it; all spring back as she settles. Turning on the move (page 2 walk note, David
  * 2026-11-28: "slight refinement for turning"), her whole body leans into the curve from the feet as well, the chest a
  * little more, so she rounds it instead of pivoting upright. Off in a seat. The last frame's offsets come off
@@ -140,7 +178,8 @@ function unFollow(e: Ease, root: THREE.Object3D) {
   if (!chest || !head) return;
   chest.quaternion.copy(e.chest); head.quaternion.copy(e.head);
 }
-function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: number) {
+function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: number, clip: ClipName | null) {
+  m.authored = clip === "RunStart" || clip === "RunStopL" || clip === "RunStopR";
   const [chest, head] = followBones(e, root);
   if (!chest || !head) return;
   e.chest.copy(chest.quaternion); e.head.copy(head.quaternion);
@@ -148,7 +187,7 @@ function followThrough(e: Ease, root: THREE.Object3D, m: CharacterMotion, dt: nu
   const turn = wrap(m.yaw - e.yawPrev) / dt, accel = (m.speed - e.speedPrev) / dt, free = !e.seated && !m.pose;
   e.yawPrev = m.yaw; e.speedPrev = m.speed;
   const clamp = THREE.MathUtils.clamp;
-  const lean = spring(e.lean, free ? clamp(-accel * 0.008, -0.1, 0.1) : 0, dt);
+  const lean = spring(e.lean, free && !m.authored ? clamp(-accel * 0.008, -0.1, 0.1) : 0, dt);
   const bank = spring(e.bank, free ? clamp(-turn * m.speed * 0.008, -0.07, 0.07) : 0, dt);
   root.rotation.z = spring(e.tilt, free ? clamp(-turn * m.speed * 0.006, -0.07, 0.07) : 0, dt);
   const look = spring(e.look, free ? clamp(turn * 0.07, -0.28, 0.28) : 0, dt);
@@ -164,22 +203,25 @@ function palmAt(hand: THREE.Object3D) {
   palm.x = at.x; palm.y = at.y + PALM_UP; palm.z = at.z; palm.on = true;
 }
 
-export default function ModelBody({ build, look, motion, walkSpeed, weapon = null, held = null, leaf = false }: {
-  build: "boy" | "girl"; look: CharacterLook; motion: RefObject<CharacterMotion>; walkSpeed: number; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
+export default function ModelBody({ build, look, motion, weapon = null, held = null, leaf = false }: {
+  build: "boy" | "girl"; look: CharacterLook; motion: RefObject<CharacterMotion>; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
   const gltf = useGLTF(`/api/lab/r15/r15_dl_${build}_g15_h115_clips.glb`);
   const atlas = useLoader(THREE.TextureLoader, FACE_ATLAS_URLS.world);
   if (atlas.flipY) prepareFaceAtlas(atlas); // once per (shared) atlas texture
   // Her rig and its dressing together: HerDress re-materials the rig it is given, so each rig gets its own (a second
   // memo would dress the same rig twice under Strict Mode, the kept dress's materials never shown). The player's face
   // stays as they set it through every clip (HerDress: her face never swaps).
-  const { rig, dress } = useMemo(() => {
+  const { rig, dress, smear } = useMemo(() => {
     const s = clone(gltf.scene), bones: THREE.Bone[] = [];
     s.traverse(o => { o.castShadow = true; o.frustumCulled = false; if ((o as THREE.Bone).isBone) bones.push(o as THREE.Bone); });
     const socket = (name: string) => { const o = s.getObjectByName(name)!; o.scale.setScalar(SOCKET_SCALE); return o; };
     if (!SEAT.size) measureSeats(gltf.scene, gltf.animations);
     const r = new ClipRig(s, gltf.animations, bones, { R: socket("Socket_R_Hand"), L: socket("Socket_L_Hand"), Back: socket("Socket_Back") });
     r.fadeK = FADE_K;
-    return { rig: r, dress: new HerDress(s, atlas) };
+    r.strides = STRIDES;
+    r.gaits = { walk: MODEL_BODY_GAIT.walkSpeed, jog: MODEL_BODY_GAIT.sprintSpeed, sprint: STRIDES.Run };
+    // The smear after the dress: it ghosts the materials HerDress put on.
+    return { rig: r, dress: new HerDress(s, atlas), smear: new LimbSmear(s) };
   }, [gltf, atlas]);
   useEffect(() => () => dress.dispose(), [dress]);
   // Her hair (head pieces), carried from today's head in the base GLB; while a new style loads, the last look stays.
@@ -196,7 +238,7 @@ export default function ModelBody({ build, look, motion, walkSpeed, weapon = nul
     return () => { live = false; };
   }, [dress, look]);
   const ease = useRef<Ease>(newEase());
-  useEffect(() => () => { rig.stop(); palm.on = false; }, [rig]);
+  useEffect(() => () => { rig.stop(); smear.dispose(); palm.on = false; }, [rig, smear]);
   const group = useRef<THREE.Group>(null);
   // Before the default frame work (-1), as today's body: what reads this frame's pose (the rod's tip) sees it.
   useFrame((_, dt) => {
@@ -208,8 +250,11 @@ export default function ModelBody({ build, look, motion, walkSpeed, weapon = nul
     const e = ease.current, step = Math.min(dt, 0.1);
     placeBody(e, g, m, step);
     unFollow(e, rig.root);
-    const clip = rig.animate(step * (m.rate ?? 1), m, walkSpeed);
-    followThrough(e, rig.root, m, step);
+    groundDash(m);
+    const clip = w.__bodyClip = rig.animate(step * (m.rate ?? 1), m, MODEL_BODY_GAIT.walkSpeed);
+    // The streak on the sprint's swaps only once the sprint carries the pose (not while a jog blends into it).
+    smear.update(step * (m.rate ?? 1), THREE.MathUtils.smoothstep(rig.weightOf("Run"), 0.5, 1));
+    followThrough(e, rig.root, m, step, rig.current);
     palmAt(rig.sockets.R);
     dress.update(step, clip, m);
   }, -1);

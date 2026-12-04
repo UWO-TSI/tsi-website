@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { crossfade, type CharacterMotion } from "@/lib/game/character/clips";
+import { crossfade, startSpeed, type CharacterMotion } from "@/lib/game/character/clips";
 import { ClipRig } from "./Character";
 
 /** A one-bone rig whose clips each hold the bone at their own x: the bone's x is the blend's weights. */
@@ -143,5 +143,88 @@ describe("ClipRig tool chains (her body, page 6 round 3: \"if youre shoveling yo
     m.play = "Dig";
     run(r, m, 2.8);
     expect(r.current).toBe("Idle");
+  });
+});
+
+describe("ClipRig strides (her body, lane movement: the planted foot holds the ground)", () => {
+  /** A Run clip whose bone x is its own playhead (0 to 1 over its 1 s). */
+  function runRig() {
+    const root = new THREE.Object3D(), bone = new THREE.Bone(), sock = new THREE.Object3D();
+    bone.name = "Chest";
+    root.add(bone);
+    const run = new THREE.AnimationClip("Run", 1, [new THREE.NumberKeyframeTrack("Chest.position[x]", [0, 1], [0, 1])]);
+    return { r: new ClipRig(root, [run], [bone], { R: sock, L: sock, Back: sock }), bone };
+  }
+  it("plays a gait at ground speed / its stride", () => {
+    const { r, bone } = runRig();
+    r.strides = { Run: 12 };
+    r.animate(0.1, { speed: 6, yaw: 0, lift: 0, pose: null }, 2);
+    expect(bone.position.x).toBeCloseTo(0.05, 3);
+    r.animate(0.1, { speed: 12, yaw: 0, lift: 0, pose: null }, 2);
+    expect(bone.position.x).toBeCloseTo(0.15, 3);
+  });
+  it("leaves today's body on clips.ts tempo", () => {
+    const { r, bone } = runRig();
+    r.animate(0.1, { speed: 6, yaw: 0, lift: 0, pose: null }, 2);
+    expect(bone.position.x).toBeCloseTo(0.14, 3);
+  });
+});
+
+describe("ClipRig sprint start and stop (her body, lane movement)", () => {
+  /** Her locomotion clips (each bone x its own playhead), with or without the start and stop (today's body has neither). */
+  function locoRig(withStart = true) {
+    const root = new THREE.Object3D(), bone = new THREE.Bone(), sock = new THREE.Object3D();
+    bone.name = "Chest";
+    root.add(bone);
+    const clip = (name: string, len: number) => new THREE.AnimationClip(name, len, [new THREE.NumberKeyframeTrack("Chest.position[x]", [0, len], [0, 1])]);
+    const clips = [clip("Idle", 4), clip("Walk", 1), clip("Run", 0.5333)];
+    if (withStart) clips.push(clip("RunStart", 1.2), clip("RunStopL", 0.667), clip("RunStopR", 0.667));
+    const r = new ClipRig(root, clips, [bone], { R: sock, L: sock, Back: sock });
+    r.strides = { Walk: 3.6388, Run: 12 };
+    r.fadeK = 1.6;
+    return r;
+  }
+  const dt = 1 / 60;
+  it("starts a sprint from standing with RunStart, then hands to Run as it ends", () => {
+    const r = locoRig(), m: CharacterMotion = { speed: 0, yaw: 0, lift: 0, pose: null };
+    r.animate(dt, m, 7.4);
+    expect(r.current).toBe("Idle");
+    m.sprint = true;
+    for (let t = dt; t < 1.1; t += dt) {
+      m.speed = startSpeed(t);
+      r.animate(dt, m, 7.4);
+      expect(r.current).toBe("RunStart");
+    }
+    for (let t = 1.1; t < 1.4; t += dt) { m.speed = startSpeed(t); r.animate(dt, m, 7.4); }
+    expect(r.current).toBe("Run");
+  });
+  it("lets the start go when the sprint is let go", () => {
+    const r = locoRig(), m: CharacterMotion = { speed: 0, yaw: 0, lift: 0, pose: null };
+    r.animate(dt, m, 7.4);
+    Object.assign(m, { sprint: true, speed: 3 });
+    r.animate(dt, m, 7.4);
+    expect(r.current).toBe("RunStart");
+    m.sprint = false;
+    r.animate(dt, m, 7.4);
+    expect(r.current).toBe("Walk");
+  });
+  it("brakes out of the run on the foot in front, then stands once she has stopped", () => {
+    const r = locoRig(), m: CharacterMotion = { speed: 12, yaw: 0, lift: 0, pose: null };
+    for (let i = 0; i < 30; i++) r.animate(dt, m, 7.4);
+    expect(r.current).toBe("Run");
+    for (let t = dt; t < 0.6; t += dt) {
+      m.speed = 12 * Math.exp(-7.5 * t);
+      r.animate(dt, m, 7.4);
+      expect(r.current).toBe("RunStopL");
+    }
+    for (let t = 0.6; t < 0.75; t += dt) { m.speed = 12 * Math.exp(-7.5 * t); r.animate(dt, m, 7.4); }
+    expect(r.current).toBe("Idle");
+  });
+  it("leaves a body without the clips on its blends (today's body)", () => {
+    const r = locoRig(false), m: CharacterMotion = { speed: 0, yaw: 0, lift: 0, pose: null, sprint: true };
+    r.animate(dt, m, 7.4);
+    m.speed = 3;
+    r.animate(dt, m, 7.4);
+    expect(r.current).toBe("Walk");
   });
 });

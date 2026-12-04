@@ -921,6 +921,19 @@
    "scrub": true
   },
   {
+   "name": "AirFast",
+   "length": 0.8,
+   "loop": true,
+   "frames": 24
+  },
+  {
+   "name": "AirFlip",
+   "length": 0.5,
+   "loop": false,
+   "frames": 15,
+   "endsNeutral": false
+  },
+  {
    "name": "Jump",
    "length": 0.133,
    "loop": false,
@@ -968,6 +981,24 @@
    "length": 0.4,
    "loop": true,
    "frames": 12
+  },
+  {
+   "name": "RunStart",
+   "length": 1.2,
+   "loop": false,
+   "frames": 36
+  },
+  {
+   "name": "RunStopL",
+   "length": 0.667,
+   "loop": false,
+   "frames": 20
+  },
+  {
+   "name": "RunStopR",
+   "length": 0.667,
+   "loop": false,
+   "frames": 20
   },
   {
    "name": "Glide",

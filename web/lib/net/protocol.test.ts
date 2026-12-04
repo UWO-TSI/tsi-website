@@ -52,10 +52,10 @@ describe("append-only tables (wire indexes: add at the end, never reorder, renam
     for (const c of MOVE_CLIPS) if (c) expect(CLIP_BY_NAME.has(c)).toBe(true);
     expectTypeOf<MoveClip>().toExtend<ClipName>();
   });
-  it("EV_KINDS: the motion one-shots, then every movement juice kind but recover", () => {
+  it("EV_KINDS: the motion one-shots, then every movement juice kind but recover and airjump (local only)", () => {
     locked(EV_KINDS, ["play", "upper", "ghost", "stop", "jump", "hop", "long", "dashjump", "land", "dash", "slide", "dashslide", "landslide", "slidejump",
       "stand", "glide", "furl", "mantle", "roll", "skid", "bonk", "splash", "respawn"]);
-    expectTypeOf<Exclude<EvKind, "play" | "upper" | "ghost" | "stop">>().toEqualTypeOf<Exclude<MoveEventKind, "recover">>();
+    expectTypeOf<Exclude<EvKind, "play" | "upper" | "ghost" | "stop">>().toEqualTypeOf<Exclude<MoveEventKind, "recover" | "airjump">>();
     EV_KINDS.forEach((k, i) => expect(EV[k]).toBe(i));
   });
   it("STUDY_STATES, CARD_BADGES, CARD_FAMILIES, CARD_FRAMES", () => {

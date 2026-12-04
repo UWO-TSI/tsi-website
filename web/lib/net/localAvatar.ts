@@ -155,7 +155,7 @@ function journalStep(state: MoveState) {
   const events = state.events;
   for (let i = 0; i < events.length; i++) {
     const e = events[i];
-    if (e.kind === "recover") continue;
+    if (e.kind === "recover" || e.kind === "airjump") continue; // airjump: her dev body's double jump, local only (not on the wire)
     journal(EV[e.kind], e.kind === "land" || e.kind === "roll" || e.kind === "splash" || e.kind === "mantle" ? e.drop : 0);
   }
 }
