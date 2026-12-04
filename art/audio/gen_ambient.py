@@ -312,43 +312,73 @@ def run_finish_r2(only):
 
 
 def run_finish_r4(only):
-    """Round 4 (David: "make it long enough so that loop isnt obvious", "cafe has a loud ding from plate, dim that"):
-    each crowd bed is two 30 s takes, each cleaned and levelled to -26 LUFS, crossfaded end to end over 1 s into a 57 s
-    bed whose last 2 s crossfade into its start (a third take each would pass the round's 2k credits). The few-people
-    museum and library keep their round 2 recipe (events over a room tone): three copies of the steady tone, each
-    started at a different point, with a different events take at 0 and 36 s, so 72 s with quiet stretches between. The cafe beds' clinks that
-    stand 18 dB over the room are turned down 10 dB."""
+    """Round 4 (David: "make it long enough so that loop isnt obvious", "cafe has a loud ding from plate, dim that").
+
+    Every crowd bed is about a minute, from more than one take, with no level jump where they meet: each piece is
+    levelled on its typical moment (the median of its 400 ms levels), not on its integrated loudness, which sparse
+    takes skew. A steady murmur is set to a common median; sparse events (footsteps, page turns) are set so their
+    louder moments (95th percentile) sit 3 dB over the room tone's median. Pieces crossfade end to end over 1 s and the
+    bed's last 2 s crossfade into its start. The cafe beds' clinks that stand 18 dB over the room are turned down 10 dB.
+
+    - cafe few: round 1's cafe take, then a new take of its prompt (57 s).
+    - cafe, museum busy: two takes each (57 s).
+    - library busy: take 2, then a minute's second half built from the other library takes (two came back nearly
+      silent, one sparse) as events over the cottage's tone, levelled to take 2 (57 s).
+    - museum, library few: three copies of the round 1 room tone, each started at a different point, with a different
+      events take at 0 and 36 s, quiet stretches between (84 to 86 s).
+    """
     here = os.path.dirname(os.path.abspath(__file__))
     sys.path.insert(0, here)
     import numpy as np
     import clean_bed
-    import sfxlib
 
-    def take(name, lufs=-26.0, gain_db=0.0, roll_s=0.0):
+    sr = clean_bed.SR
+
+    def take(name, roll_s=0.0):
         path = os.path.join(OLD, name[4:]) if name.startswith("old:") else os.path.join(RAW, name)
         y, _ = clean_bed.debuzz(clean_bed.load(path))
-        if lufs is not None:
-            y = y * 10 ** ((lufs - sfxlib.lufs(y, True)) / 20)
-        return np.roll(y, int(roll_s * clean_bed.SR), axis=0) * 10 ** (gain_db / 20)
+        return np.roll(y, int(roll_s * sr), axis=0)
 
-    def over(base, *events):
+    def levels(y):
+        m = y.mean(1)
+        n = int(0.4 * sr)
+        fr = m[:len(m) // n * n].reshape(-1, n)
+        return 10 * np.log10((fr ** 2).mean(1) + 1e-12)
+
+    def to_median(y, db):
+        return y * 10 ** ((db - np.median(levels(y))) / 20)
+
+    def events(y, tone_db):
+        return y * 10 ** ((tone_db + 3 - np.percentile(levels(y), 95)) / 20)
+
+    def over(base, *evs):
         out = base.copy()
-        for at, ev in events:
-            a = int(at * clean_bed.SR)
+        for at, ev in evs:
+            a = int(at * sr)
             n = min(len(ev), len(out) - a)
             out[a:a + n] += ev[:n]
         return out
 
+    M = -32.0  # the common median, before master.py sets the loudness
+
+    def few(tone, ev1, ev2):
+        base = clean_bed.chain([to_median(take(tone, r), M) for r in (0, 11, 21)], 1.0)
+        return over(base, (0.0, events(take(ev1), M)), (36.0, events(take(ev2), M)))
+
+    def library_busy():
+        first = to_median(take("amb-library-busy-2.mp3"), M)
+        tone = to_median(take("old:amb-room-house.ogg", 7), M - 8)
+        second = over(tone, (0.0, events(take("amb-library-busy-1.mp3"), M)), (4.0, events(take("amb-library-few-1.mp3"), M)),
+                      (12.0, events(take("amb-library-busy-3.mp3"), M)), (17.0, events(take("amb-library-few-r-1.mp3", 9), M)))
+        return clean_bed.chain([first, to_median(second, M)], 1.0)
+
     beds = {
-        "amb-cafe-few": lambda: clean_bed.chain([take("old:amb-room-cafe.ogg"), take("amb-room-cafe-2.mp3")], 1.0),
-        "amb-cafe-busy": lambda: clean_bed.chain([take("amb-cafe-busy-1.mp3"), take("amb-cafe-busy-2.mp3")], 1.0),
-        "amb-museum-busy": lambda: clean_bed.chain([take("amb-museum-busy-1.mp3"), take("amb-museum-busy-2.mp3")], 1.0),
-        "amb-library-busy": lambda: clean_bed.chain([take("amb-library-busy-1.mp3"), take("amb-library-busy-2.mp3")], 1.0),
-        # The round 2 gains (footsteps +34 dB, page turns +20 and +30 dB) over the round 1 room tones, unlevelled.
-        "amb-museum-few": lambda: over(clean_bed.chain([take("old:amb-room-museum.ogg", None, roll_s=r) for r in (0, 11, 21)], 1.0),
-                                      (0.0, take("amb-museum-few-1.mp3", None, 34)), (36.0, take("amb-museum-few-2.mp3", None, 34))),
-        "amb-library-few": lambda: over(clean_bed.chain([take("old:amb-room-house.ogg", None, roll_s=r) for r in (0, 11, 21)], 1.0),
-                                       (0.0, take("amb-library-few-1.mp3", None, 20)), (36.0, take("amb-library-few-r-1.mp3", None, 30))),
+        "amb-cafe-few": lambda: clean_bed.chain([to_median(take("old:amb-room-cafe.ogg"), M), to_median(take("amb-room-cafe-2.mp3"), M)], 1.0),
+        "amb-cafe-busy": lambda: clean_bed.chain([to_median(take("amb-cafe-busy-1.mp3"), M), to_median(take("amb-cafe-busy-2.mp3"), M)], 1.0),
+        "amb-museum-busy": lambda: clean_bed.chain([to_median(take("amb-museum-busy-1.mp3"), M), to_median(take("amb-museum-busy-2.mp3"), M)], 1.0),
+        "amb-library-busy": library_busy,
+        "amb-museum-few": lambda: few("old:amb-room-museum.ogg", "amb-museum-few-1.mp3", "amb-museum-few-2.mp3"),
+        "amb-library-few": lambda: few("old:amb-room-house.ogg", "amb-library-few-1.mp3", "amb-library-few-r-1.mp3"),
     }
     for sid, build in beds.items():
         if only and sid not in only:
@@ -364,7 +394,7 @@ def run_finish_r4(only):
         out = os.path.join(ROOT, "web/public/audio/ambient", sid + ".ogg")
         r = subprocess.run([sys.executable, "-I", os.path.join(here, "master.py"), wav, out, "ambience"], capture_output=True, text=True)
         os.unlink(wav)
-        print(f"{sid}\t{len(y) / clean_bed.SR:.1f}s\t{note}\t{r.stdout.strip() or r.stderr.strip()}")
+        print(f"{sid}\t{len(y) / sr:.1f}s\t{note}\t{r.stdout.strip() or r.stderr.strip()}")
 
 
 def main():
@@ -400,7 +430,7 @@ def main():
         if only and sound["id"] not in only:
             continue
         seconds = args.seconds_bed if sound["kind"] == "bed" else sound["seconds"]
-        if total + max(last, int(seconds * 11)) > cap:
+        if total + int(seconds * 11.5) > cap:  # the measured rate, with a margin (a lagging counter can log one call as two)
             print(f"CAP {total}")
             break
         raw = os.path.join(RAW, f'{sound["id"]}-{args.take}.mp3')
