@@ -45,6 +45,15 @@ Face and hair on her 2 m body come before the reflection creator. The creator-v2
 
 ## David's decisions
 
+Page 3 round 3 marks (2026-12-04, relayed by the coordinator), verbatim:
+- glasses-3, glasses-today-3, hats-all-styles-3b: approved.
+- face-pieces-3 (redo): "kitty bigger and slightly lower"
+- fixes-close-3 (redo): "delete the blind fold"
+- hats-over-hair-3 (redo): "bear hood isnt smoothly cut / strawhat still buggy around the bangs coming out"
+- hats-all-styles-3a (redo, no note): bear hood, cowboy, red band straw and woven. It follows from the note above.
+- hats-short-3 (redo): "delete flower crown and circlet"
+- Coordinator: a separate light lane (branch game/remove-headwear) deletes the blindfold, flower crown and crystal circlet from the whole game on main. Not here: drop them from her fit data, cards and tests; merge origin/main when told it is there. kitty_bow_glasses bigger than 0.6 (about 0.68), slightly lower, centred between her eyes, clear of her skin (state the min gap). Bear hood: find and fix the ragged cut at the hood's opening and rim on all 32 styles (ray grid resolution or the 4 mm inset). Red band straw: bangs come out cleanly below the brim on all 32 styles. Re-check cowboy and woven. Stills (bear hood and straw close-ups front, 3/4, side, back, reflection on short, long, afro, buns; hats-all-styles for the 4 hats on all 32; kitty close-up) to the coordinator BEFORE republishing page 3 at the same URL with round 4 card ids, approved cards carried. Clothes after page 3 is approved, in a fresh agent.
+
 Page 3 round 2 marks (2026-11-29, relayed by the coordinator), verbatim:
 - hats-over-hair-2 (redo): "remove all custom hats such as sunhat hap straw hatwitch hat, delete them from the game and all traces of it"
 - hats-all-styles-2a, hats-all-styles-2b, hats-short-2 (redo, no note): they follow from the removal.

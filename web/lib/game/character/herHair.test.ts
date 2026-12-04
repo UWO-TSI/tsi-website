@@ -46,14 +46,19 @@ describe("hair carried onto her head", () => {
     const out = carryGeometry(g, t, { z: -0.05, clear: 0.004 });
     expect(new THREE.Vector3().fromBufferAttribute(out.getAttribute("position"), 0).distanceTo(dst.centre)).toBeCloseTo(0.254, 2);
   });
-  it("tucks hair beyond a hat's inner surface under it, and leaves hair where no hat is", () => {
+  it("tucks hair under a hat smoothly, and leaves hair well past its edge", () => {
     const c = new THREE.Vector3(0, 1.8, 0);
-    // a cap: the upper half of a 0.27 m sphere
-    const shell = hatShell(new THREE.SphereGeometry(0.27, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.8, 0), c, 31, 60);
-    const hair = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([0, 2.1, 0, 0, 1.6, 0.3], 3));
-    tuckUnderHat(hair, shell);
-    const p = hair.getAttribute("position");
-    expect(new THREE.Vector3().fromBufferAttribute(p, 0).distanceTo(c)).toBeCloseTo(0.266, 2);
-    expect(p.getY(1)).toBeCloseTo(1.6, 6);
+    // her scalp a 0.2 m sphere, a cap the upper half of a 0.27 m one
+    const head = { centre: c, rows: 31, cols: 60, r: new Float32Array(31 * 60).fill(0.2) };
+    const shell = hatShell(new THREE.SphereGeometry(0.27, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.8, 0), head, 31, 60);
+    // straight up 0.3 out (squashed under the cap), level with its edge 0.3 out (eased), and 30 degrees under it (left)
+    const at = (lat: number, len: number) => [0, 1.8 + len * Math.sin(lat), len * Math.cos(lat)];
+    const hair = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([...at(1.5, 0.3), ...at(0.02, 0.3), ...at(-0.5, 0.3)], 3));
+    tuckUnderHat(hair, shell, head);
+    const p = hair.getAttribute("position"), len = (i: number) => new THREE.Vector3().fromBufferAttribute(p, i).distanceTo(c);
+    expect(len(0)).toBeLessThan(0.266);
+    expect(len(0)).toBeGreaterThan(0.24);
+    expect(len(1)).toBeLessThan(0.3);
+    expect(len(2)).toBeCloseTo(0.3, 6);
   });
 });
