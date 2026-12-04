@@ -436,6 +436,22 @@ Object.assign(SESSIONS, {
   "pg64-Forage": gather64("Forage", 1630, 1960),
 });
 
+// Page 6 round 5: picking up and foraging with the palm lower and her head aimed at it. The look still from the front, her
+// right side and three quarters (one gather each: the look lasts about half a second); the clip and the head watch from
+// three quarters.
+const VIEW65 = { front: [-0.3, 1.75, 0.75], side: [PI / 2, 1.0, 0.55], q: [0.9, 1.2, 0.45] }; // off, h, look
+const gather65 = (kind, view, at, from, to) => ({ jpg: true, catch: "evidence", q: P1, clock: "2026-11-29T13:00", steps: [
+  { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 3000 }, { hud: false },
+  ...(kind === "Forage" ? [{ seek: kind }] : []), { gather: kind }, { wait: 1500 }, { cam: { rel: true, dist: 3.8, off: VIEW65[view][0], h: VIEW65[view][1], look: VIEW65[view][2] } }, { wait: 800 },
+  ...(view === "q" ? [{ clip: `pg65-${kind}` }, { wait: 600 }, { head: true }] : []),
+  { act: true }, { wait: at }, { shot: `pg65-${kind}-look-${view}` },
+  ...(view === "q" ? [{ wait: 1500 }, { headEnd: [from, to] }, { wait: 2600 }, { clip: null }] : []),
+] });
+for (const view of Object.keys(VIEW65)) Object.assign(SESSIONS, {
+  [`pg65-Pickup-${view}`]: gather65("Pickup", view, 1700, 1500, 1900),
+  [`pg65-Forage-${view}`]: gather65("Forage", view, 1800, 1630, 1960),
+});
+
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });
 for (const name of want) {
   const S = SESSIONS[name];
@@ -446,6 +462,10 @@ for (const name of want) {
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, ...(video ? { recordVideo: { dir: `${OUT}/video-tmp`, size: { width: VW, height: VH } } } : {}) });
   const page = await ctx.newPage(), t0 = Date.now();
   page.on("pageerror", e => console.log(`[${name}] pageerror ${String(e).slice(0, 200)}`));
+  // `clock: "YYYY-MM-DDTHH:MM"`: the page's Date runs from that local time (VillageLife rolls what is out by the real
+  // hour and season: no flowers out in December), the game's timers untouched.
+  if (S.clock !== undefined) await ctx.addInitScript(off => { const D = Date; window.__dateOff = off; globalThis.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + window.__dateOff); } static now() { return D.now() + window.__dateOff; } }; },
+    new Date(S.clock).getTime() - Date.now());
   if (S.init) await ctx.addInitScript(kv => { for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v); }, S.init);
   if (S.catch) {
     const got = c => ({ status: 200, contentType: "application/json", body: JSON.stringify(c) });
@@ -521,6 +541,13 @@ for (const name of want) {
       const ks = k.split("+"); for (const x of ks) await page.keyboard.down(x); await page.waitForTimeout(ms); for (const x of ks.reverse()) await page.keyboard.up(x);
     }
     else if ("clip" in st) st.clip ? await startClip(st.clip) : await stopClip();
+    else if ("seek" in st) for (let k = 0; k < 12; k++) {
+      // Hour by hour (the page's clock, `clock`) until something of this kind is out; VillageLife reads the hour every 30 s.
+      const n = await page.evaluate(kind => [...(window.__forage?.values() ?? [])].filter(t => t.clip === kind).length, st.seek);
+      console.log(`[${name}] seek ${st.seek}: ${n} out at +${k} h`);
+      if (n) break;
+      await page.evaluate(() => { window.__dateOff += 3600000; }); await page.waitForTimeout(31000);
+    }
     else if ("gather" in st) console.log(`[${name}] gather`, await page.evaluate(kind => {
       // The nearest thing of this kind to gather (VillageLife's dev __forage), stood 1.1 from, facing it.
       const s = window.__move.sim.current.state, list = [...(window.__forage?.values() ?? [])].filter(t => t.clip === kind);

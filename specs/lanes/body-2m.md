@@ -53,6 +53,29 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 
 ## Status
 
+- **Page 6 round 5 (hands-5) in progress** (2026-12-04): Pickup and Forage only (`art/roblox/kit/HerTools.luau`, the
+  look keys). Shovel-4 and pickaxe-4 approved; every other card on page 6 is approved, so hands-5 is the last item
+  before the body is ready to push.
+  - The palm lower and a little further out: `PALM` (0.3, -0.55, -2.0) -> (0.3, -0.9, -2.2) standing-root studs (world
+    0.35 studs lower, about 12 cm; IK reaches it exactly).
+  - The head aimed at it (`gaze(lean, at, ease)`): from the head's middle (`HEAD_C`, the Head joint's frame) to the
+    palm, turned all the way round to it, its pitch eased to `EASE` 0.8 of the way down (her eyes take the rest), no
+    roll; solved once from the kneel, so all five look keys hold the same head. Measured on the clip file at the look
+    (`scratchpad measure.mjs`): head pitch in the world -49.7 -> -39.7 deg, roll -6.2 -> 0.0, yaw -4.3 -> -10.9 (the palm
+    is at -11.3), the gaze off the palm 15.3 -> 10.0 deg (pitch only), the neck bowed 26 -> 16.5 deg off her chest.
+    Head turn over the held look (clip file, t0+0.06 to t1-0.06): Pickup mean 0.69 deg/s, Forage 1.11 (before 0.57,
+    1.01; maxes at the edges 7.7, 12.1). her-pops: Pickup 14, Forage 18 deg/frame (RightHand, into the bag).
+  - Clip sums (`export.sh`): Pickup 88 keys 1320 poses 2690.427024, Forage 88 keys 1320 poses 2697.185463. HerTools
+    hash 445467596 (was 477574092).
+  - **Studio sync pending (rounds 4 and 5 together).** tethos-kit is not connected (no Studio instance); this lane has
+    the first slot when it is back. Steps: set `ReplicatedStorage.HerTools` to the repo's `art/roblox/kit/HerTools.luau`
+    (hash 445467596, `(a*31+byte) % 1000000007` over the source; payload `zstd -19 -q -c HerTools.luau | base64`,
+    decoded with `EncodingService:DecompressBuffer`, hash checked before setting `Source`), rebuild Dig, DigAgain,
+    DigEnd, Strike, StrikeAgain, StrikeEnd, Pickup, Forage into `RBX_ANIMSAVES.Her2m` only (fresh clones of the
+    modules in a temp folder), compare each clip's sum with these, save, hand back the place version and the hashes.
+    Expected `--SUM`: Dig 163/2445 5381.297151, DigAgain 163/2445 5206.037782, DigEnd 55/825 1954.539485, Strike
+    121/1815 4161.182495, StrikeAgain 121/1815 3904.536005, StrikeEnd 52/780 1915.683445, Pickup 88/1320 2690.427024,
+    Forage 88/1320 2697.185463. Last saved place version 44 (round 3); it was at 45 when round 4 was handed off.
 - **Page 6 round 4 on review** (2026-11-29): same URL, https://claude.ai/artifact/WzzzMBZhZzmXTB9XhNr4sP (version 4;
   `specs/evidence/body-2m/page-6/spec-r4.json` (untracked), sheets and stills in `page-6/r4/`, clips `page/clips/pg64-*`;
   cards shovel-4, pickaxe-4, hands-4, with net-3, cast-2, tag-trophy-2, catch, after, tools carried as approved).
@@ -176,6 +199,17 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 - Leaf B: `art/props-enemies/build_leaf_glider_b.py` -> `leaf-glider-b.glb` (418 tris, veins as a 256 px texture), sheet B (`specs/evidence/body-2m/leaf-ref/`). Worker-built in 3 /delegate rounds; I centred the blade over her fist (`C.x` 0). Her body only; `?bodyleafold=1` shows today's leaf scaled up.
 - Phase 2: her collision column 0.26 (`MoveTuning.radius`, `MODEL_BODY_RADIUS`, sim test), the stamina arc on her height (`HudBars` `ARC_BODY`; not verified on screen: the onboarding tour hides the bars signed out). Seat lifts were phase 1. a7 rail and a8 counters wait for David's references; a13 throw and a14 radii (both optional, 1.2x) are asked on page 2.
 - Main is red on its own: 3 `RodAura.test.ts` failures arrive with the rod-touchup merge (5221df56a), the same on a clean origin/main.
+
+## Page 6 round 4 marks (David, 2026-12-04, relayed by the coordinator)
+
+- shovel-4: approved.
+- pickaxe-4: approved.
+- hands-4 (redo): "keep the right hand holding the item a lil lower and the head to be more neutral and looking to the hand"
+- Coordinator: lower the right hand that holds the item a little; make the head more neutral (less bowed and less
+  tilted), its gaze still on the hand: aim the head at the palm, then ease the pitch and roll toward neutral. Keep the
+  head still over the look, the palm up and the kneel. Stills of the look pose front, side and 3/4, before vs after,
+  plus the in-game clips, to the coordinator before republishing page 6 at the same URL with hands-5, carrying the
+  approved cards. Every other card on page 6 is approved: this is the last item before the body is ready to push.
 
 ## Page 6 round 3 marks (David, 2026-11-29, relayed by the coordinator)
 

@@ -372,9 +372,25 @@ local BAG = { 0.74, -1.42, 0.12 }
 -- shake": her head turns to the find as the palm comes up and then holds (her chest and head keyed the same from the
 -- moment it arrives until it leaves for the bag, so the smooth curve through them is flat: no sway, no tilting one
 -- way and the other), the palm settling under it.
-local PALM = { 0.3, -0.55, -2.0 }
+-- Round 4: "keep the right hand holding the item a lil lower and the head to be more neutral and looking to the hand":
+-- the palm lower and a little further out, and her head aimed at it (`gaze`): turned all the way round to it, its pitch
+-- eased to EASE of the way down (her eyes take the rest), no roll; solved once, so every look key holds the same head.
+local PALM, LEAN, EASE = { 0.3, -0.9, -2.2 }, -10, 0.8
 local function palmAt(d) return K.add(PALM, d or { 0, 0, 0 }) end
-local LOOK, LEAN = { -26, -6, 4 }, -10
+local HEAD_C = { 0, 0.7, -0.05 } -- the middle of her head in the Head joint's frame (studs)
+local function gaze(lean, at, ease)
+	local p = kneel(lean, { 0, 0, 0 }, at, { 0, -1, -0.3 })
+	local hp, cr = K.fk(p, "Head")
+	local _, chest = K.fk(p, "Chest")
+	local back = { chest[1], chest[4], chest[7], chest[2], chest[5], chest[8], chest[3], chest[6], chest[9] }
+	local want = cr
+	for _ = 1, 4 do
+		local to = K.unit(K.sub(at, K.add(hp, K.app(want, HEAD_C))))
+		want = K.mul(K.euler({ 0, math.deg(math.atan2(-to[1], -to[3])), 0 }), K.euler({ ease * math.deg(math.asin(to[2])), 0, 0 }))
+	end
+	return K.angles(K.mul(back, want))
+end
+local LOOK = gaze(LEAN, PALM, EASE)
 -- Looking at it on her palm: the arrival (`d` the palm's offset, `f` its fingers' way), then the same chest and head held.
 local function look(t, d, f) return { t, kneel(LEAN, LOOK, palmAt(d), { 0, -1, -0.3 }, palmUp(palmAt(d), f)) } end
 local function looking(t0, t1)
