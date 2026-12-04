@@ -83,6 +83,10 @@ describe("remixFrame", () => {
     expect(rain.beds["birds-morning"]).toBeLessThan(clear.beds["birds-morning"]);
     const heavy = remixFrame(input({ weather: { rain: 1, snow: 0, fog: 0, wind: 0 } }));
     expect(heavy.beds["rain-heavy"]).toBeGreaterThan(heavy.beds["rain-light"]);
+    const plaza = remixFrame(input({ ...DEMO_SPOTS.plaza, weather: weatherMix("rain") }));
+    expect(plaza.beds["rain-light"]).toBeGreaterThan(rain.beds["rain-light"]);
+    const inside = remixFrame(input({ weather: weatherMix("rain"), interior: "house", interiorness: 1 }));
+    expect(inside.beds["rain-light"]).toBeCloseTo(rain.beds["rain-light"], 6);
   });
 
   it("falls the fountain off with distance, to silence at 30 m", () => {

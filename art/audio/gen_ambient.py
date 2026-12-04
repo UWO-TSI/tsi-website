@@ -245,6 +245,9 @@ FINISH_R2 = {
     "amb-ruins-air": {"layers": [("old:amb-ruins-air.ogg", 0)]},
     "amb-village-murmur": {"layers": [("old:amb-village-murmur.ogg", 0)]},
     "amb-wharf-pilings": {"layers": [("old:amb-wharf-pilings.ogg", 0)]},
+    # Approved as is, but carrying the hum David called the buzz (17 and 16 dB): the notches only (coordinator's QA).
+    "amb-rain-heavy": {"layers": [("old:amb-rain-heavy.ogg", 0)]},
+    "amb-snow-hush": {"layers": [("old:amb-snow-hush.ogg", 0)]},
     # The songbirds: one-shots, mastered as the round 1 details were (mono, "actions"), no notches (a held note can sit
     # on a 200 Hz multiple).
     **{f"det-songbird-{b}": {"layers": [(f"det-songbird-{b}-1.mp3", 0)], "debuzz": False, "category": "actions"}

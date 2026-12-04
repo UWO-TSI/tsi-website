@@ -66,8 +66,8 @@ clamped to 0..1. `hour` is the Toronto hour of the sky's instant (`conditions.sk
 | village-murmur | `amb-village-murmur.ogg` | 0.4 | plaza 1 | ACTIVITY | | rain x0.5 |
 | fountain | `amb-fountain.ogg` (round 2) | 0.5 | point (30, 50), 4 m to 30 m | flat | | |
 | wharf-pilings | `amb-wharf-pilings.ogg` | 0.25 (round 2: "the water splash ... too loud") | wharf 1 | flat | | |
-| rain-light | `amb-rain-light.ogg` (cleaned in round 2) | 0.45 | everywhere outdoors | flat | | `smoothstep(0, 0.3, rain) * (1 - 0.5 * smoothstep(0.6, 1, rain))` |
-| rain-heavy | `amb-rain-heavy.ogg` | 0.55 | everywhere outdoors | flat | | `smoothstep(0.55, 1, rain)` |
+| rain-light | `amb-rain-light.ogg` (cleaned in round 2) | 0.45 | everywhere outdoors, x1.2 on the wharf and in the plaza (`RAIN_ENVS`) | flat | | `smoothstep(0, 0.3, rain) * (1 - 0.5 * smoothstep(0.6, 1, rain))` |
+| rain-heavy | `amb-rain-heavy.ogg` (hum notched in round 2) | 0.55 | as rain-light | flat | | `smoothstep(0.55, 1, rain)` |
 | wind-gusts | `bed-wind.ogg` (sky-ambient synth) | 0.6 | everywhere outdoors | flat | | `smoothstep(0.4, 1, wind)` |
 | snow-hush | `amb-snow-hush.ogg` | 0.5 | everywhere outdoors | flat | | `snow` |
 | room-house | `amb-room-house.ogg` | 0.5 | house | flat | | |
@@ -240,7 +240,8 @@ The log is `art/audio/gen_ambient.r2.log.tsv` (4,158 credits). The API takes at 
 | det-songbird-{robin,blackbird,wren,greattit,chaffinch,thrush} | 8 each | 528 | all six |
 
 **The finish** (`gen_ambient.py --round 2 --finish`, then `master.py`):
-- `art/audio/clean_bed.py --debuzz`: ElevenLabs' sound model leaves a steady 200 Hz harmonic series in many takes (up to 30 dB over the noise beside it: David's "background buzz" in the light rain). Each harmonic up to 8 kHz that stands 6 dB or more over its neighbours gets a narrow notch. It runs on every round 2 bed and on the kept beds whose cards were not approved as is (insects, house, forest leaves, ruins air, village murmur, wharf pilings). The approved-as-is beds (mountain wind, snow hush, heavy rain, wind) are untouched; the snow hush still carries the buzz at 16 dB.
+- `art/audio/clean_bed.py --debuzz`: ElevenLabs' sound model leaves a steady 200 Hz harmonic series in many takes (up to 30 dB over the noise beside it: David's "background buzz" in the light rain). Each harmonic up to 8 kHz that stands 6 dB or more over its neighbours gets a narrow notch. It runs on every round 2 bed and on the kept beds whose cards were not approved as is (insects, house, forest leaves, ruins air, village murmur, wharf pilings). The heavy rain and the snow hush (approved as is) get the notches only, at the coordinator's QA: the hum is the buzz David heard. The mountain wind and the wind bed are untouched.
+- Rain is x1.2 on the wharf and in the plaza (`RAIN_ENVS`), where the sea, the fountain and the murmur hid it: by day it now sits +1.3 LU (wharf) and +1.5 (plaza) over clear, +1.8 to +3.9 elsewhere, inside David's 1 to 4.
 - The light rain ("a lil crackly should sound deeper"): `--decrackle 1.8` turns the 2 ms frames above 2.5 kHz that stand over 1.8 times their 100 ms median down to it (the high ticks fall from 3.4 to 0.9 a second, the heavy rain's rate), then a 110 Hz high-pass, -6 dB above 2.5 kHz, a 7.5 kHz low-pass and +6 dB round 700 Hz.
 - The morning chorus swells over its 30 s, so its last 4 s crossfade into its start (`--xfade`).
 - Filters run on the bed wrapped round (2 s of each end on the other side), in `clean_bed.py` and in `master.py` for ambience, so a loop's seam never meets a filter's start-up.

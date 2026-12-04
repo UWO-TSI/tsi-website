@@ -324,6 +324,9 @@ export interface DetailLayer {
 
 const src = (file: string) => `/audio/ambient/${file}`;
 
+/** Rain is louder against the plaza's fountain and murmur and the wharf's water, so it sits 1 to 4 LU over a clear day there too. */
+const RAIN_ENVS: Partial<Record<Env, number>> = { beach: 1, sea: 1, wharf: 1.2, plaza: 1.2, meadow: 1, forest: 1, mountain: 1, ruins: 1 };
+
 /** The beds (spec section 2, "Beds"). */
 export const BEDS: readonly BedLayer[] = [
   { id: "sea-swell", src: src("amb-sea-1.ogg"), base: 0.4, field: "water", bus: "outdoor" },
@@ -339,8 +342,8 @@ export const BEDS: readonly BedLayer[] = [
   { id: "village-murmur", src: src("amb-village-murmur.ogg"), base: 0.4, envs: { plaza: 1 }, curve: "ACTIVITY", damp: { rain: 0.5 }, bus: "outdoor" },
   { id: "fountain", src: src("amb-fountain.ogg"), base: 0.5, point: { x: 30, z: 50, r0: 4, r1: 30 }, bus: "outdoor" },
   { id: "wharf-pilings", src: src("amb-wharf-pilings.ogg"), base: 0.25, envs: { wharf: 1 }, bus: "outdoor" },
-  { id: "rain-light", src: src("amb-rain-light.ogg"), base: 0.45, weather: w => smoothstep(0, 0.3, w.rain) * (1 - 0.5 * smoothstep(0.6, 1, w.rain)), bus: "outdoor" },
-  { id: "rain-heavy", src: src("amb-rain-heavy.ogg"), base: 0.55, weather: w => smoothstep(0.55, 1, w.rain), bus: "outdoor" },
+  { id: "rain-light", src: src("amb-rain-light.ogg"), base: 0.45, envs: RAIN_ENVS, weather: w => smoothstep(0, 0.3, w.rain) * (1 - 0.5 * smoothstep(0.6, 1, w.rain)), bus: "outdoor" },
+  { id: "rain-heavy", src: src("amb-rain-heavy.ogg"), base: 0.55, envs: RAIN_ENVS, weather: w => smoothstep(0.55, 1, w.rain), bus: "outdoor" },
   { id: "wind-gusts", src: src("bed-wind.ogg"), base: 0.6, weather: w => smoothstep(0.4, 1, w.wind), bus: "outdoor" },
   { id: "snow-hush", src: src("amb-snow-hush.ogg"), base: 0.5, weather: w => w.snow, bus: "outdoor" },
   { id: "room-house", src: src("amb-room-house.ogg"), base: 0.5, envs: { house: 1 }, bus: "interior" },
