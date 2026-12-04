@@ -180,11 +180,45 @@ Page 1 marks (2026-11-28, relayed by the coordinator), verbatim:
 - Tests: herHair.test.ts tuck test rewritten (squashed under the cap, eased at the edge, left 30 degrees below; a volume style sunk and its covered triangle dropped). Gates: full tsc clean (heavy lock); vitest lib/game/character + components/game/character 264 pass; eslint clean.
 - Stills: card images in `page-3/r4/` (local). Scratch in `/private/tmp/claude-501/fhp/`: c_bear, c_straw (front, 3/4, side, back, reflection on short tufts, long scruffy, afro, double buns), ba_bear, ba_straw (round 3 against round 4), all_a1/all_a2 (bear, cowboy, straw, woven on all 32, front and back), all_b (top hat, propeller, visor), c_short (12 head pieces), c_face, c_kitty. Plans from `plan.py`, sheets from `sheet.py` and `allsheet.py`.
 
+## Wrap-up (2026-12-04)
+
+- David approved every page 3 round 4 card, so pages 1, 2 and 3 are all approved. Marks recorded under David's decisions.
+- origin/main 62a1580f3 merged in with no conflicts (main's changes: occluder-fix lane, `occluders.ts`, `photo.ts`, `labelLayout.ts`, `defaultIsland.ts`, `DefaultIslandWorld.tsx`, a small `PlayerAvatar.tsx` change; none touch the character code).
+- Gates after the merge: `tsc --noEmit` clean; eslint on the 37 changed .ts/.tsx/.mjs files: 0 errors, 1 warning (`KeyPeek` unused in `app/lab/gui/page.tsx`, inherited from the character-run base, not from this lane); vitest `lib/game/character` + `components/game/character` 16 files, 264 tests pass (the `RodAura.test.ts` failures from main did not show).
+- **Nothing changes for players.** There is no `HER_BODY_DEFAULT` flag in the tree (not here, not on main or game/character-run). Her body is chosen by `DEV_BODY` in `ModelBody.tsx`, which is null unless `NODE_ENV === "development"` (and `?body=old` forces null in dev), so every production build draws today's Puppet through `Character`. Nothing in this lane's code runs on that path: `HerDress`, `herHair` and `herFace` are reached only from `ModelBody`, and `face.ts` takes `NO_HEAD_FIT` by default. One still of today's character (messy hair, skin 3, front and 3/4, `/lab/avatar?sheet=look`), origin/main against this branch with `?body=old`: `specs/evidence/face-hair/wrap/today-before-after.jpg` (left pair main, right pair this branch). They match to the eye; about 1% of pixels differ, along the hair's edge (the live hair sway on a different clock).
+- The branch is cut from game/character-run, so it carries body-2m's work (52 commits ahead of main, including `Character.tsx` and `ModelBody.tsx`). Merging face-hair to main merges that too: the coordinator's call.
+
+## Clothes remodel, handoff (for a fresh lane)
+
+Not started. The deletion was never committed here: all 25 catalogue outfits and their 20 meshes are still in the tree.
+
+**What `herDress.ts` exposes for clothes: nothing yet.** `HerDress(root, atlas)` knows her skin, her painted face and her head pieces (`setHead`, `herHeadParts`). Its constructor puts one MATTE skin material on every non-head mesh of her rig (`root.traverse`, all but `Head_Geo` and the hidden `Face_*`). `setLook(look)` takes only skin, eyes, mouth, extras and place. `ModelBody.tsx` never reads `look.top`, `bottom`, `onepiece` or `shoes`. The head pieces are the template for what a garment API should look like: a `setOutfit(parts, scenes, ...)` beside `setHead`, one merged mesh on her skeleton, keyed so an unchanged look costs nothing.
+
+**What the old clothes do on her body: they do not show.** She is bare skin from the neck down (R15 parts: `UpperTorso`, `LowerTorso`, the arms, hands, legs, feet; model `art/characters/r15/out/r15_dl_{girl,boy}_g15_h115_clips.glb`, served in dev by `/api/lab/r15`). The old garments are skinned to today's Puppet skeleton and cut to its proportions (a 1 m body), so they would not fit even if loaded. They still draw on today's character (`Character.tsx` through `rig.ts mergeLook`), the creator and the residents, which is why the deletion cannot reach main before the remodelled set replaces them.
+
+**Where things live.**
+- Look data: `web/lib/game/character/look.ts`. `CharacterLook` holds `top`, `bottom`, `onepiece`, `shoes`, `acc`, `colors`; `PARTS` come from `web/data/characters/character_catalog.json` (`outfits`: 25 entries, each `{id, slot, name, glb, tris, materials [{name, tint:"outfit", default}], hidesBackHair, hides, bodyCut}`; `designs`: the design atlas, 16 cells). `DEFAULT_LOOK` wears `top_tee`, `bottom_shorts`, `shoes_slipon`; `STARTER_PARTS` and `membersOnly` (`top_tsi_zip_hoodie`) decide what a new account owns.
+- Meshes: `web/public/assets/characters/v6/outfits/{top,bottom,onepiece,shoes}/*.glb` (7 tops, 6 bottoms, 3 one-pieces, 4 shoes) and `outfits/designs.webp`. Sources and builders: `art/characters/outfits/` (`build_outfits.py`, `fit_sheet.py`, `render_fit.py`). clothing-v2 (`specs/lanes/clothing-v2.md`): one universal mesh per garment type, a design is paint (a cell of the atlas) over the garment's tint; several catalogue ids share one mesh. `bodyCut` is the garment's bit in the body skin's `_BODYCUT` marks: skin under a worn garment is not drawn.
+- Keep: catalogue ids and DB rows (members own clothes bought with gems, never lost). Only the meshes go. Check `partRef`, `inventoryRefs` and `membersOnly` in look.ts, and `app/api/profile`, before dropping an id.
+
+**The pattern to copy (hats over hair, fit data per piece).**
+1. Carry from today's shape to hers. Hair and hats are authored on today's skull and moved onto her head by `transfer`/`carryGeometry` (`herHair.ts`), with her own per-id fit in `HER_HAIR` (herDress.ts), typed by `HairFit` (herHair.ts: `x y z back out tilt scale hug snug hatHides clear`). Fit is data per piece, never baked into a mesh, so a new head or body refits by editing numbers. A garment needs the same: a carry from the old garment's body (or from a fresh body-space authoring) onto her R15 parts, plus a `HER_CLOTHES` table of per-id fit.
+2. Layering. `herHeadParts` wears a hat over the chosen hairstyle; `hatShell` builds a ray grid (91x180, bilinear, cone envelope `SLOPE` 0.8, `FADE` 3 cm) round the hat's inner surface, and `tuckUnderHat` squashes whatever is inside it under the brim with a soft knee and never under her skin. A top over a bottom, a coat over a top and a skirt over legs are the same problem: shell of the outer garment, tuck the inner one, with a per-piece flag where a style cannot squash (`hatHides`).
+3. Conform to her real surface. `conform` (herDress.ts) lays a piece onto her head mesh ray by ray, keeping its height with a minimum `clear`; `clearance` reports the least and greatest gap (`window.__herClear` in dev). Check a garment the same way against her body parts (numbers, not eyes).
+4. Dev hooks and stills: `/lab/dress` with `window.__herHair`, `__dressLook`, `__dressCam`, `shoot.mjs` plans, contact sheets (see Tools and gotchas). Self-QA every garment front, 3/4, side, back, on the girl and boy builds and in the reflection framing, in every clip's extreme pose (arms up, sit, crouch, glide), before a page.
+
+**Open questions for David or the coordinator.**
+- Which garments return, in what order, and do old ids keep their name and price (no new rows) or fold into fewer meshes?
+- Her body is 15 rigid-ish R15 parts: do garments skin to the same bones and bend at the joints, or is each garment one skinned mesh with its own cuts (sleeves, hems) that need the body skin cut under them (`_BODYCUT`-style marks on her parts, or hide whole parts)?
+- Does the remodel use the asset pipeline as scoped (a style sheet, ElevenLabs references, a blueprint per garment, /delegate)? No references exist yet, and no model starts without David's.
+- Boy and girl builds: one garment set fitted to both, or two fits (as `HER_FACE` does per build)?
+- The Puppet stays the live body until her body is the default, so the old meshes stay on main. When is the cutover, and does the creator-v2 lane or the residents' lane (body-2m phase 7) need a `setOutfit` before the remodel is done?
+- Held items and tools use her sockets (`ModelBody` `SOCKET_SCALE`): sleeves must not clip the hands in the tool clips.
+
 ## Next
 
-1. Fold in David's page 3 round 4 marks when relayed. Round 4 cards: hats-over-hair-4, hats-before-after-4, hats-all-styles-4a, hats-all-styles-4b, hats-short-4, face-pieces-4, fixes-close-4; carried: glasses-3, glasses-today-3, close-dots, glasses-hair-a/b, hats-long, hats-volume, hats-buns, woven. `spec.json` builds it from `r4/` (local) plus `r3/` and `r1/`.
-2. Then the clothes, in a fresh agent once page 3 is approved: delete the old clothes (keep catalogue ids and DB rows; the deletion commit stays off main until the remodel replaces it), then remodel through the asset pipeline (a style sheet, ElevenLabs references, a blueprint per garment, /delegate).
-3. Not done: the brows layer (face_v7 `brows`) is not drawn by faceSlots on any head.
+1. The clothes remodel, in a fresh lane (see the handoff above).
+2. Not done: the brows layer (face_v7 `brows`) is not drawn by faceSlots on any head.
 
 ## Tools and gotchas
 
