@@ -411,6 +411,17 @@ Object.assign(SESSIONS, {
   "mv5-jump": mv5("mv5-running-jump", [["a+Shift", 1300], ["a+Shift+Space", 250], ["a+Shift", 1000]], [23.5, 48.5, PI], 5.2, 1.6, 1.3),
 });
 
+// Lane movement page 4: the running jump traced every frame (the clip she shows, the sim's mode, the long-jump flag, y
+// and vy): Shift and a held throughout; a tap of Space at the jog, Space held through the landing, two presses in a row.
+const mv6 = (clip, steps, at = [23.5, 48.5, PI], cam = { dist: 5.2, off: -PI / 2, h: 1.6, look: 1.3 }, more = {}) => ({ jpg: true, vp: [960, 600], q: P1, ...more, steps: [
+  { teleport: at }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+  { cam: { rel: true, world: true, ...cam } }, { wait: 1500 }, { clip }, { wait: 600 }, { eval: "window.__traceMs = 16" }, { traceOn: true },
+  ...steps, { traceOff: true }, { clip: null }] });
+Object.assign(SESSIONS, {
+  "mv6-jumptrace": mv6("mv6-jumptrace", [{ down: "a+Shift" }, { wait: 2000 }, { keys: [["Space", 120]] }, { wait: 1300 }, { keys: [["Space", 700]] }, { wait: 1300 },
+    { keys: [["Space", 100], ["", 250], ["Space", 100]] }, { wait: 1300 }, { up: "Shift+a" }, { wait: 1000 }]),
+});
+
 // Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the
 // wait, the yank, the reel, the catch held up), then an epic catch (the trophy: both arms up, the fish floating over
 // her head, the tag above it) on the follow camera.
@@ -521,6 +532,9 @@ for (const name of want) {
     else if ("play" in st) await page.evaluate(c => { window.__body.play = c; }, st.play);
     else if ("event" in st) await page.evaluate(([n, d]) => window.dispatchEvent(new CustomEvent(n, { detail: d })), st.event);
     else if ("wait" in st) await page.waitForTimeout(st.wait);
+    else if ("eval" in st) await page.evaluate(st.eval);
+    else if ("down" in st) for (const x of st.down.split("+")) await page.keyboard.down(x); // held across steps (keys releases between its presses)
+    else if ("up" in st) for (const x of st.up.split("+")) await page.keyboard.up(x);
     else if ("shot" in st) { await page.screenshot({ path: `${OUT}/${st.shot}.${S.jpg ? "jpg" : "png"}`, ...(S.jpg ? { quality: 82 } : {}) }); console.log(`${OUT}/${st.shot}`); }
     else if ("keys" in st) for (const [k, ms] of st.keys) {
       if (!k) { await page.waitForTimeout(ms); continue; } // "" is a pause between presses
@@ -530,7 +544,7 @@ for (const name of want) {
     else if ("tripGo" in st) await page.evaluate(([a, b]) => window.__trip.start(a, b), st.tripGo);
     else if ("stamina" in st) await page.evaluate(v => { window.__move.sim.current.state.stamina = v; }, st.stamina);
     // Her motion sampled every 50 ms between traceOn and traceOff (speed, the sprint flag, an authored start or stop, stamina).
-    else if ("traceOn" in st) await page.evaluate(() => { const t = window.__trace = []; window.__traceId = setInterval(() => { const m = window.__body, s = window.__move.sim.current.state; t.push(`${m.speed.toFixed(1)}${m.sprint ? "S" : ""}${m.authored ? "A" : ""}${s.winded ? "W" : ""}${s.mode === "ground" ? "" : ":" + s.mode}@${s.x.toFixed(1)},${s.z.toFixed(1)}${s.mode === "ground" ? "" : ",y" + s.y.toFixed(2)}`); }, 50); });
+    else if ("traceOn" in st) await page.evaluate(() => { const t = window.__trace = []; window.__traceId = setInterval(() => { const m = window.__body, s = window.__move.sim.current.state; t.push(`${m.speed.toFixed(1)}${m.sprint ? "S" : ""}${m.authored ? "A" : ""}${s.winded ? "W" : ""}${s.long ? "L" : ""}${s.mode === "ground" ? "" : ":" + s.mode}${window.__bodyClip ? "[" + window.__bodyClip + "]" : ""}@${s.x.toFixed(1)},${s.z.toFixed(1)}${s.mode === "ground" ? "" : ",y" + s.y.toFixed(2) + ",vy" + s.vy.toFixed(1)}`); }, window.__traceMs ?? 50); });
     else if ("traceOff" in st) console.log(`[${name}] trace`, await page.evaluate(() => { clearInterval(window.__traceId); return window.__trace.join(" "); }));
     else if ("fish" in st) {
       // One real cast (site-island-clip/island-film.mjs): the reel bot holds while the fish is ahead of the window.

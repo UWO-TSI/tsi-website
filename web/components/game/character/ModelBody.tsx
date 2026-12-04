@@ -59,14 +59,14 @@ export const DEV_BODY = devBody();
 /**
  * Dev evidence hooks (lane body-2m): ?bodyheld=<tool key> puts that tool in her hand and ?bodyleaf=1 gives her the leaf
  * (?bodyleafold=1: today's leaf, scaled up, to compare);
- * window.__body is her motion (set `play` for a one-shot) and window.__bodyForce is laid over it every frame (a pose,
- * a move, the leaf's size).
+ * window.__body is her motion (set `play` for a one-shot), window.__bodyClip the clip she shows, and window.__bodyForce
+ * is laid over it every frame (a pose, a move, the leaf's size).
  */
 const DEV_HELD = (() => {
   const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null, t = toolByKey(q?.get("bodyheld"));
   return { held: t ? { url: t.model, hold: t.kind } as HeldView : null, leaf: q?.get("bodyleaf") === "1", oldLeaf: q?.get("bodyleafold") === "1" };
 })();
-type DevWindow = { __body?: CharacterMotion; __bodyForce?: Partial<CharacterMotion> };
+type DevWindow = { __body?: CharacterMotion; __bodyForce?: Partial<CharacterMotion>; __bodyClip?: string | null };
 
 /**
  * Where each seat clip puts her seat above her feet (m): the lowest point of her hips and thighs (her back, lying) in
@@ -202,7 +202,7 @@ export default function ModelBody({ build, motion, weapon = null, held = null, l
     placeBody(e, g, m, step);
     unFollow(e, body.r.root);
     groundDash(m);
-    body.r.animate(step * (m.rate ?? 1), m, MODEL_BODY_GAIT.walkSpeed);
+    w.__bodyClip = body.r.animate(step * (m.rate ?? 1), m, MODEL_BODY_GAIT.walkSpeed);
     // The streak on the sprint's swaps only once the sprint carries the pose (not while a jog blends into it).
     body.smear.update(step * (m.rate ?? 1), THREE.MathUtils.smoothstep(body.r.weightOf("Run"), 0.5, 1));
     followThrough(e, body.r.root, m, step, body.r.current);
