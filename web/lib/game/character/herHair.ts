@@ -60,11 +60,15 @@ export function fitPoint(p: THREE.Vector3, fit: HairFit, chin: number, centre?: 
   return p;
 }
 
-/** One point of today's head space carried to hers (`out`). */
-export function carryPoint(t: HeadTransfer, p: THREE.Vector3, out = new THREE.Vector3()) {
+/**
+ * One point of today's head space carried to hers (`out`); `hug` scales its height over the head (1 keeps it). `hold`
+ * false: the heads' surfaces are read where the point is even below LOW (a piece worn on the face, the jaw included,
+ * not hair hanging below it).
+ */
+export function carryPoint(t: HeadTransfer, p: THREE.Vector3, out = new THREE.Vector3(), hug = 1, hold = true) {
   const { src, dst, k } = t, len = p.distanceTo(src.centre);
-  const { lat, lon } = latLon(src, p), lat2 = remapLat(t, lat);
-  const r = k * len + radiusAt(dst, Math.max(lat2, remapLat(t, LOW)), lon) - k * radiusAt(src, Math.max(lat, LOW), lon);
+  const { lat, lon } = latLon(src, p), lat2 = remapLat(t, lat), lo = hold ? LOW : -H;
+  const r = radiusAt(dst, Math.max(lat2, remapLat(t, lo)), lon) + hug * k * (len - radiusAt(src, Math.max(lat, lo), lon));
   return out.set(Math.cos(lat2) * Math.sin(lon), Math.sin(lat2), Math.cos(lat2) * Math.cos(lon)).multiplyScalar(r).add(dst.centre);
 }
 
@@ -76,7 +80,18 @@ export function carryPoint(t: HeadTransfer, p: THREE.Vector3, out = new THREE.Ve
  */
 export interface HairFit { x?: number; y?: number; z?: number; back?: number; out?: number;
   /** Radians the piece pitches back-up about her head's centre, before the move: glasses' arms rise over her ears. */
-  tilt?: number }
+  tilt?: number;
+  /** Glasses: the front's size (across and up) about its middle, easing back from the hinges to none at her head's centre plane, so
+   * the lenses shrink while the arms still reach her ears. A piece worn on her skin (`hug`) shrinks evenly, drawing its
+   * strips in toward her face's middle. */
+  scale?: number;
+  /** A piece worn on her skin (a bandage): how much of its height over today's head it keeps over hers (1 all, 0 none),
+   * read on her real surface (herDress.ts lays it onto her head mesh, ray by ray). */
+  hug?: number;
+  /** A hood: how fast the hair in its opening is pressed toward her skin past the rim (herHair.ts hatShell). */
+  snug?: number;
+  /** The least it stands off her head's surface (metres), after the fit: anything nearer is pushed straight out. */
+  clear?: number }
 const FLARE = 0.18;
 
 /**
@@ -86,8 +101,27 @@ const FLARE = 0.18;
  */
 export function carryGeometry(g: THREE.BufferGeometry, t: HeadTransfer, fit: HairFit = {}, chin = -Infinity) {
   const out = g.clone(), pos = out.getAttribute("position") as THREE.BufferAttribute, p = new THREE.Vector3();
+  const c = t.dst.centre;
   for (let i = 0; i < pos.count; i++) {
-    fitPoint(carryPoint(t, p.fromBufferAttribute(pos, i), p), fit, chin, t.dst.centre);
+    carryPoint(t, p.fromBufferAttribute(pos, i), p, fit.hug ?? 1, fit.hug === undefined);
+    pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  if (fit.scale && fit.scale !== 1) {
+    // about the front's middle (centred across, its height's middle): full over the front and the hinges, none at the centre plane
+    out.computeBoundingBox();
+    const b = out.boundingBox!, my = (b.min.y + b.max.y) / 2, front = b.max.z, k = fit.scale;
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i);
+      const w = fit.hug !== undefined ? k : 1 + (k - 1) * THREE.MathUtils.smoothstep(p.z, c.z, Math.min(front - 0.03, c.z + 0.07));
+      pos.setXYZ(i, c.x + (p.x - c.x) * w, my + (p.y - my) * w, p.z);
+    }
+  }
+  for (let i = 0; i < pos.count; i++) {
+    fitPoint(p.fromBufferAttribute(pos, i), fit, chin, c);
+    if (fit.clear !== undefined) {
+      const { lat, lon } = latLon(t.dst, p), min = radiusAt(t.dst, lat, lon) + fit.clear, len = p.distanceTo(c);
+      if (len < min) p.sub(c).multiplyScalar(min / len).add(c);
+    }
     pos.setXYZ(i, p.x, p.y, p.z);
   }
   pos.needsUpdate = true;
@@ -95,4 +129,115 @@ export function carryGeometry(g: THREE.BufferGeometry, t: HeadTransfer, fit: Hai
   if (fit.tilt && n) out.setAttribute("normal", n.clone().applyNormalMatrix(new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationX(fit.tilt))));
   out.computeBoundingSphere();
   return out;
+}
+
+/**
+ * A covering hat's inner surface over her head (`head`, its centre the rays' origin), as two smooth fields on a `rows` x
+ * `cols` grid of rays: `r`, how far out hair may reach, and `w`, how much the hat holds it (1 under the hat, easing to 0
+ * FADE past its edge).
+ *
+ * Along each ray, the nearest hit outside her skin (a crown sunk into her forehead is hidden there, so the hair comes out
+ * where the hat's edge shows). `r` is then the least, over every ray that hits, of its radius plus SLOPE times the arc
+ * between them: a cone under the hat, so the limit never steps (a crown's base onto its brim) or stops (a hood's opening,
+ * a brim's edge) from one ray to the next, and hair is drawn in smoothly instead of cut along the rays (David, page 3
+ * round 3: "bear hood isnt smoothly cut / strawhat still buggy around the bangs coming out"). Read bilinear (shellAt).
+ *
+ * A hood (`snug`, HairFit.snug: its rim lies close round her face) also presses the hair in its opening toward her skin:
+ * past the rim the limit drops `snug` metres per metre of arc, to SNUG over her skin, and the hold eases off over
+ * SNUG_FADE, so a big style's front tufts lie flat under the rim instead of standing out of it. Not for a brim: the
+ * hair hanging below one would be pressed in.
+ */
+export interface HatShell { centre: THREE.Vector3; rows: number; cols: number; r: Float32Array; w: Float32Array }
+const SLOPE = 0.8, FADE = 0.03, SNUG = 0.004, SNUG_FADE = 0.08;
+export function hatShell(g: THREE.BufferGeometry, head: HeadSurface, snug = 0, rows = 91, cols = 180): HatShell {
+  const c = head.centre, n = rows * cols, r = new Float32Array(n).fill(Infinity), d = new Float32Array(n).fill(Infinity);
+  const latOf = (i: number) => -Math.PI / 2 + (Math.PI * i) / (rows - 1), lonOf = (j: number) => -Math.PI + (2 * Math.PI * j) / cols;
+  const dLat = Math.PI / (rows - 1), dLon = (2 * Math.PI) / cols, dir = new Float32Array(n * 3), skin = new Float32Array(n), gp = new Float32Array(n);
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+    const k = i * cols + j, lat = latOf(i), lon = lonOf(j);
+    dir[3 * k] = Math.cos(lat) * Math.sin(lon); dir[3 * k + 1] = Math.sin(lat); dir[3 * k + 2] = Math.cos(lat) * Math.cos(lon);
+    skin[k] = radiusAt(head, lat, lon);
+  }
+  // Each triangle against the rays round its own latitudes and longitudes only (a ray-triangle test, both sides)
+  const P = g.getAttribute("position"), I = g.index, tris = (I ? I.count : P.count) / 3, v = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  for (let t = 0; t < tris; t++) {
+    const lats = [0, 0, 0], lons = [0, 0, 0];
+    for (let q = 0; q < 3; q++) {
+      const m = I ? I.getX(3 * t + q) : 3 * t + q, x = P.getX(m) - c.x, y = P.getY(m) - c.y, z = P.getZ(m) - c.z;
+      v[3 * q] = x; v[3 * q + 1] = y; v[3 * q + 2] = z;
+      lats[q] = Math.atan2(y, Math.hypot(x, z)); lons[q] = Math.atan2(x, z);
+    }
+    let lo = Math.min(...lons), hi = Math.max(...lons), top = Math.max(...lats), bot = Math.min(...lats), cs: number[] | null = null;
+    if (hi - lo > Math.PI) {
+      const l2 = lons.map(l => l < 0 ? l + 2 * Math.PI : l);
+      lo = Math.min(...l2); hi = Math.max(...l2);
+      // round a pole: every longitude, up (or down) to it
+      if (hi - lo > Math.PI) { cs = []; if (top > 0) top = Math.PI / 2; else bot = -Math.PI / 2; }
+    }
+    const i0 = Math.max(0, Math.floor((bot + Math.PI / 2) / dLat) - 1), i1 = Math.min(rows - 1, Math.ceil((top + Math.PI / 2) / dLat) + 1);
+    const j0 = cs ? 0 : Math.floor((lo + Math.PI) / dLon) - 1, j1 = cs ? cols - 1 : Math.ceil((hi + Math.PI) / dLon) + 1;
+    const e1x = v[3] - v[0], e1y = v[4] - v[1], e1z = v[5] - v[2], e2x = v[6] - v[0], e2y = v[7] - v[1], e2z = v[8] - v[2];
+    for (let i = i0; i <= i1; i++) for (let jj = j0; jj <= j1; jj++) {
+      const k = i * cols + ((jj % cols) + cols) % cols, dx = dir[3 * k], dy = dir[3 * k + 1], dz = dir[3 * k + 2];
+      const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
+      if (Math.abs(det) < 1e-12) continue;
+      const tx = -v[0], ty = -v[1], tz = -v[2], u = (tx * px + ty * py + tz * pz) / det;
+      if (u < 0 || u > 1) continue;
+      const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, w = (dx * qx + dy * qy + dz * qz) / det;
+      if (w < 0 || u + w > 1) continue;
+      const dist = (e2x * qx + e2y * qy + e2z * qz) / det;
+      if (dist > skin[k] && dist < r[k]) { r[k] = dist; d[k] = 0; gp[k] = dist - skin[k]; }
+    }
+  }
+  // the arc between neighbouring rays at the hat's typical radius (its median hit)
+  const hits = Array.from(r).filter(Number.isFinite).sort((a, b) => a - b), ref = hits[hits.length >> 1] ?? 0;
+  // the cone and the arc to the nearest hit, by alternating sweeps over the 8 neighbours (longitude wraps) until settled
+  for (let pass = 0, changed = true; changed && pass < 40; pass++) {
+    changed = false;
+    for (let q = 0; q < n; q++) {
+      const k = pass % 2 ? n - 1 - q : q, i = Math.floor(k / cols), j = k % cols;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        const ii = i + a;
+        if ((!a && !b) || ii < 0 || ii >= rows) continue;
+        const m = ii * cols + ((j + b + cols) % cols), arc = ref * Math.hypot(a * dLat, b * dLon * Math.cos(latOf(i + a / 2)));
+        if (r[m] + SLOPE * arc < r[k] - 1e-6) { r[k] = r[m] + SLOPE * arc; changed = true; }
+        if (d[m] + arc < d[k] - 1e-6) { d[k] = d[m] + arc; gp[k] = gp[m]; changed = true; }
+      }
+    }
+  }
+  const w = new Float32Array(n);
+  // a hood (`snug`): past its opening's edge the limit drops toward her skin (to SNUG over it), and holds the hair longer
+  if (snug) for (let k = 0; k < n; k++) if (d[k] > 0) r[k] = Math.min(r[k], skin[k] + Math.max(SNUG, gp[k] - snug * d[k]));
+  for (let k = 0; k < n; k++) { w[k] = 1 - THREE.MathUtils.smoothstep(d[k], 0, snug ? SNUG_FADE : FADE); if (!Number.isFinite(r[k])) r[k] = 1e3; }
+  return { centre: c.clone(), rows, cols, r, w };
+}
+/** A shell field (`f`: its r or w) along a point's ray, bilinear, longitude wrapping. */
+export function shellAt(s: HatShell, p: THREE.Vector3, f: Float32Array = s.r) {
+  const x = p.x - s.centre.x, y = p.y - s.centre.y, z = p.z - s.centre.z;
+  return radiusAt({ ...s, r: f }, Math.atan2(y, Math.hypot(x, z)), Math.atan2(x, z));
+}
+/** Hair heights squashed into a gap of 1: as they are up to KNEE, then easing toward 1 (smooth, never past it). */
+const KNEE = 0.6, soft = (x: number) => x <= KNEE ? x : KNEE + (1 - KNEE) * (1 - Math.exp(-(x - KNEE) / (1 - KNEE)));
+/**
+ * The hair a covering hat wins over (David, page 3: "the hat with the hair style, it can overlap ... so the top doesnt pop
+ * out but the bangs still show"): each vertex's height over her scalp (`head`) is squashed into the gap between her scalp
+ * and just inside the hat (`margin`), smoothly (`soft`), so the layers keep their order and nothing pokes through the
+ * crown; past the hat's edge the squash eases off over FADE (the shell's `w`), so the bangs and any length below a brim
+ * or out of a hood come out whole, with no step where the hat ends. Vertices are moved, never cut (a low-poly style's big
+ * triangles would leave shards). In place.
+ */
+export function tuckUnderHat(hair: THREE.BufferGeometry, shell: HatShell, head: HeadSurface, margin = 0.004) {
+  const pos = hair.getAttribute("position") as THREE.BufferAttribute, p = new THREE.Vector3(), c = shell.centre;
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    const w = shellAt(shell, p, shell.w);
+    if (w <= 0) continue;
+    const { lat, lon } = latLon(head, p), len = p.distanceTo(c), skin = radiusAt(head, lat, lon), h = len - skin;
+    const gap = shellAt(shell, p) - margin - skin, to = gap > 0 ? Math.min(h, gap * soft(h / gap)) : Math.min(h, 0);
+    const out = skin + h + w * (to - h);
+    if (out !== len) { p.sub(c).multiplyScalar(out / len).add(c); pos.setXYZ(i, p.x, p.y, p.z); }
+  }
+  pos.needsUpdate = true;
+  hair.computeBoundingSphere();
+  return hair;
 }

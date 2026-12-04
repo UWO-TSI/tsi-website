@@ -33,7 +33,7 @@ Face and hair on her 2 m body come before the reflection creator. The creator-v2
 
 ## Status
 
-- **Pages 1 (the face) and 2 (the hair) approved; page 3 (hats and glasses, close_dots fix) on review, stopped for David's marks** (see the page 3 section). Page 1: https://claude.ai/artifact/HtS1NY67LVc9bmqKSAHPQS, page 2: https://claude.ai/artifact/GXcnEC6ffK34kNLQiTmr4H, page 3: https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm. Evidence `specs/evidence/face-hair/page-N/` (spec.json and the card webps are committed; index.html and the r* stills stay local).
+- **Pages 1 (the face) and 2 (the hair) approved; page 3 round 3 (hats and glasses) on review, stopped for David's marks** (see the page 3 round 3 section). origin/main 7226d7370 (custom hats removed) is merged in. Page 1: https://claude.ai/artifact/HtS1NY67LVc9bmqKSAHPQS, page 2: https://claude.ai/artifact/GXcnEC6ffK34kNLQiTmr4H, page 3: https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm. Evidence `specs/evidence/face-hair/page-N/` (spec.json and the card webps are committed; index.html and the r* stills stay local).
 - **The module** ("look in, dressed body out"): `web/lib/game/character/herDress.ts` `HerDress(root, atlas)`, then `setLook(look)` and `update(dt, clip, motion)` each frame. One per drawn rig: it re-materials the rig it is given, so build it in the same memo as the rig (Strict Mode runs memos twice; a second memo dressed the same rig twice and showed the unused dress's white materials).
   - Skin: every part and the head take the look's skin colour (MATTE physical, as the face).
   - Face: today's painted face (face.ts slots, faceMaterial.ts shader) on her own `Head_Geo`, no shell, no seam. David's `Face_*` meshes hidden. Blink, talk, expressions as today; `keepFace` for players.
@@ -44,6 +44,34 @@ Face and hair on her 2 m body come before the reflection creator. The creator-v2
 - Not done yet: brows layer (face_v7 `brows`) is not drawn by faceSlots today, on any head; left as is. creator-v2 has not slotted the module in.
 
 ## David's decisions
+
+Page 3 round 3 marks (2026-12-04, relayed by the coordinator), verbatim:
+- glasses-3, glasses-today-3, hats-all-styles-3b: approved.
+- face-pieces-3 (redo): "kitty bigger and slightly lower"
+- fixes-close-3 (redo): "delete the blind fold"
+- hats-over-hair-3 (redo): "bear hood isnt smoothly cut / strawhat still buggy around the bangs coming out"
+- hats-all-styles-3a (redo, no note): bear hood, cowboy, red band straw and woven. It follows from the note above.
+- hats-short-3 (redo): "delete flower crown and circlet"
+- Coordinator: a separate light lane (branch game/remove-headwear) deletes the blindfold, flower crown and crystal circlet from the whole game on main. Not here: drop them from her fit data, cards and tests; merge origin/main when told it is there. kitty_bow_glasses bigger than 0.6 (about 0.68), slightly lower, centred between her eyes, clear of her skin (state the min gap). Bear hood: find and fix the ragged cut at the hood's opening and rim on all 32 styles (ray grid resolution or the 4 mm inset). Red band straw: bangs come out cleanly below the brim on all 32 styles. Re-check cowboy and woven. Stills (bear hood and straw close-ups front, 3/4, side, back, reflection on short, long, afro, buns; hats-all-styles for the 4 hats on all 32; kitty close-up) to the coordinator BEFORE republishing page 3 at the same URL with round 4 card ids, approved cards carried. Clothes after page 3 is approved, in a fresh agent.
+
+Page 3 round 2 marks (2026-11-29, relayed by the coordinator), verbatim:
+- hats-over-hair-2 (redo): "remove all custom hats such as sunhat hap straw hatwitch hat, delete them from the game and all traces of it"
+- hats-all-styles-2a, hats-all-styles-2b, hats-short-2 (redo, no note): they follow from the removal.
+- glasses-2 (redo): "square shades lower"
+- face-pieces-2 (redo): "kiutty glasses bigger and centered, bandage make it wap the head properly"
+- fixes-close-2, glasses-today-2: redo, no note. They follow.
+- Earlier approvals stand: close-dots, glasses-hair-a/b, hats-long, hats-volume, hats-buns, woven.
+- Coordinator: a separate light lane removes the in-house hats (sun hat, cap, straw hat, witch hat, any other in-house hat) from the whole game on main. Not here: on this branch, drop those four from her hat fit, the cards and the tests; when main has the removal, merge origin/main and resolve. The remaining hats are the Roblox accessories (bear hood, crew visor, cowboy, woven, drawn top hat, propeller cap, red band straw hat, others): keep the hat-over-hair logic for them. square_shades lower (lenses over her eyes like the other glasses). kitty_bow_glasses about 0.6 scale (between "too big" at the old size and 0.5), centred between her eyes, bow kept. Blindfold wraps her head as a snug band of consistent thickness, front, sides and back (simplify to its main band if the layers can't wrap); report the max gap. Rebuild the hat cards without the four. Stills to the coordinator before republishing page 3 at the same URL with round 3 card ids, approved ones carried.
+
+Page 3 marks (2026-11-28, relayed by the coordinator), verbatim:
+- Approved: close-dots, glasses-hair-a, glasses-hair-b, hats-long, hats-volume, woven.
+- hats-buns: approve, "some of the bangs are slightly cut off near the top".
+- hat-hides-hair (redo): "no i want the hat with the hair style, it can overlap, to the hat hair cut logic thing so the top doesnt pop out but the bangs still show"
+- hats-short (redo): "the hands you provided should be cut, and the fin one should show the hair"
+- glasses (redo): "glasses too big, some are going through the facem, remoive 1 and 2 glasses"
+- glasses-today (redo): no note.
+- face-pieces (redo): "bandage not on face, grass not in mouth, monacle in falce, kitty glasses too big, bandage not on face properly"
+- Coordinator's reading: drop hidesBackHair for her (the hat is worn with the chosen hairstyle; the cut keeps the crown from popping through while the bangs and length show below the brim; overlap is fine), for the sun hat, cap, straw hat, witch hat and bear hood across all 34 styles; the cut stops above the fringe (fixes the buns' bangs). hats-short: "hands" = hats, the hair under them is cut so it doesn't poke out, the "fin" hat (bear hood, Finn the Human) shows the hair. Glasses scaled down to her face, every frame and arm clear of the face surface (checked numerically against her head mesh). Remove glasses 1 and 2 (round, square) from what she can wear and what the creator offers, keeping catalogue ids and DB rows; report whether any member owns them. Bandage on the face surface, grass stalk in her mouth at the mouth anchor, monocle in her eye socket on the face, kitty glasses scaled down. Republish page 3 at the same URL with new card ids for the redone cards.
 
 Page 1 round 2 and page 2 marks (2026-11-28, relayed by the coordinator), verbatim:
 - Page 1: every card approved, including angles, eyes-2, eyes-all-2, mouths-2, mouths-all-2 and motion-2.
@@ -84,7 +112,7 @@ Page 1 marks (2026-11-28, relayed by the coordinator), verbatim:
 - Stills: `specs/evidence/face-hair/page-2/r1/`: hair_a, hair_b, hair_c (all 34: front, 3/4, side, back, above, reflection mirrored), clear (the four long styles, full length), world (her as the player).
 - Tests: herHair.test.ts (scale and scalp height, eye-line remap, below-chin easing). Character lib 235 pass; tsc and eslint clean.
 
-## Hats and glasses (page 3, round 1: on review, stopped for David's marks)
+## Hats and glasses (page 3, round 1: marked 2026-11-28, see David's decisions)
 
 - **Page 3** (head e126d5ae0)**:** https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm (`specs/evidence/face-hair/page-3/`, `spec.json` builds it from `r1/`; capabilities db and comments, marks in `approvals`, empty at publish). Cards: close-dots, hat-hides-hair (a question for David), glasses, face-pieces, glasses-today, glasses-hair-a/b, hats-short/long/volume/buns, woven.
 - **close_dots:** `HER_FACE.eyeApart.close_dots` 0.12. Dot centres about 0.33 canvas apart, against 0.52 for normal eyes. The coordinator checked it.
@@ -95,10 +123,46 @@ Page 1 marks (2026-11-28, relayed by the coordinator), verbatim:
 - Gates: tsc clean; eslint clean on changed files; herHair.test.ts adds a tilt test (hair and face tests 14 pass).
 - Worker rounds: none. The work was fit judgement on stills plus small fixes, done by hand.
 
+## Hats and glasses (page 3, round 2: marked 2026-11-29, see David's decisions)
+
+- **Same URL, version 4:** https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm. `spec.json` builds it from `r2/`, with the approved cards carried from `r1/` under their old ids. New card ids: hats-over-hair-2, hats-all-styles-2a, hats-all-styles-2b, hats-short-2, glasses-2, face-pieces-2, fixes-close-2, glasses-today-2. The coordinator checked every still and passed them.
+- **Hats over her hair:** `look.ts` `wornParts` and `resolveParts` take `hatsOverHair` (default false, so today's character is unchanged). `herDress.ts` `herHeadParts(look)` is what her callers pass to setHead (ModelBody and /lab/dress use it; creator-v2 should too). It keeps the hairstyle under a hat or hood and drops retired parts. A hidesBackHair hat draws without its own M_Hair tuck.
+  - The baked `_HATCUT` is no longer used on her. For any covering hat (`hatCut` or `hidesBackHair`), `herHair.ts` `hatShell` measures the carried hat's inner surface round her head centre: 61x120 rays, nearest hit, one ray of grace at the edges.
+  - `tuckUnderHat` then draws every hair vertex at or past it to 4 mm inside the hat. Cutting triangles left shards on low-poly styles (messy boy), so it moves vertices instead.
+  - The shell is cached per transfer, hat and fit.
+- **Glasses and face pieces:** new optional HairFit fields:
+  - `scale`: shrinks the front and hinges, easing to none at her head's centre plane. A skin piece shrinks evenly.
+  - `clear`: anything nearer her head than this is pushed out along its ray.
+  - `hug`: a skin piece keeps this fraction of its height over the head, read on the real surface with no LOW hold. HerDress.conform then lays it onto her head mesh, ray by ray.
+  - Dev `window.__herClear`: per face piece, [min, max] height over her head mesh, printed by shoot.mjs.
+  - Measured (min to max): thin 4.4 mm, half rims 4.1, shades 3.8, rimless 4.7, kitty 3.8, monocle 3.0, bandaids 3.0 to 3.0, blindfold 4.0 to 16.8 (its outer wraps; below hug 0.4 the layers collapse and look torn). The wheat stalk is -8 mm, its end inside her mouth.
+  - Before the fix, the half rims were 5.5 cm inside her head.
+- **Retired:** `retired: true` on acc_glasses_round and acc_glasses_square in both catalogues (art and web). `offered()` returns false for them and herHeadParts skips them; today's character still draws them.
+  - Prod (coordinator): no inventory owners, 0 saved looks wearing them.
+  - Residents in residentRoster.ts and cafe.ts wear them. The creator's Accessories icon is acc_glasses_round.
+  - A kit.py rebuild of the accessories section would drop the flag: re-add it.
+
+## Hats and glasses (page 3, round 3: on review, stopped for David's marks)
+
+- **Same URL, version 5:** https://claude.ai/artifact/N7KRZTnRuPEADnzQuM1FMm. `spec.json` builds it from `r3/` (local), with the approved cards carried from `r1/`. New card ids: hats-over-hair-3, hats-all-styles-3a, hats-all-styles-3b, hats-short-3, glasses-3, face-pieces-3, fixes-close-3, glasses-today-3. The lede says the carried hats-long, hats-volume and hats-buns images still show the four removed hats. The coordinator passed the square shades and the kitty glasses. The blindfold backing was its fix: it asked for no more stills.
+- **Merge:** origin/main 7226d7370 is merged in. It removed the sun hat, cap, straw hat and witch hat everywhere. The flower crown, crystal circlet, cat ears, visor and ushanka stay. Main deleted `skull.ts`, so herDress keeps the skull centre inline (`SKULL_CENTRE` [0, 0.7755, 0]). DefaultIslandWorld: main's sheet list plus our dev R15Preview line.
+- **Hats left:** the covering hats are the bear hood (hidesBackHair) and hatCut: propeller cap, drawn top hat, cowboy, woven, red band straw, crew visor. All 7 are QA'd on all 32 styles. The crew visor's mic boom and the woven hat's chin strap belong to the models.
+- **square_shades** y 0.05 to 0.022: the lenses sit on the other glasses' eye line.
+- **kitty_bow_glasses** scale 0.6, x +0.008. The source frame is off centre. Now the bridge is midway between her eyes. Nearest point 2.0 mm off her face.
+- **Blindfold** (`HER_HAIR.acc_bandage_blindfold` { y .01, hug .45, band .003, widen 1.3, backing [0.36, -0.3] }), in herDress.ts:
+  - New HairFit `band`, `widen` and `backing`. `layers()`: connected sheets ranked by size, biggest innermost (ranking by height reordered with the fit).
+  - `conform` lays each layer at band + 0.8 mm x rank over her real head mesh, with radial normals. `widen` stretches each layer about its own middle height.
+  - `backing()`: a generated closed ring of 240x20 cells, eye line +0.36 to -0.3 rad. It sits 0.5 mm under the first layer (2.5 mm), conformed ray by ray so it rides over her ears. Its attributes are copied from the main wrap's vertex nearest the median uv: the cloth colour.
+  - Max gap: backing 2.5 mm, wraps 3.0 to 6.2 mm, outermost pin link 10.2 mm (round 2: up to 16.8 mm).
+  - Why the backing: the source is torn strips with holes modelled in, and her skin and eye showed through. Keeping only the main wraps was worse: the two full loops are mostly holes. The card offers a clean remodel through the asset pipeline.
+- Gates: tsc clean, eslint clean, character vitest 264 pass.
+- Plans and sheet scripts were scratch (`/private/tmp/claude-501/fhp/`: a_her.json, a_today.json, b.json, c1.json, c2.json, sheet2.py). Hat tiles use fov 40 at [0, 1.86, 0]. Bare head = hair_baby_sprout. Reflection = cam [0, 1.6, 1.22], mirrored.
+- Worker rounds: none (fit judgement on stills, by hand).
+
 ## Next
 
-1. Fold in David's page 3 marks when relayed. If he picks tinting the tuck or cutting only the crown on the hat-hides-hair card, that changes `wornParts` or the tuck tint for today's character too, so check with the coordinator first.
-2. Then the clothes, in a fresh agent once page 3 is approved. Delete the old clothes (keep the catalogue ids and DB rows; the deletion commit stays off main until the remodel replaces it), then remodel through the asset pipeline: a style sheet, ElevenLabs references, a blueprint per garment, /delegate.
+1. Fold in David's page 3 round 3 marks when relayed.
+2. Then the clothes, in a fresh agent once page 3 is approved: delete the old clothes (keep catalogue ids and DB rows; the deletion commit stays off main until the remodel replaces it), then remodel through the asset pipeline (a style sheet, ElevenLabs references, a blueprint per garment, /delegate).
 3. Not done: the brows layer (face_v7 `brows`) is not drawn by faceSlots on any head.
 
 ## Tools and gotchas
