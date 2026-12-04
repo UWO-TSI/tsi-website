@@ -3,6 +3,7 @@ import type { Grade } from "./grading";
 import type { IslandLight, IslandWater } from "./islandLighting";
 import type { IslandPhase } from "./islandTime";
 import type { SunAngles } from "./sunPath";
+import { compassDir, skyColours, type MoonSky } from "./atmosphere";
 
 /**
  * Look presets (ledger rows 235-236, specs/look-development.md). One plain
@@ -54,9 +55,6 @@ export interface LookPreset {
 /** Rim/back light comes from the far side of the scene (the camera looks +z). */
 export const RIM_POSITION: [number, number, number] = [0, 10, 24];
 const GLOSS_ROUGHNESS = 0.3;
-const SHIPPED_GRASS = { detail: 0.38, hue: 0 };
-/** Glass and metal as they were before row 237: matte props. */
-const MATTE: ClassLook = { saturation: 1, value: 1, roughness: 1, gloss: 0 };
 
 /**
  * The game's look: hard warm sun 3/4 from screen-left and a little toward the
@@ -100,91 +98,7 @@ export const CURRENT: LookPreset = {
   sky: { top: "#4a9de0", horizon: "#bfe0f2", fog: "#cde6f2", fogNear: 34, fogFar: 96, gradient: true },
 };
 
-/** Miniature photography: tilt-shift, glossy plastic, saturated, soft AO, a 3/4 key from screen-left. */
-const TOY: LookPreset = {
-  id: "toy", name: "Toy diorama",
-  light: {
-    sunColor: "#fff1d6", sunIntensity: 3.1, sunPosition: [18, 24, -10],
-    fillSky: "#b9d8f2", fillGround: "#b8b48a", hemisphere: 0.5, ambient: 0.08, envIntensity: 0.3,
-    rimColor: "#fff6e8", rimIntensity: 0.35,
-  },
-  shadows: { radius: 4, intensity: 0.9, tint: "#1a2440" },
-  ao: { enabled: true, radius: 1.4, intensity: 2 },
-  materials: {
-    terrain: { saturation: 1, value: 0.97, roughness: 1, gloss: 0 },
-    props: { saturation: 1.12, value: 1, roughness: 0.8, gloss: 0.5 },
-    foliage: { saturation: 1.08, value: 1, roughness: 1, gloss: 0 },
-    water: { saturation: 1.2, value: 1, roughness: 1, gloss: 0.3 },
-    characters: { saturation: 1.1, value: 1, roughness: 1, gloss: 0.6 },
-    glass: MATTE, metal: MATTE,
-  },
-  grass: SHIPPED_GRASS,
-  grade: { exposure: 1, contrast: 1.06, vibrance: 0.12, desat: -0.04, warmth: 0.22, lift: 0.1, vignette: 0.28 },
-  post: {
-    toneMapping: "neutral",
-    bloom: { enabled: true, threshold: 0.9, intensity: 0.3 },
-    tiltShift: { enabled: true, blur: 0.08, taper: 0.3, offset: 0 },
-  },
-  sky: { top: "#6fb6ec", horizon: "#cfe8f4", fog: "#cfe8f4", fogNear: 26, fogFar: 80, gradient: true },
-};
-
-/** The direction as David picked it (row 236), before §5's tuning. */
-const OPEN_AIR: LookPreset = {
-  id: "open-air", name: "Open-air sun (as picked)",
-  light: {
-    sunColor: "#ffe9c4", sunIntensity: 3.5, sunPosition: [18, 24, -10],
-    fillSky: "#9cc8f0", fillGround: "#b5a77a", hemisphere: 0.6, ambient: 0.05, envIntensity: 0.18,
-    rimColor: "#ffffff", rimIntensity: 0,
-  },
-  shadows: { radius: 1.5, intensity: 0.92, tint: "#2a4078" },
-  ao: { enabled: true, radius: 1, intensity: 1.2 },
-  materials: {
-    terrain: { saturation: 1.05, value: 1, roughness: 1, gloss: 0 },
-    props: { saturation: 1.08, value: 1, roughness: 1, gloss: 0.15 },
-    foliage: { saturation: 1.1, value: 1.02, roughness: 1, gloss: 0 },
-    water: { saturation: 1.25, value: 1, roughness: 1, gloss: 0.5 },
-    characters: { saturation: 1.05, value: 1, roughness: 1, gloss: 0.15 },
-    glass: MATTE, metal: MATTE,
-  },
-  grass: SHIPPED_GRASS,
-  grade: { exposure: 0.9, contrast: 1, vibrance: 0.12, desat: -0.04, warmth: 0.15, lift: 0.2, vignette: 0.12 },
-  post: {
-    toneMapping: "aces",
-    bloom: { enabled: true, threshold: 0.85, intensity: 0.35 },
-    tiltShift: { enabled: false, blur: 0.15, taper: 0.25, offset: 0 },
-  },
-  sky: { top: "#4a9de0", horizon: "#bfe0f2", fog: "#cde6f2", fogNear: 30, fogFar: 90, gradient: true },
-};
-
-/** Lower contrast but saturated: big soft coloured shadows, heavy aerial perspective, soft glow. */
-const PAINTERLY: LookPreset = {
-  id: "painterly", name: "Soft painterly",
-  light: {
-    sunColor: "#fff0d0", sunIntensity: 3, sunPosition: [16, 22, -12],
-    fillSky: "#bcd6f0", fillGround: "#c8b890", hemisphere: 0.55, ambient: 0.08, envIntensity: 0.25,
-    rimColor: "#ffe8c8", rimIntensity: 0.25,
-  },
-  shadows: { radius: 6, intensity: 0.85, tint: "#34508a" },
-  ao: { enabled: true, radius: 2, intensity: 1 },
-  materials: {
-    terrain: { saturation: 1.05, value: 1, roughness: 1, gloss: 0 },
-    props: { saturation: 1.1, value: 1.02, roughness: 1, gloss: 0 },
-    foliage: { saturation: 1.1, value: 1.02, roughness: 1, gloss: 0 },
-    water: { saturation: 1.15, value: 1.02, roughness: 1, gloss: 0 },
-    characters: { saturation: 1.1, value: 1.02, roughness: 1, gloss: 0 },
-    glass: MATTE, metal: MATTE,
-  },
-  grass: SHIPPED_GRASS,
-  grade: { exposure: 1, contrast: 0.97, vibrance: 0.25, desat: -0.05, warmth: 0.3, lift: 0.25, vignette: 0.08 },
-  post: {
-    toneMapping: "neutral",
-    bloom: { enabled: true, threshold: 0.7, intensity: 0.25 },
-    tiltShift: { enabled: false, blur: 0.15, taper: 0.25, offset: 0 },
-  },
-  sky: { top: "#8ec3ea", horizon: "#e6ecef", fog: "#dfe8ee", fogNear: 12, fogFar: 55, gradient: true },
-};
-
-export const LOOK_PRESETS: readonly LookPreset[] = [CURRENT, TOY, OPEN_AIR, PAINTERLY];
+export const LOOK_PRESETS: readonly LookPreset[] = [CURRENT];
 
 /** Linear-light RGB multiplier: the day colour times this is the phase's colour. */
 type Tint = readonly [number, number, number];
@@ -279,6 +193,29 @@ function tint(hex: string, m: Tint): string {
   return `#${c.setRGB(Math.min(1, c.r * m[0]), Math.min(1, c.g * m[1]), Math.min(1, c.b * m[2])).getHexString()}`;
 }
 
+/** The night's own sky (the phase table's, on the look's): what the dome adds as the sun goes, under the moon's light. */
+export const NIGHT_SKY = { top: new Color(tint(CURRENT.sky.top, PHASE_LOOK.night.skyTop)), horizon: new Color(tint(CURRENT.sky.horizon, PHASE_LOOK.night.skyHorizon)) };
+
+const _sky = new Color(), _black = new Color(0, 0, 0), _white = new Color(1, 1, 1);
+const skyHex = ([r, g, b]: readonly number[], night: Color | null) => `#${_sky.setRGB(r, g, b).add(night ?? _black).getHexString()}`;
+
+/**
+ * The real sky's colours for a sun, as the dome draws them (atmosphere.ts skyColours: the top of the follow view and
+ * the skyline), plus at night the night's own sky. The fog sits a little paler than the skyline, as the look's does.
+ */
+function realSky(solar: SunAngles, phase: IslandPhase): { top: string; horizon: string; fog: string } {
+  const { top, horizon } = skyColours(compassDir(solar.elevation, solar.azimuth)), night = phase === "night";
+  const h = skyHex(horizon, night ? NIGHT_SKY.horizon : null);
+  return { top: skyHex(top, night ? NIGHT_SKY.top : null), horizon: h, fog: `#${_sky.set(h).lerp(_white, 0.1).getHexString()}` };
+}
+
+/**
+ * How bright the night's key (the moon) is for the real moon: its light by how full it is and how high, over a floor
+ * of starlight so a moonless night still reads (David, terrain v3 R2b: the night "should be viby", never ominous).
+ */
+export const moonKey = (moon: Pick<MoonSky, "illumination" | "elevation">) =>
+  0.45 + 0.55 * moon.illumination * Math.min(1, Math.max(0, (moon.elevation + 2) / 14));
+
 function adjust(color: number, look: ClassLook): number {
   const c = new Color(color), hsl = { h: 0, s: 0, l: 0 };
   c.getHSL(hsl);
@@ -302,12 +239,14 @@ export type PhaseBase = Pick<IslandLight, "water" | "lamp" | "lampsOn" | "window
  * (`solar`, compass angles; world direction per the compass in defaultIsland.ts, lab azimuth = compass − 180).
  * Without `solar` the key stays where the preset puts it (/lab/look's sliders).
  */
-export function lookToLight(p: LookPreset, base: PhaseBase, phase: IslandPhase = "day", solar: SunAngles | null = null): IslandLight {
+export function lookToLight(p: LookPreset, base: PhaseBase, phase: IslandPhase = "day", solar: SunAngles | null = null, moon: MoonSky | null = null): IslandLight {
   const { light, sky } = p, m = PHASE_LOOK[phase];
   const sunPosition = m.elevation !== null ? sunFromAngles(m.elevation, sunAngles(light.sunPosition).azimuth, SUN_DISTANCE)
     : solar ? sunFromAngles(Math.max(MIN_SUN_ELEVATION, solar.elevation), solar.azimuth - 180, SUN_DISTANCE) : light.sunPosition;
   const { elevation: elev, azimuth } = sunAngles(sunPosition);
-  const sun = tint(light.sunColor, m.sun), top = tint(sky.top, m.skyTop), horizon = tint(sky.horizon, m.skyHorizon);
+  // With the real sun, the sky's colours are the real sky's (the dome's); without it (/lab/look), the phase table's.
+  const real = solar && realSky(solar, phase);
+  const sun = tint(light.sunColor, m.sun), top = real?.top ?? tint(sky.top, m.skyTop), horizon = real?.horizon ?? tint(sky.horizon, m.skyHorizon);
   const fill = tint(light.fillSky, m.fill), bounce = tint(light.fillGround, m.bounce);
   const rim = light.rimIntensity + m.rim;
   // Today's view looks +z (west): the sun's share of its horizontal direction along +z is how backlit it is. The orbit
@@ -316,9 +255,9 @@ export function lookToLight(p: LookPreset, base: PhaseBase, phase: IslandPhase =
   const fillIntensity = m.fillIntensity * (1 + BACKLIT_FILL * ahead);
   return {
     ...base,
-    sky: horizon, sun, sunIntensity: light.sunIntensity * m.sunIntensity, sunPosition,
+    sky: horizon, sun, sunIntensity: light.sunIntensity * m.sunIntensity * (m.elevation !== null && moon ? moonKey(moon) : 1), sunPosition,
     fill, bounce, ambient: light.ambient * fillIntensity, hemisphere: light.hemisphere * fillIntensity,
-    fogNear: sky.fogNear * m.fog, fogFar: sky.fogFar * m.fog, fogColor: tint(sky.fog, m.skyHorizon),
+    fogNear: sky.fogNear * m.fog, fogFar: sky.fogFar * m.fog, fogColor: real?.fog ?? tint(sky.fog, m.skyHorizon),
     environment: { skyTop: top, skyBottom: horizon, sun, ground: bounce, intensity: light.envIntensity * fillIntensity, sunElev: elev / 90, sunAzimuth: azimuth },
     grade: { ...p.grade, exposure: p.grade.exposure * m.exposure, warmth: p.grade.warmth + m.warmth, lift: p.grade.lift + m.lift, desat: p.grade.desat + m.desat },
     water: waterLook(base.water, p.materials.water),
@@ -371,7 +310,7 @@ const SKY_RADIANCE = `#include <lights_fragment_maps>
 
 /**
  * Glass and metal shader edits (row 237, LookMaterials): [three chunk, replacement], with `uLookReflect` =
- * the class's gloss. Every edit is inert at 0, so a preset whose glass and metal are MATTE renders them as
+ * the class's gloss. Every edit is inert at 0, so a preset whose glass and metal are matte renders them as
  * the matte props they were.
  */
 export const LOOK_REFLECT_EDITS: Record<"glass" | "metal", [string, string][]> = {

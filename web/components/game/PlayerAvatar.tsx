@@ -110,7 +110,7 @@ interface PlayerAvatarProps {
   ride?: AvatarRide;
 }
 
-const playSFX = (name: SFXName, rate = 1, gain = 1) => AudioManager.playSFX(name, { rate, gain });
+const playSFX = (name: SFXName, rate = 1, gain = 1, variant?: number) => AudioManager.playSFX(name, { rate, gain, variant });
 /** The ground under a point, for the effect, tint and sound of every move there (module scope: see turnTo). */
 function groundAt(surface: ((x: number, z: number) => number) | undefined, world: MoveWorld, x: number, z: number): GroundKind {
   return groundUnder(surface?.(x, z), WORLD_SNOW.value, world.wet, x, z);
@@ -169,7 +169,7 @@ function rideFrame(r: AvatarRide, g: THREE.Group, bd: THREE.Group, hd: THREE.Gro
     if (r.ground && !r.seated && r.speed > 0.6) {
       const side = m.foot === 0 ? 0.1 : -0.1, px = r.x + Math.cos(r.yaw) * side, pz = r.z - Math.sin(r.yaw) * side;
       const sound = footstep(pool, r.ground, px, r.y, pz, Math.sin(r.yaw) * r.speed, Math.cos(r.yaw) * r.speed, false, amount);
-      playSFX(sound.name, sound.rate, sound.gain);
+      playSFX(sound.name, sound.rate, sound.gain, sound.name === "footstep-grass" ? m.foot : undefined);
     }
   }
   f.focus.set(r.focus.x, r.focus.y, r.focus.z);
@@ -609,7 +609,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
         // Crouch-walking tiptoes: half the dust and a softer step. Sand, wet sand and snow keep a print of the foot.
         const g = groundAt(groundSurface, world, px, pz), soft = state.crouch ? 0.5 : 1, sound = footstep(pool, g, px, groundY, pz, state.vx, state.vz, rain, j.footsteps * soft);
         footprint(particles.prints, g, px, groundY, pz, state.facing, j.prints);
-        playSFX(sound.name, sound.rate, sound.gain * soft);
+        playSFX(sound.name, sound.rate, sound.gain * soft, sound.name === "footstep-grass" ? m.foot : undefined);
         if (inCombat && f.grow > 1.5) { shakeCamera(0.06 * f.grow); puffRing(pool, g, px, groundY, pz, 0.6 * f.grow); } // Titan: every step shakes the ground
       }
     }
@@ -787,11 +787,10 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
     applyFov(camera, sitting?.hide ? SEAT_FOV : BASE_FOV + j.fovKick * fast + f.punch, Math.min(rawDelta, 0.1));
 
     if (telemetry) Object.assign(telemetry.current, { x, y, z, speed, mode: state.mode, hops: state.hops, dashReady, long: state.long, momentum: momentumOf(state, speed, t.walkSpeed, t.sprintSpeed), slideJump: state.slideJump });
-    const last = reported.current;
-    if (!last || Math.abs(last.x - x) + Math.abs(last.y - y) + Math.abs(last.z - z) > 1e-4) {
-      (reported.current ??= new THREE.Vector3()).set(x, y, z);
-      player?.current.set(x, y, z);
-    }
+    // Every frame, standing still too: a spawn writes the ref at height 0 (villageSpawn), and the occluder cut, the water
+    // and the critters read your feet from it.
+    (reported.current ??= new THREE.Vector3()).set(x, y, z);
+    player?.current.set(x, y, z);
     // Where you are and which way you face, for a ride that starts from here (the boat trip's walk to the boat).
     if (ride) { ride.x = x; ride.y = y; ride.z = z; ride.yaw = sitting ? sitting.yaw : state.facing; }
   }, -4);
@@ -829,7 +828,7 @@ export default function PlayerAvatar({ spawnPosition, player, world, groundHeigh
             data-member={member || undefined}
           >
             <div style={{ fontSize: "13px", fontWeight: 800, lineHeight: 1.2, display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
-              {member && <span aria-label="TSI member" title="TSI member" style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--gui-tethos-blue)", boxShadow: "0 0 0 2px #fffbe7", flex: "none" }} />}
+              {member && <span aria-label="TSI member" title="TSI member" style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--gui-tethos-blue)", boxShadow: "0 0 0 2px var(--ui-card)", flex: "none" }} />}
               {playerName}
               {playerLevel !== undefined && <span style={{ marginLeft: 2, padding: "0 6px", borderRadius: 999, background: "var(--gui-sage)", color: "var(--gui-paper)", fontSize: "12px", fontWeight: 800 }}>Lv {playerLevel}</span>}
             </div>
@@ -868,7 +867,7 @@ export function heldView(item: WheelItem | null): HeldView | null {
   if (item.kind === "glider") return { url: LEAF_URL, hold: "glider" };
   if (item.kind === "pin") { const m = itemModel(item.key); return m && { url: m.url, hold: "front", fit: m.fit }; }
   const tool = item.kind === "rod" || item.kind === "net" || item.kind === "shovel" || item.kind === "pickaxe" ? toolByKey(item.key) : null;
-  return tool && { url: tool.model, hold: tool.kind };
+  return tool && { url: item.model ?? tool.model, hold: tool.kind };
 }
 
 /**

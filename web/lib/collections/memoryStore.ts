@@ -1,10 +1,11 @@
-/** In-memory CollectionsStore mirroring the 031, 036, catch-roll, seasonal-land, recipe-drop and backpack SQL functions (tests, dev harness). */
+/** In-memory CollectionsStore mirroring the 031, 036, catch-roll, seasonal-land, recipe-drop, backpack and rod-catches SQL functions (tests, dev harness). */
 import { FISH } from "@/lib/game/fishing";
 import { CHEST_SLOTS, bagCapacity, fits, isMaterial, slotsUsed, type Stock } from "./bag";
 import { clampSize, monthStart, trophyFor, weekStart, type Donation, type MemberItem, type WeeklyBest } from "./logic";
 import { CAST_GAP_MS, MIN_REEL_MS, ROLL_TTL_MS } from "./rolls";
 import { torontoInstant } from "@/lib/time";
 import { ROSTER } from "./roster";
+import { bookLuck } from "@/lib/wallet/rules";
 import { CollectionsError, type CollectionsStore, type LearnedRecipe } from "./store";
 import type { TourneyEntry } from "@/lib/progression/seasonal";
 
@@ -21,13 +22,15 @@ export function memoryCollectionsStore(now: () => Date = () => new Date("2026-09
   const showcases = new Map<string, (string | null)[]>();
   const entries = new Map<string, TourneyEntry & { goal: string }>(); // `${goal}:${cycle}:${member}:${category}`
   const hourly = new Map<string, number>(); // `${member}:${hour}:${key}`
-  const rolls = new Map<string, { member: string; key: string; size: number | null; trophy: boolean; at: number; landed: boolean }>();
+  const rolls = new Map<string, { member: string; key: string; size: number | null; trophy: boolean; at: number; landed: boolean; rod: string }>();
+  const rodCounts = new Map<string, number>(); // rod_catches: `${member}:${rod}`
   const harvests = new Set<string>(); // `${member}:${node}:${hourKey}`
   const digs = new Map<string, number>(); // member_digs
   const purses = new Map<string, { coins: number; gems: number }>(); // what digs paid into the wallet
   const handIns: { member: string; species_key: string; key: string }[] = []; // museum_handins
   const gear = new Map<string, string[]>();
   const buffs = new Map<string, { luck: number; size: number; until: Date }>(); // member_buffs
+  const stamps = new Map<string, number>(); // tasting_book's slots, counted
   const taught = new Set<string>(); // members who arrived under row 312
   const locks = new Set<string>(); // `${member}:${key}`
   const chest = new Map<string, number>(); // `${member}:${key}`
@@ -137,12 +140,12 @@ export function memoryCollectionsStore(now: () => Date = () => new Date("2026-09
     async weeklyBests(week) {
       return [...bests.values()].filter((b) => b.week === week).map(({ week: _w, ...b }) => (void _w, { ...b, member_name: names.get(b.user_id) ?? "Member" }));
     },
-    async cast(m, key, size, trophy) {
+    async cast(m, key, size, trophy, rod) {
       const at = now().getTime();
       if ([...rolls.values()].some((r) => r.member === m && at - r.at < CAST_GAP_MS)) throw new CollectionsError("too_fast");
       room(m, key, 1);
       const id = crypto.randomUUID();
-      rolls.set(id, { member: m, key, size, trophy, at, landed: false });
+      rolls.set(id, { member: m, key, size, trophy, at, landed: false, rod });
       return id;
     },
     async land(m, id, seasonal) {
@@ -157,7 +160,13 @@ export function memoryCollectionsStore(now: () => Date = () => new Date("2026-09
       const res = recordCatch(m, r.key, r.size, r.trophy);
       r.landed = true;
       if (seasonal?.tourney) enter(seasonal.tourney.goal_id, seasonal.tourney.cycle, m, r.key, r.size);
-      return { item_key: r.key, size_cm: r.size, ...res, recipe: drop(m, r.key) };
+      // rod_catches (collections_land).
+      const catches = (rodCounts.get(`${m}:${r.rod}`) ?? 0) + 1;
+      rodCounts.set(`${m}:${r.rod}`, catches);
+      return { item_key: r.key, size_cm: r.size, ...res, recipe: drop(m, r.key), rod: { key: r.rod, catches } };
+    },
+    async rodCatches(m) {
+      return mine(rodCounts, m);
     },
     async dig(m, node, hourKey, loot) {
       if (!/^dig-/.test(node)) throw new CollectionsError("failed");
@@ -208,11 +217,11 @@ export function memoryCollectionsStore(now: () => Date = () => new Date("2026-09
       return [...entries.values()].filter((e) => e.goal === `${goalId}:${cycle}`).map(({ goal: _g, ...e }) => (void _g, { ...e, member_name: names.get(e.member_id) ?? "Member" }));
     },
     async buff(m, at) {
-      const b = buffs.get(m);
-      return b && b.until > at ? b : null;
+      const b = buffs.get(m), meal = b && b.until > at ? b : null, luck = (meal?.luck ?? 0) + bookLuck(stamps.get(m) ?? 0);
+      return meal || luck > 0 ? { luck, size: meal?.size ?? 0 } : null;
     },
     async showcase(m) {
-      return showcases.get(m) ?? [null, null, null];
+      return showcases.get(m) ?? [null];
     },
     async setShowcase(m, keys) {
       showcases.set(m, [...keys]);
@@ -270,6 +279,8 @@ export function memoryCollectionsStore(now: () => Date = () => new Date("2026-09
     store, name: (id: string, n: string) => names.set(id, n),
     /** A meal at the sushi bar (tests, the dev demo): its buff until `until`. */
     feed: (m: string, luck: number, size: number, until: Date) => buffs.set(m, { luck, size, until }),
+    /** The tasting book's stamps (tests): `n` species given, its permanent luck on every cast. */
+    stamp: (m: string, n: number) => stamps.set(m, n),
     /** A catch recorded directly (tests, the dev demo): the species' size clamp and trophy rule, then the capped record. */
     record: (m: string, key: string, sizeCm: number | null) => {
       const sp = ROSTER.find((s) => s.key === key), size = clampSize(sp, sizeCm);
@@ -287,6 +298,8 @@ export function memoryCollectionsStore(now: () => Date = () => new Date("2026-09
     stash: (m: string, key: string, n: number) => chest.set(`${m}:${key}`, (chest.get(`${m}:${key}`) ?? 0) + n),
     chestOf: (m: string, k: string) => chest.get(`${m}:${k}`) ?? 0,
     own: (m: string, refs: string[]) => gear.set(m, refs),
+    /** `n` fish already landed with `rod` (rod_catches). */
+    caught: (m: string, rod: string, n: number) => rodCounts.set(`${m}:${rod}`, (rodCounts.get(`${m}:${rod}`) ?? 0) + n),
     /** The member arrived under row 312: their net and shovel come from residents (lib/game/tools.ts TAUGHT_KINDS). */
     teach: (m: string) => taught.add(m),
     /** Demo fixture: a tourney entry as seasonal_land would leave it. */

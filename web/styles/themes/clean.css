@@ -1,6 +1,7 @@
 /* The clean theme: the shop's flat look, black and white type on a light grey, white cards (specs/polish/ui-themes.md).
-   The default: `body` wears it unless <body data-ui-theme> names another. */
-body, [data-ui-theme="clean"] {
+   The base (rows 334, 335): it alone sits on :root, so everything wears it unless <body data-ui-theme> names a pack. A
+   pack sets every token here under its own [data-ui-theme="<name>"] (components/gui/flatOnly.test.ts). */
+:root, [data-ui-theme="clean"] {
   --ui-bg: #f1f1f1;
   --ui-panel: #f1f1f1;
   --ui-card: #ffffff;
@@ -38,11 +39,28 @@ body, [data-ui-theme="clean"] {
   --ui-disabled: #c9c9c9;
   --ui-round: #2e3a63;
   --ui-error: #c4513d;
+  --ui-good: #2f8a4c;  /* a number moving the right way (the admin charts): with an arrow, never colour alone */
   --ui-heart: #ef6f86;
   --ui-focus: #151515;
   --ui-scrim: rgb(18 18 18 / 0.42);
+  /* A big moment's backdrop (an awakening), the world nearly gone, and its light (the glow, the flash). */
+  --ui-scrim-deep: rgb(14 16 28 / 0.88);
+  --ui-glow: #ffffff;
   --ui-shade: 0 0 0;
   /* The fishing reel's water (components/gui/flat/reel): the track, and its ripples and edge. */
+  /* The phone's screen (bible UI 8d; components/gui/flat/phoneScreen.ts): the home screen is today's UI on a pale
+     green glass with green highlights (screen, glow, glow-soft; round 14, David: "keep it old"); the moments drawn on
+     it in pixels (setting it up) are pearl and lime, the same in every theme: they're the phone's. */
+  --ui-phone-screen: #eef6ea;
+  --ui-phone-glow: #3fb85a;
+  --ui-phone-glow-soft: #e2f5da;
+  --ui-phone-ink: #34492f;
+  --ui-phone-white: #ffffff;
+  --ui-phone-pearl: #f3f6ec;
+  --ui-phone-pearl-2: #e4ebd8;
+  --ui-phone-lime: #b6e33c;
+  --ui-phone-lime-deep: #76aa22;
+  --ui-phone-lime-soft: #e6f6bd;
   --ui-water: #e4f2f8;
   --ui-water-line: #a9d2e3;
   /* The reel's accent: the catch window, the line's fill and the droplets (calm water, not yellow or black). */
@@ -92,7 +110,7 @@ body, [data-ui-theme="clean"] {
   --ui-health-low: #e5302a;
   --ui-stamina: #4db6e2;
   --ui-stamina-low: #f08a4b;
-  --ui-shield: #7f97f2;
+  --ui-shield: #949ca6;
   --ui-mana: #a77cf0;
   --ui-vital-mid: #f4bd3a;
   /* Type straight over the world on a soft scrim (the level-up moment): white, whatever the theme. */
@@ -109,4 +127,75 @@ body, [data-ui-theme="clean"] {
   --ui-paper-tray: #2b2622;
   --ui-paper-plate: #faf8f3;
   --ui-paper-washi: url("/assets/ui/washi.png");
+  /* The game HUD, overlays and world labels (the packs swap these too; clean keeps today's values). */
+  --ui-heading-night: #11152a;
+  --ui-nametag-ink: #fffdf3;
+  --ui-mastery-a: #c9a24a;
+  --ui-mastery-b: #e6c66e;
+  --ui-hp-a: #ee8d6e;
+  --ui-hp-b: #f4b27e;
+  --ui-energy-a: #9cc3f2;
+  --ui-energy-b: #bfaaf2;
+  --ui-nametag-resident: #ffdba8;
+  --ui-tag-paper: #fffaf0;
+  --ui-tag-ink: #3b2f25;
+  --ui-tag-special-ink: #d9694f;
+  --ui-warn-ink: #b4572e;
+  --ui-toast-ink: #3d3a2e;
+  --ui-cap-hover: #f6f6f6;
+  --ui-tier-good: #bfe3cf;
+  --ui-tier-warn: #ffd28a;
+  --ui-pip: #c9b98f;
+  --ui-pip-on: #b39a5b;
+  --ui-emote-petal: #fff3e8;
+  --ui-btn-hover: #4b7a68;
+  --ui-progress-a: #8fb58a;
+  --ui-progress-b: #6c9a6f;
+  --ui-xp-a: #80af67;
+  --ui-xp-b: #a8cf7e;
+  --ui-plaque-a: #e9d9b4;
+  --ui-plaque-b: #d8c08e;
+  --ui-plaque-edge: #7a5a3e;
+  --ui-plaque-ink: #4a3a22;
+  --ui-pin-hole: #8fb9a6;
+  --ui-hud-pill: #fffbe7;
+  --ui-toast-panel: #fffcf0;
+  --ui-toast-rule: #516456;
+  --ui-shadow-paper: #725c4e;
+  --ui-shadow-bubble: #3c2d14;
+  --ui-shadow-well: #4f3f31;
+  --ui-nametag-outline: #2e2218;
+  --ui-pin-shade: #5f4423;
+  --ui-pin-ring: #684f36;
+  --ui-strike: #726450;
+  --ui-key-edge: #3a2e22;
+  --ui-scene-shadow: #14323c;
+  --ui-ring-highlight: #ffeea0;
+  --ui-closed-outline: #8a5a12;
+  --ui-preview-scrim: #241e18;
+  --ui-preview-shadow: #140e0a;
+  --ui-glyph-ring: #ffcc00;
+  --ui-progress-sheen: #fffff7;
+  --ui-contrast-ink: #000000;
+  --ui-contrast-key: #ffe14d;
+  --ui-contrast-focus: #ffb000;
+  --ui-nametag-resident-hc: #ffe9c4;
+  /* ── The shapes and the type (row 335): a UI pack swaps these with the colours. Read by the kit through the --gui-*
+     aliases (styles/game-tokens.css) or directly. ── */
+  --ui-font: "Tethos Nunito", "Nunito", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-weight: 600;
+  --ui-weight-strong: 800;
+  --ui-r-panel: 22px;    /* sheets and panels */
+  --ui-r-card: 16px;     /* cards inside them */
+  --ui-r-blob: 14px;     /* icon wells, small rounded boxes */
+  --ui-r-tag: 8px;       /* badges and tags */
+  --ui-r-button: 999px;  /* buttons and the dialogue's name */
+  --ui-r-field: 12px;    /* text fields */
+  --ui-border: 1px;      /* hairlines: a sheet's foot, a card's ring */
+  --ui-shadow-sm: none;
+  --ui-shadow-md: 0 8px 22px rgb(0 0 0 / 0.07);
+  --ui-shadow-lg: 0 24px 80px rgb(0 0 0 / 0.28);
+  --ui-shadow-press: none;
+  --ui-shadow-inset: none;
+  --ui-panel-texture: none;  /* a texture over sheets and panels (a pack's paper grain, say) */
 }

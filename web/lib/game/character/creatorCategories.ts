@@ -88,7 +88,7 @@ export function optionName(section: Section, id: string | null): string {
 
 /**
  * The options a section shows. The starting creator (`create`) offers only what is owned, and never a crafted part
- * (David's wardrobe cut: the flower crown, shell necklace, koi kimono, monarch cape and silk sweater are made at the
+ * (David's wardrobe cut: the shell necklace, koi kimono, monarch cape and silk sweater are made at the
  * workbench and worn from the closet). The wardrobe shows them all, the unowned ones locked. An event costume shows
  * only while its tradition runs. A part David hasn't priced yet is never offered (look.ts offered); a members-only part
  * (the TSI zip hoodie) only to a TSI member, free (look.ts forMember).

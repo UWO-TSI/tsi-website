@@ -8,6 +8,7 @@
 import { CUSTOM_HAIR_REF, dyeRef, DYE_HAIR, FACE, faceRef, PARTS, priceOf, STARTER_PARTS, type Batch2Price, type PartSlot } from "@/lib/game/character/look";
 import { CATALOGUE as PIECES, EVENT_PIECE_IDS } from "@/lib/homes/catalogue";
 import { shopIcon } from "@/lib/icons/keys";
+import type { RodStat } from "@/lib/game/rods";
 
 export type ShopCategory ="tool" | "outfit" | "hair" | "accessory" | "face" | "furniture" | "wallpaper" | "flooring" | "merch";
 export type Tier = "basic" | "mid" | "premium";
@@ -39,12 +40,37 @@ const e = (slug: string, display_name: string, category: ShopCategory, price: nu
 });
 const furniture = (ref: string, name: string, price: number) => e(`furn-${ref}`, name, "furniture", price, { catalogue_ref: ref, stackable: true, special_pool: true });
 
+/** A row at its own position, out of the running order (`e` counts it, this gives the count back), so no other
+ * row's position moves: rows added since launch. */
+const own = (position: number, row: CatalogueEntry): CatalogueEntry => { pos--; return { ...row, position }; };
+const rodRow = (slug: string, display_name: string, price: number, tier: Tier, description: string, position: number): CatalogueEntry => withIcon({
+  slug, display_name, category: "tool", description, price_coins: price, price_gems: null, tier, slot: "rod", special_pool: false, stackable: false, stock: null,
+  catalogue_ref: slug.replace("-", "_"), sprite_url: null, position });
+
 export const CATALOGUE: CatalogueEntry[] = [
-  // Tools (row 127: basic rod ~100, mid ~400)
+  // Tools (row 127). Rods are priced by the hours of fishing they take with the rod before (David 2026-11-04: "more
+  // expensive, price rods properly"): a cast to its card is about 30 s, so about 80 fish an hour, which sell for about
+  // 1,000 coins an hour on a common rod, 1,250 on an uncommon and 1,900 on a rare. Precision is an hour on the Flimsy,
+  // Cedar and Carrot two and a half to three hours on a common, Glass five hours on an uncommon.
   e("rod-basic", "Basic rod", "tool", 100, { tier: "basic", slot: "rod", description: "A sturdy starter rod." }),
-  e("rod-cedar", "Cedar rod", "tool", 400, { tier: "mid", slot: "rod", catalogue_ref: "rod_cedar", description: "Lighter, and a little lucky." }),
-  e("rod-glass", "Glass rod", "tool", 1200, { tier: "premium", slot: "rod", catalogue_ref: "rod_glass", description: "The pier regulars' favourite." }),
+  e("rod-cedar", "Cedar rod", "tool", 2500, { tier: "mid", slot: "rod", catalogue_ref: "rod_cedar", description: "Lighter, and a little lucky." }),
+  e("rod-glass", "Crystal rod", "tool", 6000, { tier: "premium", slot: "rod", catalogue_ref: "rod_glass", description: "The pier regulars' favourite. Clear as water, and about as tough." }),
+  // Round 4's rods (David 2026-11-02; lib/game/rods.ts): their own positions, so no other row's moves. The Training and
+  // Tempest rods are never sold (FOUND_ONLY): their prices are only their nominal value.
+  rodRow("rod-precision", "Precision rod", 1000, "basic", "A wide catch bar and a long bite window.", 1001),
+  rodRow("rod-carrot", "Carrot rod", 3000, "mid", "A thick carrot of a rod. Fish can't help but nibble.", 1002),
+  rodRow("rod-training", "Training rod", 2500, "mid", "Gary's trade for your Flimsy. Plain for now, with potential: the more you fish with it, the more it grows.", 1003),
+  rodRow("rod-tempest", "Tempest rod", 16000, "premium", "An epic rod that comes with a storm. Never sold.", 1004),
   e("bobber-lucky", "Lucky bobber", "tool", 600, { tier: "premium", slot: "bobber", catalogue_ref: "bobber_lucky", description: "A bobber for your rod: +20 luck, so rarer fish bite more often." }),
+  // The tackle shop's baits and bobbers (David, 2026-11-19): the wharf's rod shop becomes the tackle shop, with a Rods,
+  // a Bait and a Bobbers shelf (lib/game/rods.ts TACKLE has their gains). Their own positions (after the rods), so no
+  // live row's position moves; the Sweet bait follows them so the Bait shelf keeps its order.
+  own(1005, e("bobber-cork", "Cork bobber", "tool", 200, { tier: "basic", slot: "bobber", catalogue_ref: "bobber_cork", description: "A slightly wider catch bar." })),
+  own(1006, e("bobber-float", "Striped float", "tool", 400, { tier: "mid", slot: "bobber", catalogue_ref: "bobber_float", description: "Easier to hook and to hold." })),
+  own(1007, e("bobber-brass", "Brass bobber", "tool", 900, { tier: "premium", slot: "bobber", catalogue_ref: "bobber_brass", description: "The line holds when a fish pulls." })),
+  own(1008, e("bobber-pearl", "Pearl bobber", "tool", 1800, { tier: "premium", slot: "bobber", catalogue_ref: "bobber_pearl", description: "Luckier casts and a steadier bar." })),
+  own(1009, e("bait-worms", "Worms", "tool", 60, { tier: "basic", slot: "bait", stackable: true, catalogue_ref: "bait_worms", description: "Booster: bites come sooner." })),
+  own(1010, e("bait-glow", "Glow bait", "tool", 450, { tier: "mid", slot: "bait", stackable: true, catalogue_ref: "bait_glow", description: "Targeter: works best at night and in bad weather." })),
   e("net-basic", "Bug net", "tool", 100, { tier: "basic", slot: "net" }),
   e("net-mid", "Wide net", "tool", 400, { tier: "mid", slot: "net" }),
   e("shovel-basic", "Shovel", "tool", 100, { tier: "basic", slot: "shovel" }),
@@ -57,7 +83,6 @@ export const CATALOGUE: CatalogueEntry[] = [
   e("hair-chestnut", "Chestnut hair dye", "hair", 120, { slot: "hair", special_pool: true }),
   e("hair-sea-glass", "Sea-glass hair dye", "hair", 140, { slot: "hair", special_pool: true }),
   e("hair-sunset", "Sunset hair dye", "hair", 140, { slot: "hair", special_pool: true }),
-  e("acc-straw-hat", "Straw hat", "accessory", 80, { slot: "accessory", special_pool: true, catalogue_ref: "acc_straw_hat" }), // off sale; crafted (starter recipe)
   e("acc-round-glasses", "Round glasses", "accessory", 80, { slot: "accessory", special_pool: true }),
   e("acc-bandana", "Bandana", "accessory", 60, { slot: "accessory", special_pool: true }),
   // Furniture (homes catalogue pieces; stackable: you can own several)
@@ -96,7 +121,7 @@ export const CATALOGUE: CatalogueEntry[] = [
     description: "Holographic, in light or dark: the GENESIS ASCII art and GEN_26. Pick up at HQ on campus." }),
     sprite_url: "/assets/game/items/merch-genesis-sticker-light-sprite.webp" },
   // Bait for the rod's bait slot (lib/game/rods.ts TACKLE; David 2026-10-27 x-shop). Last, so no earlier row moves.
-  e("bait-sweet", "Sweet bait", "tool", 300, { tier: "mid", slot: "bait", catalogue_ref: "bait_sweet", description: "Bait for your rod: +20 bite window and +10 lure, so you get longer to hook and bites come sooner." }),
+  own(1011, e("bait-sweet", "Sweet bait", "tool", 300, { tier: "mid", slot: "bait", catalogue_ref: "bait_sweet", description: "Bait for your rod: +20 bite window and +10 lure, so you get longer to hook and bites come sooner." })),
 ];
 
 // ── Ownership (coordinator ruling on audit item 22; 20260926180000_ownership.sql) ──
@@ -192,13 +217,15 @@ export const TAUGHT_TOOL_SLUGS = ["net-basic", "shovel-basic", "pickaxe-basic"];
 /** Tools that did nothing in the shop (David 2026-10-27, v1-gameplay "some shop items did nothing"): the basic rod
  * (no tool behind it: the flimsy rod is everyone's) and the tier 2 net and shovel (no tier effect yet). Off sale. */
 export const HOLLOW_TOOLS = ["rod-basic", "net-mid", "shovel-mid"];
+/** Rods off the shelf: the Training rod (traded for, lib/game/rods.ts TRAINING) and the Tempest rod (a quest or event, not built yet). Off sale; owners keep them. */
+export const FOUND_ONLY = ["rod-training", "rod-tempest"];
 /** The placeholder tote and sticker pack, which aren't real merch (David, 2026-10-22: "Take both off sale"). */
 export const PLACEHOLDER_MERCH = ["merch-sticker-pack", "merch-tote"];
 /** Hairstyles David removed from the game (2026-10-27: Messy with headset, Fluffy boy, Wavy half-up): their shop rows go off sale. */
 export const REMOVED_HAIR = ["hair_wavy_half_up"];
-/** Shop rows with no character part: the pre-ownership outfits, the wardrobe cut's (CUT_WEARABLES), the taught tools and the hollow ones; and the placeholder merch. Off sale. */
-export const RETIRED = ["outfit-sage-overalls", "outfit-cream-knit", "outfit-wharf-raincoat", "outfit-club-tee", "hair-chestnut", "hair-sea-glass", "hair-sunset", "acc-straw-hat", "acc-round-glasses", "acc-bandana",
-  ...CUT_WEARABLES.map((c) => wearSlug(c.id)), ...REMOVED_HAIR.map(wearSlug), ...TAUGHT_TOOL_SLUGS, ...HOLLOW_TOOLS, ...PLACEHOLDER_MERCH];
+/** Shop rows with no character part: the pre-ownership outfits, the wardrobe cut's (CUT_WEARABLES), the taught tools, the hollow ones and the found rods; and the placeholder merch. Off sale. */
+export const RETIRED = ["outfit-sage-overalls", "outfit-cream-knit", "outfit-wharf-raincoat", "outfit-club-tee", "hair-chestnut", "hair-sea-glass", "hair-sunset", "acc-round-glasses", "acc-bandana",
+  ...CUT_WEARABLES.map((c) => wearSlug(c.id)), ...REMOVED_HAIR.map(wearSlug), ...TAUGHT_TOOL_SLUGS, ...HOLLOW_TOOLS, ...FOUND_ONLY, ...PLACEHOLDER_MERCH];
 /** Sold, as opposed to only granted: starter clothes stay off sale. */
 export const onSale = (c: CatalogueEntry) => !RETIRED.includes(c.slug) && !(c.category !== "furniture" && c.catalogue_ref !== null && STARTER_REFS.has(c.catalogue_ref));
 
@@ -228,11 +255,13 @@ export const FISH_CHEF_PAY = 3;
 
 /**
  * The sushi bar's meals (f-sushi phase B, specs/launch/sushi-bar.md): each a fishing buff for a while, the last meal
- * replacing the one before. `luck` adds to the cast's luck (rarer fish bite, as a better rod's does), `size` pulls the
- * size roll toward the top (fishRoll). The feast is cooked from one of your own epic or legendary fish instead of coins
- * (David: "good for repeated legendary fish they wanna use instead of sell").
+ * replacing the one before, named in the rod's six stats (tasting-book r3, David: "chill out on the buff and use term
+ * like luck and the other 5 criteria"). Each is a share of that stat's effect: `luck` adds to the cast's luck on the
+ * server (rarer fish bite, member_buffs.luck), the other five scale the rod's effect in the reel (lib/game/rods.ts
+ * withMeal: +10% reel fills the meter 10% faster). The feast is cooked from one of your own epic or legendary fish
+ * instead of coins (David: "good for repeated legendary fish they wanna use instead of sell").
  */
-export interface MealBuff { luck: number; size: number; minutes: number }
+export type MealBuff = Partial<Record<RodStat, number>> & { minutes: number };
 export interface Dish { id: string; name: string; blurb: string; price: number | null; buff: MealBuff }
 /**
  * Each dish's art (design bible Models): its high-def model for the menu (`hd`, and the icon rendered from it, `icon`),
@@ -245,16 +274,59 @@ export const DISH_ART: Record<string, { hd: string; icon: string; standIn: strin
   tuna_roll: { hd: "/assets/game/food/hd/tuna-roll.glb", icon: "dish_tuna_roll", standIn: "fish_tuna", ready: false },
   omakase: { hd: "/assets/game/food/hd/omakase.glb", icon: "dish_omakase", standIn: "sea_sweet_shrimp", ready: false },
   feast: { hd: "/assets/game/food/hd/banchas-feast.glb", icon: "dish_banchas_feast", standIn: "fish_king_salmon", ready: false },
+  tasting: { hd: "/assets/game/food/hd/nigiri.glb", icon: "dish_nigiri", standIn: "fish_sea_bass", ready: false },
+  snapper_chazuke: { hd: "/assets/game/food/hd/snapper-chazuke.glb", icon: "dish_snapper_chazuke", standIn: "fish_red_snapper", ready: false },
+  dace_karaage: { hd: "/assets/game/food/hd/dace-karaage.glb", icon: "dish_dace_karaage", standIn: "fish_dace", ready: false },
+  squid_tempura: { hd: "/assets/game/food/hd/squid-tempura.glb", icon: "dish_squid_tempura", standIn: "fish_squid", ready: false },
+  catfish_kabayaki: { hd: "/assets/game/food/hd/catfish-kabayaki.glb", icon: "dish_catfish_kabayaki", standIn: "fish_catfish", ready: false },
+  tuna_otoro: { hd: "/assets/game/food/hd/tuna-otoro.glb", icon: "dish_tuna_otoro", standIn: "fish_tuna", ready: false },
 };
 export const SUSHI_MENU: readonly Dish[] = [
-  { id: "miso_soup", name: "Miso soup", blurb: "Warm and simple.", price: 20, buff: { luck: 0.05, size: 0, minutes: 15 } },
-  { id: "salmon_nigiri", name: "Salmon nigiri", blurb: "Fresh off the morning boats.", price: 40, buff: { luck: 0.1, size: 0, minutes: 20 } },
-  { id: "tuna_roll", name: "Tuna roll", blurb: "Thick cut and generous.", price: 40, buff: { luck: 0, size: 0.3, minutes: 20 } },
-  { id: "omakase", name: "Omakase", blurb: "Whatever Bancha picks today.", price: 150, buff: { luck: 0.15, size: 0.3, minutes: 30 } },
-  { id: "feast", name: "Bancha's feast", blurb: "Bring one of your epic or legendary fish and he cooks it into a feast.", price: null, buff: { luck: 0.35, size: 0.6, minutes: 60 } },
+  { id: "miso_soup", name: "Miso soup", blurb: "Warm and simple.", price: 20, buff: { lure: 0.05, minutes: 15 } },
+  { id: "salmon_nigiri", name: "Salmon nigiri", blurb: "Fresh off the morning boats.", price: 40, buff: { luck: 0.05, minutes: 20 } },
+  { id: "tuna_roll", name: "Tuna roll", blurb: "Thick cut and generous.", price: 40, buff: { strength: 0.08, minutes: 20 } },
+  { id: "omakase", name: "Omakase", blurb: "Whatever Bancha picks today.", price: 150, buff: { luck: 0.08, reel: 0.05, minutes: 30 } },
+  { id: "feast", name: "Bancha's feast", blurb: "Bring one of your epic or legendary fish and he cooks it into a feast.", price: null, buff: { luck: 0.12, control: 0.08, minutes: 60 } },
 ];
+/**
+ * The tasting book (20261102120000_tasting_book.sql; David 2026-11-01: "one per fish kinda thing and they can either
+ * turn into meal that gets buff and a stamp or in the aquarium"; round 2, 2026-11-02: "cooking fee like 100 ... a perm
+ * small like 1% buff for fishing for new species and it can unlcok dishes taht are temp big buff but require ingredients
+ * and expensive. the fee for cooking scales with new fish unlock"; round 3, 2026-11-03: "key fish, tank is the route for
+ * milestones and unlocks and cooking is solely for bonuses, no"; round 5, 2026-11-04: "the pages after are temp boosts that
+ * unlcok recipe based on the fishes you provide"; round 6, 2026-11-05: page one "obvious it s a collection that give
+ * [permanent] boosts", and HQ's tank "doesnt do anything"). A rod fish not yet in your book, given on the menu's first
+ * page: `fee.base` coins plus `fee.step` for each species given before, and its stamp makes your casts a little luckier
+ * for good (bookLuck: `luck.each` a species up to `luck.cap`, round 4: +20%). A slot fills once, and a duplicate goes
+ * into a dish or the sell sheet. The gifts pay at `marks` (fish given), a gift that completes a water's page pays `full`
+ * (round 4), and a key fish teaches Bancha its dish (`dishes`, by `unlock`).
+ */
+export interface BookDish extends Dish { price: number; unlock: string; ingredients: readonly (readonly [key: string, n: number])[] }
+export const TASTING = {
+  nigiri: { id: "tasting", name: "Bancha's nigiri", blurb: "A fish new to your book. Its stamp keeps your luck a little higher for good." },
+  fee: { base: 100, step: 5 },
+  luck: { each: 0.01, cap: 0.2 },
+  marks: [{ at: 10, coins: 150 }, { at: 25, coins: 400 }],
+  full: 250,
+  /** The book's dishes: learnt when their key fish (`unlock`) is in your book, then ordered for coins and `ingredients` from your bag. */
+  dishes: [
+    { id: "snapper_chazuke", name: "Snapper chazuke", blurb: "Snapper over rice, hot tea poured at the counter.", price: 250, unlock: "fish_red_snapper",
+      ingredients: [["fish_red_snapper", 1], ["fish_sea_bass", 2]], buff: { luck: 0.1, bite: 0.1, minutes: 45 } },
+    { id: "dace_karaage", name: "Dace karaage", blurb: "Little river fish, fried crisp and eaten whole.", price: 200, unlock: "fish_dace",
+      ingredients: [["fish_dace", 3]], buff: { reel: 0.1, minutes: 40 } },
+    { id: "squid_tempura", name: "Squid tempura", blurb: "Squid, shrimp and scallop in a light batter.", price: 300, unlock: "fish_squid",
+      ingredients: [["fish_squid", 1], ["sea_sweet_shrimp", 2], ["sea_scallop", 1]], buff: { lure: 0.1, control: 0.05, minutes: 45 } },
+    { id: "catfish_kabayaki", name: "Catfish kabayaki", blurb: "Grilled over coals and glazed sweet.", price: 500, unlock: "fish_catfish",
+      ingredients: [["fish_catfish", 1], ["fish_freshwater_goby", 2]], buff: { strength: 0.1, control: 0.1, minutes: 60 } },
+    { id: "tuna_otoro", name: "Tuna otoro", blurb: "The belly cut, barely seared.", price: 600, unlock: "fish_tuna",
+      ingredients: [["fish_tuna", 1], ["fish_horse_mackerel", 2], ["fish_anchovy", 2]], buff: { luck: 0.12, reel: 0.08, minutes: 60 } },
+  ] satisfies readonly BookDish[] as readonly BookDish[],
+} as const;
 /** The chef's order pays its coins and this meal (David: "side quest for special fish for money and food"). */
-export const STAFF_MEAL: MealBuff = { luck: 0.1, size: 0.2, minutes: 30 };
+export const STAFF_MEAL: MealBuff = { luck: 0.05, bite: 0.08, minutes: 30 };
+/** The meal a buff came from (member_buffs.source: a dish id or "staff_meal"), its name and six stats; null for one off the menu now. */
+export const mealOf = (source: string | null | undefined): { name: string; buff: MealBuff } | null =>
+  source === "staff_meal" ? { name: "Staff meal", buff: STAFF_MEAL } : [...SUSHI_MENU, ...TASTING.dishes].find((d) => d.id === source) ?? null;
 
 /** Daily gift (row 225): 10 coins, doubled on Fridays (Toronto day). */
 export function dailyGiftAmount(day: string, base: number = SETTINGS.daily_gift_coins): number {

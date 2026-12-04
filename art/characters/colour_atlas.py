@@ -25,7 +25,7 @@ PAD = 8
 TILES = {
     "hair_goggle_ushanka": 512, "acc_plaid_scarf": 512, "acc_drawn_top_hat": 512, "acc_red_band_straw_hat": 512,
     "acc_propeller_cap": 256, "acc_paper_tie": 256, "acc_crew_visor": 256, "acc_paper_bowtie": 256, "acc_wheat_stalk": 256,
-    "acc_gold_monocle": 256, "acc_bandage_blindfold": 256, "acc_paper_horns": 256, "acc_bear_hood": 256, "acc_cowboy_hat": 256,
+    "acc_gold_monocle": 256, "acc_paper_horns": 256, "acc_bear_hood": 256, "acc_cowboy_hat": 256,
     "acc_woven_hat": 256, "acc_monkey_ears": 256,
     "acc_green_sprout": 128, "acc_thin_glasses": 128, "acc_half_rim_glasses": 128, "acc_square_shades": 128,
     "acc_gold_rimless_shades": 128, "acc_apple_stem": 128,

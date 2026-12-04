@@ -1,8 +1,9 @@
 /** In-memory EconomyStore mirroring 20260926150600_economy.sql (tests, dev harness). */
 import { boxPool, dailyGiftAmount, SELL_PRICES, SETTINGS, STARTER_REFS, WELCOME_TRACK, welcomeDay } from "./catalogue";
-import { seedItems, speciesSellPrice, torontoDay, type ShopItem, speciesClass } from "./rules";
-import { EconomyError, type EconomyStore, type InventoryRow, type LedgerEntry, type Reservation, type ActiveBuff } from "./store";
+import { seedItems, speciesSellPrice, torontoDay, type ShopItem, speciesClass, tastingMarks, tastingWater } from "./rules";
+import { EconomyError, type EconomyStore, type InventoryRow, type LedgerEntry, type Reservation, type ActiveBuff, type TastingServe, type TastingSlot } from "./store";
 import { prizeItems } from "./tackle";
+import { TRAINING } from "@/lib/game/rods";
 
 export function memoryEconomyStore(clock: () => Date = () => new Date(), random: () => number = Math.random) {
   const items: ShopItem[] = [...seedItems(), ...prizeItems()];
@@ -13,10 +14,14 @@ export function memoryEconomyStore(clock: () => Date = () => new Date(), random:
   const collections = new Map<string, number>(); // `${member}:${key}`
   const fills: { member: string; day: string; item: string }[] = []; // chef_order_fills
   const landed: { member: string; key: string; at: Date }[] = []; // catch_rolls' landed casts and weekly_catch_bests
+  const rodCatches = new Map<string, Record<string, number>>(); // rod_catches
   const taskClaims = new Set<string>(); // fishing_task_claims: `${member}:${start}:${period}:${id}`
   const rolls = new Map<string, { balance: number; prizes: string[] }>(); // tackle_rolls, by member:key
   const buffs = new Map<string, ActiveBuff>(); // member_buffs
   const orders = new Map<string, { paid: number; buff: ActiveBuff }>(); // sushi_orders, by member:key
+  const book: { member: string; slot: TastingSlot }[] = []; // tasting_book, oldest first
+  const tank: string[] = []; // the drops in HQ's tank, oldest first
+  const serves = new Map<string, TastingServe>(); // tasting_serves, by member:key
   const locks = new Set<string>(); // the bag's locked favourites (member_collections.locked)
   const claims = new Set<string>();
   const granted = new Set<string>(); // starter_grants
@@ -51,6 +56,17 @@ export function memoryEconomyStore(clock: () => Date = () => new Date(), random:
     },
     async catalogue() {
       return items.map((i) => ({ ...i }));
+    },
+    async rodCatches(m) {
+      return { ...rodCatches.get(m) };
+    },
+    async tradeForTraining(m) {
+      if ((rodCatches.get(m)?.[TRAINING.quest.rod] ?? 0) < TRAINING.quest.catches) throw new EconomyError("not_ready");
+      const it = items.find((i) => i.catalogue_ref === TRAINING.key);
+      if (!it) throw new EconomyError("not_found");
+      if (inventory.has(`${m}:${it.id}`)) return { traded: false };
+      inventory.set(`${m}:${it.id}`, { item: it, qty: 1, equipped: false, acquired_at: clock().toISOString() });
+      return { traded: true };
     },
     async inventory(m) {
       return [...inventory.entries()].filter(([k]) => k.startsWith(`${m}:`)).map(([, v]) => ({ ...v, item: { ...v.item } }));
@@ -158,6 +174,54 @@ export function memoryEconomyStore(clock: () => Date = () => new Date(), random:
       orders.set(`${m}:${key}`, { paid: price, buff });
       return { balance, paid: price, buff, replayed: false };
     },
+    async tasting(m) {
+      return book.filter((b) => b.member === m).map((b) => b.slot);
+    },
+    async aquarium(limit) {
+      return [...new Set([...tank].reverse())].slice(0, limit);
+    },
+    async serve(m, key, way, fee, marks, full, idem) {
+      const prior = serves.get(`${m}:${idem}`);
+      if (prior) return { ...prior, balance: coins.get(m) ?? 0, replayed: true };
+      if (!tastingWater(key)) throw new EconomyError("not_found");
+      // A drop in HQ's tank takes the fish and does nothing else.
+      if (way === "tank") {
+        const r = { balance: coins.get(m) ?? 0, remaining: take(m, key), paid: 0, stamped: false, earned: 0, marks: [], replayed: false };
+        tank.push(key);
+        serves.set(`${m}:${idem}`, r);
+        return r;
+      }
+      const mine = new Set(book.filter((b) => b.member === m).map((b) => b.slot.species_key));
+      if (mine.has(key)) throw new EconomyError("already_in_book");
+      const paid = fee.base + fee.step * mine.size;
+      if ((coins.get(m) ?? 0) < paid) throw new EconomyError("insufficient");
+      const remaining = take(m, key);
+      let balance = apply(m, "coins", -paid, "shop", `tasting:${key}`, `tasting:${idem}`).balance;
+      book.push({ member: m, slot: { species_key: key } });
+      const { earned, marks: got } = tastingMarks(mine.add(key), key, marks, full);
+      if (earned > 0) balance = apply(m, "coins", earned, "quest", `tasting:${got.join(",")}`, `tasting_mark:${idem}`).balance;
+      const r = { balance, remaining, paid, stamped: true, earned, marks: got, replayed: false };
+      serves.set(`${m}:${idem}`, r);
+      return r;
+    },
+    async bookDish(m, dish, price, unlock, ingredients, buff, key) {
+      const prior = orders.get(`${m}:${key}`);
+      if (prior) return { balance: coins.get(m) ?? 0, ...prior, replayed: true };
+      if (!book.some((b) => b.member === m && b.slot.species_key === unlock)) throw new EconomyError("not_learned");
+      if ((coins.get(m) ?? 0) < price) throw new EconomyError("insufficient");
+      // All or nothing, as the transaction: check the bag before taking.
+      const need = new Map<string, number>();
+      for (const k of ingredients) need.set(k, (need.get(k) ?? 0) + 1);
+      for (const [k, n] of need) {
+        if (locks.has(`${m}:${k}`)) throw new EconomyError("locked");
+        if ((collections.get(`${m}:${k}`) ?? 0) < n) throw new EconomyError("insufficient_items");
+      }
+      for (const k of ingredients) take(m, k);
+      const { balance } = apply(m, "coins", -price, "shop", `dish:${dish}`, `dish:${key}`);
+      buffs.set(m, buff);
+      orders.set(`${m}:${key}`, { paid: price, buff });
+      return { balance, paid: price, buff, replayed: false };
+    },
     async buff(m, now) {
       const b = buffs.get(m);
       return b && new Date(b.until) > now ? b : null;
@@ -242,6 +306,8 @@ export function memoryEconomyStore(clock: () => Date = () => new Date(), random:
     give: (m: string, key: string, n: number) => collections.set(`${m}:${key}`, (collections.get(`${m}:${key}`) ?? 0) + n),
     /** A fish landed by rod at `at` (the tasks' catches). */
     land: (m: string, key: string, at: Date = clock()) => landed.push({ member: m, key, at }),
+    /** `n` more fish landed with `rod` (rod_catches). */
+    caught: (m: string, rod: string, n: number) => rodCatches.set(m, { ...rodCatches.get(m), [rod]: (rodCatches.get(m)?.[rod] ?? 0) + n }),
     lock: (m: string, key: string, on: boolean) => (on ? locks.add(`${m}:${key}`) : locks.delete(`${m}:${key}`)),
     setTier: (m: string, t: number) => tiers.set(m, t),
     name: (m: string, n: string) => names.set(m, n),

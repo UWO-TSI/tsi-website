@@ -124,7 +124,8 @@ export function useHqOnboarding(w: HqWorld, dev: URLSearchParams | null) {
     const t = window.setTimeout(() => {
       if (talkStore.active) return;
       // The camera's lines are for a mouse: a touch screen hasn't one.
-      const lines = sayKeys.split("+").filter(k => !(touch && k === "camera")).flatMap(k => WREN_LINES[k] ?? [])
+      const said = (k: string) => WREN_LINES[k] ?? [];
+      const lines = sayKeys.split("+").filter(k => !(touch && k === "camera")).flatMap(said)
         .map(raw => parseTalkLine(fillName(raw.replaceAll("{esc}", escPhrase(touch)), name)));
       closeMenu();
       startTalk(beginTalk(WREN_TALKER, lines, performance.now() / 1000, "hq"));

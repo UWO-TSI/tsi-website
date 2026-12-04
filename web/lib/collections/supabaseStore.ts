@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Donation, MemberItem, WeeklyBest } from "./logic";
+import { SHOWCASE_SLOTS, type Donation, type MemberItem, type WeeklyBest } from "./logic";
 import { ROSTER, type Species } from "./roster";
 import { raisePg } from "@/lib/result";
 import { torontoInstant } from "@/lib/time";
-import type { CollectionsStore } from "./store";
+import type { CollectionsStore, RodCount } from "./store";
 import { ledgerToolsTaught } from "@/lib/game/arrival/arrivalLedger";
+import { bookLuck } from "@/lib/wallet/rules";
 
 type Row = Record<string, unknown>;
 const raise = (error: { code?: string; message?: string } | null): never =>
@@ -36,6 +37,18 @@ async function names(db: SupabaseClient, ids: string[]): Promise<Map<string, str
   const { data } = await db.from("member_identity").select("member_id, world_name").in("member_id", ids);
   for (const p of (data ?? []) as Row[]) if (p.world_name) out.set(String(p.member_id), String(p.world_name));
   return out;
+}
+
+/**
+ * A landed roll's rod and its count after the land (collections_land counted it, rod_catches). Read after the land, so a
+ * failed read only leaves the card without its count: the catch is already kept.
+ */
+async function rodAfterLand(db: SupabaseClient, memberId: string, rollId: string): Promise<RodCount | null> {
+  const { data: roll } = await db.from("catch_rolls").select("rod_key").eq("id", rollId).eq("member_id", memberId).maybeSingle();
+  const key = (roll as Row | null)?.rod_key;
+  if (!key) return null;
+  const { data } = await db.from("rod_catches").select("count").eq("member_id", memberId).eq("rod_key", key).maybeSingle();
+  return data ? { key: String(key), catches: Number((data as Row).count) } : null;
 }
 
 export function supabaseCollectionsStore(db: SupabaseClient): CollectionsStore {
@@ -110,8 +123,8 @@ export function supabaseCollectionsStore(db: SupabaseClient): CollectionsStore {
       const r = (Array.isArray(data) ? data[0] : data) as Row;
       return { size_cm: Number(r.size_cm), replayed: r.replayed === true };
     },
-    async cast(memberId, key, size, trophy) {
-      const { data, error } = await db.rpc("collections_cast", { p_member_id: memberId, p_item_key: key, p_size: size, p_trophy: trophy });
+    async cast(memberId, key, size, trophy, rod) {
+      const { data, error } = await db.rpc("collections_cast", { p_member_id: memberId, p_item_key: key, p_size: size, p_trophy: trophy, p_rod: rod });
       if (error) raise(error);
       return String(data);
     },
@@ -120,7 +133,12 @@ export function supabaseCollectionsStore(db: SupabaseClient): CollectionsStore {
       const { data, error } = await db.rpc("collections_land_drop", { p_member_id: memberId, p_roll_id: rollId, p_closed: seasonal?.closed ?? [], p_goal_id: seasonal?.tourney?.goal_id ?? null, p_cycle: seasonal?.tourney?.cycle ?? null });
       if (error) raise(error);
       const r = one(data);
-      return { item_key: String(r.item_key), size_cm: num(r.size_cm), ...caught(r) };
+      return { item_key: String(r.item_key), size_cm: num(r.size_cm), ...caught(r), rod: await rodAfterLand(db, memberId, rollId) };
+    },
+    async rodCatches(memberId) {
+      const { data, error } = await db.from("rod_catches").select("rod_key, count").eq("member_id", memberId);
+      if (error) raise(error);
+      return Object.fromEntries(((data ?? []) as Row[]).map((r) => [String(r.rod_key), Number(r.count)]));
     },
     async rolled(memberId, rollId) {
       const { data, error } = await db.from("catch_rolls").select("item_key").eq("id", rollId).eq("member_id", memberId).maybeSingle();
@@ -169,17 +187,20 @@ export function supabaseCollectionsStore(db: SupabaseClient): CollectionsStore {
       return rows.map((r) => ({ member_id: String(r.member_id), member_name: n.get(String(r.member_id)) ?? "Member", category: r.category as "fish" | "sea", item_key: String(r.item_key), size_cm: Number(r.size_cm), caught_at: String(r.caught_at) }));
     },
     async buff(memberId, now) {
-      const { data, error } = await db.from("member_buffs").select("luck, size").eq("member_id", memberId).gt("until", now.toISOString()).maybeSingle();
-      // Before the meal buffs' migration (or any read failure) a cast rolls plain rather than failing.
-      if (error || !data) return null;
-      const r = data as Row;
-      return { luck: Number(r.luck), size: Number(r.size) };
+      const [meal, book] = await Promise.all([
+        db.from("member_buffs").select("luck, size").eq("member_id", memberId).gt("until", now.toISOString()).maybeSingle(),
+        db.from("tasting_book").select("species_key", { count: "exact", head: true }).eq("member_id", memberId),
+      ]);
+      // Before the buffs' migrations (or any read failure) a cast rolls plain rather than failing.
+      const r = meal.error ? null : (meal.data as Row | null), luck = (r ? Number(r.luck) : 0) + bookLuck(book.error ? 0 : (book.count ?? 0));
+      return r || luck > 0 ? { luck, size: r ? Number(r.size) : 0 } : null;
     },
     async showcase(memberId) {
       const { data, error } = await db.from("member_showcase").select("slot, item_key").eq("member_id", memberId);
       if (error) raise(error);
-      const out: (string | null)[] = [null, null, null];
-      for (const r of (data ?? []) as Row[]) out[Number(r.slot) - 1] = String(r.item_key);
+      // One slot now (the show-off on your ID); an old pick in slots 2 and 3 is left out until the next save clears it.
+      const out: (string | null)[] = Array(SHOWCASE_SLOTS).fill(null);
+      for (const r of (data ?? []) as Row[]) if (Number(r.slot) <= SHOWCASE_SLOTS) out[Number(r.slot) - 1] = String(r.item_key);
       return out;
     },
     async setShowcase(memberId, keys) {

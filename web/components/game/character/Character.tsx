@@ -30,6 +30,7 @@ import { DESIGN_U, materialName, mergeLook, refCache, skinnedPrimitives, type Pi
 import type { WeaponGrip, WeaponKind } from "@/lib/game/combat/contract";
 import { tagLookClasses } from "@/lib/game/modelMaterials";
 import { heldTemplate } from "@/lib/game/character/heldMesh";
+import { heldScale } from "@/lib/game/tools";
 import { addContact } from "../ContactShadows";
 import { addGrassBender } from "@/lib/game/grassBenders";
 import { frameStats } from "@/lib/game/perf/frameStats";
@@ -37,6 +38,7 @@ import { createHairAtlas } from "@/lib/game/character/hairAtlas";
 import { MOVE_TUNING } from "@/lib/game/movement/sim";
 import FishingRig from "./FishingRig";
 import LanternGlow, { LANTERN_URL } from "./LanternGlow";
+import RodAura, { rodFxUrl } from "./RodAura";
 
 export type { CharacterMotion, ClipName } from "@/lib/game/character/clips";
 /** v6 is 1.045 m tall; at 1.3 a character stands ~1.36 world units, a little over one tile (ACNH). */
@@ -787,7 +789,7 @@ function placeLeaf(model: THREE.Object3D, hand: THREE.Object3D, open: number, sc
  * own clip plays (the cast, the swing, the dig) it eases to that clip's grip. It shows in its hold and its use, and
  * hides in a seat, a glide, a slide, a roll or a climb. A new item pops out of the hand; one put away shrinks back in.
  */
-export type HoldKind = "rod" | "net" | "shovel" | "pickaxe" | "glider" | "front" | "hammer";
+type HoldKind = "rod" | "net" | "shovel" | "pickaxe" | "glider" | "front" | "hammer";
 export interface HeldView { url: string; hold: HoldKind; /** Something held in front: fitted to this size (rig units) about its centre. */ fit?: number }
 type Grip = { clip: ClipName; rotation: [number, number, number]; offset?: [number, number, number]; scale?: number };
 const HELD_GRIPS: Record<HoldKind, Grip> = {
@@ -847,7 +849,9 @@ function HeldItem({ puppet, motion, view: { url, hold, fit }, remote }: { puppet
     return m;
   }, [scene, url, hold, fit]);
   const casters = useMemo(() => meshesOf(model), [model]);
-  const grip = HELD_GRIPS[hold];
+  const fxUrl = hold === "rod" ? rodFxUrl(model) : null;
+  // A rod drawn bigger in the hand (rods.ts ROD_SCALE) keeps its grip: the hold's scale times the rod's own.
+  const grip = useMemo(() => { const g = HELD_GRIPS[hold], k = heldScale(url); return k === 1 ? g : { ...g, scale: (g.scale ?? 1) * k }; }, [hold, url]);
   const age = useRef(0);
   useEffect(() => {
     age.current = 0;
@@ -865,6 +869,8 @@ function HeldItem({ puppet, motion, view: { url, hold, fit }, remote }: { puppet
   return <>
     {hold === "rod" && !remote && <FishingRig motion={motion} rod={model} hands={puppet.sockets} />}
     {url === LANTERN_URL && <LanternGlow rod={model} root={puppet.root} clip={puppet} />}
+    {/* A rare or epic rod's glow, aura and idle animation (RodAura), named by its own GLB. */}
+    {fxUrl && <Suspense fallback={null}><RodAura rod={model} url={fxUrl} /></Suspense>}
   </>;
 }
 /** Module scope (the react compiler forbids writing through hook values): pop out, hide where put away, ease to the use grip. */
@@ -877,7 +883,7 @@ function poseHeld(model: THREE.Object3D, clip: ClipName | null, grip: Grip, hold
   model.quaternion.slerp(heldQ.setFromEuler(heldE.set(...(use ?? grip.rotation))), 1 - Math.exp(-delta * 20));
 }
 
-export interface CharacterProps {
+interface CharacterProps {
   look: CharacterLook;
   motion: RefObject<CharacterMotion>;
   /** Normal walking pace for this controller (Walk plays at 1x there). */

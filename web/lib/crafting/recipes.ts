@@ -44,8 +44,10 @@ const tool = (slug: string, name: string, slot: "rod" | "net" | "shovel", tier: 
  * catalogue's one-price rule (their nominal value); nothing charges it.
  */
 export const CRAFTED_ITEMS: CatalogueEntry[] = [
-  tool("rod-lighthouse", "Lighthouse rod", "rod", 4, { catalogue_ref: "rod_lighthouse", description: "A rare rod: epic fish will bite." }),
-  tool("rod-tidewarden", "Tidewarden rod", "rod", 5, { catalogue_ref: "rod_tidewarden", description: "An epic rod with the widest bite window on the island." }),
+  // Rods' nominal values follow the shop's hours-of-fishing rule (lib/wallet/catalogue.ts): about 4 hours on a rare rod
+  // for the Lighthouse, 8 for the epics.
+  tool("rod-lighthouse", "Lighthouse rod", "rod", 4, { catalogue_ref: "rod_lighthouse", price_coins: 8000, description: "A rare rod: epic fish will bite." }),
+  tool("rod-tidewarden", "Tidewarden rod", "rod", 5, { catalogue_ref: "rod_tidewarden", price_coins: 16000, description: "An epic rod with the widest bite window on the island." }),
   tool("net-silk", "Silk net", "net", 3),
   tool("net-dragonfly", "Dragonfly net", "net", 4),
   tool("net-emperor", "Emperor net", "net", 5),
@@ -53,9 +55,7 @@ export const CRAFTED_ITEMS: CatalogueEntry[] = [
   tool("shovel-crystal", "Crystal shovel", "shovel", 4),
   tool("shovel-gold", "Golden shovel", "shovel", 5),
   // Wearables: catalogue_ref is the character part the item unlocks (its `item` in the character catalogue).
-  item("acc-flower-crown", "Flower crown", "accessory", 200, { slot: "accessory", catalogue_ref: "acc_flower_crown" }),
   item("acc-shell-necklace", "Shell necklace", "accessory", 250, { slot: "accessory", catalogue_ref: "acc_shell_necklace" }),
-  item("acc-crystal-circlet", "Crystal circlet", "accessory", 2000, { slot: "accessory", catalogue_ref: "acc_crystal_circlet", description: "Rare. Catches the lamplight." }),
   item("outfit-silk-sweater", "Silk sweater", "outfit", 300, { slot: "outfit", catalogue_ref: "outfit_silk_sweater" }),
   item("outfit-monarch-cape", "Monarch cape", "outfit", 1500, { slot: "outfit", catalogue_ref: "outfit_monarch_cape", description: "Rare. Orange and black, like October." }),
   item("outfit-koi-kimono", "Koi kimono", "outfit", 4000, { slot: "outfit", catalogue_ref: "outfit_koi_kimono", description: "Rare. Woven around a golden koi scale." }),
@@ -66,6 +66,11 @@ export const CRAFTED_ITEMS: CatalogueEntry[] = [
   // The backpack's second upgrade (specs/game-ui-questions.md 23): crafted only. Owning it is the bag's size (lib/collections/bag.ts).
   withIcon({ slug: "bag-40", display_name: "Roomiest pocket", category: "tool", description: "Your backpack holds 40 things. Crafted at a workbench.",
     price_coins: 3000, price_gems: null, tier: null, slot: null, special_pool: false, stackable: false, stock: null, catalogue_ref: "bag:40", sprite_url: null, position: 120 }),
+  // Round 6's crafted rods (David 2026-11-04): their own positions after every catalogue row, so nothing moves.
+  withIcon({ slug: "rod-riptide", display_name: "Riptide rod", category: "tool", description: "A rare rod that rides the current. Crafted at a workbench.",
+    price_coins: 6500, price_gems: null, tier: "premium", slot: "rod", special_pool: false, stackable: false, stock: null, catalogue_ref: "rod_riptide", sprite_url: null, position: 1101 }),
+  withIcon({ slug: "rod-titanium", display_name: "Titanium rod", category: "tool", description: "An epic rod that never gives. Crafted at a workbench.",
+    price_coins: 14000, price_gems: null, tier: "premium", slot: "rod", special_pool: false, stackable: false, stock: null, catalogue_ref: "rod_titanium", sprite_url: null, position: 1102 }),
 ];
 
 const r = (id: string, ingredients: Record<string, number>, sources: RecipeSource[], kind: "item" | "weapon" = "item", qty = 1): Recipe =>
@@ -83,13 +88,10 @@ export const RECIPES: Recipe[] = [
   r("shovel-crystal", { wood_branch: 3, rock_iron_nugget: 3, rock_crystal: 2 }, ["bottle"]),
   r("shovel-gold", { wood_branch: 3, rock_iron_nugget: 4, rock_gold_nugget: 2 }, ["quest", "bottle"]),
   // Outfits and accessories; the rare ones need rare catches (row 62).
-  r("acc-straw-hat", { wood_branch: 3 }, ["starter"]),
-  r("acc-flower-crown", { flower_cosmos: 2, flower_lily: 2, flower_rose: 1 }, ["shop"]),
   r("acc-shell-necklace", { shell_scallop: 2, shell_turban: 1, shell_whelk: 1 }, ["bottle"]),
   r("outfit-silk-sweater", { bug_bagworm: 4, flower_lily: 2 }, ["bottle"]),
   r("outfit-monarch-cape", { bug_monarch_butterfly: 2, bug_bagworm: 3, flower_mum: 2 }, ["bottle"]),
   r("outfit-koi-kimono", { fish_golden_koi: 1, bug_bagworm: 4, flower_rose: 3 }, ["quest", "bottle"]),
-  r("acc-crystal-circlet", { rock_crystal: 2, rock_gold_nugget: 1 }, ["quest", "bottle"]),
   // Furniture (homes catalogue pieces, stackable).
   r("furn-campfire", { wood_branch: 5, rock_stone: 3 }, ["starter"]),
   r("furn-study-chair", { wood_branch: 4 }, ["starter"]),
@@ -113,6 +115,10 @@ export const RECIPES: Recipe[] = [
   // The backpack's upgrades (specs/game-ui-questions.md 23): 30 slots, known by everyone (or bought, 1,500 coins); 40, from the bottle.
   r("bag-30", { bug_bagworm: 4, wood_branch: 6 }, ["starter"]),
   r("bag-40", { bug_bagworm: 6, rock_gold_nugget: 1, flower_windflower: 2 }, ["bottle"]),
+  // Round 6's crafted rods (David 2026-11-04), last so the seeded recipes keep their positions: like the Lighthouse and
+  // the Tidewarden, a quest or the bottle teaches them.
+  r("rod-riptide", { wood_branch: 6, rock_iron_nugget: 2, shell_whelk: 2, fish_mahi_mahi: 1 }, ["quest", "bottle"]),
+  r("rod-titanium", { rock_iron_nugget: 8, rock_gold_nugget: 2, rock_crystal: 2, fish_sturgeon: 1 }, ["quest", "bottle"]),
 ];
 
 /**

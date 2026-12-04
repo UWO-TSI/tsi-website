@@ -85,7 +85,7 @@ describe("journal pages", () => {
     const r = await journal(m.store, A, "fish", noon);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.data).toMatchObject({ total: 81, discovered: 1 });
+    expect(r.data).toMatchObject({ total: 85, discovered: 1 }); // 81, + the fish list's first four (fish-models)
     expect(r.data.entries[0]).toMatchObject({ discovered: true, key: "fish_dace", best_size_cm: 14.2, museum: { donated: false } });
     const unknown = JSON.stringify(r.data.entries.filter((e) => !e.discovered)).toLowerCase();
     for (const s of ROSTER.filter((x) => x.category === "fish" && x.key !== "fish_dace")) {
@@ -136,7 +136,7 @@ describe("museum donations (rows 67, 202)", () => {
   });
   it("lists wings without naming empty cases", () => {
     const wings = museumWings(ROSTER, [{ species_key: "bug_firefly", donor_id: A, donor_name: "Maya", donated_at: "2026-09-24T00:00:00Z", size_cm: null }]);
-    expect(wings.map((w) => [w.wing, w.total, w.donated])).toEqual([["aquarium", 93, 0], ["insect_hall", 20, 1], ["nature_room", 23, 0]]); // with seven buried finds and the broken sudo
+    expect(wings.map((w) => [w.wing, w.total, w.donated])).toEqual([["aquarium", 97, 0], ["insect_hall", 20, 1], ["nature_room", 23, 0]]); // with seven buried finds and the broken sudo
     expect(wings[1].exhibits.filter((e) => !e.donated).every((e) => e.key === null && e.name === null)).toBe(true);
   });
   it("keeps discovery records separate from donated stock", async () => {
@@ -215,12 +215,15 @@ describe("the monthly board (David, 2026-10-28: \"a place to put your fish to mo
 });
 
 describe("showcase", () => {
-  it("takes three slots of things you've found, no repeats", () => {
-    const mine = [{ item_key: "fish_dace", count: 0, total_collected: 1, best_size_cm: 12, first_collected_at: "" }];
-    expect(validateShowcase(["fish_dace", null, null], mine)).toEqual({ ok: true, keys: ["fish_dace", null, null] });
-    expect(validateShowcase(["fish_dace", "fish_dace", null], mine)).toMatchObject({ ok: false });
-    expect(validateShowcase(["fish_koi", null, null], mine)).toMatchObject({ ok: false });
-    expect(validateShowcase(["fish_dace"], mine)).toMatchObject({ ok: false });
+  it("takes one slot (round 7: the show-off on your ID): a fish, sea creature or bug you've caught, or empty", () => {
+    const row = (item_key: string) => ({ item_key, count: 0, total_collected: 1, best_size_cm: 12, first_collected_at: "" });
+    const mine = [row("fish_dace"), row("bug_common_butterfly"), row("fruit_pear")];
+    expect(validateShowcase(["fish_dace"], mine)).toEqual({ ok: true, keys: ["fish_dace"] });
+    expect(validateShowcase(["bug_common_butterfly"], mine)).toEqual({ ok: true, keys: ["bug_common_butterfly"] });
+    expect(validateShowcase([null], mine)).toEqual({ ok: true, keys: [null] });
+    expect(validateShowcase(["fruit_pear"], mine)).toMatchObject({ ok: false });
+    expect(validateShowcase(["fish_koi"], mine)).toMatchObject({ ok: false });
+    expect(validateShowcase(["fish_dace", null, null], mine)).toMatchObject({ ok: false });
   });
 });
 

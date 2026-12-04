@@ -8,6 +8,8 @@
  *   KeyBoard     a small drawn QWERTY keyboard on a light well: a key lit to press or hold (its fill runs as it's
  *                held), keys you've done, keys down now
  *   SlotPop      a part of the screen arriving in its place: it springs in and its place rings once
+ *   FlyHome      parts of the screen arriving from above a card: they pop up over it, show off a beat, then fly to
+ *                where they sit and their places ring (the keyboard tour's HUD and minimap)
  *   FlyIn        an icon pops up in the middle over a slightly darker screen with its name, then flies to its slot
  *                on screen (a selector), which rings once
  *   QuestCheck   a quest done: a white disc pops in, a check draws itself, a ring and a few sparks; "Quest complete"
@@ -19,6 +21,10 @@
  *   PaperField   a field written on paper: a write-in line, for a card being filled in
  *   flyCoins     a sale's coins: they burst from what was sold and fly, one after another, to the wallet, which ticks
  *                up and swells a little as each lands, glowing a deeper yellow the more comes in, with sparkles
+ *   Awakening    a thing changing into its better self, as a Pokémon evolves (David 2026-11-04): large in the middle
+ *                over a deep scrim, a glow gathers on it in its old rung's colour, it pulses between its two forms
+ *                faster and faster as the scrim closes in, everything holds its breath, the hit lands in impact frames,
+ *                the glow flares into the new rung's colour, it shows its new form alone, then steps aside for a card
  * Colours: the theme's --ui-* tokens only. Plain props; nothing here knows the game.
  */
 import { useEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type PointerEvent, type ReactNode } from "react";
@@ -27,7 +33,7 @@ import { iconUrl } from "@/lib/icons/keys";
 import m from "./moments.module.css";
 
 /** A step that wants your whole attention: a flat panel in the middle over a light scrim. Holds the world's keys. */
-export function Spotlight({ open, label, eyebrow, title, lead, text, story, light, steps, children, footer, aside, testId, dataset }: {
+export function Spotlight({ open, label, eyebrow, title, lead, text, story, light, steps, children, footer, aside, asideAt, testId, dataset }: {
   open: boolean; label: string; eyebrow?: ReactNode; title?: ReactNode;
   /** Under the title: what to do now, in a word or two (it changes with a little rise); then a quiet line about it. */
   lead?: ReactNode; text?: ReactNode;
@@ -38,14 +44,14 @@ export function Spotlight({ open, label, eyebrow, title, lead, text, story, ligh
   /** A dot per step, `at` the one showing, the ones before it done. */
   steps?: { count: number; at: number };
   children?: ReactNode; footer?: ReactNode; testId?: string;
-  /** Shown beside the card on its right (the keyboard tour's KeyPeek). */
-  aside?: ReactNode;
+  /** Shown beside the card on its right (the keyboard tour's KeyPeek), or above it (`asideAt` "top"). */
+  aside?: ReactNode; asideAt?: "right" | "top";
   /** More data attributes for the evidence scripts (a step's id). */
   dataset?: Record<`data-${string}`, string | undefined>;
 }) {
   const ref = useWorldDialog<HTMLElement>(open, noop, [], true);
   if (!open) return null;
-  return <div className={`${m.layer} gui`} data-gui-flat="">
+  return <div className={`${m.layer} gui`}>
     {!light && <div className={m.scrim} aria-hidden="true" />}
     <section ref={ref} role="dialog" aria-modal aria-label={label} tabIndex={-1} data-gui-overlay className={m.spotlight} data-story={story || undefined} data-light={light || undefined} data-testid={testId} {...dataset}>
       {(eyebrow || title || lead || text) && <header className={m.head}>
@@ -59,7 +65,7 @@ export function Spotlight({ open, label, eyebrow, title, lead, text, story, ligh
         {steps && <span className={m.dots} aria-hidden="true">{Array.from({ length: steps.count }, (_, i) => <i key={i} data-on={i === steps.at || undefined} data-done={i < steps.at || undefined} />)}</span>}
         {footer}
       </footer>}
-      {aside && <div className={m.aside}>{aside}</div>}
+      {aside && <div className={m.aside} data-at={asideAt}>{aside}</div>}
     </section>
   </div>;
 }
@@ -87,6 +93,60 @@ export function SlotPop({ to }: { to: readonly string[] }) {
   }, []);
   return ring && <div className={`${m.fly} gui`} aria-hidden="true">
     <i className={m.flyRing} style={{ left: ring.x, top: ring.y, width: ring.w, height: ring.h }} />
+  </div>;
+}
+
+type Box = { x: number; y: number; w: number; h: number };
+/** FlyHome's beats (ms): popping up above the card, showing off there, flying to its place. */
+export const FLY_HOME_MS = { pop: 380, show: 1000, fly: 760 } as const;
+/**
+ * Parts of the screen arriving from above a card (round 9, David on the keyboard tour's HUD and minimap: "you press it
+ * it shows off above the keyboard and it flies to where it usually sits"). Every element `to` matches (selectors; the
+ * parts already laid out where they sit) pops up in a row above `from` (the card's selector), a little larger, shows off
+ * for a beat, then flies to its own place and stays; its place rings once as it lands. Reduced motion: they fade in
+ * where they sit. Mount it in the commit that shows the parts; a new React `key` plays it again.
+ */
+export function FlyHome({ to, from }: { to: readonly string[]; from: string }) {
+  const [rings, setRings] = useState<Box[]>([]);
+  const where = useRef({ to, from });
+  useEffect(() => {
+    const anims: Animation[] = [];
+    let land = 0;
+    // Two frames: the parts show in the same commit as this, and lay out in the next.
+    let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => {
+      const els = where.current.to.flatMap(sel => [...document.querySelectorAll<HTMLElement>(sel)]).filter(e => e.getBoundingClientRect().width > 0);
+      if (!els.length) return;
+      const rs = els.map(e => e.getBoundingClientRect());
+      const ring = () => setRings(rs.map(r => ({ x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 })));
+      const card = document.querySelector(where.current.from)?.getBoundingClientRect();
+      if (!card || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        els.forEach(e => anims.push(e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: "ease-out" })));
+        ring();
+        return;
+      }
+      // The row above the card: side by side, centred on it, as large as fits (a little larger than they sit).
+      const GAP = 20, sum = rs.reduce((n, r) => n + r.width, 0);
+      const k = Math.min(1.25, (window.innerWidth - 32 - GAP * (rs.length - 1)) / sum);
+      const tall = Math.max(...rs.map(r => r.height)) * k, y = Math.max(16 + tall / 2, card.top - 24 - tall / 2);
+      let x = card.left + card.width / 2 - (sum * k + GAP * (rs.length - 1)) / 2;
+      const { pop, show, fly } = FLY_HOME_MS, total = pop + show + fly;
+      rs.forEach((r, i) => {
+        const w = r.width * k, at = `${x + w / 2 - (r.left + r.width / 2)}px ${y - (r.top + r.height / 2)}px`;
+        x += w + GAP;
+        anims.push(els[i].animate([
+          { translate: at, scale: String(k * 0.4), opacity: 0, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
+          { translate: at, scale: String(k), opacity: 1, offset: pop / total, easing: "ease-in-out" },
+          { translate: at, scale: String(k * 1.05), offset: (pop + show / 2) / total, easing: "ease-in-out" },
+          { translate: at, scale: String(k), offset: (pop + show) / total, easing: "cubic-bezier(0.5, 0, 0.25, 1.12)" },
+          { translate: "0px 0px", scale: "1", opacity: 1 },
+        ], { duration: total }));
+      });
+      land = window.setTimeout(ring, total);
+    }); });
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(land); anims.forEach(a => a.cancel()); };
+  }, []);
+  return rings.length > 0 && <div className={`${m.fly} gui`} aria-hidden="true">
+    {rings.map((r, i) => <i key={i} className={m.flyRing} style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />)}
   </div>;
 }
 
@@ -331,7 +391,7 @@ export function CardOverlay({ open, label, children, action, testId, dataset }: 
 }) {
   const ref = useWorldDialog<HTMLElement>(open, noop, [], true);
   if (!open) return null;
-  return <div className={`${m.layer} gui`} data-gui-flat="">
+  return <div className={`${m.layer} gui`}>
     <div className={m.scrim} aria-hidden="true" />
     <section ref={ref} role="dialog" aria-modal aria-label={label} tabIndex={-1} data-gui-overlay className={m.held} data-testid={testId} {...dataset}>
       {children}
@@ -343,4 +403,95 @@ export function CardOverlay({ open, label, children, action, testId, dataset }: 
 /** A field written on paper (a card being filled in): a write-in line in the paper's ink. */
 export function PaperField(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={m.paperField} />;
+}
+
+/** An Awakening's beats (ms), in order; the reveal stays until it's closed. */
+export const AWAKEN_MS = { frame: 900, glow: 1300, pulse: 2800, hush: 500, burst: 700, show: 1900 } as const;
+export type AwakenPhase = keyof typeof AWAKEN_MS | "reveal";
+const AWAKEN_ORDER = Object.keys(AWAKEN_MS) as (keyof typeof AWAKEN_MS)[];
+/** How much bigger than its stage the thing's box is: room for its glow and its motion, so neither meets an edge. */
+export const AWAKEN_ROOM = 1.6;
+/** Painted frames each impact frame holds (three of them as the burst lands). */
+const IMPACT_FRAMES = 5;
+/** When the card has landed after the reveal (ms): what changed moves only then, one thing at a time. */
+export const AWAKEN_CARD_MS = 900;
+
+/**
+ * A thing changing into its better self (a rod's awakening; David 2026-11-04: "like how when pokemon evlolve"). It plays
+ * on mount (a new React `key` plays it again): `frame` it comes in large over a deep scrim with `lead` above it, `glow`
+ * a glow gathers on it (on the thing itself, no light behind it: David 2026-11-05) in the colour of the rung it had
+ * (`from`), `pulse` it swells between its old form and its new one faster and faster, flashing up on each beat, as the
+ * scrim deepens and the stage pushes in, `hush` everything holds its breath (dim, still, the lead gone: a strike from
+ * outside gathers here), `burst` the hit lands in impact frames (David 2026-11-06: "more flash and almost impact flash
+ * frames": the screen in the new rung's colour with the thing cut out dark, then dark with the thing lit, then the
+ * colour again), the stage shakes, the glow flares and turns the new rung's colour (`rarity`), `show` the new form
+ * plays its own motion alone in the middle, then `reveal` it
+ * steps aside, a faint edge of its rung's colour on it, and a card comes in beside it (under it on a phone): `eyebrow`,
+ * `name`, the rung's pill (`rarityLabel`), `text`, `children` (what changed; move them after `AWAKEN_CARD_MS`) and
+ * `action`. `thing(after, phase)` draws it: its old form until the burst (`after` false), its new one on the pulse's up
+ * beats and after; its box is `AWAKEN_ROOM` times its stage. `onPhase` hears each beat and each pulse (for sounds and
+ * what changes with them). `ready` false holds it on the scrim and the lead until the thing can be drawn (a model still
+ * loading). Escape closes it, at any beat. Under reduced motion it opens on the reveal.
+ */
+export function Awakening({ label, thing, from, rarity, rarityLabel, lead, eyebrow, name, text, children, action, onPhase, onClose, ready = true, testId }: {
+  label: string; thing: (after: boolean, phase: AwakenPhase) => ReactNode; from: string; rarity: string; rarityLabel: ReactNode; lead: ReactNode;
+  eyebrow: ReactNode; name: ReactNode; text?: ReactNode; children?: ReactNode; action?: ReactNode;
+  onPhase?: (phase: AwakenPhase | "beat") => void; onClose: () => void; ready?: boolean; testId?: string;
+}) {
+  const [phase, setPhase] = useState<AwakenPhase>("frame"), [after, setAfter] = useState(false), [impact, setImpact] = useState(0);
+  const ref = useWorldDialog<HTMLElement>(true, onClose, [], true);
+  const cb = useRef(onPhase);
+  useEffect(() => { cb.current = onPhase; }, [onPhase]);
+  useEffect(() => {
+    if (!ready) return;
+    const ts: number[] = [], go = (p: AwakenPhase) => { setPhase(p); if (p === "hush") setAfter(false); if (p === "burst" || p === "reveal") setAfter(true); cb.current?.(p); };
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { const t = window.setTimeout(() => go("reveal"), 0); return () => window.clearTimeout(t); }
+    let at = 0;
+    for (const p of AWAKEN_ORDER) { const t = at; ts.push(window.setTimeout(() => go(p), t)); at += AWAKEN_MS[p]; }
+    ts.push(window.setTimeout(() => go("reveal"), at));
+    // The pulse: old, new, old, new, each beat quicker than the last.
+    const start = AWAKEN_MS.frame + AWAKEN_MS.glow;
+    for (let t = 0, gap = 420, up = true; t + gap < AWAKEN_MS.pulse; t += gap, gap = Math.max(70, gap * 0.8), up = !up) {
+      const next = up;
+      ts.push(window.setTimeout(() => { setAfter(next); cb.current?.("beat"); }, start + t + gap));
+    }
+    return () => ts.forEach(t => window.clearTimeout(t));
+  }, [ready]);
+  // The impact frames as the hit lands: three, each held for IMPACT_FRAMES painted frames and 80 ms (on a slow device,
+  // at least one frame and 160 ms), so every one is seen; they end with the burst whatever happens.
+  useEffect(() => {
+    if (phase !== "burst") return;
+    let raf = 0, step = 1, frames = 0, since = performance.now();
+    const tick = (now: number) => {
+      frames++;
+      if ((frames >= IMPACT_FRAMES && now - since >= 80) || now - since >= 160) { step++; frames = 0; since = now; }
+      setImpact(step > 3 ? 0 : step);
+      if (step <= 3) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); setImpact(0); };
+  }, [phase]);
+  return <div className={`${m.layer} gui`} data-gui-flat="">
+    <div className={m.awScrim} aria-hidden="true" />
+    <section ref={ref} role="dialog" aria-modal aria-label={label} tabIndex={-1} data-gui-overlay className={m.awaken} data-phase={phase} data-ready={ready || undefined} data-after={after || undefined}
+      data-impact={impact || undefined}
+      style={{ "--edge": `var(--ui-rarity-${rarity})`, "--from": `var(--ui-rarity-${from})`, "--room": AWAKEN_ROOM } as CSSProperties} data-testid={testId}>
+      <div className={m.awDeep} aria-hidden="true" />
+      <div className={m.awImpact} aria-hidden="true" />
+      <p className={m.awLead} aria-live="polite">{phase === "reveal" ? null : lead}</p>
+      <div className={m.awStage}>
+        <div className={m.awThing}>{thing(after, phase)}</div>
+      </div>
+      <div className={m.awImpactTint} aria-hidden="true" />
+      {phase === "reveal" && <div className={m.awCard}>
+        <p className={m.eyebrow}>{eyebrow}</p>
+        <h2 className={m.title}>{name}</h2>
+        <span className={m.awPill}>{rarityLabel}</span>
+        {text && <p className={m.text}>{text}</p>}
+        {children}
+        {action}
+      </div>}
+    </section>
+    <div className={m.awFlash} data-phase={phase} data-impact={impact || undefined} aria-hidden="true" />
+  </div>;
 }

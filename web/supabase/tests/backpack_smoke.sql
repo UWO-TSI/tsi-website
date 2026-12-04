@@ -93,8 +93,8 @@ BEGIN
   ASSERT r.item_key = 'fish_dace' AND bag_slots(M, 'bag') = 20, 'landed once there was room';
   -- Crafting only takes from the bag: a full bag still crafts (gear, wearables and furniture take no slot, row 280).
   UPDATE member_collections SET count = 30 WHERE user_id = M AND item_key = 'wood_branch';
-  PERFORM crafting_craft(M, 'acc-straw-hat', 'smoke-craft-01');
-  ASSERT (SELECT count FROM member_collections WHERE user_id = M AND item_key = 'wood_branch') = 27, 'crafted at a full bag';
+  PERFORM crafting_craft(M, 'furn-study-chair', 'smoke-craft-01');
+  ASSERT (SELECT count FROM member_collections WHERE user_id = M AND item_key = 'wood_branch') = 26, 'crafted at a full bag';
   RAISE NOTICE 'backpack 3 full refusals ok';
 END $$;
 

@@ -405,6 +405,18 @@ export const WADE = 0.25;
 /** The shallows this near a deck are under or beside its raised boards: water, never waded (no stepping off a deck's edge into them). */
 const DECK_SHALLOWS = 1.5;
 
+/**
+ * The buildings' walls on the smooth world (BUILDING_SOLID, turned and scaled with each): the landmarks that have them and
+ * the residents' houses. What you bump into, and what can hide you from the camera (lib/game/occluders.ts).
+ */
+export function buildingWalls(v: Village = village()) {
+  const wall = (id: LandmarkId | "house", o: { x: number; z: number; yaw?: number; scale?: number }) => {
+    const [cx, cz, hw, hd] = BUILDING_SOLID[id]!, k = o.scale ?? 1, [dx, dz] = turn(cx * k, cz * k, o.yaw);
+    return { x: o.x + dx, z: o.z + dz, yaw: o.yaw ?? 0, hw: hw * k, hd: hd * k };
+  };
+  return [...landmarks(v).filter(l => BUILDING_SOLID[l.id]).map(l => wall(l.id, l)), ...objectsOf("house", v).map(o => wall("house", o))];
+}
+
 /** Walking on a village: ground height, solids and the stepping rule, from its map and objects. */
 export function islandOf(v: Village): VillageIsland {
   const { map, field, terrain } = v;
@@ -431,14 +443,9 @@ export function islandOf(v: Village): VillageIsland {
     : (x: number, z: number) => sampleGroundHeight(map, field, x, z);
   const surface = terrain ? (x: number, z: number) => terrainSurface(terrain, x, z) : (x: number, z: number) => drawnSurfaceAt(map, x, z);
   const rails = bridgeRails(v);
-  // Buildings: the landmarks with a footprint and the residents' houses.
-  // On the smooth world, each its walls' box, turned and scaled with it (BUILDING_SOLID).
-  const wall = (id: LandmarkId | "house", o: { x: number; z: number; yaw?: number; scale?: number }) => {
-    const [cx, cz, hw, hd] = BUILDING_SOLID[id]!, k = o.scale ?? 1, [dx, dz] = turn(cx * k, cz * k, o.yaw);
-    return { x: o.x + dx, z: o.z + dz, yaw: o.yaw ?? 0, hw: hw * k, hd: hd * k };
-  };
+  // Buildings: the landmarks with a footprint and the residents' houses; on the smooth world, the buildings' walls.
   const solids = terrain
-    ? [...landmarks(v).filter(l => l.half).map(l => BUILDING_SOLID[l.id] ? wall(l.id, l) : { x: l.x, z: l.z, yaw: 0, hw: l.half![0], hd: l.half![1] }), ...objectsOf("house", v).map(o => wall("house", o))]
+    ? [...buildingWalls(v), ...landmarks(v).filter(l => l.half && !BUILDING_SOLID[l.id]).map(l => ({ x: l.x, z: l.z, yaw: 0, hw: l.half![0], hd: l.half![1] }))]
     : [...landmarks(v).filter(l => l.half).map(l => ({ x: l.x, z: l.z, yaw: 0, hw: l.half![0], hd: l.half![1] })),
       ...objectsOf("house", v).map(o => { const [hw, hd] = houseHalf(o.yaw, o.scale); return { x: o.x, z: o.z, yaw: 0, hw, hd }; })];
   // The natural barriers standing at this drop (lib/game/barriers.ts): solid like a building, never jumped.
