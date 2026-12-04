@@ -93,6 +93,24 @@ Seen working: walk, Shift jog with RunStart and RunStopL/R, the strafe lock (Str
 (SlideIn, Slide, SlideUp), the jump (Air), dig chain with the shovel, a full pier cast (cast, bite, reel, catch card),
 the reflection creator on her, the crossing on the bigger boat, the cafe and HQ interiors.
 
+## Round 2 (2026-12-04, coordinator's list: blockers and bugs that need no decision, the camera choice for David)
+
+1. Remote players on her body (blocker 4): done, ade67d1e0. `herBody.ts remoteBody()` (her body with the switch, not on
+   the applicant island; dev `?body=girl|boy`), `ModelBody remote` (no window hooks, dev held tool, forage palm or
+   fishing rig; everything else was per instance already), `RemoteAvatar` draws it, the hit capsule, name plates
+   (`REMOTE_HEIGHT`) and your own speech bubble at her height. Checked with `?bots=3&body=girl` (loopback bots): 4 of
+   her bodies in the scene, the remotes at Full and Reduced, walking, hopping (Air) and idling. Remotes have no
+   `heading`, `strafe` or `sprint` on the wire, so a strafing remote shows the forward gaits and no RunStart (as today).
+2. Smear (bugs 2, 3): done, cda9cac2c. For lanes movement and movement-tech (they own limbSmear.ts): the smear frame now
+   ghosts `Head_Geo` and every mesh on the `Head` bone (HerDress's hair) with the torso; the ghosts carry their
+   material's shader hooks and uniforms by reference and take its colour each smear frame (the setLook skin). No
+   change to the flipbook or the API. A ghost compiles its program on first use (as the torso's did).
+3. Dash into the sprint (bug 7): not a game bug. The round 1 trace came from the shoot's `keys` step, which lets go of
+   every key between presses (`["d+Shift", 700], ["d+Shift+q", 80]`): she slowed to a walk in the gap. With the keys
+   held through the press (session `r2-dash`), the trace goes Jog 3.2 m/s straight to Run 17.9 at the press. The
+   Walk before it is her turn-and-start from standing (0.3 to 3.1 m/s). No code change; the `bp-sprint` and `mv5-*`
+   sessions still use the gapped keys.
+
 ## David's decisions
 
 - 2026-12-04: "the body needs to be pushed soon when things are finallzied"

@@ -626,6 +626,37 @@ Object.assign(SESSIONS, {
   "bp-wharf": bpRoom("in-wharf", "room=wharf", "/lab/interior"),
 });
 
+// Lane body-push round 2. Remote players on her body: three loopback bots (?bots=3, lib/net/loopback.ts) drawn by
+// RemoteAvatar on her body (?body=girl draws remotes on it too: herBody.ts remoteBody), how many of her bodies the scene
+// holds and the remotes' clips, then a close look. The dash into the sprint with the keys held through the press
+// (the `keys` step lets go between presses: the Walk seen at the press in round 1), traced every 16 ms.
+const bodies = `(() => { const sc = window.__orbit.three().scene, n = []; sc.traverse(o => { if (o.name === "UpperTorso_Geo") n.push(o); });
+  return { herBodies: n.length, remotes: window.__net?.remotes().map(r => [r.name, r.tier, r.move, r.speed.toFixed(1)]) }; })()`;
+Object.assign(SESSIONS, {
+  "r2-bots": { jpg: true, q: "body=girl&bots=3", steps: [{ wait: 6000 }, { log: bodies }, { shot: "r2-bots-follow" },
+    { orbit: { yaw: 0, zoom: 1.6 } }, { wait: 2500 }, { shot: "r2-bots-wide" }, { log: bodies }, { clip: "r2-bots" }, { wait: 6000 }, { clip: null }, { log: bodies },
+    { hud: false }, { eval: `(() => { const r = window.__net.remotes()[0], y = window.__move.sim.current.state.y, a = r.sid * 1.3;
+    window.__cam = { from: [r.x + Math.sin(a) * 3.2, r.y - y + 1.7, r.z + Math.cos(a) * 3.2], to: [r.x, r.y - y + 1.1, r.z] }; })()` }, { wait: 250 }, { shot: "r2-bot-0" }, { hud: false }, { eval: `(() => { const r = window.__net.remotes()[1], y = window.__move.sim.current.state.y, a = r.sid * 1.3;
+    window.__cam = { from: [r.x + Math.sin(a) * 3.2, r.y - y + 1.7, r.z + Math.cos(a) * 3.2], to: [r.x, r.y - y + 1.1, r.z] }; })()` }, { wait: 250 }, { shot: "r2-bot-1" }, { hud: false }, { eval: `(() => { const r = window.__net.remotes()[2], y = window.__move.sim.current.state.y, a = r.sid * 1.3;
+    window.__cam = { from: [r.x + Math.sin(a) * 3.2, r.y - y + 1.7, r.z + Math.cos(a) * 3.2], to: [r.x, r.y - y + 1.1, r.z] }; })()` }, { wait: 250 }, { shot: "r2-bot-2" }] },
+  "r2-dash": mv5("r2-dash-held", [], [8, 43, PI / 2], 4.0, 1.1, 0.9, PI),
+});
+// Lane body-push round 2, the camera page: the same four scenes on each follow-camera preset (?campreset=a|b|c,
+// lib/game/devWorldScale.ts CAM_PRESETS), her body, the game's own camera (no free camera), 1280x800: spawn, a walk
+// across the plaza, the pier cast, the cafe. Her share of the screen height at spawn (`measure`, 2.07 m).
+const camSet = k => ({
+  [`cam-${k}-spawn`]: { jpg: true, q: `body=girl&campreset=${k}`, steps: [{ wait: 3000 }, { measure: 2.0 / 2.07 }, { shot: `cam-${k}-spawn` }] },
+  [`cam-${k}-plaza`]: { jpg: true, q: `body=girl&campreset=${k}`, steps: [{ teleport: [31, 47, -PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 },
+    { down: "w" }, { wait: 1800 }, { shot: `cam-${k}-plaza` }, { wait: 900 }, { up: "w" }, { wait: 300 }] },
+  [`cam-${k}-pier`]: { jpg: true, q: `body=girl&campreset=${k}&at=94,46`, init: HELD_ROD, catch: "fish_dace", steps: [
+    { teleport: PIER }, { orbit: { yaw: PI / 2 + 0.5, zoom: 1 } }, { wait: 4000 },
+    { fish: { hold: 1100, shots: { waiting: [`cam-${k}-pier`, 900], reeling: [`cam-${k}-pier-reel`, 1500] } } }, { wait: 1500 }] },
+  [`cam-${k}-cafe`]: { jpg: true, q: `body=girl&campreset=${k}&cafe=inside`, loose: true, steps: [{ wait: 6000 }, { keys: [["w", 700]] }, { wait: 1200 }, { shot: `cam-${k}-cafe` }] },
+});
+Object.assign(SESSIONS, camSet("a"), camSet("b"), camSet("c"));
+SESSIONS["r2-dash"].steps.splice(SESSIONS["r2-dash"].steps.findIndex(st => "traceOn" in st), 3,
+  { eval: "window.__traceMs = 16" }, { traceOn: true }, { down: "d+Shift" }, { wait: 700 }, { keys: [["q", 80]] }, { wait: 450 }, { up: "d+Shift" }, { wait: 800 });
+
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });
 for (const name of want) {
   const S = SESSIONS[name];
@@ -713,6 +744,7 @@ for (const name of want) {
     else if ("event" in st) await page.evaluate(([n, d]) => window.dispatchEvent(new CustomEvent(n, { detail: d })), st.event);
     else if ("wait" in st) await page.waitForTimeout(st.wait);
     else if ("eval" in st) await page.evaluate(st.eval);
+    else if ("log" in st) console.log(`[${name}]`, JSON.stringify(await page.evaluate(st.log)));
     else if ("burst" in st) for (let i = 0; i < st.burst[1]; i++) await page.screenshot({ path: `${OUT}/${st.burst[0]}-${String(i).padStart(2, "0")}.jpg`, quality: 82 }); // as fast as it can
     else if ("down" in st) for (const x of st.down.split("+")) await page.keyboard.down(x); // held across steps (keys releases between its presses)
     else if ("up" in st) for (const x of st.up.split("+")) await page.keyboard.up(x);
