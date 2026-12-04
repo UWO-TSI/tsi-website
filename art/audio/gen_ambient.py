@@ -320,10 +320,10 @@ def run_finish_r4(only):
     louder moments (95th percentile) sit 3 dB over the room tone's median. Pieces crossfade end to end over 1 s and the
     bed's last 2 s crossfade into its start. The cafe beds' clinks that stand 18 dB over the room are turned down 10 dB.
 
-    - cafe few: round 1's cafe take, then a new take of its prompt (57 s).
-    - cafe, museum busy: two takes each (57 s).
-    - library busy: take 2, then a minute's second half built from the other library takes (two came back nearly
-      silent, one sparse) as events over the cottage's tone, levelled to take 2 (57 s).
+    - cafe few: round 1's cafe take, then a new take of its prompt, then 12 s of the two laid over each other (68 s).
+    - cafe, museum busy: two takes each, then 12 s of the two laid over each other (68 s).
+    - library busy: take 2, then a second half built from the other library takes (two came back nearly silent, one
+      sparse) as events over the cottage's tone, levelled to take 2, then 12 s of the two laid over each other (68 s).
     - museum, library few: three copies of the round 1 room tone, each started at a different point, with a different
       events take at 0 and 36 s, quiet stretches between (84 to 86 s).
     """
@@ -370,13 +370,22 @@ def run_finish_r4(only):
         tone = to_median(take("old:amb-room-house.ogg", 7), M - 8)
         second = over(tone, (0.0, events(take("amb-library-busy-1.mp3"), M)), (4.0, events(take("amb-library-few-1.mp3"), M)),
                       (12.0, events(take("amb-library-busy-3.mp3"), M)), (17.0, events(take("amb-library-few-r-1.mp3", 9), M)))
-        return clean_bed.chain([first, to_median(second, M)], 1.0)
+        return first, to_median(second, M)
+
+    def three(a, b):
+        # Two pieces make 57 s; a third, 12 s of both laid over each other from different points, takes the bed past
+        # 60 s without repeating a stretch as it was heard.
+        n = 12 * sr
+        return clean_bed.chain([a, b, to_median(a[13 * sr:13 * sr + n] + b[5 * sr:5 * sr + n], M)], 1.0)
+
+    def pair(x, y):
+        return three(to_median(take(x), M), to_median(take(y), M))
 
     beds = {
-        "amb-cafe-few": lambda: clean_bed.chain([to_median(take("old:amb-room-cafe.ogg"), M), to_median(take("amb-room-cafe-2.mp3"), M)], 1.0),
-        "amb-cafe-busy": lambda: clean_bed.chain([to_median(take("amb-cafe-busy-1.mp3"), M), to_median(take("amb-cafe-busy-2.mp3"), M)], 1.0),
-        "amb-museum-busy": lambda: clean_bed.chain([to_median(take("amb-museum-busy-1.mp3"), M), to_median(take("amb-museum-busy-2.mp3"), M)], 1.0),
-        "amb-library-busy": library_busy,
+        "amb-cafe-few": lambda: pair("old:amb-room-cafe.ogg", "amb-room-cafe-2.mp3"),
+        "amb-cafe-busy": lambda: pair("amb-cafe-busy-1.mp3", "amb-cafe-busy-2.mp3"),
+        "amb-museum-busy": lambda: pair("amb-museum-busy-1.mp3", "amb-museum-busy-2.mp3"),
+        "amb-library-busy": lambda: three(*library_busy()),
         "amb-museum-few": lambda: few("old:amb-room-museum.ogg", "amb-museum-few-1.mp3", "amb-museum-few-2.mp3"),
         "amb-library-few": lambda: few("old:amb-room-house.ogg", "amb-library-few-1.mp3", "amb-library-few-r-1.mp3"),
     }
