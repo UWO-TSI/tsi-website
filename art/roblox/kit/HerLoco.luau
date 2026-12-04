@@ -469,37 +469,120 @@ end
 L.STOP_LEN = STOP_N / 30
 L.stopX = stopX
 
--- The landing roll (page 3; David's page 2 mark: "the roll in ground animation needs to be redone, roll only if falling
--- from higher level"): off a fall at speed she lands reaching, folds into a tight tuck as she pitches forward, rolls one
--- full turn over her shoulders and back along the ground, and comes up out of it onto her feet into a low crouch,
--- standing by the end. 0.5 s (ModelBody MODEL_BODY_JUMP rollTime). The body is kept on the ground each frame: its lowest
--- point (feet, knees, hips, shoulders, head, fists) touches the floor, so she rolls over it rather than spinning in the
--- air.
-local ROLL_LEN = 0.5
-local ROLL_TUCK = both(legs(118, -140, 24, 110, -136, 24, 0, -30, -24), arms(84, 14, 100, 12))
-local ROLL_RISE = both(legs(70, -112, 34, 40, -76, 22, "planted", -22, 14), arms(30, 18, 40, 6))
-local ROLL_PTS = { "Head", "UpperTorso", "LowerTorso", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot", "LeftHand", "RightHand", "LeftUpperArm", "RightUpperArm" }
-local function roll(t)
-	local u = math.clamp(t / ROLL_LEN, 0, 1)
-	local spin = smoothstep(0.06, 0.78, u) -- the turn: eased in off the landing and out as she comes up
-	local tuck = smoothstep(0, 0.16, u) * (1 - smoothstep(0.62, 0.84, u))
-	local p
-	if u < 0.5 then p = mix(REACH, ROLL_TUCK, tuck)
-	else p = mix(mix(ROLL_RISE, L.NEUTRAL, smoothstep(0.84, 1, u)), ROLL_TUCK, tuck) end
-	local pitch = -360 * spin
-	p.LowerTorso = { pitch, 0, 0, 0, 0, 0 }
-	-- Onto the ground: the lowest of her points (and the soles, 0.51 studs under the ankles) rests on the floor; she
-	-- only lifts clear of it as she rises.
-	local lo = math.huge
-	for _, j in ROLL_PTS do
-		local y = K.fk(p, j)[2]
-		if j == "LeftFoot" or j == "RightFoot" then y -= 0.51 end
-		lo = math.min(lo, y)
-	end
-	p.LowerTorso[5] = K.ground - lo
-	if u >= 0.84 then p.LowerTorso[5] += (L.NEUTRAL.LowerTorso[5] - p.LowerTorso[5]) * smoothstep(0.84, 1, u) end
+-- The landing roll (page 4; David's roll-3 mark: "needs to be completely remade properly look and research what normally
+-- human anatomy looks like dyuring jump roll and find reference videos to use"). A parkour shoulder roll, keyed on real
+-- references (lane file, "Roll references"): Endless Reference's forward roll (side view, 25 fps) for the poses and
+-- order, the parkour tutorials (StormFreerun, Ryan Doyle, Origins Parkour) for the drop entry. Off a fall at speed:
+-- the forefeet take the landing and the knees fold deep as the chest pitches over them (0 to 0.09 s); both arms reach
+-- ahead and down, the right leading, the head turned to the left and the chin tucked to the left armpit (0.17 s); the
+-- hands touch and the back leg drives her hips up and over (0.25 s); the back of the right shoulder meets the ground
+-- and she rolls along the diagonal across her back to the left hip, legs tucked (0.25 to 0.45 s); she comes up on the
+-- left shin folded under her and the right foot planted (0.55 s), and rises into a low run (0.65 s). The body is
+-- turned 30 degrees about its front (roll) through the middle so the right shoulder to left hip line is what rolls.
+-- Ground contact every frame: the lowest of her surface points (head, back, shoulders, hips, elbows, fists, knees,
+-- shins, heels and toes, measured on her body) rests on the floor; and the clip carries her back against her own
+-- travel (`ROLL_V`, the game keeps her landing speed) so whatever touches the ground stays where it touched.
+local ROLL_LEN = 0.65
+local ROLL_V = 5.5 / 0.33693 -- studs a second: her speed through the roll (the landing's, at least rollSpeed 5)
+local ROLL_SURF = { -- {joint, point in its frame}: her skin's lowest candidates, studs (+Z her back)
+	{ "Head", { 0, 1.05, 0.05 } }, { "Head", { 0, 0.55, 0.5 } }, { "Head", { 0, 0.5, -0.5 } },
+	{ "Chest", { 0, 0.3, 0.5 } }, { "Chest", { 0.45, 0.35, 0.35 } }, { "Chest", { -0.45, 0.35, 0.35 } }, { "Chest", { 0, 0.1, -0.5 } },
+	{ "UpperTorso", { 0, 0, 0.5 } }, { "LowerTorso", { 0, -0.2, 0.5 } }, { "LowerTorso", { 0.4, -0.35, 0.35 } }, { "LowerTorso", { -0.4, -0.35, 0.35 } },
+	{ "RightUpperArm", { 0.25, 0, 0 } }, { "LeftUpperArm", { -0.25, 0, 0 } }, { "RightLowerArm", { 0, 0, 0.2 } }, { "LeftLowerArm", { 0, 0, 0.2 } },
+	{ "RightHand", { 0, -0.35, 0 } }, { "LeftHand", { 0, -0.35, 0 } },
+	{ "RightLowerLeg", { 0, 0, -0.3 } }, { "LeftLowerLeg", { 0, 0, -0.3 } }, { "RightLowerLeg", { 0, -0.6, -0.25 } }, { "LeftLowerLeg", { 0, -0.6, -0.25 } },
+	{ "RightFoot", { 0, -0.51, 0.25 } }, { "LeftFoot", { 0, -0.51, 0.25 } }, { "RightFoot", { 0, -0.45, -0.7 } }, { "LeftFoot", { 0, -0.45, -0.7 } },
+	{ "RightFoot", { 0, 0.1, 0.45 } }, { "LeftFoot", { 0, 0.1, 0.45 } },
+}
+L.ROLL_SURF = ROLL_SURF
+local function surf(p, i) local s = ROLL_SURF[i]; local at, R = K.fk(p, s[1]); return K.add(at, K.app(R, s[2])) end
+L.surf = surf
+local function lowest(p) -- the lowest surface point: its height and which
+	local lo, at = math.huge, 0
+	for i = 1, #ROLL_SURF do local y = surf(p, i)[2]; if y < lo then lo, at = y, i end end
+	return lo, at
+end
+-- The key poses (u: the clip's phase). Arms keyed one by one: {pitch, yaw, roll} upper arm, elbow, as `arms`.
+local function rollArm(side, pitch, roll, elbow, yaw)
+	local s = side == "Right" and 1 or -1
+	return { [side .. "UpperArm"] = { pitch, -4 * s + (yaw or 0) * s, roll * s }, [side .. "LowerArm"] = { elbow, 0, 0 }, [side .. "Hand"] = { 0, 6 * s, 0 } }
+end
+local function rollPose(lg, ra, la, chest, head)
+	local p = with(with(lg, ra), la)
+	p.UpperTorso = chest; p.Head = head
 	return p
 end
+local ROLL_KEYS = {
+	-- landing: the forefeet down under her, knees taking it, chest coming forward, arms going out ahead
+	{ 0, rollPose(legs(30, -40, 10, 22, -34, 8, 0), rollArm("Right", 40, 20, 30), rollArm("Left", 30, 22, 34), { -12, 0, 0 }, { -10, 0, 0 }) },
+	-- the fold: a deep squat over the feet, chest well over the knees, both arms reaching down ahead (the right further)
+	{ 0.14, rollPose(legs(100, -122, 34, 92, -116, 30, 0), rollArm("Right", 112, 6, 18), rollArm("Left", 96, 2, 30), { -38, 8, -4 }, { -22, 22, 0 }) },
+	-- the reach: hands to the ground ahead, the head turned left and tucked, the left leg pushing back long
+	{ 0.26, rollPose(legs(46, -40, 30, 108, -128, 30, 0), rollArm("Right", 128, 14, 72), rollArm("Left", 116, 6, 82), { -40, 12, -8 }, { -50, 34, 14 }) },
+	-- the shoulder: hips driven up and over, legs folding up behind, the right arm sweeping through along the roll
+	{ 0.38, rollPose(legs(92, -128, 24, 70, -110, 24, 0), rollArm("Right", 24, 64, 112), rollArm("Left", 36, 44, 112), { -36, 14, -10 }, { -58, 36, 20 }) },
+	-- the back: tucked tight, knees to chest, rolling along the diagonal
+	{ 0.52, rollPose(legs(118, -142, 22, 108, -136, 22, 0), rollArm("Right", 74, 26, 92), rollArm("Left", 70, 20, 96), { -28, 4, 0 }, { -40, 16, 0 }) },
+	-- the hip: sitting up out of it, the left leg folding under, the right foot coming down in front, the left hand back
+	{ 0.66, rollPose(legs(96, -156, -30, 104, -124, 16, 0), rollArm("Right", 64, 24, 50), rollArm("Left", 20, 30, 40), { -30, -4, 4 }, { -18, 0, 0 }) },
+	-- up: the left shin under her, the right foot planted, leaning over it to drive up, arms forward
+	{ 0.82, rollPose(legs(8, -116, -34, 92, -108, 8, 0), rollArm("Right", 30, 18, 50), rollArm("Left", 52, 16, 44), { -34, 0, 2 }, { -6, 0, 0 }) },
+	-- a low run: up off the right foot, the left knee coming through
+	{ 1, rollPose(legs(64, -84, 10, 6, -40, -6, 0), rollArm("Right", 44, 14, 70), rollArm("Left", -30, 16, 46), { -22, 0, 0 }, { 2, 0, 0 }) },
+}
+-- The root's turn through it (degrees, by u): pitch the forward roll, roll the diagonal (the right shoulder over the
+-- left hip), a little yaw leading with the right side.
+local ROLL_PITCH = { { 0, 0 }, { 0.14, -22 }, { 0.26, -62 }, { 0.38, -140 }, { 0.52, -230 }, { 0.66, -300 }, { 0.82, -346 }, { 1, -360 } }
+local ROLL_TILT = { { 0, 0 }, { 0.2, 18 }, { 0.34, 38 }, { 0.62, 34 }, { 0.76, 14 }, { 0.9, 0 }, { 1, 0 } }
+local ROLL_YAW = { { 0, 0 }, { 0.22, 14 }, { 0.5, 12 }, { 0.8, 0 }, { 1, 0 } }
+local function rollRaw(u) -- the pose on the ground, before carrying it back against her travel
+	local p = {}
+	for name, v0 in pairs(ROLL_KEYS[1][2]) do
+		local v = {}
+		for c = 1, #v0 do
+			local pts = {}
+			for k, key in ROLL_KEYS do pts[k] = { key[1], key[2][name][c] or 0 } end
+			v[c] = curve(pts, u, false)
+		end
+		p[name] = v
+	end
+	p.LowerTorso = { curve(ROLL_PITCH, u, false), curve(ROLL_YAW, u, false), curve(ROLL_TILT, u, false), 0, 0, 0 }
+	p.LowerTorso[5] = K.ground - lowest(p)
+	return p
+end
+-- Carried back: while a point is the one on the ground it stays put in the world (her root travels ROLL_V forward,
+-- -Z), so the clip's root slides by what that point's motion misses; the slide left at the end is spread back out
+-- over the clip so she finishes on her root.
+local ROLL_DT = 1 / 240
+local ROLL_BACK = (function()
+	local off, out, prevAt, prevZ = 0, { 0 }, nil, nil
+	local n = math.floor(ROLL_LEN / ROLL_DT + 0.5)
+	for i = 0, n do
+		local p = rollRaw(i / n)
+		local _, at = lowest(p)
+		local z = surf(p, at)[3]
+		if i > 0 then
+			local dz = at == prevAt and (z - prevZ) or (z - surf(rollRaw((i - 1) / n), at)[3])
+			off += ROLL_V * ROLL_DT - dz
+			out[i + 1] = off
+		end
+		prevAt, prevZ = at, z
+	end
+	L.ROLL_SLIDE = off
+	for i = 0, n do out[i + 1] -= off * smoothstep(0, 1, i / n) end
+	return out
+end)()
+L.ROLL_BACK = ROLL_BACK
+local function roll(t)
+	local u = math.clamp(t / ROLL_LEN, 0, 1)
+	local p = rollRaw(u)
+	local f = u * (#ROLL_BACK - 1)
+	local i = math.floor(f)
+	local a, b = ROLL_BACK[i + 1], ROLL_BACK[math.min(i + 2, #ROLL_BACK)]
+	p.LowerTorso[6] = a + (b - a) * (f - i)
+	return p
+end
+L.ROLL_LEN = ROLL_LEN
 
 L.clips = {
 	Idle = { loop = true, len = IDLE_T, fn = idle },
