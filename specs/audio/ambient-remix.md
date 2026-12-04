@@ -50,26 +50,26 @@ clamped to 0..1. `hour` is the Toronto hour of the sky's instant (`conditions.sk
 
 | Layer | File | Base | Environments | Time | Season | Weather |
 |---|---|---|---|---|---|---|
-| sea-swell | `amb-sea-1.ogg` (SFX audit pick) | 0.55 | by `water` | flat | | |
+| sea-swell | `amb-sea-1.ogg` (SFX audit pick) | 0.4 | by `water` | flat | | |
 | sea-deep | `amb-open-sea.ogg` (audit pick) | 0.5 | sea 1 | flat | | |
 | shore-edge | `amb-shore-1.ogg` (audit pick) | 0.6 | by `shore` | flat | | |
-| shore-beach | `amb-shore-2.ogg` (audit pick) | 0.55 | beach 1 | flat | | |
-| birds-day | `amb-birds-day.ogg` (audit pick) | 0.5 | meadow 1, forest 0.9, ruins 0.7, plaza 0.5, mountain 0.4, beach 0.25 | DAWN | BIRDS | rain x0.25, snow x0.5, fog x0.6 |
+| shore-beach | `amb-shore-2.ogg` (audit pick) | 0.75 | beach 1 | flat | | |
+| birds-day | `amb-birds-day.ogg` (audit pick) | 0.7 | meadow 1, forest 0.9, ruins 0.7, plaza 0.5, mountain 0.4, beach 0.25 | DAWN | BIRDS | rain x0.25, snow x0.5, fog x0.6 |
 | birds-afternoon | `amb-birds-afternoon.ogg` (audit pick) | 0.4 | meadow 1, forest 0.6, plaza 0.6, beach 0.3 | AFTERNOON | BIRDS | rain x0.25, snow x0.5 |
 | crickets | `amb-crickets.ogg` (audit pick) | 0.45 | meadow 1, plaza 0.6, beach 0.3 | NIGHT | INSECTS | rain x0.2, snow x0 |
 | insects-night | `amb-insects-night.ogg` (new) | 0.45 | forest 1, ruins 1, meadow 0.5, mountain 0.4 | NIGHT | INSECTS | rain x0.2, snow x0 |
-| forest-leaves | `amb-forest-leaves.ogg` (new) | 0.45 | forest 1, ruins 0.5 | flat | | x(0.6 + 0.6 wind), max 1 |
+| forest-leaves | `amb-forest-leaves.ogg` (new) | 0.7 | forest 1, ruins 0.5 | flat | | x(0.6 + 0.6 wind), max 1 |
 | mountain-wind | `amb-mountain-wind.ogg` (new) | 0.5 | mountain 1 | flat | | x(0.7 + 0.5 wind), max 1 |
 | ruins-air | `amb-ruins-air.ogg` (new) | 0.45 | ruins 1 | flat | | |
 | village-murmur | `amb-village-murmur.ogg` (new) | 0.4 | plaza 1 | ACTIVITY | | rain x0.5 |
 | fountain | `amb-fountain.ogg` (new) | 0.5 | point (30, 50), 4 m to 30 m | flat | | |
-| wharf-pilings | `amb-wharf-pilings.ogg` (new) | 0.5 | wharf 1 | flat | | |
-| rain-light | `amb-rain-light.ogg` (new) | 0.8 | everywhere outdoors | flat | | `smoothstep(0, 0.3, rain) * (1 - 0.5 * smoothstep(0.6, 1, rain))` |
-| rain-heavy | `amb-rain-heavy.ogg` (new) | 0.8 | everywhere outdoors | flat | | `smoothstep(0.55, 1, rain)` |
+| wharf-pilings | `amb-wharf-pilings.ogg` (new) | 0.4 | wharf 1 | flat | | |
+| rain-light | `amb-rain-light.ogg` (new) | 0.45 | everywhere outdoors | flat | | `smoothstep(0, 0.3, rain) * (1 - 0.5 * smoothstep(0.6, 1, rain))` |
+| rain-heavy | `amb-rain-heavy.ogg` (new) | 0.55 | everywhere outdoors | flat | | `smoothstep(0.55, 1, rain)` |
 | wind-gusts | `bed-wind.ogg` (sky-ambient synth) | 0.6 | everywhere outdoors | flat | | `smoothstep(0.4, 1, wind)` |
 | snow-hush | `amb-snow-hush.ogg` (new) | 0.5 | everywhere outdoors | flat | | `snow` |
 | room-house | `amb-room-house.ogg` (new) | 0.5 | house | flat | | |
-| room-cafe | `amb-room-cafe.ogg` (new) | 0.5 | cafe | flat | | |
+| room-cafe | `amb-room-cafe.ogg` (new) | 0.9 | cafe | flat | | |
 | room-museum | `amb-room-museum.ogg` (new) | 0.45 | museum | flat | | |
 
 The old single beds (`bed-dawn`, `bed-day`, `bed-dusk`, `bed-night`, `bed-rain`, `bed-fog`, `bed-snow`) are replaced and deleted. `amb-rain.ogg` (audit take 2, "a buzz background sound") is replaced by the two new rain beds; it stays on the review page as the comparison and is deleted after David's pick. `amb-crickets.ogg` (take 3, approved in the audit) stays; `amb-insects-night.ogg` is the soft redo David asked for in sky-ambient ("the night cricket chirps need to be redone ... more natural and more ambient and cozy"), and the page plays both.
@@ -138,7 +138,7 @@ music elements             -> piano tone -> dry + air reverb + room reverb -> pi
   - 3 ms fades at each end, the silence trimmed to 0.5 s, 48 kHz MP3 at 192 kbps.
 
   At the default sliders this puts the piano bus 2 to 4 LU over the ambience bus: present, but inside the ambience. The renders measure both buses and the page shows the difference. This replaces the README's -18 to -20 target for piano blocks only. The bar's jazz and other override tracks keep theirs.
-- **Low in the mix.** The piano bus runs at 0.7 of the music slider (`PIANO_LEVEL`) for the hourly blocks; overrides play at 1.
+- **Low in the mix.** The piano bus runs at 0.55 of the music slider (`PIANO_LEVEL`) for the hourly blocks; overrides play at 1.
 - **Room character per environment.** Each environment has a preset. The piano's preset is the weighted blend of the outdoor presets at your position, then blended toward the interior's preset by interiorness. Cutoffs blend in log.
 
 | Env | Low-pass | High shelf (6 kHz) | Low shelf (250 Hz) | Air wet | Room wet | Why |
@@ -164,7 +164,7 @@ music elements             -> piano tone -> dry + air reverb + room reverb -> pi
 
 `AudioManager.demoMix({ env, hour, weather, season, piano })`, with dev query `?demomix=<env>&demopiano=<src>&demohour=<h>&demoweather=<w>` and dev hook `window.__demoMix(opts)`, plays one environment's mix at fixed levels for the demo-videos lane.
 - It stands at that environment's `DEMO_SPOTS` point (the render positions) or inside its interior, at the given hour, weather and season (default 13, clear, summer).
-- Levels are fixed and ignore the sliders and mute: ambience bus 0.42 (the defaults' 0.7 x 0.6), piano bus 0.27 (0.7 x 0.55 x `PIANO_LEVEL`).
+- Levels are fixed and ignore the sliders and mute: ambience bus 0.42 (the defaults' 0.7 x 0.6), piano bus 0.21 (0.7 x 0.55 x `PIANO_LEVEL`).
 - The piano plays from the start with its fades and no gap; details run with seed 7 so a take repeats.
 - `demoMix(null)` hands control back to the player's position.
 - A headless recorder still needs Chrome's `--autoplay-policy=no-user-gesture-required`, or one synthetic click.

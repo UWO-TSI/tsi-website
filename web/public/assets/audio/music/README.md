@@ -85,6 +85,6 @@ loads `.mp3`, unlike the OGG ambient/SFX set).
 The ambient remix's hourly piano blocks (`specs/audio/ambient-remix.md` section 4) are mastered differently:
 
 - By `art/audio/master_piano.py <export> <block>.mp3` to **-22 LUFS integrated**, true peak -3 dBFS or below, gain only.
-- The piano sits inside the ambience, played through the piano bus at 0.7 of the music slider with the place's room character.
+- The piano sits inside the ambience, played through the piano bus at 0.55 of the music slider with the place's room character.
 - The -18 to -20 target above still applies to the override tracks (cafe, interior, the bar).
 

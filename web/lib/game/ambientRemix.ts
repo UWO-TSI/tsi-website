@@ -292,26 +292,26 @@ const src = (file: string) => `/audio/ambient/${file}`;
 
 /** The beds (spec section 2, "Beds"). */
 export const BEDS: readonly BedLayer[] = [
-  { id: "sea-swell", src: src("amb-sea-1.ogg"), base: 0.55, field: "water", bus: "outdoor" },
+  { id: "sea-swell", src: src("amb-sea-1.ogg"), base: 0.4, field: "water", bus: "outdoor" },
   { id: "sea-deep", src: src("amb-open-sea.ogg"), base: 0.5, envs: { sea: 1 }, bus: "outdoor" },
   { id: "shore-edge", src: src("amb-shore-1.ogg"), base: 0.6, field: "shore", bus: "outdoor" },
-  { id: "shore-beach", src: src("amb-shore-2.ogg"), base: 0.55, envs: { beach: 1 }, bus: "outdoor" },
-  { id: "birds-day", src: src("amb-birds-day.ogg"), base: 0.5, envs: { meadow: 1, forest: 0.9, ruins: 0.7, plaza: 0.5, mountain: 0.4, beach: 0.25 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.25, snow: 0.5, fog: 0.6 }, bus: "outdoor" },
+  { id: "shore-beach", src: src("amb-shore-2.ogg"), base: 0.75, envs: { beach: 1 }, bus: "outdoor" },
+  { id: "birds-day", src: src("amb-birds-day.ogg"), base: 0.7, envs: { meadow: 1, forest: 0.9, ruins: 0.7, plaza: 0.5, mountain: 0.4, beach: 0.25 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.25, snow: 0.5, fog: 0.6 }, bus: "outdoor" },
   { id: "birds-afternoon", src: src("amb-birds-afternoon.ogg"), base: 0.4, envs: { meadow: 1, forest: 0.6, plaza: 0.6, beach: 0.3 }, curve: "AFTERNOON", season: "BIRDS", damp: { rain: 0.25, snow: 0.5 }, bus: "outdoor" },
   { id: "crickets", src: src("amb-crickets.ogg"), base: 0.45, envs: { meadow: 1, plaza: 0.6, beach: 0.3 }, curve: "NIGHT", season: "INSECTS", damp: { rain: 0.2, snow: 0 }, bus: "outdoor" },
   { id: "insects-night", src: src("amb-insects-night.ogg"), base: 0.45, envs: { forest: 1, ruins: 1, meadow: 0.5, mountain: 0.4 }, curve: "NIGHT", season: "INSECTS", damp: { rain: 0.2, snow: 0 }, bus: "outdoor" },
-  { id: "forest-leaves", src: src("amb-forest-leaves.ogg"), base: 0.45, envs: { forest: 1, ruins: 0.5 }, weather: w => Math.min(1, 0.6 + 0.6 * w.wind), bus: "outdoor" },
+  { id: "forest-leaves", src: src("amb-forest-leaves.ogg"), base: 0.7, envs: { forest: 1, ruins: 0.5 }, weather: w => Math.min(1, 0.6 + 0.6 * w.wind), bus: "outdoor" },
   { id: "mountain-wind", src: src("amb-mountain-wind.ogg"), base: 0.5, envs: { mountain: 1 }, weather: w => Math.min(1, 0.7 + 0.5 * w.wind), bus: "outdoor" },
   { id: "ruins-air", src: src("amb-ruins-air.ogg"), base: 0.45, envs: { ruins: 1 }, bus: "outdoor" },
   { id: "village-murmur", src: src("amb-village-murmur.ogg"), base: 0.4, envs: { plaza: 1 }, curve: "ACTIVITY", damp: { rain: 0.5 }, bus: "outdoor" },
   { id: "fountain", src: src("amb-fountain.ogg"), base: 0.5, point: { x: 30, z: 50, r0: 4, r1: 30 }, bus: "outdoor" },
-  { id: "wharf-pilings", src: src("amb-wharf-pilings.ogg"), base: 0.5, envs: { wharf: 1 }, bus: "outdoor" },
-  { id: "rain-light", src: src("amb-rain-light.ogg"), base: 0.8, weather: w => smoothstep(0, 0.3, w.rain) * (1 - 0.5 * smoothstep(0.6, 1, w.rain)), bus: "outdoor" },
-  { id: "rain-heavy", src: src("amb-rain-heavy.ogg"), base: 0.8, weather: w => smoothstep(0.55, 1, w.rain), bus: "outdoor" },
+  { id: "wharf-pilings", src: src("amb-wharf-pilings.ogg"), base: 0.4, envs: { wharf: 1 }, bus: "outdoor" },
+  { id: "rain-light", src: src("amb-rain-light.ogg"), base: 0.45, weather: w => smoothstep(0, 0.3, w.rain) * (1 - 0.5 * smoothstep(0.6, 1, w.rain)), bus: "outdoor" },
+  { id: "rain-heavy", src: src("amb-rain-heavy.ogg"), base: 0.55, weather: w => smoothstep(0.55, 1, w.rain), bus: "outdoor" },
   { id: "wind-gusts", src: src("bed-wind.ogg"), base: 0.6, weather: w => smoothstep(0.4, 1, w.wind), bus: "outdoor" },
   { id: "snow-hush", src: src("amb-snow-hush.ogg"), base: 0.5, weather: w => w.snow, bus: "outdoor" },
   { id: "room-house", src: src("amb-room-house.ogg"), base: 0.5, envs: { house: 1 }, bus: "interior" },
-  { id: "room-cafe", src: src("amb-room-cafe.ogg"), base: 0.5, envs: { cafe: 1 }, bus: "interior" },
+  { id: "room-cafe", src: src("amb-room-cafe.ogg"), base: 0.9, envs: { cafe: 1 }, bus: "interior" },
   { id: "room-museum", src: src("amb-room-museum.ogg"), base: 0.45, envs: { museum: 1 }, bus: "interior" },
 ];
 
@@ -476,7 +476,7 @@ export function nextDetailDelay(every: readonly [number, number], s: number, ran
 /** The silence between outdoor tracks, seconds; `pianoGap` picks one in [45, 120]. */
 export const PIANO_GAP_S: readonly [number, number] = [45, 120];
 export const pianoGap = (rand: () => number = Math.random) => PIANO_GAP_S[0] + (PIANO_GAP_S[1] - PIANO_GAP_S[0]) * rand();
-export const PIANO_LEVEL = 0.7;
+export const PIANO_LEVEL = 0.55;
 /** A track fades in over this many seconds, and out over its last ones (spec section 4). */
 export const PIANO_FADE_IN_S = 3;
 export const PIANO_FADE_OUT_S = 5;
