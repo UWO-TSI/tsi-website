@@ -15,6 +15,7 @@ import { useEffect, useMemo, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import type * as THREE from "three";
 import { CHARACTER_HEIGHT } from "../character/Character";
+import { DEV_BODY, MODEL_BODY_HEIGHT } from "../character/ModelBody";
 import { LABEL_PRIORITY, worldLabels, type LabelLayout, type LabelSpec } from "@/lib/game/labelLayout";
 import { BUBBLE_RANGE, chatStore, type ChatStore } from "@/lib/net/chat";
 import { localAvatar } from "@/lib/net/localAvatar";
@@ -137,7 +138,7 @@ export class BubblePool {
       anchor: out => {
         const who = slot.who;
         if (!who || !slot.key) return false;
-        if (who === SELF) { const p = you.current; out.set(p.x, p.y + CHARACTER_HEIGHT + 0.22, p.z); return true; }
+        if (who === SELF) { const p = you.current; out.set(p.x, p.y + (DEV_BODY ? MODEL_BODY_HEIGHT : CHARACTER_HEIGHT) + 0.22, p.z); return true; }
         if (store.map.get(who.sid) !== who || who.anchor.current?.visible !== true) return false;
         out.set(who.feet.current.x, plateY(who) + (slot.typing ? TYPING_LIFT : LINE_LIFT), who.feet.current.z);
         return true;

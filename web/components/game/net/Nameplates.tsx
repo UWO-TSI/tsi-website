@@ -17,7 +17,7 @@
  */
 import { useEffect } from "react";
 import { useThree } from "@react-three/fiber";
-import { CHARACTER_HEIGHT } from "../character/Character";
+import { REMOTE_HEIGHT } from "../character/ModelBody";
 import { LABEL_PRIORITY, worldLabels, type LabelLayout, type LabelSpec } from "@/lib/game/labelLayout";
 import type { RemotePlayer } from "@/lib/net/types";
 import { chatStore } from "@/lib/net/chat";
@@ -34,7 +34,7 @@ const SIT_DROP = 0.34;
  * Seated, from the floor under them, raised by a seat higher than a bench (the sushi bar's stools, over the sea floor).
  */
 export function plateY(r: RemoteRig): number {
-  return (r.seated ? r.groundY + Math.max(0, r.motion.lift - SIT_DROP) : r.feet.current.y + Math.min(1, r.motion.leaf ?? 0) * 0.45) + CHARACTER_HEIGHT + 0.28;
+  return (r.seated ? r.groundY + Math.max(0, r.motion.lift - SIT_DROP) : r.feet.current.y + Math.min(1, r.motion.leaf ?? 0) * 0.45) + REMOTE_HEIGHT + 0.28;
 }
 
 /**

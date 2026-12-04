@@ -17,12 +17,12 @@ import { SEAT_CLIPS, type CharacterMotion, type ClipName } from "@/lib/game/char
 import { bodyBag, bodyLengths } from "@/lib/game/actTiming";
 import { palm } from "@/lib/game/forageLift";
 import { toolByKey } from "@/lib/game/tools";
-import { bodyUrl, playerBody } from "@/lib/game/character/herBody";
+import { bodyUrl, playerBody, remoteBody } from "@/lib/game/character/herBody";
 import { BASE_URL, FACE_ATLAS_URLS, FACE_ATLAS2_URLS, usesFacePage2, type CharacterLook } from "@/lib/game/character/look";
 import { gltfsOf } from "@/lib/game/gltfsOf";
 import { loadFacePage, prepareFaceAtlas } from "@/lib/game/character/faceMaterial";
 import { HerDress, herHeadParts, todaysHead } from "@/lib/game/character/herDress";
-import { BODY_MATERIAL, CHARACTER_SCALE, ClipRig, COLOUR, HAIR, HeldGear, type HeldView, type WeaponView } from "./Character";
+import { BODY_MATERIAL, CHARACTER_HEIGHT, CHARACTER_SCALE, ClipRig, COLOUR, HAIR, HeldGear, type HeldView, type WeaponView } from "./Character";
 import { LimbSmear } from "./limbSmear";
 import { leanEase, moveLean, strafeSector } from "@/lib/game/movement/strafe";
 
@@ -71,6 +71,9 @@ const LEAF_B_URL = "/assets/game/props/leaf-glider-b.glb";
 
 /** The player's body (lib/game/character/herBody.ts: the switch, and the dev ?body= override); null for today's Puppet. */
 export const DEV_BODY = playerBody();
+/** The body other players are drawn on (herBody.ts remoteBody; RemoteAvatar), and their height for the plates over them. */
+export const REMOTE_BODY = remoteBody();
+export const REMOTE_HEIGHT = REMOTE_BODY ? MODEL_BODY_HEIGHT : CHARACTER_HEIGHT;
 // Her kneeling pickups run longer than today's (page 5: "go on your knees ... give it a little pause"): their contacts follow.
 if (DEV_BODY) Object.assign(bodyLengths, { Pickup: 2.8, Forage: 2.8, Dig: 2.6, Strike: 1.9, Net: 1.8, NetDown: 1.8 });
 // She holds what she picked up palm up and looks at it (page 6 round 2: "look at it palm up"); it goes into her bag at 2.25 s.
@@ -227,8 +230,13 @@ function palmAt(hand: THREE.Object3D) {
   palm.x = at.x; palm.y = at.y + PALM_UP; palm.z = at.z; palm.on = true;
 }
 
-export default function ModelBody({ build, look, motion, weapon = null, held = null, leaf = false }: {
-  build: "boy" | "girl"; look: CharacterLook; motion: RefObject<CharacterMotion>; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean }) {
+/**
+ * `remote`: another player (RemoteAvatar), driven by their motion off the wire (net/drive.ts; null on a frame its mixer
+ * skips). Everything is this instance's own (the rig, the dress, the smear, the eases); a remote never touches what is
+ * yours: the dev window hooks and held tool, the forage palm, the fishing rig (HeldGear `remote`).
+ */
+export default function ModelBody({ build, look, motion, weapon = null, held = null, leaf = false, remote = false }: {
+  build: "boy" | "girl"; look: CharacterLook; motion: RefObject<CharacterMotion>; weapon?: WeaponView | null; held?: HeldView | null; leaf?: boolean; remote?: boolean }) {
   const gltf = useGLTF(bodyUrl(build));
   const atlas = useLoader(THREE.TextureLoader, FACE_ATLAS_URLS.world);
   if (atlas.flipY) prepareFaceAtlas(atlas); // once per (shared) atlas texture
@@ -262,32 +270,32 @@ export default function ModelBody({ build, look, motion, weapon = null, held = n
     return () => { live = false; };
   }, [dress, look]);
   const ease = useRef<Ease>(newEase());
-  useEffect(() => () => { rig.stop(); smear.dispose(); palm.on = false; }, [rig, smear]);
+  useEffect(() => () => { rig.stop(); smear.dispose(); if (!remote) palm.on = false; }, [rig, smear, remote]);
   const group = useRef<THREE.Group>(null);
   // Before the default frame work (-1), as today's body: what reads this frame's pose (the rod's tip) sees it.
   useFrame((_, dt) => {
     const m = motion.current, g = group.current;
     if (!m || !g) return;
-    const w = window as DevWindow;
-    w.__body = m;
-    if (w.__bodyForce) Object.assign(m, w.__bodyForce);
+    const w = remote ? null : window as DevWindow;
+    if (w) { w.__body = m; if (w.__bodyForce) Object.assign(m, w.__bodyForce); }
     const e = ease.current, step = Math.min(dt, 0.1);
     placeBody(e, g, m, step);
     unFollow(e, rig.root);
     unLean(e);
     groundDash(m);
     const dashed = m.play === "Dash"; // a dash her dash set plays (the back and side dashes under the strafe lock, an air dash)
-    const clip = w.__bodyClip = rig.animate(step * (m.rate ?? 1), m, MODEL_BODY_GAIT.walkSpeed);
+    const clip = rig.animate(step * (m.rate ?? 1), m, MODEL_BODY_GAIT.walkSpeed);
+    if (w) w.__bodyClip = clip;
     if (dashed) smear.trigger(0.2, dashDir.set(Math.sin(m.heading ?? m.yaw), 0, Math.cos(m.heading ?? m.yaw)), 18);
     // The streak on the sprint's swaps only once the sprint carries the pose (not while a jog blends into it).
     smear.update(step * (m.rate ?? 1), THREE.MathUtils.smoothstep(rig.weightOf("Run"), 0.5, 1));
     moveLeanOn(e, rig.root, m, step);
     followThrough(e, rig.root, m, step, rig.current);
-    palmAt(rig.sockets.R);
+    if (!remote) palmAt(rig.sockets.R);
     dress.update(step, clip, m);
   }, -1);
   return <group ref={group}>
     <primitive object={rig.root} />
-    <HeldGear rig={rig} motion={motion} weapon={weapon} held={held ?? DEV_HELD.held} leaf={leaf || DEV_HELD.leaf} scale={SOCKET_SCALE} remote={false} body={MODEL_BODY_HEIGHT} gear={HELD_GROW} leafUrl={DEV_HELD.oldLeaf ? undefined : LEAF_B_URL} leafScale={LEAF_SCALE} />
+    <HeldGear rig={rig} motion={motion} weapon={weapon} held={remote ? held : held ?? DEV_HELD.held} leaf={leaf || (!remote && DEV_HELD.leaf)} scale={SOCKET_SCALE} remote={remote} body={MODEL_BODY_HEIGHT} gear={HELD_GROW} leafUrl={DEV_HELD.oldLeaf ? undefined : LEAF_B_URL} leafScale={LEAF_SCALE} />
   </group>;
 }

@@ -19,6 +19,18 @@ export function playerBody(): "boy" | "girl" | null {
   return dev ? "boy" : null;
 }
 
+/**
+ * The body other players are drawn on (RemoteAvatar): her body once the switch is on, as everyone then gets her (the
+ * look has no body type), today's Puppet otherwise. In dev an explicit ?body=girl|boy draws them on that build too; the
+ * dev default (the boy build for you) leaves them on today's body.
+ */
+export function remoteBody(): "boy" | "girl" | null {
+  if (typeof location === "undefined") return null;
+  const q = process.env.NODE_ENV === "development" ? new URLSearchParams(location.search).get("body") : null;
+  if (q === "girl" || q === "boy") return q;
+  return HER_BODY_DEFAULT && q !== "old" && !location.pathname.startsWith("/student/apply") ? "girl" : null;
+}
+
 /** Her clip file: in dev the gitignored build in art/characters/r15/out (the dev-only /api/lab/r15 route); in
  * production the packed copy that must be shipped in web/public before the switch. */
 export const bodyUrl = (build: "boy" | "girl") => process.env.NODE_ENV === "production"
