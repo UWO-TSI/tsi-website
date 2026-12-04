@@ -29,6 +29,13 @@ His page 3 notes on movement (body-2m lane, 2026-11-28) still apply where the ta
 
 ## David's decisions (newest first)
 
+**Page 5 marks (2026-12-04, https://claude.ai/artifact/KKzmDfK78hJvTa6GU4AJVD, relayed by the coordinator).** Everything
+approved except sprint-5 (redo): "ok looks goot, its just the placement of the dash blur frame is not timed well, its a
+little late, fix that then were good to go". Coordinator: move the smear (pre-frame and full frame) earlier so it lands
+on the fastest part of the limb swing; measure where it fires now against the limbs' peak angular speed in the Run
+cycle and in the dash-into-sprint swap; lead the peak by about 1 to 2 frames at 30 fps, before and after in ms;
+quarter-time strip before and after (base and raised) to the coordinator; then page 6 with only sprint-6 new.
+
 **Page 4 marks (2026-12-04, https://claude.ai/artifact/FGbzSqa7iRv78i1mcaHF3p, relayed by the coordinator).**
 - Approved, keep as they are: idle, jog-4, jump-poses, jump-stills, numbers-2, numbers-3, overlay-2, runjump-4,
   sheet-4, startstop-3, walk-3.
