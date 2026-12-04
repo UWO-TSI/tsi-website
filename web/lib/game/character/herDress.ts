@@ -50,6 +50,8 @@ export const HER_HAIR: Record<string, HairFit> = {
   hair_curly_pigtails: { back: 0.1, out: 0.06 },
   hair_braided_pigtails: { back: 0.04 },
   hair_buns_braid: { out: 0.06 },
+  // its spiky tufts only flatten into dark flakes under a hat: hidden there instead (page 3 round 4)
+  hair_freeform_afro: { hatHides: true },
   // Glasses and face pieces (face-hair page 3). Carried, the glasses sat 4 to 5 cm under her eyes: `y` lifts each until
   // its lenses frame her eyes (a half rim's under them, the shades over them, the droopy kitty pair low, as drawn), and
   // those whose arms ran through her ears pitch back-up (`tilt`) until the arms rest on top of them. Round 2 (David:
@@ -235,7 +237,7 @@ export class HerDress {
     const hat = carried.find(({ c }) => covers(c));
     if (hat) {
       const shell = shellOf(t, `${hat.p.id}|${hat.p.fit}|${JSON.stringify(hairFit(hat.p.id) ?? null)}`, hat.g, hairFit(hat.p.id)?.snug);
-      for (const { c, g } of carried) if (c?.full) tuckUnderHat(g, shell, t.dst);
+      for (const { p, c, g } of carried) if (c?.full) tuckUnderHat(g, shell, t.dst, !!hairFit(p.id)?.hatHides);
     }
     if (process.env.NODE_ENV === "development" && typeof window !== "undefined")
       (window as { __herClear?: Record<string, number[]> }).__herClear = Object.fromEntries(carried.filter(({ c }) => c?.group === "face").map(({ p, g }) => [p.id, this.clearance(g)]));

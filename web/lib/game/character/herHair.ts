@@ -90,6 +90,8 @@ export interface HairFit { x?: number; y?: number; z?: number; back?: number; ou
   hug?: number;
   /** A hood: how fast the hair in its opening is pressed toward her skin past the rim (herHair.ts hatShell). */
   snug?: number;
+  /** A volume hairstyle hidden, not squashed, under a covering hat (herHair.ts tuckUnderHat). */
+  hatHides?: boolean;
   /** The least it stands off her head's surface (metres), after the fit: anything nearer is pushed straight out. */
   clear?: number }
 const FLARE = 0.18;
@@ -147,12 +149,12 @@ export function carryGeometry(g: THREE.BufferGeometry, t: HeadTransfer, fit: Hai
  * SNUG_FADE, so a big style's front tufts lie flat under the rim instead of standing out of it. Not for a brim: the
  * hair hanging below one would be pressed in.
  */
-export interface HatShell { centre: THREE.Vector3; rows: number; cols: number; r: Float32Array; w: Float32Array }
-const SLOPE = 0.8, FADE = 0.03, SNUG = 0.004, SNUG_FADE = 0.08;
+export interface HatShell { centre: THREE.Vector3; rows: number; cols: number; r: Float32Array; w: Float32Array; up: Float32Array; wide: Float32Array; snug: number }
+const SLOPE = 0.8, FADE = 0.03, SNUG = 0.004, SNUG_FADE = 0.08, HIDE_FADE = 0.3;
 export function hatShell(g: THREE.BufferGeometry, head: HeadSurface, snug = 0, rows = 91, cols = 180): HatShell {
   const c = head.centre, n = rows * cols, r = new Float32Array(n).fill(Infinity), d = new Float32Array(n).fill(Infinity);
   const latOf = (i: number) => -Math.PI / 2 + (Math.PI * i) / (rows - 1), lonOf = (j: number) => -Math.PI + (2 * Math.PI * j) / cols;
-  const dLat = Math.PI / (rows - 1), dLon = (2 * Math.PI) / cols, dir = new Float32Array(n * 3), skin = new Float32Array(n), gp = new Float32Array(n);
+  const dLat = Math.PI / (rows - 1), dLon = (2 * Math.PI) / cols, dir = new Float32Array(n * 3), skin = new Float32Array(n), gp = new Float32Array(n), src = new Float32Array(n);
   for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
     const k = i * cols + j, lat = latOf(i), lon = lonOf(j);
     dir[3 * k] = Math.cos(lat) * Math.sin(lon); dir[3 * k + 1] = Math.sin(lat); dir[3 * k + 2] = Math.cos(lat) * Math.cos(lon);
@@ -186,7 +188,7 @@ export function hatShell(g: THREE.BufferGeometry, head: HeadSurface, snug = 0, r
       const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, w = (dx * qx + dy * qy + dz * qz) / det;
       if (w < 0 || u + w > 1) continue;
       const dist = (e2x * qx + e2y * qy + e2z * qz) / det;
-      if (dist > skin[k] && dist < r[k]) { r[k] = dist; d[k] = 0; gp[k] = dist - skin[k]; }
+      if (dist > skin[k] && dist < r[k]) { r[k] = dist; d[k] = 0; gp[k] = dist - skin[k]; src[k] = i; }
     }
   }
   // the arc between neighbouring rays at the hat's typical radius (its median hit)
@@ -201,15 +203,18 @@ export function hatShell(g: THREE.BufferGeometry, head: HeadSurface, snug = 0, r
         if ((!a && !b) || ii < 0 || ii >= rows) continue;
         const m = ii * cols + ((j + b + cols) % cols), arc = ref * Math.hypot(a * dLat, b * dLon * Math.cos(latOf(i + a / 2)));
         if (r[m] + SLOPE * arc < r[k] - 1e-6) { r[k] = r[m] + SLOPE * arc; changed = true; }
-        if (d[m] + arc < d[k] - 1e-6) { d[k] = d[m] + arc; gp[k] = gp[m]; changed = true; }
+        if (d[m] + arc < d[k] - 1e-6) { d[k] = d[m] + arc; gp[k] = gp[m]; src[k] = src[m]; changed = true; }
       }
     }
   }
-  const w = new Float32Array(n);
+  // `up`: 1 where the nearest ray that hits is level or above (hair below a brim, between a woven hat's slats), 0 below (a visor's open top)
+  // `wide`: a volume style's reach below a hat's edge (HIDE_FADE)
+  const w = new Float32Array(n), up = new Float32Array(n), wide = new Float32Array(n);
+  for (let k = 0; k < n; k++) { up[k] = +(d[k] === 0 || src[k] >= Math.floor(k / cols)); wide[k] = 1 - THREE.MathUtils.smoothstep(d[k], 0, HIDE_FADE); }
   // a hood (`snug`): past its opening's edge the limit drops toward her skin (to SNUG over it), and holds the hair longer
   if (snug) for (let k = 0; k < n; k++) if (d[k] > 0) r[k] = Math.min(r[k], skin[k] + Math.max(SNUG, gp[k] - snug * d[k]));
   for (let k = 0; k < n; k++) { w[k] = 1 - THREE.MathUtils.smoothstep(d[k], 0, snug ? SNUG_FADE : FADE); if (!Number.isFinite(r[k])) r[k] = 1e3; }
-  return { centre: c.clone(), rows, cols, r, w };
+  return { centre: c.clone(), rows, cols, r, w, up, wide, snug };
 }
 /** A shell field (`f`: its r or w) along a point's ray, bilinear, longitude wrapping. */
 export function shellAt(s: HatShell, p: THREE.Vector3, f: Float32Array = s.r) {
@@ -217,6 +222,8 @@ export function shellAt(s: HatShell, p: THREE.Vector3, f: Float32Array = s.r) {
   return radiusAt({ ...s, r: f }, Math.atan2(y, Math.hypot(x, z)), Math.atan2(x, z));
 }
 /** Hair heights squashed into a gap of 1: as they are up to KNEE, then easing toward 1 (smooth, never past it). */
+/** How far under her skin a hidden vertex goes (metres). */
+const SINK = 0.003;
 const KNEE = 0.6, soft = (x: number) => x <= KNEE ? x : KNEE + (1 - KNEE) * (1 - Math.exp(-(x - KNEE) / (1 - KNEE)));
 /**
  * The hair a covering hat wins over (David, page 3: "the hat with the hair style, it can overlap ... so the top doesnt pop
@@ -224,19 +231,33 @@ const KNEE = 0.6, soft = (x: number) => x <= KNEE ? x : KNEE + (1 - KNEE) * (1 -
  * and just inside the hat (`margin`), smoothly (`soft`), so the layers keep their order and nothing pokes through the
  * crown; past the hat's edge the squash eases off over FADE (the shell's `w`), so the bangs and any length below a brim
  * or out of a hood come out whole, with no step where the hat ends. Vertices are moved, never cut (a low-poly style's big
- * triangles would leave shards). In place.
+ * triangles would leave shards).
+ *
+ * A volume style (`hide`, HairFit.hatHides: the freeform afro, whose spiky tufts only flatten into dark flakes) is hidden
+ * instead: under the hat, in a hood's opening and up to HIDE_FADE (30 cm: an afro's lowest tufts too) below a hat's edge,
+ * its vertices go SINK under her skin and the triangles wholly under it are dropped (eased out instead, the tufts only
+ * shortened into stubs), so the hood's opening and the skin under a brim show a clean edge (coordinator, page 3 round 4).
+ * Through a visor's open top it still squashes. In place.
  */
-export function tuckUnderHat(hair: THREE.BufferGeometry, shell: HatShell, head: HeadSurface, margin = 0.004) {
-  const pos = hair.getAttribute("position") as THREE.BufferAttribute, p = new THREE.Vector3(), c = shell.centre;
+export function tuckUnderHat(hair: THREE.BufferGeometry, shell: HatShell, head: HeadSurface, hide = false, margin = 0.004) {
+  const pos = hair.getAttribute("position") as THREE.BufferAttribute, p = new THREE.Vector3(), c = shell.centre, hidden = new Uint8Array(pos.count);
   for (let i = 0; i < pos.count; i++) {
     p.fromBufferAttribute(pos, i);
     const w = shellAt(shell, p, shell.w);
-    if (w <= 0) continue;
+    if (w <= 0 && !hide) continue;
     const { lat, lon } = latLon(head, p), len = p.distanceTo(c), skin = radiusAt(head, lat, lon), h = len - skin;
     const gap = shellAt(shell, p) - margin - skin, to = gap > 0 ? Math.min(h, gap * soft(h / gap)) : Math.min(h, 0);
-    const out = skin + h + w * (to - h);
+    // a volume style (`hide`) sinks under her skin under the hat, in a hood's opening and below a hat's edge (not through a
+    // visor's open top)
+    const sink = !hide ? 0 : shell.snug > 0 ? (w > 0 ? 1 : 0) : shellAt(shell, p, shell.up) > 0.5 && shellAt(shell, p, shell.wide) > 0 ? 1 : 0;
+    hidden[i] = +(sink > 0.999);
+    const out = sink > 0 ? skin + h + sink * (-SINK - h) : skin + h + w * (to - h);
     if (out !== len) { p.sub(c).multiplyScalar(out / len).add(c); pos.setXYZ(i, p.x, p.y, p.z); }
   }
+  // and a triangle wholly under it is dropped
+  const idx = hair.index;
+  if (idx) hair.setIndex(Array.from(idx.array).filter((_, j, a) => { const t = j - (j % 3); return !(hidden[a[t]] && hidden[a[t + 1]] && hidden[a[t + 2]]); }));
+  else for (let t = 0; t < pos.count; t += 3) if (hidden[t] && hidden[t + 1] && hidden[t + 2]) for (let q = 1; q < 3; q++) pos.setXYZ(t + q, pos.getX(t), pos.getY(t), pos.getZ(t));
   pos.needsUpdate = true;
   hair.computeBoundingSphere();
   return hair;

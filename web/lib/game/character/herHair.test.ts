@@ -60,5 +60,10 @@ describe("hair carried onto her head", () => {
     expect(len(0)).toBeGreaterThan(0.24);
     expect(len(1)).toBeLessThan(0.3);
     expect(len(2)).toBeCloseTo(0.3, 6);
+    // a volume style is hidden under her skin where the cap squashes it, and the triangle wholly under it dropped
+    const afro = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([...at(1.5, 0.3), ...at(1.4, 0.3), ...at(1.3, 0.3), ...at(-1.45, 0.3)], 3)).setIndex([0, 1, 2, 0, 1, 3]);
+    tuckUnderHat(afro, shell, head, true);
+    expect(new THREE.Vector3().fromBufferAttribute(afro.getAttribute("position"), 0).distanceTo(c)).toBeLessThan(0.2);
+    expect(Array.from(afro.index!.array)).toEqual([0, 1, 3]);
   });
 });

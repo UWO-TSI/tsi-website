@@ -1,54 +1,60 @@
 {
  "out": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3",
  "file": "index.html",
- "title": "Hats and Glasses, Round 3",
- "lede": "Page 3, round 3: your notes on round 2. The custom hats are gone, the square shades sit lower, the kitty glasses are bigger and centred, and the blindfold wraps her head. The redone cards come first. Below them are the cards you already approved, kept as they were. Their old images are from before these changes: the long hair, big hair and buns cards still show the four removed hats (sun hat, cap, straw hat, witch hat), and the glasses cards show the old glasses fit. Close-up stills under the game's light, with no clothes yet. Mark each new card approve or redo and add a note.",
+ "title": "Hats and Glasses, Round 4",
+ "lede": "Page 3, round 4: your notes on round 3. The bear hood and the straw hat now draw the hair in smoothly, the straw hat's bangs come out cleanly under the brim, the kitty glasses are bigger and lower, and the blindfold, flower crown and crystal circlet are deleted from the game. The redone cards come first. Below them are the cards you already approved, kept as they were. Their images are from earlier rounds: the glasses cards still show the blindfold, and the long hair, big hair and buns cards still show hats that are now gone (sun hat, cap, straw hat, witch hat, flower crown, crystal circlet). Close-up stills under the game's light, with no clothes yet. Mark each new card approve or redo and add a note.",
  "items": [
   {
-   "id": "hats-over-hair-3",
-   "label": "The hats over her hairstyle",
-   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r3/hats_over_hair.jpg",
-   "facts": "Your note: \"remove all custom hats such as sun hat, cap, straw hat, witch hat, delete them from the game and all traces of it\". Done. The sun hat, cap, straw hat and witch hat are gone from the game, the wardrobe and these cards. The hats left are the Roblox ones: bear hood, cowboy hat, red band straw hat, woven hat, drawn top hat, propeller cap and crew visor. Each is worn over the hairstyle you pick, as in round 2. Hair that would push through the hat is drawn in just under it, and the bangs and any hair below the brim still show. Each hat with short, long, big-volume and bun hair: front, three-quarter, back and the reflection framing."
+   "id": "hats-over-hair-4",
+   "label": "Bear hood and red band straw hat over her hair, close up",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r4/hats_over_hair.jpg",
+   "facts": "Your note: \"bear hood isnt smoothly cut / strawhat still buggy around the bangs coming out\". The hair under a hat is now drawn in smoothly instead of being cut ray by ray. Under the bear hood, the hair in the opening lies flat under the rim. Under the straw hat, the bangs come out whole from under the brim: before, the part under the crown was pulled inside her forehead and the rest started lower down with a jagged edge. The freeform afro's spiky tufts only flattened into dark flakes under a hat, so the afro now stays hidden under hats and hoods and the opening shows a clean edge. It still puffs out through the crew visor's open top. The ends hanging under the straw brim at the back with short tufts are the style's own nape, the same as with no hat. Short tufts, long scruffy, freeform afro and double buns: front, three-quarter, side, back and the reflection framing."
   },
   {
-   "id": "hats-all-styles-3a",
+   "id": "hats-before-after-4",
+   "label": "Round 3 next to round 4",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r4/hats_before_after.jpg",
+   "facts": "The same four hairstyles, close up. Each pair is round 3 on the left and round 4 on the right. Bear hood: front and three-quarter. Straw hat: front, three-quarter and side."
+  },
+  {
+   "id": "hats-all-styles-4a",
    "label": "Bear hood, cowboy, red band straw and woven hats on every hairstyle",
-   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r3/hats_all_styles_a.jpg",
-   "facts": "Each hat on all 32 hairstyles, front and back. The woven hat's chin strap and tassels are part of the model."
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r4/hats_all_styles_a.jpg",
+   "facts": "Each hat on all 32 hairstyles, front and back, with the new hair tuck. The cowboy and woven hats were checked again too. The woven hat's chin strap and tassels, and the hair showing through its open slats, are part of the model."
   },
   {
-   "id": "hats-all-styles-3b",
+   "id": "hats-all-styles-4b",
    "label": "Top hat, propeller cap and crew visor on every hairstyle",
-   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r3/hats_all_styles_b.jpg",
-   "facts": "The same for the drawn top hat, the propeller cap and the crew visor. The visor has a small headset mic on one side; that's part of the model."
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r4/hats_all_styles_b.jpg",
+   "facts": "You approved these in round 3. The new hair tuck applies to every hat, so here they are again on all 32 hairstyles. Apart from the freeform afro, which now stays hidden under the top hat and the propeller cap, they look the same as before."
   },
   {
-   "id": "hats-short-3",
+   "id": "hats-short-4",
    "label": "Every head piece with short hair",
-   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r3/hats_short.jpg",
-   "facts": "All 14 head pieces left after the removal, with short tufts: front, three-quarter, side, back, above and the reflection framing."
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r4/hats_short.jpg",
+   "facts": "Your note: \"delete flower crown and circlet\". Done: they are gone from the game. Here are the 12 head pieces left, with short tufts: front, three-quarter, side, back, above and the reflection framing."
+  },
+  {
+   "id": "face-pieces-4",
+   "label": "Rimless, kitty, monocle, bandages, wheat stalk",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r4/face_pieces.jpg",
+   "facts": "Your note: \"kitty bigger and slightly lower\". The kitty glasses are bigger (0.68 of their original size, was 0.6) and sit 6 mm lower. The bridge is still midway between her eyes, and the frame is at least 4.4 mm off her skin everywhere. The others are unchanged. Six views on a bare head."
+  },
+  {
+   "id": "fixes-close-4",
+   "label": "Kitty glasses, close up",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r4/kitty_close.jpg",
+   "facts": "Your note on the last close-ups: \"delete the blind fold\". Done: the blindfold is gone from the game. Here are the kitty glasses close up: front, three-quarter, side, the other three-quarter and the reflection framing."
   },
   {
    "id": "glasses-3",
-   "label": "Glasses, square shades lower",
+   "label": "Glasses, square shades lower (approved)",
    "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r3/glasses.jpg",
    "facts": "Your note: \"square shades lower\". The square shades now sit about 3 cm lower. The lenses cover her eyes, on the same line as the other glasses. The other three are unchanged. Six views on a bare head."
   },
   {
-   "id": "face-pieces-3",
-   "label": "Rimless, kitty, monocle, bandages, wheat stalk",
-   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r3/face_pieces.jpg",
-   "facts": "Your note: \"kitty glasses bigger and centered, bandage make it wrap the head properly\". The kitty glasses are bigger (0.6 of their size on today's character, up from 0.5) and centred: the bridge sits midway between her eyes and each lens frames its eye. The frame was drawn off centre, so it is moved across. The bow stays. The blindfold now wraps snug all the way round her head: front, sides and back. Under the torn strips is a solid band that follows her head, over her ears too, so no skin or eye shows through anywhere inside it. The strips lie on top as the detail: the big wraps first, then the scraps and the pin, each layer flat on the one below. The band is 2.5 mm off her skin and the wraps 3 to 6 mm, against up to 17 mm before, with no loose layers. A clean remodel through the asset pipeline is possible if you want one. The rest are unchanged. Six views on a bare head."
-  },
-  {
-   "id": "fixes-close-3",
-   "label": "Close up: square shades, kitty glasses, blindfold",
-   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r3/fix_closeups.jpg",
-   "facts": "The three pieces from your notes, close up: front, three-quarter, side, back and the reflection framing. The blindfold is solid all round, with no skin or eye showing through. A clean remodel through the asset pipeline is possible if you want one."
-  },
-  {
    "id": "glasses-today-3",
-   "label": "Today's character and her, side by side",
+   "label": "Today's character and her, side by side (approved)",
    "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-3/r3/today_vs_her.jpg",
    "facts": "The seven eyewear pieces on today's character and on her, from the front, after the fixes above. Each pair: today's on the left, hers on the right."
   },
