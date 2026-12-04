@@ -326,6 +326,12 @@ export class ClipRig {
   private clipFor(name: ClipName) { return this.clips.get(name) ?? (STAND_IN[name] && this.clips.get(STAND_IN[name])) ?? (verbInfo(name) && !name.startsWith("HoldIdle_") ? this.clips.get(this.fallback) : undefined); }
   /** The clip showing now (a held item picks its grip and whether it shows from it). */
   get current() { return this.clip; }
+  /** How far through its loop this clip's action is (0 to 1), or -1 when it has no running action. */
+  phaseOf(name: ClipName): number {
+    const c = this.clipFor(name);
+    const a = c && this.mixer.existingAction(c);
+    return a && a.isRunning() && c.duration > 0 ? (a.time % c.duration) / c.duration : -1;
+  }
   /** How much of this clip is blending in right now (0 when it has no action or is not running). */
   weightOf(name: ClipName): number {
     const c = this.clipFor(name);

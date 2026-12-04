@@ -13,16 +13,17 @@ describe("locomotion (her three gaits, lane movement)", () => {
     expect(locomotion(8.4, WALK, "Run")).toBe("Walk");
   });
   it("walks, jogs and sprints by ground speed with her gaits", () => {
-    const HER = { walk: 1.8, jog: 5.3, sprint: 16 };
-    // Jog above sqrt(1.8 * 5.3) = 3.09 (back to Walk under 0.9 of it, 2.78); Run above sqrt(5.3 * 16) = 9.21 (back under 8.47).
-    expect(locomotion(1.8, 1.8, null, HER)).toBe("Walk");
-    expect(locomotion(3.2, 1.8, null, HER)).toBe("Jog");
-    expect(locomotion(2.9, 1.8, "Jog", HER)).toBe("Jog");
-    expect(locomotion(2.7, 1.8, "Jog", HER)).toBe("Walk");
-    expect(locomotion(5.3, 1.8, "Jog", HER)).toBe("Jog");
-    expect(locomotion(9.3, 1.8, "Jog", HER)).toBe("Run");
-    expect(locomotion(8.6, 1.8, "Run", HER)).toBe("Run");
-    expect(locomotion(8.4, 1.8, "Run", HER)).toBe("Jog");
+    const HER = { walk: 1.92, jog: 5.65, sprint: 16 };
+    // Jog above sqrt(1.92 * 5.65) = 3.29 (back to Walk under 0.9 of it, 2.96); Run above sqrt(5.65 * 16) = 9.51 (back under 8.75).
+    expect(locomotion(1.92, 1.92, null, HER)).toBe("Walk");
+    expect(locomotion(3.2, 1.92, null, HER)).toBe("Walk");
+    expect(locomotion(3.35, 1.92, null, HER)).toBe("Jog");
+    expect(locomotion(3.0, 1.92, "Jog", HER)).toBe("Jog");
+    expect(locomotion(2.9, 1.92, "Jog", HER)).toBe("Walk");
+    expect(locomotion(5.65, 1.92, "Jog", HER)).toBe("Jog");
+    expect(locomotion(9.6, 1.92, "Jog", HER)).toBe("Run");
+    expect(locomotion(8.8, 1.92, "Run", HER)).toBe("Run");
+    expect(locomotion(8.7, 1.92, "Run", HER)).toBe("Jog");
     expect(locomotion(10.3, 1.8, null, null)).toBe("Run");
   });
   it("matches Walk's phase onto Jog's contacts", () => {

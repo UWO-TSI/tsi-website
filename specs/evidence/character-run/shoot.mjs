@@ -464,6 +464,53 @@ Object.assign(SESSIONS, {
     { burst: ["mv6-smear", 40] }, { force: null }] },
 });
 
+// Lane movement page 5: her looks for the smear (window.__bodyRoot: the shared skin, or a short-sleeved top and trousers
+// as their own materials), her sprint in place at a quarter time at her base top speed (the pre-frame and the fringes)
+// and with it raised (window.__smearTop: the pre-frame, then the full smear frame), and the walk, jog and jump.
+const LOOK = {
+  beige: "", // the GLB's skin
+  dark: "window.__bodyRoot.getObjectByName('Head_Geo').material.color.setHex(0x5a3825)",
+  clothed: `(() => { const r = window.__bodyRoot, dye = (names, hex) => names.forEach(n => { const o = r.getObjectByName(n); o.material = o.material.clone(); o.material.color.setHex(hex); });
+    dye(['UpperTorso_Geo', 'LowerTorso_Geo', 'LeftUpperArm_Geo', 'RightUpperArm_Geo'], 0xd9534f);
+    dye(['LeftUpperLeg_Geo', 'RightUpperLeg_Geo', 'LeftLowerLeg_Geo', 'RightLowerLeg_Geo'], 0x2c3e66); })()`,
+};
+const mv7smear = (tag, look, top, speed) => ({ jpg: true, vp: [960, 600], q: P1, steps: [
+  { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+  ...(LOOK[look] ? [{ eval: LOOK[look] }] : []), { eval: `window.__smearTop = ${top}` },
+  { cam: { rel: true, dist: 4.2, off: PI / 2, h: 1.1, look: 0.9 } }, { wait: 1500 }, { force: { speed, rate: 0.25 } }, { wait: 1500 },
+  { clip: `mv7-${tag}` }, { wait: 8000 }, { clip: null }, { burst: [`mv7-${tag}`, 40] }, { force: null }] });
+Object.assign(SESSIONS, {
+  "mv7-smear-base": mv7smear("smear-base", "beige", 18, 16),
+  "mv7-smear-full": mv7smear("smear-full", "beige", 22, 20),
+  "mv7-smear-dark": mv7smear("smear-dark", "dark", 22, 20),
+  "mv7-smear-clothed": mv7smear("smear-clothed", "clothed", 22, 20),
+  // what the ghosted torso and head wear on a smear frame (polls her body until the torso is see-through)
+  "mv7-ghostdbg": { ...mv7smear("ghostdbg", "dark", 22, 20), steps: [...mv7smear("ghostdbg", "dark", 22, 20).steps.slice(0, 10), { eval: `new Promise(res => { const r = window.__bodyRoot, t0 = performance.now(); const tick = () => {
+    const m = r.getObjectByName('UpperTorso_Geo').material, h = r.getObjectByName('Head_Geo').material;
+    if (m.transparent || performance.now() - t0 > 15000) { const d = x => ({ type: x.type, color: x.color && x.color.getHexString(), opacity: x.opacity, transparent: x.transparent, blending: x.blending, toneMapped: x.toneMapped, premult: x.premultipliedAlpha, depthWrite: x.depthWrite, emissive: x.emissive && x.emissive.getHexString(), envMap: !!x.envMap, envMapIntensity: x.envMapIntensity, roughness: x.roughness, metalness: x.metalness, side: x.side, map: !!x.map, vc: x.vertexColors, alphaHash: x.alphaHash, hook: String(x.onBeforeCompile).slice(0, 80) }); res({ torso: d(m), head: d(h), scene: { env: !!r.parent && (() => { let s = r; while (s.parent) s = s.parent; return { env: !!s.environment, envInt: s.environmentIntensity, bg: s.background && s.background.isColor ? s.background.getHexString() : typeof s.background }; })() } }); }
+    else requestAnimationFrame(tick); }; tick(); })` }, { force: null }] },
+  // page 6: the same in place at a quarter time, logging each swap stage with the sprint clip's 30 fps frame
+  "mv8-smear-base": { ...mv7smear("smear-base", "beige", 18, 16), steps: mv7smear("smear-base", "beige", 18, 16).steps.flatMap(st => st.clip ? [{ eval: "window.__smearLog = []" }, { clip: "mv8-smear-base" }] : st.burst ? [{ eval: "window.__smearLog.slice(0, 24)" }] : [st]) },
+  "mv8-smear-full": { ...mv7smear("smear-full", "beige", 22, 20), steps: mv7smear("smear-full", "beige", 22, 20).steps.flatMap(st => st.clip ? [{ eval: "window.__smearLog = []" }, { clip: "mv8-smear-full" }] : st.burst ? [{ eval: "window.__smearLog.slice(0, 24)" }] : [st]) },
+  // a jog into a dash and the sprint after it (real time), logging the swaps the same way
+  "mv8-dash": { ...mv5("mv8-dash", [["d+Shift", 700], ["d+Shift+q", 80], ["d+Shift", 900]], [8, 43, PI / 2], 4.0, 1.1, 0.9, PI),
+    steps: [{ eval: "window.__smearTop = 22" }, ...mv5("mv8-dash", [["d+Shift", 700], ["d+Shift+q", 80], ["d+Shift", 900]], [8, 43, PI / 2], 4.0, 1.1, 0.9, PI).steps.flatMap(st => st.keys ? [{ eval: "window.__smearLog = []" }, st, { eval: "window.__smearLog" }] : [st])] },
+  "mv7-cycles": { jpg: true, vp: [960, 600], q: P1, steps: [
+    { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
+    { cam: { rel: true, dist: 4.6, off: PI / 2, h: 1.2, look: 0.9 } }, { wait: 1500 }, { clip: "mv7-cycles" },
+    { wait: 800 }, { force: { speed: 1.92 } }, { wait: 2400 }, { force: { speed: 5.65 } }, { wait: 2200 }, { force: null }, { wait: 1200 }, { clip: null },
+  ] },
+  "mv7-jog": mv5("mv7-jog", [["a+Shift", 2600]]),
+  "mv7-walk": mv5("mv7-walk", [["a", 2600]]),
+  "mv7-runjump": mv6("mv7-runjump", [{ down: "a+Shift" }, { wait: 1800 }, { keys: [["Space", 160]] }, { wait: 1600 }, { up: "Shift+a" }, { wait: 800 }]),
+  "mv7-highjump": mv6("mv7-highjump", [{ wait: 1000 }, { keys: [["Space", 1100]] }, { wait: 1800 }], [23.5, 48.5, PI], { dist: 7.5, off: -PI / 2, h: 2.4, look: 2.0 }),
+  // the same from the other side (the sun behind the camera at that hour): d runs her toward -z there
+  "mv7-highjump-lit": mv6("mv7-highjump-lit", [{ wait: 1000 }, { keys: [["Space", 1100]] }, { wait: 1800 }], [23.5, 46, PI], { dist: 6, off: 0, h: 2.0, look: 1.5 }),
+  "mv7-highjump-lit2": mv6("mv7-highjump-lit2", [{ wait: 1000 }, { keys: [["Space", 1100]] }, { wait: 1800 }], [23.5, 46, PI], { dist: 6, off: PI, h: 2.0, look: 1.5 }),
+  "mv7-runjump-held": mv6("mv7-runjump-held", [{ down: "d+Shift" }, { wait: 1800 }, { keys: [["Space", 700]] }, { wait: 1000 }, { up: "Shift+d" }, { wait: 800 }], [23.5, 48.5, PI], { dist: 5.2, off: PI / 2, h: 1.6, look: 1.3 }),
+  "mv7-runjump-lit": mv6("mv7-runjump-lit", [{ down: "d+Shift" }, { wait: 1800 }, { keys: [["Space", 400]] }, { wait: 1600 }, { up: "Shift+d" }, { wait: 800 }], [23.5, 48.5, PI], { dist: 5.2, off: PI / 2, h: 1.6, look: 1.3 }),
+});
+
 // Lane body-2m page 4: her fishing authored in Studio. A whole cast close on her side (the wind-up, the throw, the
 // wait, the yank, the reel, the catch held up), then an epic catch (the trophy: both arms up, the fish floating over
 // her head, the tag above it) on the follow camera.
@@ -744,7 +791,7 @@ for (const name of want) {
     else if ("play" in st) await page.evaluate(c => { window.__body.play = c; }, st.play);
     else if ("event" in st) await page.evaluate(([n, d]) => window.dispatchEvent(new CustomEvent(n, { detail: d })), st.event);
     else if ("wait" in st) await page.waitForTimeout(st.wait);
-    else if ("eval" in st) await page.evaluate(st.eval);
+    else if ("eval" in st) { const r = await page.evaluate(st.eval); if (r !== undefined) console.log(`[${name}] eval ${JSON.stringify(r)}`); }
     else if ("log" in st) console.log(`[${name}]`, JSON.stringify(await page.evaluate(st.log)));
     else if ("burst" in st) for (let i = 0; i < st.burst[1]; i++) await page.screenshot({ path: `${OUT}/${st.burst[0]}-${String(i).padStart(2, "0")}.jpg`, quality: 82 }); // as fast as it can
     else if ("down" in st) for (const x of st.down.split("+")) await page.keyboard.down(x); // held across steps (keys releases between its presses)

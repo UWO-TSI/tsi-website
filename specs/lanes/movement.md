@@ -29,6 +29,45 @@ His page 3 notes on movement (body-2m lane, 2026-11-28) still apply where the ta
 
 ## David's decisions (newest first)
 
+**Page 6 marks (2026-12-04, https://claude.ai/artifact/EAiSWzhx35yzReQmF1C342, relayed by the coordinator).** Page 6
+approved. sprint-6: "only 2 and 4 is good, keep and make that as the proper animation now, remove 1 and 3". Clips 2 and
+4 were s6-full-quarter and s6-full-realtime (the raised top speed), 1 and 3 the base ones: the full smear plays in
+normal play now (the top-speed gate removed), the pre-frame and the page 6 timing kept. **The lane's movement work is
+fully approved.**
+
+**Page 5 marks (2026-12-04, https://claude.ai/artifact/KKzmDfK78hJvTa6GU4AJVD, relayed by the coordinator).** Everything
+approved except sprint-5 (redo): "ok looks goot, its just the placement of the dash blur frame is not timed well, its a
+little late, fix that then were good to go". Coordinator: move the smear (pre-frame and full frame) earlier so it lands
+on the fastest part of the limb swing; measure where it fires now against the limbs' peak angular speed in the Run
+cycle and in the dash-into-sprint swap; lead the peak by about 1 to 2 frames at 30 fps, before and after in ms;
+quarter-time strip before and after (base and raised) to the coordinator; then page 6 with only sprint-6 new.
+
+**Page 4 marks (2026-12-04, https://claude.ai/artifact/FGbzSqa7iRv78i1mcaHF3p, relayed by the coordinator).**
+- Approved, keep as they are: idle, jog-4, jump-poses, jump-stills, numbers-2, numbers-3, overlay-2, runjump-4,
+  sheet-4, startstop-3, walk-3.
+- roll-4 (approved): "looks a bit messy but it works" (leave it).
+- game-3 (approve, with a note): "make the actual speed of walking a bit faster and same with jog slightly faster, both
+  slightly slightly faster, and then when you upgrade your agility stats in the future and ur max speed goes up, you can
+  unlock the 4th blur animation at top speed"
+- jump-4 (redo): "ok air time too long now, also height also too tall, shorter jump and shorter float. have it short and
+  quick for beginning we will do character trait upgrades that change that later"
+- sprint-4 (redo): "rn running blur only has 1 frame, but i n the reference they have a small preframe the fram before
+  the blue where theres a little but of the blur on the legs and arms, have that, also our blur should be the characters
+  color, so our character is beige so the blur is beige, if the character is black it matches, if the hcararcter wears
+  clothes it will match the clothes colors"
+
+**Page 5 brief (coordinator, 2026-12-04).** Walk and jog about 5 to 8 percent faster, the playback rates scaled with
+the speed (no foot skate), old and new m/s stated. The 4th blur tier gated behind one named speed constant above today's
+base top speed (a future agility stat raises it; no stat system now): base play shows tiers 1 to 3 only, the 4th works
+when the cap is raised, a test for both. Jump: lower apex, shorter hang, short and quick, height and hang in named
+constants for trait upgrades; keep the approved poses and the run-jump, re-check the landing timing; report the obby
+reach and any step that becomes unreachable. Sprint smear: a pre-frame (one frame before the full blur, a light partial
+smear on the arms and legs only, as in the reference); the smear in her actual colours per material (port body-push's
+cda9cac2c in limbSmear.ts first: head and hair ghost with the torso, each ghost its material's colour every frame), then
+the limbs and the pre-frame; stills of beige, a dark skin tone and one clothed look. movement-tech also touches
+limbSmear.ts: keep the change contained and say what changed. Clips at quarter time with the pre-frame visible. Card ids
+game-5, jump-5, sprint-5; stills and clips to the coordinator before republishing as page 5 with the approved carried.
+
 **Page 3 marks (2026-12-04, https://claude.ai/artifact/61g2z6ikj2yPcFrRJymCXw, relayed by the coordinator).**
 - walk-3 (approved: the walk at 1.8 m/s on her dev body stands), startstop-3, game-3, numbers-3, idle, jump-poses,
   jump-stills, numbers-2, overlay-2: approved.
@@ -142,6 +181,47 @@ Scripts (the dash logic, hit-stop, camera shake) are prototyped in Studio. After
 
 ## Status
 
+- **Fully approved** (David, page 6, 2026-12-04). Head after this commit (see `git log`): the full smear frame plays on
+  every swap in play. Removed: `BASE_TOP_SPEED`, `SMEAR_FULL_SPEED`, `update`'s `speed` and `topSpeed` arguments, dev
+  `window.__smearTop`. **For the movement-tech merge:** `LimbSmear.update(dt, weight, phase?)` (the third argument is
+  now the sprint clip's phase; page 5/6's speed and topSpeed are gone), `LimbSmear.stage`, `ClipRig.phaseOf(name)` in
+  `Character.tsx`. Gates: tsc, eslint clean; vitest limbSmear and gaits 14/14.
+- **Page 6 published** (2026-12-04, https://claude.ai/artifact/EAiSWzhx35yzReQmF1C342, db `approvals` (empty at
+  publish), comments; built with `mkpage.py` from scratch `mv/p6/page6/spec.py`, page 5's cards merged in, clips copied
+  server side). New: sprint-6 (the smear timed on the swing: pose-aligned before/after strip, quarter-time, real-time and
+  dash clips); carried as approved: game-5, jump-5 and everything carried on page 5. Coordinator QA passed. Awaiting David.
+- **Page 6 work** (head after 4b79e0cc1; spec "Page 6"): the swap now plays on the sprint clip's own frames. The whips
+  peak at Run frames 0.75 and 10.75 (`SWAP_PEAKS`); the full frame starts `SMEAR_LEAD` 1 frame before each and lasts 1.2
+  frames, the pre-frame the 1.2 frames before. Before: the full frame started 23 ms after the peak (raised, rate 1.25),
+  the pre-frame 19 to 24 ms before it; after: full from 26 ms before to 7 ms after, pre-frame 59 to 73 ms before.
+  **For the movement-tech merge:** `LimbSmear.update(dt, weight, speed?, topSpeed?, phase?)` (5th optional argument, the
+  sprint clip's phase; without it the old fast-tip trigger), `LimbSmear.stage` (public), and `ClipRig.phaseOf(name)` in
+  `Character.tsx`; ModelBody passes `body.r.phaseOf("Run")`. Dev `window.__smearLog` (each stage's start with the Run
+  frame). Gates: tsc, eslint clean; vitest limbSmear 10/10.
+- **Page 5 published** (2026-12-04, https://claude.ai/artifact/KKzmDfK78hJvTa6GU4AJVD, db `approvals` (empty at publish),
+  comments; built with `mkpage.py` from scratch `mv/p5/page5/spec.py`, the approved page 4 cards merged in from page 4's
+  `index.html` and their clips copied server side). Cards: sprint-5 (stills of base and raised top speed on beige, dark
+  skin and a red top with navy trousers; quarter-time and real-time clips), game-5, jump-5 (obby numbers in plain words);
+  carried: jog-4, runjump-4, roll-4 (with David's note), sheet-4, walk-3, startstop-3, numbers-3, idle, numbers-2,
+  overlay-2, jump-poses, jump-stills. Coordinator QA passed. Awaiting David.
+- **Page 5 work** (head after 2b54f67dc; spec `specs/movement/raiden-and-jump.md`, "Page 5"):
+  - Walk 1.8 to 1.92 m/s, jog 5.3 to 5.65 (`MODEL_BODY_GAIT`, HerLoco `GAIT`), rates follow speed over stride; RunStart
+    and RunStopL/R re-exported. `longJumpAt` = 0.92 x 16 over the jog. Her Roll untouched (still keyed to 5.3, approved).
+  - Jump: `BASE_JUMP_HEIGHT` {1.25 m, 0.32 s}, `BASE_JUMP_HANG` {2, 0.45}, fall 1.2: held apex 1.34 m, airtime 0.79 s,
+    float 0.33 s; grab reach about 2.5 m (village step and forest tiers out of reach again).
+  - Smear (`limbSmear.ts`): the pre-frame (fringe cells 09/18 on every moving limb for `SMEAR.hold`, then the full
+    frame); the full frame gated by `SMEAR_FULL_SPEED` 19 over `BASE_TOP_SPEED` 18 (sim `momentumCeiling`), needing both
+    `update`'s `speed` and `topSpeed` (new optional args; `trigger` unchanged); per-limb colours (`colB`, `ring`
+    attributes: upper part's colour within the knee or elbow radius, lower part's past it), tone mapped; pre-frame teeth
+    lifted `PRE_LIFT` 0.12 toward white; flipbook pulled `PULL` 0.35 m toward the camera; fringes grow from the limb's
+    surface (`limb.half`).
+  - **For the body-push merge:** body-push's cda9cac2c (head and hair ghost with the torso) was cherry-picked, then its
+    ghost machinery removed in 2b54f67dc (`ghost()`, `ghosts`, `ghosted`, `TORSO`, `HEAD`, `HEAD_BONE`): any see-through
+    copy read as the sky's pale blue on every look (coordinator QA), so the torso, head and hair stay solid on the smear
+    frame. Its test is replaced by "keeps her torso, head and hair solid in their own materials".
+  - Dev hooks: `window.__smearTop` (her top speed for the smear), `window.__bodyRoot` (her rig, for recolouring).
+  - Gates: tsc clean, eslint clean on changed files, vitest limbSmear and gaits 14/14. Worker rounds: 0 (small
+    judgement edits by the lane).
 - **Page 4 published** (2026-12-04, https://claude.ai/artifact/FGbzSqa7iRv78i1mcaHF3p, db `approvals` (empty at
   publish), comments; built with `mkpage.py` from scratch `mv/p4/page4/spec.py`, the approved page 3 cards merged in from
   page 3's `index.html` and their clips copied server side). Cards: sprint-4 (target vs hers at real time and a quarter,
@@ -299,15 +379,29 @@ ints and floats.
 
 ## Next
 
-0. David's marks on page 4 (the coordinator relays them). Open for him: the jump against the obby (a held jump plus
-   the grab reaches about 3.7 m, over the 3 m village step); the walk, jog and jump numbers live on her body only
-   (`MODEL_BODY_GAIT`, `MODEL_BODY_JUMP`) until he says they are everyone's.
-1. Studio sync when tethos-kit is handed over (see Status; mind BodyAnims): HerLoco (jog 5.3, the new Roll), and
-   RBX_ANIMSAVES.Movement RunStart, RunStopL, RunStopR, Roll.
+0. The coordinator merges game/movement (mind movement-tech's limbSmear.ts and body-push's cda9cac2c ghost removal).
+   Still open for David: the obby's step heights against the 1.3 m jump and the 2.5 m grab.
+1. Studio sync when tethos-kit is handed over (see Status; mind BodyAnims): HerLoco (GAIT walk 1.92, jog 5.65, the new
+   Roll), and RBX_ANIMSAVES.Movement RunStart, RunStopL, RunStopR, Roll.
 2. Then the M1 combo against the fight numbers in `target-breakdown.md`, hit reactions and hit-stop.
 
 ## Tools and gotchas
 
+- Sessions `mv7-smear-*` and `mv8-*` still set `window.__smearTop`, which nothing reads since the gate went.
+- **Page 6 tools (scratch `mv/p6/`, `mv/p5/ang.luau`):** `ang.luau` (the limbs' fastest world turn through the
+  sprint at 240 Hz: the whip peaks), sessions `mv8-smear-base|full` (quarter time, logs `__smearLog`), `mv8-dash`;
+  `strip6.py` tried to label tiles from the log, but the recorded video's clock drifts from the page clock by a few
+  frames: align before/after rows on the pose by eye instead (`p5/board.py`, every frame).
+- **The devserver lock can be held 20+ minutes by other lanes:** `withlock.sh` exits 75; loop the shoot up to 3 tries
+  in one background command.
+- **Page 5 tools (scratch `mv/p5/`):** `jumpnum.ts` (`npx vite-node` from `web/`: held and tapped jump numbers for
+  candidate tunings, with the landing-pose timing), `tip.luau` (limb tip speed through the sprint clip), `sheet.py`
+  (contact sheet of a clip), `board.py` (rows of chosen frames, `|`-separated specs), `dbg.ts` (LimbSmear on her real
+  GLB in node: `npx vite-node --config vitest.config.ts`). Sessions `mv7-*` in shoot.mjs (`mv7-smear-base|full|dark|
+  clothed`, `mv7-cycles`, `mv7-walk`, `mv7-jog`, `mv7-highjump-lit2` (front, lit), `mv7-runjump-held`); an `eval` step now
+  prints a returned value. The in-game sun backlights the -PI/2 side of (23.5, 48.5) in the afternoon.
+- **A new sprite attribute must be in the flipbook's `needsUpdate` list** or it uploads once and goes stale (page 5's
+  arms read white until `colB` and `ring` were added).
 - **Page 4 tools (scratch `mv/p4/`):** `build.sh Clip...` (local export, keep only those rbxmx, rebuild her clip GLB),
   `chk.luau` (pops, planted slip, RunStart end vs Jog 0), `roll.luau` (the roll's contact point and slip per frame),
   `chk2.luau` (the roll's fastest bone), `minz.py` (headless Blender: her skinned mesh's lowest point per 1/60 s and

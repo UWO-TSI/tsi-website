@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { LimbSmear, SMEAR } from "./limbSmear";
+import { LimbSmear, PRE_LIFT, SMEAR, SMEAR_LEAD, SWAP_PEAKS } from "./limbSmear";
 
 /** A root with one arm chain (LeftUpperArm, LeftLowerArm, LeftHand parented in a line, 0.3 apart on -y) and nothing else. */
 function armRoot() {
@@ -73,41 +73,76 @@ describe("LimbSmear (her sprint's smear frame, lane movement)", () => {
     for (let i = 0; i < 30; i++) smear.update(1 / 60, 0);
     expect(m.visible).toBe(false);
   });
-  it("on the whip shows one smear frame: the moving limb hidden and the torso ghosted for `hold`, then back", () => {
-    const { root, upper, flip, alphas } = armRoot();
+  /** An arm whipped once (a swap), then `seconds` more of whipping. */
+  const whip = (smear: LimbSmear, upper: THREE.Object3D, seconds: number) => {
+    smear.update(1 / 60, 1);
+    for (let t = 0; t < seconds; t += 1 / 60) { upper.rotation.x += 0.4; smear.update(1 / 60, 1); }
+  };
+  const armWithTorso = () => {
+    const r = armRoot();
     const limb = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); limb.name = "LeftUpperArm_Geo";
     const torso = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); torso.name = "UpperTorso_Geo";
-    root.add(limb, torso);
+    r.root.add(limb, torso);
+    return { ...r, limb, torso };
+  };
+  it("on a swap in play shows the pre-frame, then one smear frame, then back (page 6: no top-speed gate)", () => {
+    const { root, upper, flip, alphas, limb, torso } = armWithTorso();
     const own = torso.material;
     const smear = new LimbSmear(root);
     smear.update(1 / 60, 1);
     upper.rotation.x += 0.4; smear.update(1 / 60, 1);
-    expect(limb.visible).toBe(false);
-    expect((torso.material as THREE.Material).transparent).toBe(true);
-    expect(alphas(flip()).max).toBeGreaterThan(0.5); // the target's smear frame drawn on her
-    for (let t = 0; t < SMEAR.hold + 1 / 60; t += 1 / 60) { upper.rotation.x += 0.4; smear.update(1 / 60, 1); }
+    expect(smear.stage).toBe("pre");
+    expect(limb.visible).toBe(true); // the pre-frame first: the limb drawn, its fringe in full
+    expect(alphas(flip()).max).toBeGreaterThan(0.9);
+    for (let t = 1 / 60; t < SMEAR.hold + 1 / 60; t += 1 / 60) { upper.rotation.x += 0.4; smear.update(1 / 60, 1); }
+    expect(smear.stage).toBe("full");
+    expect(limb.visible).toBe(false); // the smear frame
+    expect(alphas(flip()).max).toBeGreaterThan(0.5);
+    whip(smear, upper, SMEAR.hold);
     expect(limb.visible).toBe(true); // still whipping: a fringe, not a second smear frame
     expect(torso.material).toBe(own);
   });
-  it("ghosts the head and the hair on its bone with the torso, in the skin the look has now (lane body-push)", () => {
-    const { root, upper } = armRoot();
-    const skin = new THREE.MeshBasicMaterial({ color: 0xffffff }), face = new THREE.MeshBasicMaterial(), hairMat = new THREE.MeshBasicMaterial();
-    const hook = () => {}, uniforms = { face: { value: 1 } };
-    Object.assign(face, { onBeforeCompile: hook, userData: uniforms });
-    const torso = new THREE.Mesh(new THREE.BufferGeometry(), skin); torso.name = "UpperTorso_Geo";
-    const head = new THREE.Mesh(new THREE.BufferGeometry(), face); head.name = "Head_Geo";
-    const bone = new THREE.Bone(); bone.name = "Head";
-    root.add(torso, head, bone);
+  it("on the sprint clip's frames, leads each whip's peak: the pre-frame, then the full frame from SMEAR_LEAD before it (page 6)", () => {
+    const { root } = armRoot();
+    const smear = new LimbSmear(root), stage: Record<string, string> = {};
+    for (let f = 0; f < 20; f += 0.05) { smear.update(1 / 600, 1, f / 20); stage[f.toFixed(2)] = smear.stage; }
+    const win = SMEAR.hold * 30;
+    for (const pk of SWAP_PEAKS) {
+      const at = (d: number) => ((((pk - SMEAR_LEAD + d) % 20) + 20) % 20).toFixed(2);
+      expect(stage[at(-win - 0.1)]).toBe("");
+      expect(stage[at(-win + 0.1)]).toBe("pre");
+      expect(stage[at(0.1)]).toBe("full"); // the full frame covers the peak
+      expect(stage[at(SMEAR_LEAD)]).toBe("full");
+      expect(stage[at(win + 0.1)]).toBe("");
+    }
+  });
+  it("draws each piece in the limb's own colours: its upper part's and its lower part's (a skin tone, a sleeve)", () => {
+    const { root, upper, flip } = armRoot();
+    const sleeve = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x3355aa })); sleeve.name = "LeftUpperArm_Geo";
+    const skin = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x5a3a28 })); skin.name = "LeftLowerArm_Geo";
+    root.add(sleeve, skin);
     const smear = new LimbSmear(root);
-    const hair = new THREE.Mesh(new THREE.BufferGeometry(), hairMat); bone.add(hair); // the dress hangs the hair after
-    skin.color.set(0x884422); face.color.set(0x884422); // a later setLook
+    (skin.material as THREE.MeshBasicMaterial).color.set(0x2b1a12); // a later look's darker skin
     smear.update(1 / 60, 1);
     upper.rotation.x += 0.4; smear.update(1 / 60, 1);
-    for (const m of [torso, head, hair]) expect((m.material as THREE.Material).transparent).toBe(true);
-    expect((torso.material as THREE.MeshBasicMaterial).color.getHex()).toBe(0x884422);
-    expect((head.material as THREE.Material).onBeforeCompile).toBe(hook);
-    expect((head.material as THREE.Material).userData).toBe(uniforms);
-    for (let t = 0; t < SMEAR.hold + 1 / 60; t += 1 / 60) smear.update(1 / 60, 1);
-    expect(torso.material).toBe(skin); expect(head.material).toBe(face); expect(hair.material).toBe(hairMat);
+    const g = flip().geometry, a = g.getAttribute("color") as THREE.BufferAttribute, b = g.getAttribute("colB") as THREE.BufferAttribute;
+    const lit = [...Array(a.count).keys()].find(i => a.getW(i) > 0.5)!;
+    expect(b.version).toBeGreaterThan(0); // sent to the GPU each frame, as the colour is
+    const want = (hex: number) => new THREE.Color(hex).lerp(new THREE.Color(1, 1, 1), PRE_LIFT); // the pre-frame's, lifted
+    expect([a.getX(lit), a.getY(lit), a.getZ(lit)]).toEqual([want(0x3355aa).r, want(0x3355aa).g, want(0x3355aa).b].map(v => expect.closeTo(v, 5)));
+    expect([b.getX(lit), b.getY(lit), b.getZ(lit)]).toEqual([want(0x2b1a12).r, want(0x2b1a12).g, want(0x2b1a12).b].map(v => expect.closeTo(v, 5)));
+  });
+  it("keeps her torso, head and hair solid in their own materials through the smear frame (page 5)", () => {
+    const { root, upper } = armRoot();
+    const skin = new THREE.MeshBasicMaterial({ color: 0x884422 }), hairMat = new THREE.MeshBasicMaterial();
+    const torso = new THREE.Mesh(new THREE.BufferGeometry(), skin); torso.name = "UpperTorso_Geo";
+    const head = new THREE.Mesh(new THREE.BufferGeometry(), skin); head.name = "Head_Geo";
+    const bone = new THREE.Bone(); bone.name = "Head";
+    const hair = new THREE.Mesh(new THREE.BufferGeometry(), hairMat); bone.add(hair);
+    root.add(torso, head, bone);
+    const smear = new LimbSmear(root);
+    whip(smear, upper, SMEAR.hold + 1 / 60); // past the pre-frame, into the smear frame
+    expect(torso.material).toBe(skin); expect(head.material).toBe(skin); expect(hair.material).toBe(hairMat);
+    expect(torso.visible && head.visible && hair.visible).toBe(true);
   });
 });

@@ -30,6 +30,15 @@ export const MODEL_BODY_HEIGHT = 2.07;
 /** Her collision column (audit a10: hips about 0.48 m wide, shoulders and arms 0.64), for the movement sim's `radius`. */
 export const MODEL_BODY_RADIUS = 0.26;
 /**
+ * Her gait speeds (lane movement page 3; David: "walk slowed and normal strides", "raiden run slowed down should be
+ * jog"): Raiden's walk at an ordinary walk (1.8 m/s, rate 1.23 of its own 1.46) and his run as the Shift jog. Page 3
+ * mark (2026-12-04, jog-3: "should still slow down a bit more"): the jog 6.5 to 5.3 m/s, rate 0.71 of its own 7.5 (3 steps
+ * a second, the feet planted). Today's walk is 7.4 and Shift 12. The sneak keeps today's 0.3 of a walk. Her body only.
+ * Page 4 mark (game-3: "make the actual speed of walking a bit faster and same with jog slightly faster"): the walk 1.8
+ * to 1.92 m/s (rate 1.23 to 1.32), the jog 5.3 to 5.65 (rate 0.71 to 0.75); the clips' rates follow the speed (STRIDES).
+ */
+export const MODEL_BODY_GAIT = { walkSpeed: 1.92, sneakSpeed: 0.58, sprintSpeed: 5.65 } as const;
+/**
  * Her jump (lane movement page 2; David's page 3 mark: "longer airtime and hover in air longer before landing"): higher,
  * slower to the top, a longer float at the apex while the button is held, a gentler fall. Page 2 marks (2026-11-29):
  * "no double jump yet" (airJumps 0; the double jump stays in the sim behind the flag), "roll only if falling from higher
@@ -41,21 +50,22 @@ export const MODEL_BODY_RADIUS = 0.26;
  * buggy"): with Space held the apex 1.78 to 2.55 m, the airtime 1.2 to 2.0 s and the float (rising or falling under
  * apexHangSpeed, gravity at apexHangGravity) 0.72 to 1.42 s; a tap still cuts it short. Her Shift jog is the sim's sprint,
  * so every jog jump was a long jump (0.5 m, 0.37 s in the air, the arms-up AirFast): her long jump now starts at 0.92 of
- * the round 2 sprint (16 m/s, longJumpAt 2.78 of her jog) and goes as high as her jump. roll-3 ("needs to be completely
+ * the round 2 sprint (16 m/s, longJumpAt 0.92 * 16 over her jog) and goes as high as her jump. roll-3 ("needs to be completely
  * remade"): her roll 0.85 s (HerLoco Roll 0.9 s, the time her body takes to roll the distance her landing speed
  * carries her; the last of it is the rise into the run).
+ *
+ * Page 4 mark (2026-12-04, jump-4: "ok air time too long now, also height also too tall, shorter jump and shorter float.
+ * have it short and quick for beginning we will do character trait upgrades that change that later"): Space held, the
+ * apex 2.53 to 1.34 m, the airtime 1.97 to 0.79 s, the float 1.41 to 0.33 s. Her base jump: a trait upgrade raises
+ * these two (the jump's height and its rise time; the float at the top while Space is held).
  */
+export const BASE_JUMP_HEIGHT = { jumpHeight: 1.25, jumpApexTime: 0.32 } as const;
+export const BASE_JUMP_HANG = { apexHangSpeed: 2, apexHangGravity: 0.45 } as const;
 export const MODEL_BODY_JUMP = {
-  jumpHeight: 1.75, jumpApexTime: 0.4, fallGravity: 1.1, apexHangSpeed: 2.6, apexHangGravity: 0.16,
-  longJumpAt: 2.78, longJumpHeight: 1.75, longJumpApexTime: 0.4, airJumps: 0, rollBelow: 1, rollTime: 0.85,
+  ...BASE_JUMP_HEIGHT, ...BASE_JUMP_HANG, fallGravity: 1.2,
+  longJumpAt: 0.92 * 16 / MODEL_BODY_GAIT.sprintSpeed, longJumpHeight: BASE_JUMP_HEIGHT.jumpHeight, longJumpApexTime: BASE_JUMP_HEIGHT.jumpApexTime,
+  airJumps: 0, rollBelow: 1, rollTime: 0.85,
 } as const;
-/**
- * Her gait speeds (lane movement page 3; David: "walk slowed and normal strides", "raiden run slowed down should be
- * jog"): Raiden's walk at an ordinary walk (1.8 m/s, rate 1.23 of its own 1.46) and his run as the Shift jog. Page 3
- * mark (2026-12-04, jog-3: "should still slow down a bit more"): the jog 6.5 to 5.3 m/s, rate 0.71 of its own 7.5 (3 steps
- * a second, the feet planted). Today's walk is 7.4 and Shift 12. The sneak keeps today's 0.3 of a walk. Her body only.
- */
-export const MODEL_BODY_GAIT = { walkSpeed: 1.8, sneakSpeed: 0.54, sprintSpeed: 5.3 } as const;
 /**
  * What she holds against today's size in the world (lane body-2m phase 3, audit item 4: 1.3 to 1.5x; David 2026-11-28:
  * "the fishing rod and tools need to be bigger in the avatars hand"; pages 2 and 3: "even bigger by 10%" twice, so 1.7): the rod (with its own ROD_SCALE), net, shovel,
@@ -82,13 +92,13 @@ if (DEV_BODY) Object.assign(bodyBag, { Pickup: 2.25, Forage: 2.25 });
  * Dev evidence hooks (lane body-2m): ?bodyheld=<tool key> puts that tool in her hand and ?bodyleaf=1 gives her the leaf
  * (?bodyleafold=1: today's leaf, scaled up, to compare);
  * window.__body is her motion (set `play` for a one-shot), window.__bodyClip the clip she shows, and window.__bodyForce
- * is laid over it every frame (a pose, a move, the leaf's size).
+ * is laid over it every frame (a pose, a move, the leaf's size); window.__bodyRoot is her rig (to recolour her for shots).
  */
 const DEV_HELD = (() => {
   const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null, t = toolByKey(q?.get("bodyheld"));
   return { held: t ? { url: t.model, hold: t.kind } as HeldView : null, leaf: q?.get("bodyleaf") === "1", oldLeaf: q?.get("bodyleafold") === "1" };
 })();
-type DevWindow = { __body?: CharacterMotion; __bodyForce?: Partial<CharacterMotion>; __bodyClip?: string | null };
+type DevWindow = { __body?: CharacterMotion; __bodyForce?: Partial<CharacterMotion>; __bodyClip?: string | null; __bodyRoot?: THREE.Object3D; __smearLog?: { stage: string; f30: number; t: number }[] };
 
 /**
  * Where each seat clip puts her seat above her feet (m): the lowest point of her hips and thighs (her back, lying) in
@@ -277,7 +287,7 @@ export default function ModelBody({ build, look, motion, weapon = null, held = n
     const m = motion.current, g = group.current;
     if (!m || !g) return;
     const w = remote ? null : window as DevWindow;
-    if (w) { w.__body = m; if (w.__bodyForce) Object.assign(m, w.__bodyForce); }
+    if (w) { w.__body = m; w.__bodyRoot = rig.root; if (w.__bodyForce) Object.assign(m, w.__bodyForce); }
     const e = ease.current, step = Math.min(dt, 0.1);
     placeBody(e, g, m, step);
     unFollow(e, rig.root);
@@ -288,7 +298,9 @@ export default function ModelBody({ build, look, motion, weapon = null, held = n
     if (w) w.__bodyClip = clip;
     if (dashed) smear.trigger(0.2, dashDir.set(Math.sin(m.heading ?? m.yaw), 0, Math.cos(m.heading ?? m.yaw)), 18);
     // The streak on the sprint's swaps only once the sprint carries the pose (not while a jog blends into it).
-    smear.update(step * (m.rate ?? 1), THREE.MathUtils.smoothstep(rig.weightOf("Run"), 0.5, 1));
+    smear.update(step * (m.rate ?? 1), THREE.MathUtils.smoothstep(rig.weightOf("Run"), 0.5, 1), rig.phaseOf("Run"));
+    // Dev: each swap stage as it starts, where the sprint clip is then (its 30 fps frame) and her clock.
+    if (w?.__smearLog && smear.stage !== w.__smearLog.at(-1)?.stage) w.__smearLog.push({ stage: smear.stage, f30: +(rig.phaseOf("Run") * 20).toFixed(2), t: Math.round(performance.now()) });
     moveLeanOn(e, rig.root, m, step);
     followThrough(e, rig.root, m, step, rig.current);
     if (!remote) palmAt(rig.sockets.R);
