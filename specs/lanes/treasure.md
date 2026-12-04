@@ -136,6 +136,10 @@ Never write the gem-to-money rate anywhere. Real names never show in game (the F
 
 ## Status
 
+Merge pass (2026-12-04, on top of round 8): origin/main merged in (it was 433 commits behind), the /lab/dig soil colours marked `/* world */` for the flat-only colour guard. No semantic breaks found on today's world: full tsc clean, eslint clean on the 15 changed source files (one old unused-import warning in lab/gui, not ours), vitest on digBar, digMark, forageLift, lab/dig minigames and flatOnly: 38 passed. No migrations. Headless check on today's island (sand spot 13,102 is still a dig spot): a full dig start to reward on desktop (40 clicks, the use prompt gone after the first click) and phone (39 ground taps, Sea Glass card), evidence `specs/evidence/treasure/r9/` (`digbot9.mjs`, `serve.sh`; scenario `tr9-stay`). Round 8's stay fix: with no dig, a tap on open sand walks the phone avatar 2.31 m; during the dig 39 taps on the same spot moved it 0.00 m. Head SHA: see `git log -1` on `game/treasure`.
+
+Earlier status (round 8):
+
 Round 8 done (2026-11-06) on `game/treasure`, merge-ready. Merged origin/main 16e7152d first (conflicts: `digMark.ts` and its test kept both main-quest's `digTwitch` and r7's pit and rays; `lab/gui` icons and VillageLife imports joined). Spec `specs/treasure.md` section 17 (David's r7 marks, the tier and rarity tables, the evidence table). Built:
 - The use prompt hides while a dig is under way: VillageLife sends `tsi:digging` (true while its `digging` list isn't empty), DefaultIslandWorld drops the `[data-use]` button for a dig then and lets any canvas pointerdown (mouse or touch) apply the tool; a canvas click during a dig gets `preventDefault` in the capture phase so PlayerAvatar's tap-to-walk skips it.
 - The shovel sets the dig: `POWER` and `BAR.drain` by tier in `web/lib/game/digBar.ts` (`barDrain` takes the tier now).
