@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { BASE_TOP_SPEED, LimbSmear, PRE_LIFT, SMEAR, SMEAR_FULL_SPEED } from "./limbSmear";
+import { BASE_TOP_SPEED, LimbSmear, PRE_LIFT, SMEAR, SMEAR_FULL_SPEED, SMEAR_LEAD, SWAP_PEAKS } from "./limbSmear";
 
 /** A root with one arm chain (LeftUpperArm, LeftLowerArm, LeftHand parented in a line, 0.3 apart on -y) and nothing else. */
 function armRoot() {
@@ -113,6 +113,26 @@ describe("LimbSmear (her sprint's smear frame, lane movement)", () => {
     whip(smear, upper, SMEAR_FULL_SPEED, SMEAR.hold, top);
     expect(limb.visible).toBe(true); // still whipping: a fringe, not a second smear frame
     expect(torso.material).toBe(own);
+  });
+  it("on the sprint clip's frames, leads each whip's peak: the pre-frame, then the full frame from SMEAR_LEAD before it (page 6)", () => {
+    const stages = (top: number) => {
+      const { root } = armRoot();
+      const smear = new LimbSmear(root), out: Record<string, string> = {};
+      for (let f = 0; f < 20; f += 0.05) { smear.update(1 / 600, 1, SMEAR_FULL_SPEED, top, f / 20); out[f.toFixed(2)] = smear.stage; }
+      return out;
+    };
+    const win = SMEAR.hold * 30;
+    for (const pk of SWAP_PEAKS) {
+      const at = (d: number) => ((((pk - SMEAR_LEAD + d) % 20) + 20) % 20).toFixed(2);
+      const raised = stages(SMEAR_FULL_SPEED), base = stages(BASE_TOP_SPEED);
+      expect(raised[at(-win + 0.1)]).toBe("pre");
+      expect(raised[at(0.1)]).toBe("full"); // the full frame covers the peak
+      expect(raised[at(SMEAR_LEAD)]).toBe("full");
+      expect(raised[at(win + 0.1)]).toBe("");
+      expect(raised[at(-win - 0.1)]).toBe("");
+      expect(base[at(-win + 0.1)]).toBe("pre");
+      expect(base[at(0.1)]).toBe(""); // no full frame at her base top speed
+    }
   });
   it("draws each piece in the limb's own colours: its upper part's and its lower part's (a skin tone, a sleeve)", () => {
     const { root, upper, flip } = armRoot();

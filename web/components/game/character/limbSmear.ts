@@ -74,6 +74,16 @@ type Cell = keyof typeof SHEET.cells;
 const TARGET_LIMB_PX = 144;
 const SMEARS: ReadonlyArray<readonly [Cell, Cell]> = [["legs10", "arms10"], ["legs19", "arms19"]];
 const FRINGES: readonly Cell[] = ["fringe09", "fringe11", "fringe18"];
+/**
+ * Page 6 (David's sprint-5 mark: "the placement of the dash blur frame is not timed well, its a little late"): given the
+ * sprint clip's phase, a swap plays on the clip's own frames (30 fps, 20 a loop) instead of firing when a limb tip passes
+ * `SMEAR.fast`. Her sprint's whips peak at frames 0.75 and 10.75 (`SWAP_PEAKS`: the limbs' fastest turn, about 37,000
+ * degrees a second, HerLoco `sprint` sampled at 240 Hz). The full smear frame starts `SMEAR_LEAD` frames before each
+ * peak and lasts `SMEAR.hold` (1.2 frames), the pre-frame the 1.2 frames before it. Fired off a tip's speed, the pre-frame
+ * started 0.7 frames before the peak and the full frame 0.5 to 0.8 frames after it.
+ */
+export const SMEAR_LEAD = 1;
+export const SWAP_PEAKS = [0.75, 10.75] as const;
 /** The pre-frame's fringes (legs, arms), the target's frame 9 before its smear frame 10 and 18 before 19. */
 const PRES: ReadonlyArray<readonly [Cell, Cell]> = [["fringe09", "fringe18"], ["fringe18", "fringe09"]];
 /** Quads the flipbook draws at most at once (two smear pieces, or a fringe per limb). */
@@ -124,6 +134,10 @@ export class LimbSmear {
   private time = 0;
   /** Armed again once every limb has slowed under `slow`. */
   private armed = true;
+  /** What this frame shows of a swap: its pre-frame, its full smear frame, or neither. */
+  stage: "pre" | "full" | "" = "";
+  /** Inside a swap's two frames last frame. */
+  private swapping = false;
   private shown = false;
   /** A triggered streak: seconds left, its length, its trail (root space, units a second). */
   private burst = 0;
@@ -319,8 +333,10 @@ vCorner = corner; vRing = ring; vColB = colB;`);
   /**
    * Sample the limbs now and redraw; `weight` gates the smear and the fringes (the sprint clip's blend weight). `speed` is
    * her ground speed and `topSpeed` her top speed (m/s): the full smear frame shows once both reach `SMEAR_FULL_SPEED`.
+   * `phase` is the sprint clip's (0 to 1, -1 for none): with it a swap plays on the clip's frames round `SWAP_PEAKS`,
+   * without it (another clip) when a limb tip passes `SMEAR.fast`.
    */
-  update(dt: number, weight: number, speed = 0, topSpeed = BASE_TOP_SPEED) {
+  update(dt: number, weight: number, speed = 0, topSpeed = BASE_TOP_SPEED, phase = -1) {
     // React's dev double mount disposes it once and keeps the same instance: three uploads its buffers again on the next draw.
     if (!this.mesh.parent) this.root.add(this.mesh);
     if (!this.sprite.parent) this.root.add(this.sprite);
@@ -344,11 +360,25 @@ vCorner = corner; vRing = ring; vColB = colB;`);
       while (h.length > 2 && h[1].t < this.time - SMEAR.span * 1.5) h.shift();
       fastest = Math.max(fastest, limb.speed);
     }
-    // A swap fires once its whip crosses `fast`, and again only after every limb has slowed: the pre-frame, then the
-    // smear frame at her top speed.
+    // A swap: the pre-frame, then the smear frame at her top speed. On the sprint clip's frames when its phase is given;
+    // else once a whip crosses `fast`, and again only after every limb has slowed.
     if (fastest < SMEAR.slow) this.armed = true;
-    if (this.armed && weight > 0.5 && fastest >= SMEAR.fast) { this.swap = 2 * SMEAR.hold; this.armed = false; this.swaps++; }
-    const pre = this.swap > SMEAR.hold, full = !pre && this.swap > 0 && Math.min(topSpeed, speed) >= SMEAR_FULL_SPEED;
+    let pre: boolean, swapping: boolean;
+    if (phase >= 0) {
+      // frames since the nearest pre-frame start behind this point of the loop
+      const win = SMEAR.hold * 30, f = phase * 20;
+      const into = Math.min(...SWAP_PEAKS.map(pk => (((f - pk + SMEAR_LEAD + win) % 20) + 20) % 20));
+      swapping = weight > 0.5 && into < 2 * win;
+      pre = swapping && into < win;
+      if (swapping && !this.swapping) this.swaps++;
+    } else {
+      if (this.armed && weight > 0.5 && fastest >= SMEAR.fast) { this.swap = 2 * SMEAR.hold; this.armed = false; this.swaps++; }
+      pre = this.swap > SMEAR.hold;
+      swapping = this.swap > 0;
+    }
+    this.swapping = swapping;
+    const full = !pre && swapping && Math.min(topSpeed, speed) >= SMEAR_FULL_SPEED;
+    this.stage = pre ? "pre" : full ? "full" : "";
     this.show(full);
     const pos = this.geo.getAttribute("position") as THREE.BufferAttribute, dirA = this.geo.getAttribute("dir") as THREE.BufferAttribute;
     const sideA = this.geo.getAttribute("side") as THREE.BufferAttribute, col = this.geo.getAttribute("color") as THREE.BufferAttribute;

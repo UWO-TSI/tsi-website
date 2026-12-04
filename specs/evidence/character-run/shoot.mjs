@@ -463,6 +463,12 @@ Object.assign(SESSIONS, {
     const m = r.getObjectByName('UpperTorso_Geo').material, h = r.getObjectByName('Head_Geo').material;
     if (m.transparent || performance.now() - t0 > 15000) { const d = x => ({ type: x.type, color: x.color && x.color.getHexString(), opacity: x.opacity, transparent: x.transparent, blending: x.blending, toneMapped: x.toneMapped, premult: x.premultipliedAlpha, depthWrite: x.depthWrite, emissive: x.emissive && x.emissive.getHexString(), envMap: !!x.envMap, envMapIntensity: x.envMapIntensity, roughness: x.roughness, metalness: x.metalness, side: x.side, map: !!x.map, vc: x.vertexColors, alphaHash: x.alphaHash, hook: String(x.onBeforeCompile).slice(0, 80) }); res({ torso: d(m), head: d(h), scene: { env: !!r.parent && (() => { let s = r; while (s.parent) s = s.parent; return { env: !!s.environment, envInt: s.environmentIntensity, bg: s.background && s.background.isColor ? s.background.getHexString() : typeof s.background }; })() } }); }
     else requestAnimationFrame(tick); }; tick(); })` }, { force: null }] },
+  // page 6: the same in place at a quarter time, logging each swap stage with the sprint clip's 30 fps frame
+  "mv8-smear-base": { ...mv7smear("smear-base", "beige", 18, 16), steps: mv7smear("smear-base", "beige", 18, 16).steps.flatMap(st => st.clip ? [{ eval: "window.__smearLog = []" }, { clip: "mv8-smear-base" }] : st.burst ? [{ eval: "window.__smearLog.slice(0, 24)" }] : [st]) },
+  "mv8-smear-full": { ...mv7smear("smear-full", "beige", 22, 20), steps: mv7smear("smear-full", "beige", 22, 20).steps.flatMap(st => st.clip ? [{ eval: "window.__smearLog = []" }, { clip: "mv8-smear-full" }] : st.burst ? [{ eval: "window.__smearLog.slice(0, 24)" }] : [st]) },
+  // a jog into a dash and the sprint after it (real time), logging the swaps the same way
+  "mv8-dash": { ...mv5("mv8-dash", [["d+Shift", 700], ["d+Shift+q", 80], ["d+Shift", 900]], [8, 43, PI / 2], 4.0, 1.1, 0.9, PI),
+    steps: [{ eval: "window.__smearTop = 22" }, ...mv5("mv8-dash", [["d+Shift", 700], ["d+Shift+q", 80], ["d+Shift", 900]], [8, 43, PI / 2], 4.0, 1.1, 0.9, PI).steps.flatMap(st => st.keys ? [{ eval: "window.__smearLog = []" }, st, { eval: "window.__smearLog" }] : [st])] },
   "mv7-cycles": { jpg: true, vp: [960, 600], q: P1, steps: [
     { teleport: [23.5, 48.5, PI / 2] }, { orbit: { yaw: 0, zoom: 1 } }, { wait: 2500 }, { hud: false },
     { cam: { rel: true, dist: 4.6, off: PI / 2, h: 1.2, look: 0.9 } }, { wait: 1500 }, { clip: "mv7-cycles" },
