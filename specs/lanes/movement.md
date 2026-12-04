@@ -29,6 +29,32 @@ His page 3 notes on movement (body-2m lane, 2026-11-28) still apply where the ta
 
 ## David's decisions (newest first)
 
+**Page 4 marks (2026-12-04, https://claude.ai/artifact/FGbzSqa7iRv78i1mcaHF3p, relayed by the coordinator).**
+- Approved, keep as they are: idle, jog-4, jump-poses, jump-stills, numbers-2, numbers-3, overlay-2, runjump-4,
+  sheet-4, startstop-3, walk-3.
+- roll-4 (approved): "looks a bit messy but it works" (leave it).
+- game-3 (approve, with a note): "make the actual speed of walking a bit faster and same with jog slightly faster, both
+  slightly slightly faster, and then when you upgrade your agility stats in the future and ur max speed goes up, you can
+  unlock the 4th blur animation at top speed"
+- jump-4 (redo): "ok air time too long now, also height also too tall, shorter jump and shorter float. have it short and
+  quick for beginning we will do character trait upgrades that change that later"
+- sprint-4 (redo): "rn running blur only has 1 frame, but i n the reference they have a small preframe the fram before
+  the blue where theres a little but of the blur on the legs and arms, have that, also our blur should be the characters
+  color, so our character is beige so the blur is beige, if the character is black it matches, if the hcararcter wears
+  clothes it will match the clothes colors"
+
+**Page 5 brief (coordinator, 2026-12-04).** Walk and jog about 5 to 8 percent faster, the playback rates scaled with
+the speed (no foot skate), old and new m/s stated. The 4th blur tier gated behind one named speed constant above today's
+base top speed (a future agility stat raises it; no stat system now): base play shows tiers 1 to 3 only, the 4th works
+when the cap is raised, a test for both. Jump: lower apex, shorter hang, short and quick, height and hang in named
+constants for trait upgrades; keep the approved poses and the run-jump, re-check the landing timing; report the obby
+reach and any step that becomes unreachable. Sprint smear: a pre-frame (one frame before the full blur, a light partial
+smear on the arms and legs only, as in the reference); the smear in her actual colours per material (port body-push's
+cda9cac2c in limbSmear.ts first: head and hair ghost with the torso, each ghost its material's colour every frame), then
+the limbs and the pre-frame; stills of beige, a dark skin tone and one clothed look. movement-tech also touches
+limbSmear.ts: keep the change contained and say what changed. Clips at quarter time with the pre-frame visible. Card ids
+game-5, jump-5, sprint-5; stills and clips to the coordinator before republishing as page 5 with the approved carried.
+
 **Page 3 marks (2026-12-04, https://claude.ai/artifact/61g2z6ikj2yPcFrRJymCXw, relayed by the coordinator).**
 - walk-3 (approved: the walk at 1.8 m/s on her dev body stands), startstop-3, game-3, numbers-3, idle, jump-poses,
   jump-stills, numbers-2, overlay-2: approved.
