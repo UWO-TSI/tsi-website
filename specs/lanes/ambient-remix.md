@@ -72,28 +72,42 @@ So:
 
 ## Status
 
-- Spec: `specs/audio/ambient-remix.md` (environment map, layer tables, curves, buses, piano bus, demo mix, credits log).
-- Sounds: 19bc524aa. 13 ElevenLabs beds and 5 detail pairs, 7,954 credits (cap 15k). The old `bed-*` beds are deleted except `bed-wind`. `amb-rain.ogg` is kept only for the page's comparison; delete it after David's pick.
-- Code: 4fe234878. `web/lib/game/ambientRemix.ts`, the buses, piano bus and demo mix in `audio.ts`, `useAmbientRemix` in `useAudio.ts`, and `AudioController.tsx`. Gates: tsc and eslint clean; vitest 57 passed.
+- **Round 2 published, awaiting David's marks:** https://claude.ai/artifact/T8sqqi7ETcHuwqvHz1wk2r (version 4, 17 cards).
+  - The changed cards have new ids ending in -2. The approved ids (amb-map, amb-mountain, amb-piano, amb-weather, amb-walk) are kept, so their marks carry over in the `approvals` db.
+  - amb-notes-2 lists my calls.
+  - The page builds from `scratchpad/r2a/page2/build_spec2.py` with mkpage.py, out to `r2a/page2/out`. The old `scratchpad/page/` is shared with demo-videos; don't build there.
+- Commits:
+  - 8ebf23de4: David's marks;
+  - 33c54c4fe: the round's sound list and clean_bed.py;
+  - de6b1832e: code, worker-built (DeepSeek, 1 round);
+  - 088716cdb: sounds;
+  - 12c0402d8: retune and evidence;
+  - bd953848a: spec;
+  - c7c09e88b: coordinator's QA fixes.
+- Sounds (4,158 of the round's 12k credits; log `art/audio/gen_ambient.r2.log.tsv`):
+  - real morning and afternoon bird beds, and six single-species songbirds;
+  - the fountain from its model (take 2);
+  - cafe, museum and library few-people and busy beds. The few-people takes came back near silent, so: the cafe uses round 1's cafe take; the museum and library layer their new events over a round 1 room tone;
+  - the light rain cleaned (hum notched, ticks softened, deeper EQ);
+  - the 200 Hz hum notched from every generated bed, the heavy rain and snow included.
+- Deleted: amb-rain, amb-crickets, amb-room-cafe, amb-room-museum, amb-birds-day, det-songbird-1/2.
+- Code:
+  - crowd beds by `useOthersIn(area)`;
+  - HQ and shop play the library, the Oracle temple plays the museum;
+  - `chorusGate` pauses the night insects; insects at 0.28 everywhere at night;
+  - sea-deep 0.33, wharf-pilings 0.25, birds-morning 0.4;
+  - rain x1.2 on the wharf and plaza (`RAIN_ENVS`).
+- Gates: tsc clean, eslint clean, vitest ambientRemix + audio 33 passed.
+- Loudness (ambience bus, LUFS):
+  - night clear: meadow -45.1, forest -44.2, ruins -41.9 (round 1 to round 2: -5.8, -4.1, -2.9 LU);
+  - day clear: -43.6 (forest) to -37.2 (wharf);
+  - rain over a clear day: +1.3 (wharf) to +3.9 (forest);
+  - cafe few -40.9, busy -35.6;
+  - piano: +3.6 LU outdoors, +5.7 indoors.
 - Evidence: `specs/evidence/ambient-remix/`:
-  - `clips/`: 43 mp4 with posters, rendered headless from the mix logic by `art/audio/render_all.sh [piano source]`;
-  - `compare/`: the rain and insects beds alone, at equal loudness;
-  - `envmap.png`, from `web/scripts/ambientMap.ts`;
-  - `clips.json`, with per-bus loudness.
-- Mix retune after the first renders: rain down, birds, forest and cafe up, sea and wharf down, `PIANO_LEVEL` 0.55. Ambience in game at the default sliders:
-
-| Clips | Ambience (LUFS) | Note |
-|---|---|---|
-| Day clear | -44.5 (forest) to -36.5 (wharf) | |
-| Night clear | -40.8 to -37.8 | |
-| Rain | 1 to 4 LU over clear | |
-
-- Piano over ambience: meadow +3.0 LU, house +5.8 LU, walk +7.3 LU (the walk's average includes the quiet cafe start and the forest).
-- **Review page up, awaiting David's marks:** https://claude.ai/artifact/T8sqqi7ETcHuwqvHz1wk2r ("Ambient Remix", 16 cards).
-  - The rain and insects redo cards come first after the map.
-  - Every clip card says it is boosted +10 dB for listening.
-  - Marks are stored in the `approvals` collection, read with `ArtifactData list approvals`.
-  - The page is built by `~/Developer/claudebrain-tools/review-page/mkpage.py` from the spec builder in this session's scratchpad (`page/build_spec.py`).
+  - 45 clips;
+  - 18 compare clips in `compare/` (built by `scratchpad/r2a/cmp.py`);
+  - `scenes.json` and `clips.json`, now tracked.
 
 ## David's decisions
 
@@ -140,11 +154,11 @@ Round 2 cap: 12k credits. Never repeat a generation call to retry.
 
 ## Next
 
-1. When the coordinator sends David's Suno piano file:
+1. Wait for David's round 2 marks (the coordinator relays them). Apply them, rerun `art/audio/render_all.sh` and `scratchpad/r2a/cmp.py`, then republish with build_spec2.py (new ids for redone cards, approved ids kept).
+2. When the coordinator sends David's Suno piano file:
    - master it into its slot with `python3 -I art/audio/master_piano.py <export> web/public/assets/audio/music/<block>.mp3`;
-   - add the file to `MUSIC_FILES` in `musicSchedule.ts`;
+   - add it to `MUSIC_FILES` in `musicSchedule.ts`;
    - re-render the piano clips and the walk-through with it.
-2. After David's marks: apply them (the coordinator relays them here verbatim), delete `amb-rain.ogg` once the new rain is approved, then rerun `art/audio/render_all.sh` and republish.
 
 ## Tools and gotchas
 
@@ -154,3 +168,8 @@ Round 2 cap: 12k credits. Never repeat a generation call to retry.
 - On 2026-12-04 another lane's `rm -rf .*` deleted this worktree once. Keep drafts in the scratchpad until they're committed.
 
 - Note (coordinator, 2026-12-04): the demo-videos lane overwrote scratchpad/page/out/files.json while sharing the scratchpad. Before any republish from page/out, regenerate files.json; ambient-remix.html, paths.json and the clips are untouched.
+- Round 2 sound pipeline: `gen_ambient.py --round 2 [--only ids]` generates (the cap is per round, on its own log); `--round 2 --finish` cleans with `clean_bed.py` (debuzz, decrackle, xfade), layers and masters (`FINISH_R2`). Raw takes are in `scratchpad/amb-raw`, the round 1 originals in `scratchpad/r2a/old`.
+- The ElevenLabs prompt limit is 450 characters. "Room tone" and "only a few people" prompts tend to come back near silent.
+- Filters on loop beds must run wrapped round (clean_bed.py and master.py do it now), or the seam jumps.
+- Rain margins are measured on total loudness: damping another bed in rain makes the margin smaller, not larger.
+- The review template refers to a `comments` capability it does not declare (the Artifact tool warns on publish). It comes from the template, not from this lane; it was left alone.
