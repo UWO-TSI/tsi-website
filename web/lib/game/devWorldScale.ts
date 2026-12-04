@@ -1,5 +1,6 @@
 /**
- * Dev only (lane character-run round 2): a prototype of a bigger world round a 2.0 m body, and a closer camera.
+ * The follow camera's preset for her body (CAM_PRESET: production once HER_BODY_DEFAULT is on), and the rest dev only
+ * (lane character-run round 2): a prototype of a bigger world round a 2.0 m body, and a closer camera.
  *   ?world=<f>  the world drawn f times bigger round the player (1.5, 1.75, 2.0)
  *   ?cam=<c>    the follow camera's distance, look-ahead and look height times c (1 = today, 0.7 = closer)
  *   ?pitch=<r>  the follow camera's default tilt in radians (today 0.60); the tilt band opens up to fit it
@@ -7,6 +8,8 @@
  * by 1/f instead, so ground, walls, doors, prompts and residents agree with no change to sampling. Production: 1 and 1.
  * Not scaled (a real rescale would): her speeds, jump and collision radius, fog, shadow and LOD distances.
  */
+import { playerBody } from "./character/herBody";
+
 const q = process.env.NODE_ENV !== "production" && typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
 const num = (k: string) => { const v = Number(q?.get(k)); return v > 0 ? v : 1; };
 /**
@@ -24,9 +27,16 @@ export const CAM_PRESETS = {
   a: { aim: 0.7, pitch: Math.atan2(7.4, 10.8), pitchMax: 0.82, cam: 1, zoom: [0.6, 1.6] },
   b: { aim: 1.05, pitch: 0.7, pitchMax: 0.95, cam: 0.75, zoom: [0.42, 2.0] },
   c: { aim: 1.05, pitch: 0.8, pitchMax: 1.05, cam: 0.56, zoom: [0.5, 2.6] },
+  /**
+   * David's pick (2026-12-04, the camera page): A, "a but very very slightly closer and angle it more forwards a lil
+   * bit": 5% closer, tilted 2.5 deg flatter so more of the ground ahead shows; the zoom band the same multiple of the
+   * (closer) distance, 7.5 to 19.9 m. Her body's camera (below), in production too once HER_BODY_DEFAULT is on.
+   */
+  her: { aim: 0.7, pitch: Math.atan2(7.4, 10.8) - (2.5 * Math.PI) / 180, pitchMax: 0.82, cam: 0.95, zoom: [0.6, 1.6] },
 } as const;
 const preset = q?.get("campreset");
-export const CAM_PRESET = preset && preset in CAM_PRESETS ? CAM_PRESETS[preset as keyof typeof CAM_PRESETS] : null;
+/** The follow camera's preset: dev ?campreset=, else her pick whenever the player is on her body (herBody.ts), else today's. */
+export const CAM_PRESET = preset && preset in CAM_PRESETS ? CAM_PRESETS[preset as keyof typeof CAM_PRESETS] : playerBody() ? CAM_PRESETS.her : null;
 export const DEV_WORLD = num("world");
 export const DEV_CAM = num("cam") * (CAM_PRESET?.cam ?? 1);
 /** ?pitch=<rad> (round 5): the follow camera's default tilt (today 0.60); null when not set. */

@@ -654,7 +654,7 @@ const camSet = k => ({
     { fish: { hold: 1100, shots: { waiting: [`cam-${k}-pier`, 900], reeling: [`cam-${k}-pier-reel`, 1500] } } }, { wait: 1500 }] },
   [`cam-${k}-cafe`]: { jpg: true, init: LOOK0, q: `body=girl&campreset=${k}&cafe=inside`, loose: true, steps: [{ wait: 6000 }, { keys: [["w", 700]] }, { wait: 1200 }, { shot: `cam-${k}-cafe` }] },
 });
-Object.assign(SESSIONS, camSet("a"), camSet("b"), camSet("c"));
+Object.assign(SESSIONS, camSet("a"), camSet("b"), camSet("c"), camSet("her")); // her: David's pick, A tweaked (her body's default)
 SESSIONS["r2-dash"].steps.splice(SESSIONS["r2-dash"].steps.findIndex(st => "traceOn" in st), 3,
   { eval: "window.__traceMs = 16" }, { traceOn: true }, { down: "d+Shift" }, { wait: 700 }, { keys: [["q", 80]] }, { wait: 450 }, { up: "d+Shift" }, { wait: 800 });
 
