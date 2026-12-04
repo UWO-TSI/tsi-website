@@ -10,8 +10,8 @@ function armRoot() {
   const hand = new THREE.Bone(); hand.name = "LeftHand"; hand.position.set(0, -0.3, 0);
   upper.add(lower); lower.add(hand); root.add(upper);
   // the dash's crescents (`trigger`), and the sprint's flipbook (the target's smear on her: fringes and the smear frame)
-  const mesh = () => root.children.filter(c => (c as THREE.Mesh).isMesh)[0] as THREE.Mesh;
-  const flip = () => root.children.filter(c => (c as THREE.Mesh).isMesh)[1] as THREE.Mesh;
+  const by = (attr: string) => root.children.find(c => (c as THREE.Mesh).isMesh && (c as THREE.Mesh).geometry.getAttribute(attr)) as THREE.Mesh;
+  const mesh = () => by("side"), flip = () => by("corner");
   const alphas = (m: THREE.Mesh) => {
     const a = m.geometry.getAttribute("color") as THREE.BufferAttribute;
     let max = 0;
