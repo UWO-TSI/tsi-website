@@ -85,6 +85,20 @@ The coordinator checks before anything goes on a page.
 
 ## David's decisions
 
+Page 2 marks (2026-12-04, relayed by the coordinator), verbatim:
+- dash-set-2, crouch, lock-camera: approved.
+- slide-2 (approve): "now add slight effects now to make slide look more convincable and juicy, like slight smoke dust behind"
+- strafe-2 (redo): "keep arms down and more relaxed"
+- Also approved on the movement lane's page 3: Raiden's walk at 1.8 m/s (walk-3). The movement lane is still changing
+  the jog (he wants it slower again).
+
+Coordinator's round 3 brief (2026-12-04): a soft smoke and dust trail behind her for the whole slide (light, low,
+drifting, fading over 0.6 to 1 s; thicker on dirt and sand, paler on stone, nothing on water; reuse juice.ts and the
+slide dust; "slight", juicy not heavy). Strafe arms hang near her sides with a small natural sway, elbows soft, no
+raised guard or cross-body swing; head level and forward; in strafeFix. Merge game/movement (a4e72361f+), re-derive
+the walk strafes and the back-walk from the approved walk (1.8 m/s on her dev body). Jog strafes wait for the slower
+jog: ask the coordinator for its commit. Cards slide-3, strafe-3; stills to the coordinator before republishing.
+
 Page 1 marks (2026-11-29, relayed by the coordinator), verbatim:
 - crouch: approved.
 - lock-camera: approved. The lag numbers, the Y key and the toggle stay as built (he didn't change them).
