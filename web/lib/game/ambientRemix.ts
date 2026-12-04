@@ -333,8 +333,8 @@ export const BEDS: readonly BedLayer[] = [
   { id: "sea-deep", src: src("amb-open-sea.ogg"), base: 0.33, envs: { sea: 1 }, bus: "outdoor" },
   { id: "shore-edge", src: src("amb-shore-1.ogg"), base: 0.6, field: "shore", bus: "outdoor" },
   { id: "shore-beach", src: src("amb-shore-2.ogg"), base: 0.75, envs: { beach: 1 }, bus: "outdoor" },
-  { id: "birds-morning", src: src("amb-birds-morning.ogg"), base: 0.4, envs: { meadow: 1, forest: 0.9, ruins: 0.7, plaza: 0.5, mountain: 0.4, beach: 0.2 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.25, snow: 0.5, fog: 0.6 }, bus: "outdoor" },
-  { id: "birds-afternoon", src: src("amb-birds-afternoon.ogg"), base: 0.4, envs: { meadow: 1, forest: 0.6, plaza: 0.6, beach: 0.2 }, curve: "AFTERNOON", season: "BIRDS", damp: { rain: 0.25, snow: 0.5 }, bus: "outdoor" },
+  { id: "birds-morning", src: src("amb-birds-morning.ogg"), base: 0.4, envs: { meadow: 1, forest: 0.9, ruins: 0.3, mountain: 0.4 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.25, snow: 0.5, fog: 0.6 }, bus: "outdoor" },
+  { id: "birds-afternoon", src: src("amb-birds-afternoon.ogg"), base: 0.4, envs: { meadow: 1, forest: 0.6 }, curve: "AFTERNOON", season: "BIRDS", damp: { rain: 0.25, snow: 0.5 }, bus: "outdoor" },
   { id: "insects-night", src: src("amb-insects-night.ogg"), base: 0.28, envs: { meadow: 1, forest: 1, plaza: 0.6, ruins: 0.7, mountain: 0.4, beach: 0.3 }, curve: "NIGHT", season: "INSECTS", damp: { rain: 0.2, snow: 0 }, pauses: true, bus: "outdoor" },
   { id: "forest-leaves", src: src("amb-forest-leaves.ogg"), base: 0.7, envs: { forest: 1, ruins: 0.5 }, weather: w => Math.min(1, 0.6 + 0.6 * w.wind), bus: "outdoor" },
   { id: "mountain-wind", src: src("amb-mountain-wind.ogg"), base: 0.5, envs: { mountain: 1 }, weather: w => Math.min(1, 0.7 + 0.5 * w.wind), bus: "outdoor" },
@@ -357,8 +357,11 @@ export const BEDS: readonly BedLayer[] = [
 
 /** The details (spec section 2, "Details"): short one-shots on their own random clocks. */
 export const DETAILS: readonly DetailLayer[] = [
-  { id: "gull", srcs: [src("det-gull-1.ogg"), src("det-gull-2.ogg")], gain: 0.35, every: [12, 35], envs: { wharf: 1, beach: 1, sea: 0.6 }, curve: "ACTIVITY", damp: { rain: 0.4 }, bus: "outdoor" },
-  { id: "songbird", srcs: ["robin", "blackbird", "wren", "greattit", "chaffinch", "thrush"].map(b => src(`det-songbird-${b}.ogg`)), gain: 0.3, every: [8, 24], envs: { meadow: 1, forest: 1, ruins: 0.6, plaza: 0.4 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.2, snow: 0.5 }, bus: "outdoor" },
+  { id: "gull", srcs: [1, 2, 3, 4, 5, 6].map(n => src(`det-gull-${n}.ogg`)), gain: 0.35, every: [12, 35], envs: { wharf: 1, beach: 1, sea: 0.6 }, curve: "ACTIVITY", damp: { rain: 0.4 }, bus: "outdoor" },
+  { id: "songbird", srcs: ["thrush-1", "thrush-2", "thrush-3", "robin-1", "robin-2", "robin-3", "wcsparrow-1", "wcsparrow-2", "songsparrow-1", "songsparrow-2", "junco-1", "junco-2", "chickadee-1", "towhee-1", "bellingham-1"].map(b => src(`det-song-${b}.ogg`)), gain: 0.3, every: [8, 24], envs: { meadow: 1, forest: 1 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.2, snow: 0.5 }, bus: "outdoor" },
+  { id: "finch", srcs: ["house-1", "house-2", "house-3", "house-4", "sparrow-1", "sparrow-2", "sparrow-3"].map(b => src(`det-finch-${b}.ogg`)), gain: 0.25, every: [6, 18], envs: { plaza: 1 }, curve: "ACTIVITY", season: "BIRDS", damp: { rain: 0.2, snow: 0.5 }, bus: "outdoor" },
+  { id: "farbird", srcs: [1, 2, 3, 4, 5, 6, 7, 8].map(n => src(`det-farbird-${n}.ogg`)), gain: 0.22, every: [16, 45], envs: { ruins: 1 }, curve: "DAWN", season: "BIRDS", damp: { rain: 0.2, snow: 0.5 }, bus: "outdoor" },
+  { id: "shorebird", srcs: ["killdeer-1", "killdeer-2", "oyster-1", "oyster-2", "oyster-3"].map(b => src(`det-shore-${b}.ogg`)), gain: 0.25, every: [15, 40], envs: { beach: 1, wharf: 0.3 }, curve: "ACTIVITY", damp: { rain: 0.4 }, bus: "outdoor" },
   { id: "owl", srcs: [src("det-owl-1.ogg"), src("det-owl-2.ogg")], gain: 0.28, every: [30, 80], envs: { forest: 1, ruins: 1, meadow: 0.3 }, curve: "NIGHT", damp: { rain: 0.3 }, bus: "outdoor" },
   { id: "frog", srcs: [src("det-frog-1.ogg"), src("det-frog-2.ogg")], gain: 0.3, every: [14, 40], envs: { meadow: 0.5, forest: 0.4, ruins: 0.3 }, curve: "NIGHT", season: "FROGS", bus: "outdoor" },
   { id: "wood-creak", srcs: [src("det-wood-creak-1.ogg"), src("det-wood-creak-2.ogg")], gain: 0.3, every: [7, 22], envs: { wharf: 1, house: 0.4 }, bus: "outdoor" },

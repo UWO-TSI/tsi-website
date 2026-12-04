@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import worldDoc from "@/data/world/world.json";
 import { setVillage, village } from "./villageMap";
@@ -168,5 +169,18 @@ describe("remixFrame", () => {
     let silent = false;
     for (let t = 0; t < 200; t += 0.25) if (night(t) === 0) silent = true;
     expect(silent).toBe(true);
+  });
+
+  it("places the recorded birds: songbirds in the meadow and forest, finches in the plaza, far birds in the ruins, shorebirds on the beach", () => {
+    const at = (spot: { x: number; z: number }) => remixFrame(input({ ...spot, hour: 9 })).details;
+    expect(at(DEMO_SPOTS.meadow).songbird).toBeGreaterThan(0);
+    expect(at(DEMO_SPOTS.forest).songbird).toBeGreaterThan(0);
+    expect(at(DEMO_SPOTS.plaza).finch).toBeGreaterThan(0);
+    expect(at(DEMO_SPOTS.plaza).songbird).toBe(0);
+    expect(at(DEMO_SPOTS.ruins).farbird).toBeGreaterThan(0);
+    expect(at(DEMO_SPOTS.ruins).songbird).toBeLessThan(at(DEMO_SPOTS.ruins).farbird);
+    expect(at(DEMO_SPOTS.beach).shorebird).toBeGreaterThan(0);
+    expect(at(DEMO_SPOTS.beach).gull).toBeGreaterThan(0);
+    for (const d of DETAILS) for (const s of d.srcs) expect(existsSync(join(__dirname, "../../public", s))).toBe(true);
   });
 });
