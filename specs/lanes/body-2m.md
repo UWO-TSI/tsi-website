@@ -53,9 +53,16 @@ Locks (use `/Users/DavidLiu/.claude/jobs/62203045/tmp/withlock.sh`):
 
 ## Status
 
-- **Page 6 round 5 (hands-5) in progress** (2026-12-04): Pickup and Forage only (`art/roblox/kit/HerTools.luau`, the
-  look keys). Shovel-4 and pickaxe-4 approved; every other card on page 6 is approved, so hands-5 is the last item
-  before the body is ready to push.
+- **Page 6 round 5 on review** (2026-12-04): same URL, https://claude.ai/artifact/WzzzMBZhZzmXTB9XhNr4sP (version 5;
+  `specs/evidence/body-2m/page-6/spec-r5.json` (untracked), sheets in `page-6/r5/` (`sheet-look.jpg`: the look pose
+  rendered from the clip file front, side, 3/4, before over after, a dashed line where her head points;
+  `sheet-game.jpg`: in game, before 3/4 then after 3/4, front, side; `sheet-hands-5.jpg` both stacked, the card's
+  image), clips `page/clips/pg65-Pickup-c`, `pg65-Forage-c`; card hands-5 first, then shovel-4, pickaxe-4 (now marked
+  approved), net-3, cast-2, tag-trophy-2, catch, after, tools carried as approved). Coordinator QA'd the stills and
+  passed hands-5 before publishing. Pickup and Forage only (`art/roblox/kit/HerTools.luau`, the look keys). Every other
+  card on page 6 is approved, so hands-5 is the last item before the body is ready to push.
+  - In game (shoot `head`, 1500 to 1900 / 1630 to 1960 ms after the act): Pickup mean 0.32 deg/s (max 5.1), Forage
+    mean 0.10 (max 0.2).
   - The palm lower and a little further out: `PALM` (0.3, -0.55, -2.0) -> (0.3, -0.9, -2.2) standing-root studs (world
     0.35 studs lower, about 12 cm; IK reaches it exactly).
   - The head aimed at it (`gaze(lean, at, ease)`): from the head's middle (`HEAD_C`, the Head joint's frame) to the
@@ -378,9 +385,11 @@ LandHeavy end neutral).
 
 ## Next
 
-1. Studio sync pending (Status above): when the coordinator says tethos-kit is back, sync HerTools, rebuild the 8 clips
-   in Her2m, save, report the version and hashes.
-2. Page 6 round 4 is on review: fold in its marks when relayed (cards shovel-4, pickaxe-4, hands-4).
+1. Studio sync pending for rounds 4 and 5 (Status above; this lane is first in the Studio queue): when the coordinator
+   says tethos-kit is back, sync HerTools (hash 445467596), rebuild the 8 clips in Her2m, compare the sums, save,
+   report the version and hashes.
+2. Page 6 round 5 is on review: fold in David's mark on hands-5 when relayed (the last card before the body is ready
+   to push).
 3. Then group 4, emotes (Cheer and Sad included), in a new `art/roblox/kit/HerEmotes.luau` merged into BodyAnims the
    way HerTools is (and wrapped in `local/export.sh`/`mods.sh`), smooth keys or curves, ending neutral where the
    catalogue says so; sync to Studio (ask the coordinator first), compare hashes and sums, save.
@@ -388,6 +397,15 @@ LandHeavy end neutral).
    player's dressing are creator-v2's.
 
 ## Tools and gotchas
+
+- Round 5: shoot sessions `pg65-Pickup|Forage-front|side|q` (one gather per view: the look lasts about half a second;
+  the q session films the clip and measures the head). Session option `clock: "YYYY-MM-DDTHH:MM"` runs the page's Date
+  from that time (an init script, `window.__dateOff`), and step `seek: kind` moves it an hour at a time until something
+  of that kind is out: **no flowers are out in December** (VillageLife rolls by the real date's season and hour; the
+  URL's `season=` doesn't reach it), so the forage shots run at 2026-11-29 13:00. Front view of a held find: put the
+  camera above the find (h 1.75, look 0.75), or the find covers her face. Head measuring and the before/after render
+  were scratch (`measure.mjs`: the head's world pitch, roll, yaw and its aim against the palm from her clip file;
+  a painter's render of her mesh with eyes drawn from the Head bone): rewrite from her-tool.mjs if needed.
 
 - Round 4: `run.sh` `cd`s into `web/`, so give it an absolute out-dir (a relative one lands under `web/specs/...`).
   Shoot sessions `pg64-dig|strike` (three taps queued just before each stance, then the put-away and a walk off) and
