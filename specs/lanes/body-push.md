@@ -13,7 +13,85 @@ coordinator re-runs the merges when they do. **Don't merge to main and don't fli
 
 ## Status
 
-- Started 2026-12-04.
+- Merged (one commit each, conflicts and resolutions in the messages): origin/main d0fc558de, game/creator-v2
+  38f9e5567, game/face-hair 0e5245e53, game/movement fcede429d then again d2ae64a73, game/movement-tech 0b79d97da.
+- Fixes after the merges: the strafe lock's directional clip restored in `ClipRig.animate` (lost in the movement-tech
+  merge), ReflectionScene's `ModelBody` without `walkSpeed`, the bigger boat's asset budget exception, the remote slide
+  spray test (movement-tech changed fx.ts without it).
+- The switch: `web/lib/game/character/herBody.ts` `HER_BODY_DEFAULT = false` (one line to flip), `playerBody()`,
+  `bodyUrl()`; ModelBody's `DEV_BODY` and wharf's bigger boat read it. Test `herBody.test.ts`.
+- Gates (2026-12-04): tsc clean; eslint clean on the changed files (one warning from main: `KeyPeek` unused in
+  app/lab/gui); full vitest alone 4004 tests, 10 failed before the fixes (strafe lock x2 from the merge, limbSmear x6
+  fixed by movement d2ae64a73, fx slide test, boat budget), those 4 files pass after (46); herBody.test 3 pass. Main's
+  3 RodAura failures are gone.
+- perf:check, v2 only, her body on (a temporary commit with the flag on and her GLB in web/public, reset after; run
+  under a load average of 12 to 13 with other lanes busy): v2 high median 7.10 ms (baseline 4.80, 2026-10-14), p95
+  9.6, CPU 6.3, draws 418 (359), tris 771k (757k); v2 lite 4.40 ms (2.90), draws 326 (289). FAILED against the
+  baseline and the budget (high 6.5 ms, lite 4 ms). Not attributed: the baseline is seven weeks old (main moved a lot)
+  and the machine was busy; the draw-call rise (+59 high, +37 lite) is the solid part (her 15 rigid parts, the hair
+  and their shadows, against the Puppet). Needs a baseline run of origin/main on a quiet machine before the switch.
+- Walkthrough with the flag on: `specs/evidence/body-push/` (sheets), `stills/`, `clips/` (640 px H.264).
+
+## At switch time (what must also be true)
+
+Blockers (B) must be done before the flag flips; follow-ups (F) can come after.
+
+1. (B) David's go. Then flip `HER_BODY_DEFAULT` to true.
+2. (B) The other lanes landed and re-merged here: face-hair (hats round 4), movement (page 4), movement-tech (page 3).
+   Re-run the five merges in the same order; the conflict notes in the merge commits say how each file was resolved.
+3. (B) Her clip file shipped: rebuild `art/characters/r15/out/r15_dl_girl_g15_h115_clips.glb` from the final merged
+   `studio/her` and `studio/creator` (README "Her clip file": retarget, then roblox-anim her at hip 2.95, creator at
+   2.93), then copy to `web/public/assets/characters/r15/` and `node scripts/pack-glbs.mjs` it. Today: 97 clips,
+   2.58 MB, packed 2.53 MB (0.88 MB brotli on the wire; meshopt barely shrinks it). `budget.ts` needs a category or an
+   exception for `characters/r15/` (the shipped-GLB budget test reads web/public). Only the girl build ships (everyone
+   gets her; the look has no body type).
+4. (B) Remote players: `RemoteAvatar` draws today's Puppet (`Character`), so everyone else sees you at 1.36 m while you
+   see yourself at 2.07 m. `ModelBody` is player-only (window hooks, the shared forage `palm`, `DEV_HELD`), so remotes
+   need a remote-safe ModelBody, the same clip set over the wire, and nameplate heights for her.
+5. (B) The camera (David's own condition with the body, row 346: "change the camera to be higher up"; body-2m phase 4,
+   not built): the follow camera still looks at feet + 0.7 (`IslandAtmosphere.tsx`), zoom 0.6 to 1.6, pitch up to
+   0.82, all sized for 1.36 m.
+6. (B) Clothes: HerDress draws skin, the painted face and the hair only. Tops, bottoms, one-pieces and shoes in the
+   look are not drawn on her, so members' bought clothes vanish from their body. face-hair's deletion and remodel of
+   the clothes has not started (it waits for hats page 3 approval); the old clothes are not deleted on any branch yet.
+   David decides: ship bare (clothes later) or wait for the remodel.
+7. (B, David to confirm) The applicant island keeps today's body (`playerBody()` returns null under
+   `/student/apply`): recruitment is live and its own surface.
+8. (F, David's call) Residents stay on today's Puppet at 1.36 m next to her 2.07 m (body-2m phase 7, not started).
+9. (F) Studio sync pending for 3 lanes (body-2m HerTools rounds 4 and 5, movement HerLoco and HerRaiden,
+   movement-tech MovementTech): the game reads the repo's clip file, so the switch doesn't wait on it, but Studio must
+   match before anyone edits clips there again.
+10. (F) The creator uses her (ReflectionScene follows `DEV_BODY`). Its option tiles still show today's heads
+    (creator-v2 known issue), and the wardrobe and fitting room previews (`CreatorStage`) draw today's body.
+11. (F) The tutorial and the arrival: the player is `PlayerAvatar` (her), Bram is today's body; the crossing and the
+    landing shots were framed by creator-v2 on her (see the walkthrough for what they look like with the flag on).
+12. (Done) The collision column: hers is 0.26 (`MODEL_BODY_RADIUS`, audit a10) against today's 0.2, applied with her
+    body in `PlayerAvatar`. Interior doors and seats: body-2m phase 6 (buildings) is a survey not yet done (F).
+13. (F) Her own speech bubble sits at today's height (`SpeechBubbles` uses `CHARACTER_HEIGHT` for you).
+14. (F) Dev hooks that run in production with her body: `?bodyheld=`, `?bodyleaf=`, `window.__body`, `__bodyClip`
+    (ModelBody), cheap but should be dev-gated.
+15. (F) Clips still stand-ins (retargeted from today's body): emotes, dances, legacy combat (body-2m groups 4, 5, 8).
+    The ruins (combat) and volleyball use her body through `PlayerAvatar` with those stand-ins.
+
+## Walkthrough bugs (flag on, dev, 2026-12-04)
+
+1. She wears nothing but skin in every scene (blocker 6): the look's tops, bottoms and shoes are not drawn on her; the
+   creator still offers those categories.
+2. The sprint and dash smear frame: `LimbSmear` hides her limbs and ghosts her torso, but the head and the HerDress hair
+   stay opaque, so for that frame a head of hair floats over the white streak (`sprint-zoom.jpg`, first frame). The
+   smear was built before she had hair (movement lane to judge).
+3. The smear's ghost torso material is a clone of HerDress's skin taken at construction; a later `setLook` changes the
+   skin colour but not the ghost, so the ghosted torso flashes the default skin (code reading; one frame a swap).
+4. Residents and Bram are 1.36 m beside her 2.07 m (cafe, HQ, the tutorial dock): she stands half again their height.
+5. The follow camera frames her small and far at spawn and in play (the camera is still today's: blocker 5).
+6. The arrival's landing shot (25 s) has a body filling the left third of the frame, the camera right behind a head on
+   the boat (`stills/arrival-crossing-25.jpg`); check the framing with creator-v2.
+7. Dash into the sprint: the trace shows the Walk clip for about 0.2 s at the dash press (Jog 3.2 m/s, then Walk at 2.1
+   to 1.6, then Run at 17.7); a stumble to look for in `clips/bp-dash-sprint.mp4`.
+8. Not a body bug: `/lab/interior?room=wharf` opens the oracle room (the lab's room list changed).
+Seen working: walk, Shift jog with RunStart and RunStopL/R, the strafe lock (StrafeL/R, StrafeJogR), the slide
+(SlideIn, Slide, SlideUp), the jump (Air), dig chain with the shovel, a full pier cast (cast, bite, reel, catch card),
+the reflection creator on her, the crossing on the bigger boat, the cafe and HQ interiors.
 
 ## David's decisions
 
@@ -21,15 +99,18 @@ coordinator re-runs the merges when they do. **Don't merge to main and don't fli
 
 ## Next
 
-1. Merge origin/main, game/creator-v2, game/face-hair, game/movement, game/movement-tech (in that order), one commit
-   each with a note of the conflicts and how they were resolved.
-2. Gates: tsc, eslint on changed files, full vitest alone, perf:check once on the default island with her body on.
-3. The switch behind one flag (off), and the list of what must be true at switch time (blockers and follow-ups).
-4. Headless walkthrough with the flag on; stills and short clips; the bug list.
-5. Report to the coordinator, update this file, stop.
+1. Done: reported to the coordinator. The coordinator re-runs the merges when the lanes land (the same order), then the
+   blockers above, a perf baseline of origin/main, and David's go.
 
 ## Tools and gotchas
 
 - Lane files read: `specs/lanes/body-2m.md` (phase 8), and in their worktrees face-hair, movement, movement-tech;
   creator-v2's from its branch.
-- Her GLBs (`art/characters/r15/out/r15_dl_*`) are gitignored and served by the dev-only `/api/lab/r15` route.
+- Her GLBs (`art/characters/r15/out/r15_dl_*`) are gitignored, served by the dev-only `/api/lab/r15` route; this
+  worktree's copies: the base GLB, FBX and walk cloned from movement-tech's `out/`, the clip file rebuilt here.
+- `ModelBody`'s dev default is still the boy build (`?body=girl` for her) while the flag is off; with it on, the girl.
+- perf: `specs/perf/measure-build.sh` rewrites every `process.env.NODE_ENV` in components/game and lib/game to
+  "development" and refuses dirty gated files, so a bench with her on needs the flag committed (a temporary commit,
+  reset after) and her GLB served from web/public (the dev route 404s in a production server).
+- Walkthrough sessions `bp-*` in `specs/evidence/character-run/shoot.mjs` (the movement, tool and fishing sessions
+  without `body=girl`, `flagOn()`); the arrival crossing is creator-v2's `crossing.mjs` without `body=girl`.

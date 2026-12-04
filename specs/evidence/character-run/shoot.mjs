@@ -602,6 +602,30 @@ for (const view of Object.keys(VIEW65)) Object.assign(SESSIONS, {
   [`pg65-Forage-${view}`]: gather65("Forage", view, 1800, 1630, 1960),
 });
 
+// Lane body-push: the walkthrough with the switch on (lib/game/character/herBody.ts HER_BODY_DEFAULT true, no ?body=),
+// as a player would see it: the movement, tool and fishing sessions above without their body=girl, renamed bp-*.
+const flagOn = (s, tag) => ({ ...s, q: s.q.replace(/(^|&)body=girl(?=&|$)/, "").replace(/^&/, ""),
+  steps: s.steps.map(st => st.clip ? { clip: `bp-${tag}` } : st.shot ? { shot: `bp-${tag}-${st.shot}` } : st) });
+const bpRoom = (tag, q, path) => ({ jpg: true, q, path, loose: true, steps: [{ wait: 6000 }, { shot: `bp-${tag}` }, { clip: `bp-${tag}` },
+  { keys: [["s", 900]] }, { wait: 800 }, { keys: [["d", 700]] }, { wait: 1200 }, { shot: `bp-${tag}-walk` }, { clip: null }] });
+Object.assign(SESSIONS, {
+  "bp-spawn": { jpg: true, q: "", steps: [{ wait: 3000 }, { shot: "bp-spawn" }, { hud: false },
+    { cam: { rel: true, dist: 3.4, off: 0.6, h: 1.7, look: 1.1 } }, { wait: 900 }, { shot: "bp-spawn-near" },
+    { cam: { rel: true, dist: 3.0, off: 0, h: 1.75, look: 1.6 } }, { wait: 900 }, { shot: "bp-spawn-face" }, { cam: null }, { hud: true },
+    { wait: 600 }, { shot: "bp-spawn-follow" }, { clip: "bp-spawn" }, { keys: [["w", 1600]] }, { keys: [["d", 900]] }, { wait: 1000 }, { clip: null }] },
+  "bp-walk": flagOn(mv5("walk-jog", [["a", 2200], ["a+Shift", 2400]]), "walk-jog"),
+  "bp-sprint": flagOn(SESSIONS["mv5-sprint"], "dash-sprint"),
+  "bp-slide": flagOn(SESSIONS["mt-sprintslide-s"], "slide"),
+  "bp-strafe": flagOn(SESSIONS["mt-strafe"], "strafe"),
+  "bp-jump": flagOn(SESSIONS["mv5-jump"], "jump"),
+  "bp-dig": flagOn(SESSIONS["pg64-dig"], "dig"),
+  "bp-fish": flagOn(SESSIONS["pg62-cast"], "fish"),
+  "bp-creator": bpRoom("creator", "choices=0", "/lab/creator"),
+  "bp-cafe": bpRoom("in-cafe", "cafe=inside"),
+  "bp-hq": bpRoom("in-hq", "hq=inside"),
+  "bp-wharf": bpRoom("in-wharf", "room=wharf", "/lab/interior"),
+});
+
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"] });
 for (const name of want) {
   const S = SESSIONS[name];
