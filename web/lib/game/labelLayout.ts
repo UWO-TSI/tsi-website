@@ -22,7 +22,7 @@
  */
 import * as THREE from "three";
 import { bendViewPoint } from "./worldProjection";
-import type { Occluder } from "./occluders";
+import { boxEntry, type Occluder } from "./occluders";
 
 /** Who keeps their place when two labels meet: the higher one. */
 export const LABEL_PRIORITY = { landmark: 0, resident: 1, player: 2, speech: 3, self: 4 } as const;
@@ -86,27 +86,12 @@ interface Entry {
 
 const point = new THREE.Vector3(), eye = new THREE.Vector3(), world = new THREE.Vector3();
 
-/** Whether the segment a→a+d (t in 0–1) passes through the occluder's box: the slab test, with no arrays. */
-function crosses(o: Occluder, ax: number, ay: number, az: number, dx: number, dy: number, dz: number): boolean {
-  let t0 = 0, t1 = 1;
-  // x
-  if (Math.abs(dx) < 1e-9) { if (ax < o.x - o.hx || ax > o.x + o.hx) return false; }
-  else { let u = (o.x - o.hx - ax) / dx, v = (o.x + o.hx - ax) / dx; if (u > v) { const w = u; u = v; v = w; } t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false; }
-  // y
-  if (Math.abs(dy) < 1e-9) { if (ay < o.y0 || ay > o.y1) return false; }
-  else { let u = (o.y0 - ay) / dy, v = (o.y1 - ay) / dy; if (u > v) { const w = u; u = v; v = w; } t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false; }
-  // z
-  if (Math.abs(dz) < 1e-9) { if (az < o.z - o.hz || az > o.z + o.hz) return false; }
-  else { let u = (o.z - o.hz - az) / dz, v = (o.z + o.hz - az) / dz; if (u > v) { const w = u; u = v; v = w; } t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false; }
-  return true;
-}
-
 /** Whether a building stands between the eye and the point, stopping SIGHT_PULL short of the point. */
 export function sightBlocked(e: THREE.Vector3Like, p: THREE.Vector3Like, occluders: readonly Occluder[]): boolean {
   const dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z, run = Math.hypot(dx, dy, dz);
   if (run <= SIGHT_PULL) return false;
   const k = (run - SIGHT_PULL) / run;
-  for (let i = 0; i < occluders.length; i++) if (crosses(occluders[i], e.x, e.y, e.z, dx * k, dy * k, dz * k)) return true;
+  for (let i = 0; i < occluders.length; i++) if (boxEntry(occluders[i], e.x, e.y, e.z, dx * k, dy * k, dz * k) >= 0) return true;
   return false;
 }
 
