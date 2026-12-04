@@ -29,6 +29,26 @@ His page 3 notes on movement (body-2m lane, 2026-11-28) still apply where the ta
 
 ## David's decisions (newest first)
 
+**Page 3 marks (2026-12-04, https://claude.ai/artifact/61g2z6ikj2yPcFrRJymCXw, relayed by the coordinator).**
+- walk-3 (approved: the walk at 1.8 m/s on her dev body stands), startstop-3, game-3, numbers-3, idle, jump-poses,
+  jump-stills, numbers-2, overlay-2: approved.
+- jog-3 (redo): "should still slow down a bit more"
+- jump-3 (redo): "allow jump to jump higher and float in the air air time more, the roll animation needs rework, jump while running is buggy"
+- roll-3 (redo): "needs to be completely remade properly look and research what normally human anatomy looks like dyuring jump roll and find reference videos to use"
+- sprint-3 (redo): "the blur is still not done right, i dont want you to recreate the blur at this point i want you to take the blurred white effect, isolate it and connect it to our model. so isolate and take the blur and place it ontop of our model"
+
+**Page 4 brief (coordinator, 2026-12-04).** Jog slower again (about 5.2 to 5.5 m/s, the clip at or below its natural
+rate, feet planted, thresholds consistent; commit early for movement-tech). Jump higher with more float (lower gravity
+near the peak or a short apex hover; numbers before and after; compare with the obby's step and ledge heights); fix the
+running jump (trace the clip state and sim mode through a running jump and landing). Roll remade from real references
+(parkour or safety shoulder roll: key poses and timings with links in this file; references only, nothing committed).
+Sprint blur: isolate the target's white smear (frames 10/11, 18/19 and the fringes) with alpha into a flipbook sprite
+sheet, played on camera-facing quads on her limbs at the swaps with the target's timing; replaces the procedural
+crescents for the sprint; keep limbSmear's API; credit hovark_ (row 348) in the spec and a credits note by the asset;
+commit only the isolated sheet. QA: 30 fps side-by-sides and strips; in-game jog, running jump, high jump, roll off the
+1.5 m ledge side on, sprint swap; stills to the coordinator before publishing "movement page 4" (new card ids, carrying
+the approved).
+
 **Page 2 marks (2026-11-29, relayed by the coordinator; marked after page 1 round 2, so they settle the gaits).**
 - raiden-run (redo): "raiden run slowed down should be jog and round 2 sprint should be the sprint speed, except round 2 sprint needs rework with the blur"
 - raiden-walk (redo): "raiden walk is good but make the cahracter chest and head a little less down"
