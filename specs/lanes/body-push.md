@@ -181,6 +181,14 @@ the reflection creator on her, the crossing on the bigger boat, the cafe and HQ 
 - origin/main moved during the round (another session fetched): 436f2e767 (moderation) merged in f337a5b30, no
   conflicts. Gates again at f337a5b30: tsc clean, eslint clean on the 72 changed files, full vitest alone 430 files,
   4091 passed, 0 failed.
+- The coordinator merged game/treasure to main first: origin/main 363bd3d33 merged in 11e33e605. Conflicts in
+  forageLift.ts (both added `hold`: treasure's float over the hole stays `hold`, her palm rest is now `rest`),
+  VillageLife.tsx (imports of both; the palm rest stays in the pickup branch, treasure's dig and strike branch as
+  is) and useWorldClips.ts (treasure's ACT_CLIP without dig and no swing on a dig click, inside netSwing). Gates at
+  11e33e605: full tsc clean, eslint clean on the 72 changed files, vitest on character, movement, peaceful, forage,
+  dig, the lab dig minigames, fx and fishing rig: 37 files, 492 passed. Not checked: her body (flag on) with
+  treasure's dig strokes (`tsi:act` Dig at a click rate) against ClipRig's Dig chain (DigAgain, DigEnd).
+- David's call via the coordinator: the face atlas fix and creator-v2's phone layout stay on for everyone (approved).
 - Perf, back to back on one machine, measurement builds, 3 runs each, median (load average at the run in brackets).
   main = origin/main 436f2e767; her = body-push f79f9f5c0 plus a temporary commit (flag on, `bodyUrl()` at
   `/assets/characters/r15/`, her packed clip GLB 2.53 MB in web/public), removed after (reset to f79f9f5c0, the GLB
