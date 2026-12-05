@@ -20,7 +20,7 @@ coordinator re-runs the merges when they do. **Don't merge to main and don't fli
   spray test (movement-tech changed fx.ts without it).
 - The switch: `web/lib/game/character/herBody.ts` `HER_BODY_DEFAULT = false` (one line to flip), `playerBody()`,
   `bodyUrl()`; ModelBody's `DEV_BODY` and wharf's bigger boat read it. Test `herBody.test.ts`.
-- Head after round 2: see the Round 2 section. Gates (2026-12-04): tsc clean; eslint clean on the changed files (one warning from main: `KeyPeek` unused in
+- Head after round 4: see the Round 4 section (ready to merge with the flag off). Head after round 2: see the Round 2 section. Gates (2026-12-04): tsc clean; eslint clean on the changed files (one warning from main: `KeyPeek` unused in
   app/lab/gui); full vitest alone 4004 tests, 10 failed before the fixes (strafe lock x2 from the merge, limbSmear x6
   fixed by movement d2ae64a73, fx slide test, boat budget), those 4 files pass after (46); herBody.test 3 pass. Main's
   3 RodAura failures are gone.
@@ -175,7 +175,31 @@ the reflection creator on her, the crossing on the bigger boat, the cafe and HQ 
     40dvh so two rows of tiles show). Coordinator to confirm.
   - Assets: no new fetch for today's body (boat.glb, leaf-glider-b.glb, sprint-smear.png, slide-scrape.ogg and her
     GLB load only with her body; SFX load on first play). Bundle: her modules (ModelBody, limbSmear, herDress,
-    herHair, herFace) are static imports, so they ship to everyone (see the perf table for the size).
+    herHair, herFace) are static imports and ship to everyone, but no growth shows: all client JS of the measurement
+    build, main 436f2e767 22.98 MB (7.50 MB gzip), body-push merged f337a5b30 22.86 MB (7.45 MB), pre-merge with the
+    flag on 23.19 MB (7.59 MB); build-to-build noise is larger than the difference.
+- origin/main moved during the round (another session fetched): 436f2e767 (moderation) merged in f337a5b30, no
+  conflicts. Gates again at f337a5b30: tsc clean, eslint clean on the 72 changed files, full vitest alone 430 files,
+  4091 passed, 0 failed.
+- Perf, back to back on one machine, measurement builds, 3 runs each, median (load average at the run in brackets).
+  main = origin/main 436f2e767; her = body-push f79f9f5c0 plus a temporary commit (flag on, `bodyUrl()` at
+  `/assets/characters/r15/`, her packed clip GLB 2.53 MB in web/public), removed after (reset to f79f9f5c0, the GLB
+  gone from web/public, web/.next deleted). Every run under `timeout`.
+
+  | Scene | Tier | Frame ms main / her | p95 ms | CPU ms | Draw calls | Triangles |
+  |---|---|---|---|---|---|---|
+  | v2 (24 bots) | high | 6.00 / 7.60 (+27%) | 8.5 / 10.1 | 5.3 / 6.7 | 386 / 682 (+77%) | 764k / 900k |
+  | v2 (24 bots) | lite | 3.60 / 4.90 (+36%) | 6.0 / 7.4 | 3.3 / 4.5 | 306 / 546 (+78%) | 573k / 687k |
+  | cafe | high | 1.50 / 1.90 | 3.6 / 4.1 | 1.0 / 1.4 | 141 / 193 (+37%) | 72k / 89k |
+  | cafe | lite | 1.30 / 1.40 | 3.0 / 3.4 | 0.9 / 1.1 | 109 / 161 (+48%) | 70k / 87k |
+  | ruins-summoner | high | 3.50 / 3.50 | 5.0 / 5.1 | 2.8 / 2.8 | 315 / 341 (+8%) | 236k / 231k |
+  | ruins-summoner | lite | 2.10 / 2.10 | 3.7 / 3.7 | 1.6 / 1.7 | 161 / 171 (+6%) | 170k / 165k |
+
+  Loads: main v2 4.8, cafe and ruins 6.4 to 7.2; her v2 5.0 to 5.1, cafe and ruins 5.4 to 6.1. Spread 0 to 23%.
+  Budget (budget.ts SCENE_BUDGET): her v2 high 7.60 and lite 4.90 are over (6.5 and 4 ms); main passes. The cost is
+  the draws: v2 has 24 bots and round 2 draws remotes on her body (her 15 rigid parts, hair and their shadows per
+  body), +296 draws high. The player alone is the ruins row (+26 draws, no frame change). Before the switch: batch or
+  merge her parts (one skinned mesh, or instanced parts) or LOD remotes on her body; the switch fails perf:check as is.
 
 ## David's decisions
 
@@ -186,8 +210,9 @@ the reflection creator on her, the crossing on the bigger boat, the cafe and HQ 
 
 ## Next
 
-1. The coordinator merges game/body-push to main (flag off). Then the remaining switch blockers: her clip file
-   shipped (budget category for `characters/r15/`), clothes (on hold), the applicant island, David's go.
+1. The coordinator merges game/body-push to main (flag off). Then the remaining switch blockers: her body's draw
+   calls (Round 4 perf: over budget on v2 with 24 remotes on her), her clip file shipped (budget category for
+   `characters/r15/`), clothes (on hold), the applicant island, David's go.
 
 ## Tools and gotchas
 
@@ -195,6 +220,11 @@ the reflection creator on her, the crossing on the bigger boat, the cafe and HQ 
   `withlock.sh devserver`); `crossing-r2.mjs` samples the crossing's wharf shot; shoot.mjs sessions `r2-bots`,
   `r2-dash`, `cam-{a,b,c}-{spawn,plaza,pier,cafe}` and a `log` step. A signed-out load rolls a random look: seed
   `tsi.look.v1` = "{}" (the default look) to compare shots. The `keys` step lets go of every key between presses.
+- perf runs (round 4): `SKIP_BUILD=1 KEEP_BUILD=1 SCENES=v2 RUNS=3 TOLERANCE=10 withlock.sh devserver timeout 480 node
+  ../specs/perf/perf-check.mjs` after `withlock.sh heavy sh specs/perf/measure-build.sh` (TOLERANCE=10 skips the
+  re-runs against the old baseline.json; compare against a main build made the same way). Kill a leftover server by
+  `lsof -ti tcp:3158` if a timeout fires. `git checkout origin/main` uses the shared remote refs: fetch first, they
+  can move under you.
 - perf with her body: `bodyUrl()` takes the dev route under the measurement build (it rewrites NODE_ENV); point it at
   the public path in the temporary commit too, or the bench waits forever.
 
