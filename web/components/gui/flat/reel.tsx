@@ -12,6 +12,7 @@
  *   PowerMeter  the cast's meter with its gold tip zone, standing up or `horizontal` (`fillRef` scaleY / scaleX, `readoutRef`, `data-tip`);
  *   StatusChip  a white pill with an icon: plain, `wait` (a gentle bob), `gold` (a max cast), `alert` (the hook, the
  *               big moment: black, springs in and tugs until you strike);
+ *               `tap` (keep clicking: the icon presses fast, a dig under way, treasure round 7);
  *   CatchCard   the catch on its white stage, edged in its rarity (divine holographic), developing from a silhouette;
  *               a rare one's edge flares as it develops.
  * And the bursts thrown from a point: `sparkBurst` (the catch's sparks), `splash` (the fight's droplets) and
@@ -88,7 +89,7 @@ export function PowerMeter({ meterRef, fillRef, readoutRef, zone, hint, value = 
   </div>;
 }
 
-export type ChipTone = "plain" | "wait" | "gold" | "alert";
+export type ChipTone = "plain" | "wait" | "gold" | "alert" | "tap";
 export function StatusChip({ icon, tone = "plain", children }: { icon?: ReactNode; tone?: ChipTone; children: ReactNode }) {
   return <div className={r.chip} data-tone={tone} role="status">
     {icon && <span className={r.chipIcon} aria-hidden>{icon}</span>}

@@ -53,7 +53,8 @@ export function resetForageWorld() { drops.clear(); holes.length = 0; publish();
 
 // ── Dug holes, filling back in ──────────────────────────────────────────────
 /** A hole dug at a find: where, and the world second the spade went in. It fills back in over HOLE_FILL seconds. */
-export interface Hole { id: string; x: number; y: number; z: number; t0: number }
+/** `soil`: dug in dirt (the pit takes its colour), else sand. `grown`: how far its pit opened (lib/game/digBar.ts digGrowth). */
+export interface Hole { id: string; x: number; y: number; z: number; t0: number; soil?: boolean; grown?: number }
 /** Seconds a dug hole takes to fill back in (its decal steps through the pack's 8 frames: fresh, then filling). */
 export const HOLE_FILL = 90;
 /** Its last share fades out, so the patch never pops away. */

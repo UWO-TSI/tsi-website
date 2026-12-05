@@ -25,12 +25,13 @@ import { SEAT_CLIPS, isLoop, type CharacterMotion, type ClipName } from "@/lib/g
  *     tsi:fish-escaped {hooked}   → Sad
  *     tsi:fish-end                → the bobber comes home and the cast is over
  *   tsi:peaceful-act → the target's own clip (a tree's Shake, a Pickup off the ground, a rock's Strike), else Net at a
- *     bug, Dig at a shovel find, otherwise Forage; the net takes its two swings in turn (Net across, NetDown from overhead);
+ *     bug, otherwise Forage; a dig's spade strokes come as tsi:act (VillageLife, quicker the faster you click); on her
+ *     body the net takes its two swings in turn (Net across, NetDown from overhead);
  *   tsi:flower-pick → Forage; tsi:critter-catch → Net
- *   tsi:act {clip, at?} → that clip, turned to face `at` (the workbench's Craft, the bottle's Pickup)
+ *   tsi:act {clip, at?, rate?} → that clip at `rate`, turned to face `at` (the workbench's Craft, the bottle's Pickup, a dig's stroke)
  *   tsi:emote {clip} → any catalogue clip as a one-shot (the emote wheel, study, admin tools); over the upper body while seated
  */
-const ACT_CLIP = { bug: "Net", dig: "Dig", mine: "Strike", forage: "Forage" } as const;
+const ACT_CLIP = { bug: "Net", mine: "Strike", forage: "Forage" } as const;
 /** The net's two swings, taken in turn (lane body-2m page 6 round 3): the sweep across (Net), then the swing down from overhead (NetDown). Both share one length and contact, so the world's timing holds for either. */
 let netTurn = 0;
 /** Her body (herBody.ts): the trophy raise, the net's second swing and the lean into a losing reel are her clips; today's body keeps its own. */
@@ -111,14 +112,15 @@ export function useWorldClips(motion: RefObject<CharacterMotion>, face: (x: numb
       "tsi:peaceful-act": () => {
         const t = getPeacefulTarget();
         if (t?.at) face(t.at[0], t.at[1]);
-        set({ play: netSwing(t?.clip ?? ACT_CLIP[t?.kind ?? "forage"]) });
+        // A dig's strokes are the dig's own (VillageLife, tsi:act): a click restarts no swing.
+        if (t?.kind !== "dig") set({ play: netSwing(t?.clip ?? ACT_CLIP[t?.kind ?? "forage"]) });
       },
       "tsi:flower-pick": () => set({ play: "Forage" }),
       "tsi:act": e => {
-        const d = (e as CustomEvent<{ clip: ClipName; at?: [number, number] }>).detail;
+        const d = (e as CustomEvent<{ clip: ClipName; at?: [number, number]; rate?: number }>).detail;
         if (!d?.clip || !CLIP_BY_NAME.has(d.clip)) return;
         if (d.at) face(d.at[0], d.at[1]);
-        set({ play: d.clip });
+        set({ play: d.clip, playRate: d.rate });
       },
       "tsi:critter-catch": () => set({ play: netSwing("Net") }),
       // Seated (a bench, the ground, the campfire's rings), a one-shot plays over the upper body, as a remote shows it.
