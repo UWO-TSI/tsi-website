@@ -22,12 +22,12 @@ import { SEAT_CLIPS, isLoop, type CharacterMotion, type ClipName } from "@/lib/g
  *     tsi:fish-escaped {hooked}   → Sad
  *     tsi:fish-end                → the bobber comes home and the cast is over
  *   tsi:peaceful-act → the target's own clip (a tree's Shake, a Pickup off the ground, a rock's Strike), else Net at a
- *     bug, Dig at a shovel find, otherwise Forage;
+ *     bug, otherwise Forage; a dig's spade strokes come as tsi:act (VillageLife, quicker the faster you click);
  *   tsi:flower-pick → Forage; tsi:critter-catch → Net
- *   tsi:act {clip, at?} → that clip, turned to face `at` (the workbench's Craft, the bottle's Pickup)
+ *   tsi:act {clip, at?, rate?} → that clip at `rate`, turned to face `at` (the workbench's Craft, the bottle's Pickup, a dig's stroke)
  *   tsi:emote {clip} → any catalogue clip as a one-shot (the emote wheel, study, admin tools); over the upper body while seated
  */
-const ACT_CLIP = { bug: "Net", dig: "Dig", mine: "Strike", forage: "Forage" } as const;
+const ACT_CLIP = { bug: "Net", mine: "Strike", forage: "Forage" } as const;
 /** The held poses a cast leaves you in; the cast's end lets them go. */
 const FISHING_POSES = new Set<ClipName>(["CastWindup", "FishHold", "Reel", "HoldUp"]);
 /** How long the turn to the camera takes when you show off a catch (s). */
@@ -92,14 +92,15 @@ export function useWorldClips(motion: RefObject<CharacterMotion>, face: (x: numb
       "tsi:peaceful-act": () => {
         const t = getPeacefulTarget();
         if (t?.at) face(t.at[0], t.at[1]);
-        set({ play: t?.clip ?? ACT_CLIP[t?.kind ?? "forage"] });
+        // A dig's strokes are the dig's own (VillageLife, tsi:act): a click restarts no swing.
+        if (t?.kind !== "dig") set({ play: t?.clip ?? ACT_CLIP[t?.kind ?? "forage"] });
       },
       "tsi:flower-pick": () => set({ play: "Forage" }),
       "tsi:act": e => {
-        const d = (e as CustomEvent<{ clip: ClipName; at?: [number, number] }>).detail;
+        const d = (e as CustomEvent<{ clip: ClipName; at?: [number, number]; rate?: number }>).detail;
         if (!d?.clip || !CLIP_BY_NAME.has(d.clip)) return;
         if (d.at) face(d.at[0], d.at[1]);
-        set({ play: d.clip });
+        set({ play: d.clip, playRate: d.rate });
       },
       "tsi:critter-catch": () => set({ play: "Net" }),
       // Seated (a bench, the ground, the campfire's rings), a one-shot plays over the upper body, as a remote shows it.

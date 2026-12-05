@@ -33,4 +33,12 @@ describe("taking a thing into a hand", () => {
       expect(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)).toBeLessThan(0.25);
     }
   });
+  it("floats at the top of its rise for its hold, to be seen, then goes to the hand", () => {
+    const dug: Lift = { ...lift, rise: 250, riseBy: 0.85, hold: 600 }, o = out();
+    liftPose(dug, 1000 + 550, o);
+    expect(o).toMatchObject({ x: 1, z: 2, scale: 1 }); expect(o.y).toBeGreaterThan(0.9); expect(o.y).toBeLessThan(0.95);
+    expect(liftPose(dug, 1000 + 250, o)).toBe(true); expect(o.y).toBeCloseTo(0.85, 6);
+    expect(liftPose(dug, 1000 + 849.9, o)).toBe(true); expect(o.y).toBeCloseTo(0.85, 3);
+    expect(liftPose(dug, 1000 + 850 + LIFT.ms, o)).toBe(false);
+  });
 });

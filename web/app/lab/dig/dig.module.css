@@ -1,0 +1,80 @@
+/* /lab/dig: the playable dig minigames (treasure lane, round 5). Dev only, nothing here ships.
+   The soil colours are lab-only: if David picks a pitch, its build adds them to the themes as --ui-soil-* tokens first
+   (design bible, UI "How it's built" 1) and the dig square becomes a kit piece shown in /lab/gui. */
+.page {
+  --dig-turf: #9cc47a; --dig-turf-2: #86b066; /* world */
+  --dig-sand: #ecd7a6; --dig-sand-2: #dcc38e; /* world */
+  --dig-earth: #b58a5c; --dig-earth-2: #9c7448; /* world */
+  --dig-clay: #85593b; --dig-clay-2: #6f4a30; /* world */
+  --dig-sky: #d7ecf6; --dig-grass: #a9cf86; --dig-shore: #eedcae; /* world */
+  position: fixed; inset: 0; overflow: hidden; background: var(--ui-bg); color: var(--ui-ink); font-family: var(--gui-font);
+  user-select: none; -webkit-user-select: none;
+}
+/* The world behind, a stand-in: sky, grass, the shore and a scuff of turned ground. */
+.world { position: absolute; inset: 0; background:
+  radial-gradient(ellipse 18% 6% at 50% 40%, var(--dig-clay-2) 0 60%, transparent 62%),
+  linear-gradient(to bottom, var(--dig-sky) 0 18%, var(--dig-grass) 18% 42%, var(--dig-shore) 42% 100%); filter: blur(3px) saturate(0.9); transform: scale(1.04); }
+
+/* The lab's own controls (not game UI). */
+.labBar { position: absolute; left: 10px; top: 10px; z-index: 5; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font: 600 12px/1 var(--gui-font); }
+.labBar button, .labBar select { font: inherit; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--ui-line); background: var(--ui-card); color: var(--ui-ink); cursor: pointer; }
+.labBar button[data-on="true"] { background: var(--ui-ink); color: var(--ui-card); }
+.labTag { padding: 4px 8px; border-radius: 6px; background: var(--ui-ink); color: var(--ui-card); text-transform: uppercase; letter-spacing: 0.06em; font-size: 10px; }
+
+/* A click anywhere counts (the bar, the cuts). */
+.catcher { position: absolute; inset: 0; touch-action: manipulation; }
+.dock { position: absolute; left: 0; right: 0; bottom: 22px; display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; }
+.dock > * { pointer-events: auto; }
+.panel { display: grid; gap: 12px; grid-template-columns: 260px 240px; width: 560px; align-items: start; }
+.side { display: grid; gap: 12px; align-content: start; }
+.square { width: 260px; height: 260px; border-radius: 12px; overflow: hidden; display: block; image-rendering: pixelated; }
+.label { font: 700 11px/1 var(--gui-font); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ui-ink-2); margin-bottom: 6px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row .label { margin: 0; }
+.hint { font-size: 13px; color: var(--ui-ink-2); }
+.hint > span { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.touch { display: none !important; }
+
+/* Loop A: the brush's ring follows the pointer over the canvas. */
+.brushBox { position: relative; width: 260px; height: 260px; cursor: none; }
+.brushCursor { position: absolute; left: 0; top: 0; width: calc(var(--r) * 2); aspect-ratio: 1; margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 999px;
+  border: 1.5px solid var(--ui-card); background: rgb(var(--ui-shade) / 0.08); pointer-events: none; }
+
+/* The sweeper's tools: two round buttons, the live one dark. */
+.tools { display: flex; gap: 10px; }
+.tool { display: grid; justify-items: center; gap: 4px; font: 700 11px/1 var(--gui-font); color: var(--ui-ink-2); background: none; border: 0; padding: 0; cursor: pointer; }
+.toolFace { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: var(--ui-panel); color: var(--ui-ink); transition: transform 200ms; }
+.tool:hover .toolFace { transform: translateY(-1px); }
+.tool[data-on="true"] .toolFace { background: var(--ui-ink); color: var(--ui-card); }
+.tool[data-on="true"] { color: var(--ui-ink); }
+.glint { fill: none; stroke: var(--ui-rarity-epic); stroke-width: 0.9; stroke-dasharray: 2 2; animation: glint 1.2s ease-in-out infinite; }
+.brushing { fill: var(--dig-sand); animation: brushing 0.6s linear forwards; }
+@keyframes glint { 50% { opacity: 0.35; } }
+@keyframes brushing { from { opacity: 0.9; } to { opacity: 0; } }
+
+/* Pips: the sweeper's pieces, the cuts' brush beats. */
+.pips { display: flex; gap: 5px; flex-wrap: wrap; }
+.pip { width: 12px; height: 12px; border-radius: 999px; background: var(--ui-ink); transition: background 200ms; }
+.pip[data-used="true"] { background: var(--ui-well); }
+
+/* The condition: a small pill, its dot coloured by how careful you've been. */
+.condition { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: var(--ui-panel); font: 700 12px/1 var(--gui-font); }
+.condition::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--dot); }
+.condition[data-c="pristine"] { --dot: var(--ui-rarity-legendary); }
+.condition[data-c="fine"] { --dot: var(--ui-rarity-uncommon); }
+.condition[data-c="chipped"] { --dot: var(--ui-rarity-common); }
+
+/* The result: the catch card over the world. */
+.cardSlot { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(var(--ui-shade) / 0.12); }
+
+/* A phone: the dig panel is a bottom sheet, the square most of its width. */
+@media (max-width: 600px) {
+  .dock { left: 12px; right: 12px; bottom: 16px; }
+  .panel { width: 100%; grid-template-columns: 1fr; justify-items: stretch; box-sizing: border-box; }
+  .square, .brushBox { width: 100%; height: auto; aspect-ratio: 1; }
+  .brushBox .square { height: 100%; }
+  .desk { display: none !important; }
+  .touch { display: flex !important; }
+  .cardSlot { align-items: end; padding: 0 12px 24px; }
+  .cardSlot > * { width: 100%; }
+}
