@@ -101,6 +101,22 @@ So:
 
 ## David's decisions
 
+### Round 4 marks (2026-12-05, relayed by the coordinator)
+
+Approved: amb-beach-4, amb-birds-4, amb-forest-4, amb-meadow-4, amb-notes-4, amb-rain-4.
+
+Redo:
+- amb-plaza-4: "water is still too loud, half what we have". Cut the fountain bed by 6 dB at every distance, keeping the falloff shape.
+- amb-interiors-4: "house doesnt have ambient sounds, keep cafe and important buildings, no buzz or hum sound effect in museum, just do a lighter version of the 8 player. I want you to show me the actual sound levels now in game"
+  - The house gets no ambient bed. It keeps the faint rain only (confirm the rain keeps).
+  - The cafe and the important buildings (museum, HQ library, the shop and temple as mapped) keep theirs.
+  - The museum: remove the buzz or hum from its beds (notch or replace). Its bed becomes a lighter version of the busy 8-player bed (the busy take turned down and thinned) instead of today's few-people bed. Measure the hum before and after.
+- amb-loops-4: "show me actual noise level after".
+
+"Show me the actual sound levels in game": every clip this round plays at the real in-game level, with no +10 dB listening boost. A card with a table of the real in-game loudness (LUFS at the default sliders: master 0.7, ambience 0.6, music 0.55) for every place, interior and loop: day, night, rain, and few/busy where it applies. Say plainly the clips are at true game level, so David may need his volume up. If a short in-game capture through the real audio graph is feasible (headless, from the game's own output), one per interior.
+
+Round 5 rules: credits only if needed (cap 1k), no audio on David's machine, commit after each step, keep the two-row clip layout. Send the coordinator the numbers before republishing at the same URL with -5 ids, the approved cards carried.
+
 ### Round 3 marks (2026-12-04, relayed by the coordinator)
 
 Approved: amb-ruins-3, amb-sea-3, amb-wharf-3, amb-notes-3.
