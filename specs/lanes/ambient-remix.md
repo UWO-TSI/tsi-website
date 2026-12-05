@@ -72,32 +72,25 @@ So:
 
 ## Status
 
-- **Round 4 published, awaiting David's marks:** https://claude.ai/artifact/T8sqqi7ETcHuwqvHz1wk2r (version 11, 18 cards).
-  - New: amb-beach-4, amb-plaza-4, amb-interiors-4, amb-loops-4 (the interiors split in two), amb-rain-4 (rain-over-clear table), amb-birds-4 (gull table plus credits), amb-forest-4, amb-meadow-4, amb-notes-4 (replaces amb-notes-3).
-  - Carried with their ids: amb-ruins-3, amb-sea-3, amb-wharf-3, amb-map, amb-insects-2, amb-mountain, amb-weather, amb-piano, amb-walk.
-  - The page builds from `scratchpad/r4/page4/build_spec4.py`, which runs mkpage.py and patches in the coordinator's two-row `.vids` grid; out to `r4/page4/out`. Published in three batches (`r4/page4/fm_{a,b,c}.json`).
-- Commits (round 4):
-  - 29d9a5277: marks;
-  - da4b0cd3f: crowd beds level-matched;
-  - 2924bd5fe: levels, beach gulls, renders;
-  - 81a065037: compare clips;
-  - da8e0af2a: the four 57 s beds to 68 s;
-  - 494f760f2: re-renders;
-  - d7355f436: the first-frame bus fix, the indoor rain, the spec.
-- What round 4 did:
-  - **Gulls:** hum gated out and the whine notched. The low band between calls is 8 to 24 dB lower per cut.
-  - **Rain:** round 2's light rain again at base 0.32 (-3 dB), heavy rain at 0.65 (+1.5 dB).
-    - Light rain over clear: -1.9 (beach by day, where it damps the gulls) to +4.3 LU (plaza at night), mostly 0 to 2.
-    - Heavy rain over clear: +3.5 to +9.6 LU (beach by day +0.3).
-  - **Beach gulls:** their own detail at gain 0.9, every 2 to 6 s. Their loudest moments stand 20 dB over the waves (round 3: 7.7).
-  - **Fountain:** full within 5 m, -6 dB at 11 m, -12.6 dB at 16 m, silent at 30 m (r0 5, r1 30, power 2.5). Plaza scenes stand 11 m away; two new scenes sit at 5 m and 16 m.
-  - **Interiors:**
-    - Only the rain comes through (`heardIndoors`), on the interior bus at gain 0.5 under a 1.2 kHz low-pass: 16 LU under the house's room tone. At 0.18 and 700 Hz it was 28 LU under, which is inaudible.
-    - The "water at the start" was the buses easing from their outdoor defaults on the first frame, in game too. audio.ts now sets them outright on the first frame (`remixPrimed`, test in audio.music.test.ts), and render_remix.py starts its one-poles at frame 0.
-    - Crowd beds run 67.5 to 86 s with clean seams. The cafe clinks are ducked 10 dB (the loudest moment in the few bed is +17 dB over its median; round 3: +26).
-  - ElevenLabs: 1,980 of the round's 2k credits (`gen_ambient.r4.log.tsv`).
-- Gates: vitest on audio.music, audio and ambientRemix, 56 passed; tsc clean; eslint clean on the 4 TS files.
-- Coordinator QA passed on round 3. The coordinator spot-checked licences 745273, 818829 and 616969: CC0.
+- **Round 5 published, awaiting David's marks:** https://claude.ai/artifact/T8sqqi7ETcHuwqvHz1wk2r (version 15, 19 cards).
+  - New: amb-levels-5 (the in-game loudness table), amb-plaza-5, amb-interiors-5, amb-loops-5.
+  - Carried with their ids: amb-beach-4, amb-rain-4, amb-birds-4, amb-forest-4, amb-meadow-4, amb-notes-4, amb-ruins-3, amb-sea-3, amb-wharf-3, amb-map, amb-insects-2, amb-mountain, amb-weather, amb-piano, amb-walk.
+  - The page builds from `scratchpad/r5/page5/build_spec5.py` (mkpage.py plus the two-row grid patch), out to `r5/page5/out`. It reads the loop levels from `r5/cmp5.jsonl` (written by `r5/cmp5.py`) and the heavy-rain levels from `r4/heavy/measure`. Uploaded in batches of 40; one hit the SSL error and went through as two batches of 20.
+- Commits (round 5):
+  - 2cafecc82: marks;
+  - 51982b411: fountain halved, no house bed, museum buzz, MONITOR_DB 0;
+  - fef2589b7: game-level renders and museum few at 0.45;
+  - 4a6dab3ae: spec.
+- What round 5 did:
+  - **Fountain:** base 0.25. Alone in game: -45.5 LUFS within 5 m, -51.5 at 11 m, -58.1 at 16 m.
+  - **House:** no bed and no wood creak. Light rain alone is -56 LUFS; with no rain it is silent. amb-room-house.ogg is deleted.
+  - **Museum:** the few bed's 50 Hz-harmonic buzz (+22 to +24 dB lines) is gone. The few bed is now the busy bed thinned, at base 0.45 (6.2 LU under busy). The busy bed gets a 60 Hz high-pass and a 6.6 kHz notch. No line over +6 dB now.
+  - **Levels:** every clip renders at game level (`render_remix.py` MONITOR_DB 0); the in-game table is on the page.
+  - No ElevenLabs credits used.
+- Open:
+  - With the house silent, the piano now plays over silence there; the approved "+6 LU indoors" margin no longer applies.
+  - A capture from the running game's audio graph was not done: it needs a dev-only recording tap and a headless walk into each room.
+- Gates: vitest on ambientRemix, audio.music and audioFiles, 43 passed; eslint clean.
 
 ## David's decisions
 
@@ -189,10 +182,7 @@ Round 2 cap: 12k credits. Never repeat a generation call to retry.
 
 ## Next
 
-1. Wait for David's round 4 marks (the coordinator relays them). Then:
-   - apply them;
-   - re-render with `art/audio/render_all.sh` and `python3 -I scratchpad/r4/cmp4.py`;
-   - copy build_spec4.py to a new round's file: new ids for redone cards, approved ids kept, the files in batches.
+1. Wait for David's round 5 marks (the coordinator relays them). Then apply them, re-render with `art/audio/render_all.sh` and `python3 -I scratchpad/r5/cmp5.py > scratchpad/r5/cmp5.jsonl`, and copy build_spec5.py to a new round's file: new ids for redone cards, approved ids kept, the files in batches of about 20 to 40.
 2. When the coordinator sends David's Suno piano file:
    - master it into its slot with `python3 -I art/audio/master_piano.py <export> web/public/assets/audio/music/<block>.mp3`;
    - add it to `MUSIC_FILES` in `musicSchedule.ts`;
@@ -218,3 +208,5 @@ Round 2 cap: 12k credits. Never repeat a generation call to retry.
 - Interior scenes stand at (30, 50), the fountain's spot. Anything that bleeds outdoors shows up there first.
 - Measurement scripts: `scratchpad/r4/{gullband,gullmeas,bedmeas,medlev,startmeas}.py` (gull floor, bed seams and length, level per 10 s, the first 2 s of a clip).
 - With swap over 9 GB the heavy lock waits for the devserver lock. A vitest run can sit for several minutes before it starts.
+- Clips are at game level now, so `lufs` equals `ambience_lufs` in clips.json (plus the piano where it plays). A scene with no sound (the house without rain) measures nan.
+- `scratchpad/r4/humscan.py` lists the strongest narrow lines in a bed. `clean_bed.debuzz` only looks at 200 Hz harmonics, and `notch_tones`' 350 Hz median window misses lines that are wide or faint.
