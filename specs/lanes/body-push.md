@@ -150,6 +150,33 @@ the reflection creator on her, the crossing on the bigger boat, the cafe and HQ 
   The smear in play (`r3-smear`, movement's `__smearLog`): pre at Run frame 8.79, full at 9.82 (spec: 1 frame before
   the 10.75 peak). Recorded video and screenshots are too slow to catch the 40 ms frame.
 
+## Round 4 (2026-12-04): prepped to merge ("all things approved should be preped to merge")
+
+- origin/main is still 62a1580f3 (already in): nothing to merge. Clothes (game/clothes) on hold, not merged.
+- The previous agent's uncommitted flag-off work kept as [wip] e13b416bc, finished in f79f9f5c0.
+- Gates at f79f9f5c0: full tsc clean; eslint clean on all 72 TS/TSX files changed against main; full vitest alone
+  (heavy lock) 428 files, 4014 passed, 0 failed.
+- Flag-off audit (what a player on today's body would notice with HER_BODY_DEFAULT off), every item gated or kept:
+  - Gated in f79f9f5c0 (movement-tech's brief: "wire them to her body only, today's body unchanged"): the strafe lock
+    (Y, the touch Lock button, its controls row, combat's aim-hold strafe, the camera's yaw hold and lag); the slide's
+    new juice (FOV kick 3 back to 1.5, the deeper squash, camera dip, puff on every slide, smoke trail, heel dust on
+    stone, vb-dive and slide-scrape sounds; juice `slideTrail`/`slideBurst` take `her`, remotes by `remoteBody()`);
+    the dash wisp hidden through a slide; face-hair's retired round and square glasses (look.ts `offered`, now off only
+    once HER_BODY_DEFAULT is on: they render nothing on her face).
+  - Gated by the [wip]: her fishing clips (Trophy raise, ReelLose lean), the net's second swing (NetDown), the cast's
+    longer flight cap (0.75 s kept for today's body), the hold stand-in.
+  - Already gated (checked): jump wind-up, double jump, landing shake, running take-off, gaits and radius
+    (`MODEL_BODY_*` only on DEV_BODY; the sim's defaults are main's), the camera (CAM_PRESET null in production, room
+    camera 8.4/7.2/0.7/1.2), the boat (small boat, hull rings identical), seats, HUD arc, nameplates, speech bubble,
+    hit capsule, crossing frames, reflection creator, forage lift (palm.on), ClipRig on the Puppet (no Jog, RunStart or
+    RunStop clips in the v6 GLB; `fadeK`, `strides`, `gaits` null: main's crossfades, tempo and resolveClip).
+  - Kept on for everyone (approved, not body work): face-hair page 1's face atlas fix (face_set_305 eyes and mouths
+    no longer cut off; atlas page 2 rebuilt, 512 webp 428 to 464 KB), creator-v2's phone layout (scene 46dvh to
+    40dvh so two rows of tiles show). Coordinator to confirm.
+  - Assets: no new fetch for today's body (boat.glb, leaf-glider-b.glb, sprint-smear.png, slide-scrape.ogg and her
+    GLB load only with her body; SFX load on first play). Bundle: her modules (ModelBody, limbSmear, herDress,
+    herHair, herFace) are static imports, so they ship to everyone (see the perf table for the size).
+
 ## David's decisions
 
 - 2026-12-04 (camera page https://claude.ai/artifact/VaJdkYYC5j3nuUbsVi2KNi, via the coordinator): picked A, "a but
@@ -159,10 +186,8 @@ the reflection creator on her, the crossing on the bigger boat, the cafe and HQ 
 
 ## Next
 
-1. The perf run with her body (see Round 2, item 5), on a quiet machine, back to back with origin/main.
-2. The coordinator calls the perf rerun when the machine is quiet (not before).
-3. The coordinator re-runs the merges when face-hair, movement and movement-tech land, then the remaining blockers
-   (her clip file shipped, clothes, the applicant island) and David's go.
+1. The coordinator merges game/body-push to main (flag off). Then the remaining switch blockers: her clip file
+   shipped (budget category for `characters/r15/`), clothes (on hold), the applicant island, David's go.
 
 ## Tools and gotchas
 
