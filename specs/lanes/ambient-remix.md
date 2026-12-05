@@ -210,3 +210,7 @@ Round 2 cap: 12k credits. Never repeat a generation call to retry.
 - With swap over 9 GB the heavy lock waits for the devserver lock. A vitest run can sit for several minutes before it starts.
 - Clips are at game level now, so `lufs` equals `ambience_lufs` in clips.json (plus the piano where it plays). A scene with no sound (the house without rain) measures nan.
 - `scratchpad/r4/humscan.py` lists the strongest narrow lines in a bed. `clean_bed.debuzz` only looks at 200 Hz harmonics, and `notch_tones`' 350 Hz median window misses lines that are wide or faint.
+
+## Approved (David, 2026-12-05)
+
+"ambient remix approved". Merged to main with origin/main brought in; the audio tests pass (56).
