@@ -311,7 +311,7 @@ def run_finish_r2(only):
         print(f"{sid}\t{'; '.join(notes)}\t{r.stdout.strip() or r.stderr.strip()}")
 
 
-def run_finish_r4(only):
+def run_finish_r4(only, rnd=4):
     """Round 4 (David: "make it long enough so that loop isnt obvious", "cafe has a loud ding from plate, dim that").
 
     Every crowd bed is about a minute, from more than one take, with no level jump where they meet: each piece is
@@ -389,6 +389,22 @@ def run_finish_r4(only):
         "amb-museum-few": lambda: few("old:amb-room-museum.ogg", "amb-museum-few-1.mp3", "amb-museum-few-2.mp3"),
         "amb-library-few": lambda: few("old:amb-room-house.ogg", "amb-library-few-1.mp3", "amb-library-few-r-1.mp3"),
     }
+    def museum_busy():
+        # Round 5 (David: "no buzz or hum sound effect in museum"): a 60 Hz high-pass and every steady line 5 dB over
+        # the spectrum beside it notched, with a fixed notch on the faint 6.6 kHz whine (too broad for notch_tones' window).
+        y = clean_bed.ffmpeg_filter(pair("amb-museum-busy-1.mp3", "amb-museum-busy-2.mp3"), "highpass=f=60:p=2,bandreject=f=6625:width_type=h:w=60,bandreject=f=6625:width_type=h:w=60")
+        return clean_bed.notch_tones(y, lo=40.0, max_db=5.0, rounds=10)[0]
+
+    def museum_few():
+        # Round 5 (David: "just do a lighter version of the 8 player"): the busy bed from 30 s in, the low mids thinned
+        # and the quieter voices pushed down 10 dB (downward expansion), so the gaps between voices open up. It is also
+        # turned down in the mix (its base gain).
+        y = np.roll(museum_busy(), 30 * sr, axis=0)
+        return clean_bed.ffmpeg_filter(y, "highpass=f=120:p=2,equalizer=f=350:t=q:w=1:g=-4,"
+                                          "compand=attacks=0.02:decays=0.25:points=-90/-100|-40/-50|-30/-30|0/0")
+
+    if rnd == 5:
+        beds = {"amb-museum-busy": museum_busy, "amb-museum-few": museum_few}
     for sid, build in beds.items():
         if only and sid not in only:
             continue
@@ -419,8 +435,8 @@ def main():
         only = {s for s in args.only.split(",") if s}
         if args.round == 1:
             run_finish()
-        elif args.round == 4:
-            run_finish_r4(only)
+        elif args.round in (4, 5):
+            run_finish_r4(only, args.round)
         else:
             run_finish_r2(only)
         return

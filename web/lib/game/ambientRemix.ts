@@ -17,7 +17,7 @@ export type Inside = "hq" | "house" | "museum" | "oracle" | "cafe" | "shop" | nu
 /**
  * The room each inside plays (David, 2026-12-04: "museum has a museum ambient sound effect, hq has library sound
  * effect"): the HQ is the library, and the shop takes the library too (the closest: a quiet wooden room with a few
- * people browsing). The Oracle temple is a stone hall like the museum. The house stays a quiet room tone.
+ * people browsing). The Oracle temple is a stone hall like the museum. The house has no bed (David, round 4: "house doesnt have ambient sounds"): only the faint rain comes in.
  */
 export function interiorOf(inside: Inside): InteriorEnv | null {
   switch (inside) {
@@ -342,16 +342,15 @@ export const BEDS: readonly BedLayer[] = [
   { id: "mountain-wind", src: src("amb-mountain-wind.ogg"), base: 0.5, envs: { mountain: 1 }, weather: w => Math.min(1, 0.7 + 0.5 * w.wind), bus: "outdoor" },
   { id: "ruins-air", src: src("amb-ruins-air.ogg"), base: 0.45, envs: { ruins: 1 }, bus: "outdoor" },
   { id: "village-murmur", src: src("amb-village-murmur.ogg"), base: 0.4, envs: { plaza: 1 }, curve: "ACTIVITY", damp: { rain: 0.5 }, bus: "outdoor" },
-  { id: "fountain", src: src("amb-fountain.ogg"), base: 0.5, point: { x: 30, z: 50, r0: 5, r1: 30, pow: 2.5 }, bus: "outdoor" },
+  { id: "fountain", src: src("amb-fountain.ogg"), base: 0.25, point: { x: 30, z: 50, r0: 5, r1: 30, pow: 2.5 }, bus: "outdoor" },
   { id: "wharf-pilings", src: src("amb-wharf-pilings.ogg"), base: 0.25, envs: { wharf: 1 }, bus: "outdoor" },
   { id: "rain-light", src: src("amb-rain-light.ogg"), base: 0.32, envs: RAIN_ENVS, weather: w => smoothstep(0, 0.3, w.rain) * (1 - 0.5 * smoothstep(0.6, 1, w.rain)), heardIndoors: true, bus: "outdoor" },
   { id: "rain-heavy", src: src("amb-rain-heavy.ogg"), base: 0.65, envs: RAIN_ENVS, weather: w => smoothstep(0.55, 1, w.rain), heardIndoors: true, bus: "outdoor" },
   { id: "wind-gusts", src: src("bed-wind.ogg"), base: 0.6, weather: w => smoothstep(0.4, 1, w.wind), bus: "outdoor" },
   { id: "snow-hush", src: src("amb-snow-hush.ogg"), base: 0.5, weather: w => w.snow, bus: "outdoor" },
-  { id: "room-house", src: src("amb-room-house.ogg"), base: 0.5, envs: { house: 1 }, bus: "interior" },
   { id: "cafe-few", src: src("amb-cafe-few.ogg"), base: 0.5, envs: { cafe: 1 }, crowd: "few", bus: "interior" },
   { id: "cafe-busy", src: src("amb-cafe-busy.ogg"), base: 0.8, envs: { cafe: 1 }, crowd: "busy", bus: "interior" },
-  { id: "museum-few", src: src("amb-museum-few.ogg"), base: 0.5, envs: { museum: 1 }, crowd: "few", bus: "interior" },
+  { id: "museum-few", src: src("amb-museum-few.ogg"), base: 0.3, envs: { museum: 1 }, crowd: "few", bus: "interior" },
   { id: "museum-busy", src: src("amb-museum-busy.ogg"), base: 0.6, envs: { museum: 1 }, crowd: "busy", bus: "interior" },
   { id: "library-few", src: src("amb-library-few.ogg"), base: 0.4, envs: { library: 1 }, crowd: "few", bus: "interior" },
   { id: "library-busy", src: src("amb-library-busy.ogg"), base: 0.7, envs: { library: 1 }, crowd: "busy", bus: "interior" },
@@ -368,7 +367,7 @@ export const DETAILS: readonly DetailLayer[] = [
   { id: "shorebird", srcs: ["killdeer-1", "killdeer-2", "oyster-1", "oyster-2", "oyster-3"].map(b => src(`det-shore-${b}.ogg`)), gain: 0.25, every: [15, 40], envs: { beach: 1, wharf: 0.3 }, curve: "ACTIVITY", damp: { rain: 0.4 }, bus: "outdoor" },
   { id: "owl", srcs: [src("det-owl-1.ogg"), src("det-owl-2.ogg")], gain: 0.28, every: [30, 80], envs: { forest: 1, ruins: 1, meadow: 0.3 }, curve: "NIGHT", damp: { rain: 0.3 }, bus: "outdoor" },
   { id: "frog", srcs: [src("det-frog-1.ogg"), src("det-frog-2.ogg")], gain: 0.3, every: [14, 40], envs: { meadow: 0.5, forest: 0.4, ruins: 0.3 }, curve: "NIGHT", season: "FROGS", bus: "outdoor" },
-  { id: "wood-creak", srcs: [src("det-wood-creak-1.ogg"), src("det-wood-creak-2.ogg")], gain: 0.3, every: [7, 22], envs: { wharf: 1, house: 0.4 }, bus: "outdoor" },
+  { id: "wood-creak", srcs: [src("det-wood-creak-1.ogg"), src("det-wood-creak-2.ogg")], gain: 0.3, every: [7, 22], envs: { wharf: 1 }, bus: "outdoor" },
 ];
 
 const OUTDOOR_SET: ReadonlySet<string> = new Set(OUTDOOR_ENVS);

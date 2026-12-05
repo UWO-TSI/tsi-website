@@ -95,6 +95,7 @@ describe("remixFrame", () => {
     expect(at(2)).toBeGreaterThan(at(15));
     expect(at(15)).toBeGreaterThan(at(31));
     expect(at(31)).toBe(0);
+    expect(at(0)).toBeCloseTo(0.25, 6); // round 5, David: "water is still too loud, half what we have"
     // Full beside the basin, about 10 dB down at the plaza's edge (15 m), gone by 30 m.
     expect(at(2)).toBeCloseTo(remixFrame(input({ x: 30, z: 50 })).beds.fountain, 6);
     const edgeDb = 20 * Math.log10(at(15) / at(2));
@@ -102,9 +103,11 @@ describe("remixFrame", () => {
     expect(edgeDb).toBeGreaterThan(-13);
   });
 
-  it("moves indoors: the room tone, the muffled outside, and the piano close and warm", () => {
+  it("moves indoors: no bed in the house, only the muffled rain, and the piano close and warm", () => {
     const inside = remixFrame(input({ x: 30, z: 50, interior: "house", interiorness: 1 }));
-    expect(inside.beds["room-house"]).toBeGreaterThan(0);
+    for (const bed of BEDS) expect(inside.beds[bed.id] ?? 0, bed.id).toBe(0);
+    for (const id of Object.keys(inside.details)) expect(inside.details[id], id).toBe(0);
+    expect(remixFrame(input({ interior: "cafe", interiorness: 1 })).beds["cafe-few"]).toBeGreaterThan(0);
     expect(inside.interiorGain).toBe(1);
     for (const bed of BEDS) if (bed.bus === "outdoor" && !bed.heardIndoors) expect(inside.beds[bed.id]).toBe(0);
     const rainyInside = remixFrame(input({ x: 30, z: 50, interior: "house", interiorness: 1, weather: weatherMix("rain") }));
@@ -134,7 +137,8 @@ describe("remixFrame", () => {
   it("sends a detail indoors only when it belongs to that room", () => {
     const gull = DETAILS.find(d => d.id === "gull")!, woodCreak = DETAILS.find(d => d.id === "wood-creak")!;
     expect(detailBus(gull, "house")).toBe("outdoor");
-    expect(detailBus(woodCreak, "house")).toBe("interior");
+    expect(detailBus(woodCreak, "house")).toBe("outdoor"); // round 5: nothing plays in the house
+    expect(detailBus({ ...woodCreak, envs: { cafe: 1 } }, "cafe")).toBe("interior");
     expect(detailBus(woodCreak, null)).toBe("outdoor");
   });
 

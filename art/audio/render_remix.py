@@ -33,7 +33,7 @@ BLOCK_S = 0.25
 BLOCK = int(round(BLOCK_S * SR))
 FADE_S = 0.35
 DUCK_DOWN_S, DUCK_UP_S = 0.4, 1.0
-MONITOR_DB = 10.0
+MONITOR_DB = 0.0  # round 5 (David: "show me the actual sound levels now in game"): the clips play at game level
 CEILING_DB = -1.0
 
 
