@@ -350,7 +350,7 @@ export const BEDS: readonly BedLayer[] = [
   { id: "snow-hush", src: src("amb-snow-hush.ogg"), base: 0.5, weather: w => w.snow, bus: "outdoor" },
   { id: "cafe-few", src: src("amb-cafe-few.ogg"), base: 0.5, envs: { cafe: 1 }, crowd: "few", bus: "interior" },
   { id: "cafe-busy", src: src("amb-cafe-busy.ogg"), base: 0.8, envs: { cafe: 1 }, crowd: "busy", bus: "interior" },
-  { id: "museum-few", src: src("amb-museum-few.ogg"), base: 0.3, envs: { museum: 1 }, crowd: "few", bus: "interior" },
+  { id: "museum-few", src: src("amb-museum-few.ogg"), base: 0.45, envs: { museum: 1 }, crowd: "few", bus: "interior" },
   { id: "museum-busy", src: src("amb-museum-busy.ogg"), base: 0.6, envs: { museum: 1 }, crowd: "busy", bus: "interior" },
   { id: "library-few", src: src("amb-library-few.ogg"), base: 0.4, envs: { library: 1 }, crowd: "few", bus: "interior" },
   { id: "library-busy", src: src("amb-library-busy.ogg"), base: 0.7, envs: { library: 1 }, crowd: "busy", bus: "interior" },
