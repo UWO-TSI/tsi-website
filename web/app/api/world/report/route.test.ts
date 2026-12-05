@@ -58,10 +58,22 @@ describe("POST /api/world/report", () => {
     expect(m.reports).toEqual([]);
   });
 
+  it("reporting the same player again while the first is open adds nothing", async () => {
+    const first = await post({ member_id: B, reason: "one" });
+    const second = await post({ member_id: B, reason: "two" });
+    expect(second.body.report.id).toBe(first.body.report.id);
+    expect(m.reports).toHaveLength(1);
+  });
+
   it("maps refusals: yourself 400, unknown 404, the hourly cap 429", async () => {
     expect((await post({ member_id: A, reason: "x" })).status).toBe(400);
     expect((await post({ line_id: "00000000-0000-4000-8000-0000000001ff", reason: "x" })).body).toMatchObject({ ok: false, code: "not_found" });
-    for (let i = 0; i < 5; i++) expect((await post({ member_id: B, reason: `r${i}` })).status).toBe(200);
+    // Five different players (a repeat report of one player is folded into the open one).
+    for (let i = 0; i < 5; i++) {
+      const id = `00000000-0000-4000-8000-00000000f00${i}`;
+      m.member(id, `P${i}`);
+      expect((await post({ member_id: id, reason: `r${i}` })).status).toBe(200);
+    }
     expect((await post({ member_id: B, reason: "again" }))).toMatchObject({ status: 429, body: { ok: false, code: "rate_limited" } });
   });
 });

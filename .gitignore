@@ -58,6 +58,9 @@ specs/tools/*/dist/
 # Meshy output never ships raw (art/meshy/meshy.mjs)
 art/meshy/raw/
 
+# Moderation evidence: the sample Discord payload (fake names)
+!specs/evidence/moderation/discord-payload-sample.json
+
 # The tool pipeline's measured dimensions (art/pipeline/profile.py, art/pipeline/tools.md)
 !art/pipeline/out/**/*.json
 

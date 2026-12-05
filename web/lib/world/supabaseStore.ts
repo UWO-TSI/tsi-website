@@ -11,6 +11,14 @@ const toLine = (r: Row): WorldLine => ({
   world_name: String(r.world_name), body: String(r.body), created_at: String(r.created_at), hidden: r.hidden === true,
 });
 
+async function worldNames(db: SupabaseClient, ids: string[]): Promise<Map<string, string | null>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await db.from("member_identity").select("member_id, world_name").in("member_id", ids);
+  if (error) raise(error);
+  const found = new Map(((data ?? []) as Row[]).map((n) => [String(n.member_id), (n.world_name as string) ?? null]));
+  return new Map(ids.map((id) => [id, found.get(id) ?? null]));
+}
+
 /** The service-role store behind /api/world/* (RLS keeps chat and reports from members' own keys). */
 export function supabaseWorldStore(db: SupabaseClient): WorldStore {
   return {
@@ -44,8 +52,10 @@ export function supabaseWorldStore(db: SupabaseClient): WorldStore {
     async insertReport(r) {
       const { data, error } = await db.from("world_reports").insert(r).select("id").single();
       if (!error) return { id: String((data as Row).id), duplicate: false };
-      if (error.code !== "23505" || !r.line_id) raise(error);
-      const { data: existing, error: again } = await db.from("world_reports").select("id").eq("reporter_id", r.reporter_id).eq("line_id", r.line_id!).maybeSingle();
+      if (error.code !== "23505") raise(error);
+      // Already reported: this line (idx_world_reports_once) or this player, still open (idx_world_reports_open_player).
+      const same = db.from("world_reports").select("id").eq("reporter_id", r.reporter_id);
+      const { data: existing, error: again } = await (r.line_id ? same.eq("line_id", r.line_id) : same.eq("target_id", r.target_id).is("line_id", null).eq("status", "open")).limit(1).maybeSingle();
       if (again || !existing) raise(again ?? error);
       return { id: String((existing as Row).id), duplicate: true };
     },
@@ -58,10 +68,7 @@ export function supabaseWorldStore(db: SupabaseClient): WorldStore {
       if (error) raise(error);
       const rows = (data ?? []) as Row[];
       if (!rows.length) return [];
-      const ids = rows.map((r) => String(r.blocked_id));
-      const { data: names, error: namesError } = await db.from("member_identity").select("member_id, world_name").in("member_id", ids);
-      if (namesError) raise(namesError);
-      const name = new Map(((names ?? []) as Row[]).map((n) => [String(n.member_id), (n.world_name as string) ?? null]));
+      const name = await worldNames(db, rows.map((r) => String(r.blocked_id)));
       return rows.map((r) => ({ member_id: String(r.blocked_id), world_name: name.get(String(r.blocked_id)) ?? null, created_at: String(r.created_at) }));
     },
     async addBlock(blocker, blocked) {
@@ -75,5 +82,24 @@ export function supabaseWorldStore(db: SupabaseClient): WorldStore {
       const { error } = await db.from("world_blocks").delete().eq("blocker_id", blocker).eq("blocked_id", blocked);
       if (error) raise(error);
     },
+    async mutes(memberId) {
+      const { data, error } = await db.from("world_mutes").select("muted_id, created_at").eq("muter_id", memberId).order("created_at", { ascending: false }).limit(500);
+      if (error) raise(error);
+      const rows = (data ?? []) as Row[];
+      const names = await worldNames(db, rows.map((r) => String(r.muted_id)));
+      return rows.map((r) => ({ member_id: String(r.muted_id), world_name: names.get(String(r.muted_id)) ?? null, created_at: String(r.created_at) }));
+    },
+    async addMute(muter, muted) {
+      const { error } = await db.from("world_mutes").insert({ muter_id: muter, muted_id: muted });
+      if (!error) return "added";
+      if (error.code === "23505") return "exists";
+      if (error.code === "23503") return "not_found";
+      return raise(error);
+    },
+    async removeMute(muter, muted) {
+      const { error } = await db.from("world_mutes").delete().eq("muter_id", muter).eq("muted_id", muted);
+      if (error) raise(error);
+    },
+    worldNames: (ids) => worldNames(db, ids),
   };
 }

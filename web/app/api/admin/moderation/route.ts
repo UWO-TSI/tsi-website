@@ -13,6 +13,7 @@ import { badRequest, type MemberContext } from "@/lib/server/memberContext";
 import { adminContext } from "@/lib/server/adminContext";
 import { logModeration, unlogged } from "@/lib/server/moderationLog";
 import { notifyRealtime, type RealtimeNotice } from "@/lib/server/realtimeNotify";
+import { NAME_FALLBACK } from "@/lib/net/protocol";
 import { MUTE_DAYS } from "@/lib/identity/service";
 import { supabaseIdentityStore } from "@/lib/identity/supabaseStore";
 
@@ -51,14 +52,12 @@ export async function GET() {
     ...rows.flatMap((r) => [r.sender_id, r.recipient_id, r.member_id, r.reported_by]), ...nameRows.flatMap((r) => [r.target_id, r.reporter_id]),
     ...logRows.flatMap((e) => [e.actor_id, e.target_id]), ...mutedIds, ...worldRows.flatMap((r) => [r.target_id, r.reporter_id]), ...removedIds,
   ].filter((x): x is string => !!x))];
-  const [profiles, idents] = ids.length
-    ? await Promise.all([ctx.db.from("profiles").select("id, display_name").in("id", ids), identities(ctx, ids)])
-    : [{ data: [] }, { data: [] }];
-  const name = new Map(((profiles.data ?? []) as Row[]).map((p) => [p.id, p.display_name]));
+  const idents = ids.length ? await identities(ctx, ids) : { data: [] };
   const ident = new Map(((idents.data ?? []) as Row[]).map((i) => [i.member_id, i]));
   const line = new Map(((lines.data ?? []) as Row[]).map((l) => [l.id, l]));
+  // Moderators see world names and ids, never real names (row 222): `name` is the world name, or "Islander" and four characters of the id.
   const who = (id: string | null) =>
-    id ? { id, name: name.get(id) ?? "Member", world_name: ident.get(id)?.world_name ?? null, muted_until: ident.get(id)?.muted_until ?? null, removed_until: ident.get(id)?.removed_until ?? null } : null;
+    id ? { id, name: (ident.get(id)?.world_name as string | null) ?? `${NAME_FALLBACK} ${id.slice(0, 4)}`, world_name: ident.get(id)?.world_name ?? null, muted_until: ident.get(id)?.muted_until ?? null, removed_until: ident.get(id)?.removed_until ?? null } : null;
   const view = (r: Row, author: string | null, reporter: string | null) => ({
     id: r.id, body: r.body, subject: r.subject ?? null, reason: r.reported_reason, reported_at: r.reported_at, author: who(author), reporter: who(reporter),
   });

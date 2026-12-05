@@ -80,6 +80,8 @@ type Session = {
   /** Players this one blocked, and players who blocked this one: no chat lines or emotes between them. */
   blocks: Set<string>;
   blockedBy: Set<string>;
+  /** Players this one muted: their lines and emotes don't reach this player (nothing else changes, and they aren't told). */
+  mutes: Set<string>;
   /** v1: their friends (member ids), and the card they joined with (a follow carries it to the next shard). */
   friends: Set<string>;
   card: PlayerCard;
@@ -89,6 +91,8 @@ type Session = {
 
 /** Chat lines and emotes don't pass between a blocked pair, whichever of them blocked. */
 const blockedPair = (a: Session, b: Session) => a.blocks.has(b.uid) || a.blockedBy.has(b.uid) || b.blocks.has(a.uid) || b.blockedBy.has(a.uid);
+/** Whether a line or emote from `from` is kept from `to`: a block either way, or `to` muted `from`. */
+const hiddenFrom = (from: Session, to: Session) => blockedPair(from, to) || to.mutes.has(from.uid);
 
 const timeOf = (iso: string | null | undefined): number | null => {
   if (!iso) return null;
@@ -298,6 +302,7 @@ export function createIslandRoom(o: IslandRoomOptions) {
         sender: senderOf(card),
         blocks: new Set(auth.blocks?.blocks ?? []),
         blockedBy: new Set(auth.blocks?.blockedBy ?? []),
+        mutes: new Set(auth.blocks?.mutes ?? []),
         friends: new Set(auth.friends ?? []),
         card,
       };
@@ -422,7 +427,7 @@ export function createIslandRoom(o: IslandRoomOptions) {
           if (!this.visible.get(c.sessionId)?.has(s.key)) continue;
           if (emote) {
             const r = this.sessions.get(c.sessionId);
-            if (!r || blockedPair(s, r)) continue;
+            if (!r || hiddenFrom(s, r)) continue;
           }
           c.enqueueRaw(bytes);
         }
@@ -523,7 +528,7 @@ export function createIslandRoom(o: IslandRoomOptions) {
       const bytes = getMessageBytes.raw(Protocol.ROOM_DATA, N.MSG.line, line);
       for (const c of this.clients) {
         const r = this.sessions.get(c.sessionId);
-        if (r && !blockedPair(s, r)) c.enqueueRaw(bytes);
+        if (r && !hiddenFrom(s, r)) c.enqueueRaw(bytes);
       }
       o.world.chatLog.push({
         id: line.id,
@@ -555,7 +560,7 @@ export function createIslandRoom(o: IslandRoomOptions) {
       if (!where) return refuse("offline");
       if (where.roomId === this.roomId) return refuse("here");
       const auth: IslandAuth = {
-        id: s.uid, identity: s.identity, card: s.card, friends: [...s.friends], blocks: { blocks: [...s.blocks], blockedBy: [...s.blockedBy] },
+        id: s.uid, identity: s.identity, card: s.card, friends: [...s.friends], blocks: { blocks: [...s.blocks], blockedBy: [...s.blockedBy], mutes: [...s.mutes] },
       };
       const options: N.JoinOptions = { v: N.PROTOCOL, area: p.area, mobile: s.mobile, showClass: N.hasFlag(p.flags, N.FLAG.showClass) };
       try {
@@ -609,6 +614,18 @@ export function createIslandRoom(o: IslandRoomOptions) {
           else s.blockedBy.delete(blocker);
           n++;
         }
+      }
+      return n;
+    }
+
+    /** A mute changed: from now on the muter stops getting the other's lines and emotes (or gets them again). */
+    applyMute(muter: string, muted: string, on: boolean): number {
+      let n = 0;
+      for (const s of this.sessions.values()) {
+        if (s.uid !== muter) continue;
+        if (on) s.mutes.add(muted);
+        else s.mutes.delete(muted);
+        n++;
       }
       return n;
     }

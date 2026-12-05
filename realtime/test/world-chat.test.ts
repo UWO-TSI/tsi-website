@@ -185,13 +185,28 @@ describe("world chat", () => {
   it("a refused line gets its notice, to the sender only", async () => {
     const alice = await join("alice");
     const bob = await join("bob");
-    say(alice, "what the f*ck");
+    say(alice, "what the f u c k");
     await until(() => alice.sys.length === 1, "the notice");
     expect(alice.sys[0]).toEqual({ kind: "refused", reason: "filtered", text: "Please keep chat friendly." });
     await sleep(150);
     expect(bob.sys).toEqual([]);
     expect(bob.lines).toEqual([]);
     expect(alice.lines).toEqual([]);
+  });
+
+  it("a filtered word is masked for everyone and in the log; contact details are refused with their own notice", async () => {
+    const alice = await join("alice");
+    const bob = await join("bob");
+    say(alice, "you absolute f*ck");
+    await until(() => alice.lines.length === 1 && bob.lines.length === 1, "the masked line");
+    expect(bob.lines[0].text).toBe("you absolute ****");
+    expect(alice.lines[0].text).toBe("you absolute ****");
+    await sleep(N.CHAT.gapMs);
+    say(alice, "mail me bob@gmail.com or call 416-555-0199");
+    await until(() => alice.sys.length === 1, "the contact notice");
+    expect(alice.sys[0]).toMatchObject({ kind: "refused", reason: "filtered", text: expect.stringMatching(/emails, phone numbers/) });
+    await sleep(150);
+    expect(bob.lines).toHaveLength(1);
   });
 
   it("every refusal reaches the wire with its reason", async () => {
@@ -206,7 +221,7 @@ describe("world chat", () => {
     say(lou, "x".repeat(N.CHAT.maxLength + 1));
     say(nora, "hi"); say(nora, "again");
     say(uri, "join discord.gg/abc");
-    say(fil, "you b!tch");
+    say(fil, "you b i t c h");
     await until(() => [mia, fay, ella, lou, nora, uri, fil].every((p) => p.sys.length >= 1), "the notices");
     expect(lastRefusal(mia)).toBe("muted");
     expect(mia.sys[0].text).toMatch(/^You can't chat until /);
@@ -324,6 +339,48 @@ describe("blocks", () => {
 });
 
 // ── the log ─────────────────────────────────────────────────────────
+
+describe("player mutes", () => {
+  it("loaded at join: the muter stops hearing the muted player's lines and seeing their emotes, one way only; others hear both", async () => {
+    blockRows.set("alice", { blocks: [], blockedBy: [], mutes: [devUid("bob")] });
+    const alice = await join("alice");
+    const bob = await join("bob");
+    const carol = await join("carol");
+    say(alice, "from alice");
+    say(bob, "from bob");
+    await until(() => carol.lines.length === 2, "carol hears both");
+    await sleep(150);
+    expect(texts(alice)).toEqual(["from alice"]); // bob's line never reached alice
+    expect(texts(bob)).toEqual(["from alice", "from bob"]); // she isn't hidden from him, and he isn't told
+    await until(() => players(alice)?.get(bob.room.sessionId) !== undefined, "alice still sees bob's avatar");
+  });
+
+  it("a mute or unmute through /internal/mute applies at once, in the same shard, without a rejoin", async () => {
+    const alice = await join("alice");
+    const bob = await join("bob");
+    const r = await signed("/internal/mute", { muter_id: alice.uid, muted_id: bob.uid, muted: true });
+    expect(r).toMatchObject({ status: 200, body: { ok: true, sessions: 1 } });
+    say(bob, "can you hear me");
+    await sleep(250);
+    expect(alice.lines).toEqual([]);
+    expect(texts(bob)).toEqual(["can you hear me"]);
+    expect((await signed("/internal/mute", { muter_id: alice.uid, muted_id: bob.uid, muted: false })).status).toBe(200);
+    await sleep(N.CHAT.gapMs);
+    say(bob, "now?");
+    await until(() => alice.lines.length === 1, "heard again");
+    expect(texts(alice)).toEqual(["now?"]);
+  });
+
+  it("a muted player's logged line is still logged (a mute is the muter's own choice, not a sanction)", async () => {
+    const alice = await join("alice");
+    const bob = await join("bob");
+    await signed("/internal/mute", { muter_id: alice.uid, muted_id: bob.uid, muted: true });
+    say(bob, "logged anyway");
+    await until(() => bob.lines.length === 1, "bob's own copy");
+    await world.chatLog.flush();
+    expect(written.map((r) => r.body)).toEqual(["logged anyway"]);
+  });
+});
 
 describe("the chat log", () => {
   it("queues each sent line with member ids and world names; refused lines aren't logged", async () => {

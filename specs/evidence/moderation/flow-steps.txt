@@ -1,0 +1,29 @@
+1. Three players join the island: alice (the reporter), bob (the offender) and carol (a bystander).
+2. Bob chats. A normal line goes to everyone. A swear word is masked, and the line still goes. An email and a phone number are refused with a notice.
+   everyone saw: "you are all a bunch of ******* idiots"
+   bob was told: "Keep emails, phone numbers and @handles out of chat. Send a friend request instead." and nobody else saw that line.
+3. The island's chat log reaches the database (here: the world store).
+4. Alice reports bob's masked line, then reports bob as a player. A second report of the same player is not a new one.
+   saved 2 reports (the repeat was folded into the open one).
+5. Each new report is posted to the Discord channel: world names and ids, the line, its context and a link to the queue.
+6. A moderator (T2) opens the queue: both reports are there, by world name, with the room's context. No real names.
+   queue shows 2 open reports: bob / "Rude or mean", bob / "Something unsafe".
+7. The moderator hides the line and mutes bob for 7 days. Bob's very next line is refused, live, with no rejoin.
+   bob was told: "You can't chat until Nov 21, 2026, 6:40 p.m."
+8. The moderator lifts the mute: bob can talk again at once.
+   carol heard: "sorry about that"
+9. The moderator removes bob from the island for 7 days (a ban): his connection closes live, and his rejoin is refused.
+   bob's connection closed with 4102 (removed).
+   his rejoin was refused.
+10. The queue lists bob as off the island; the moderator lets him back and he can join again.
+   bob is back on the island.
+11. Player mute: alice mutes bob with one tap. Bob's lines no longer reach her, live, but carol still hears them. Bob is not told.
+   carol heard bob; alice did not; bob saw his own line as usual.
+12. The mute is saved: alice leaves and comes back, and still doesn't hear bob.
+   after a rejoin alice still hears nothing from bob.
+13. Alice unmutes bob: she hears him again at once.
+   alice heard: "hi alice"
+14. Player block: alice blocks bob. Neither hears the other (live); carol hears both. Unblock restores it.
+   blocked both ways, then unblocked.
+15. Only T1/T2 can use the queue and the moderation actions.
+   a player (T5) is refused by the queue, the action route and the moderate route.

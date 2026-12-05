@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { memoryIdentityStore } from "./memoryStore";
 import { checkName, nameKey } from "./names";
 import { actionForKey, DEFAULT_SETTINGS, mergeSettings } from "./settings";
-import { badgeFor, checkWorldName, me, moderate, setWorldName, updateSettings } from "./service";
+import { badgeFor, checkWorldName, me, moderate, NAME_REPORTS_PER_HOUR, reportName, setWorldName, updateSettings } from "./service";
+import type { ReportNotice } from "@/lib/server/discordReports";
 
 const A = "00000000-0000-4000-8000-0000000000aa";
 const B = "00000000-0000-4000-8000-0000000000bb";
@@ -103,5 +104,29 @@ describe("account settings (row 220)", () => {
     const m = memoryIdentityStore(() => now);
     expect(await updateSettings(m.store, A, { text_size: "large" })).toMatchObject({ ok: true });
     expect(await updateSettings(m.store, A, { key_bindings: { openMap: "f5" } })).toMatchObject({ ok: true, data: { text_size: "large", key_bindings: { openMap: "f5" } } });
+  });
+});
+
+describe("name reports", () => {
+  it("each new report tells onNew with world names; a repeat of the same report doesn't", async () => {
+    const m = memoryIdentityStore(() => now);
+    await setWorldName(m.store, A, "Maple", now);
+    await setWorldName(m.store, B, "Birch", now);
+    const seen: ReportNotice[] = [];
+    expect(await reportName(m.store, A, B, "rude name", now, async (n) => void seen.push(n))).toMatchObject({ ok: true });
+    expect(await reportName(m.store, A, B, "rude name", now, async (n) => void seen.push(n))).toMatchObject({ ok: true });
+    expect(seen).toEqual([{ kind: "name", reporter: { id: A, name: "Maple" }, target: { id: B, name: "Birch" }, reason: "rude name", text: "Birch", where: "world name", at: now }]);
+  });
+
+  it(`at most ${NAME_REPORTS_PER_HOUR} an hour, counted from the clock`, async () => {
+    const m = memoryIdentityStore(() => now);
+    for (let i = 0; i < NAME_REPORTS_PER_HOUR; i++) expect(await reportName(m.store, A, `00000000-0000-4000-8000-00000000${String(i).padStart(4, "0")}`, "x", now)).toMatchObject({ ok: true });
+    expect(await reportName(m.store, A, B, "x", now)).toMatchObject({ ok: false, status: 429, code: "rate_limited" });
+    expect(await reportName(m.store, A, B, "x", new Date(now.getTime() + 3_700_000))).toMatchObject({ ok: true });
+  });
+
+  it("a Discord that throws never fails the report", async () => {
+    const m = memoryIdentityStore(() => now);
+    expect(await reportName(m.store, A, B, "x", now, async () => { throw new Error("down"); })).toMatchObject({ ok: true });
   });
 });

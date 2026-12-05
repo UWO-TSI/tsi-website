@@ -2,6 +2,7 @@
 // block routes tell the realtime server what changed, so it takes effect at once.
 //   POST /internal/sanction {member_id, muted_until?, removed_until?}
 //   POST /internal/block    {blocker_id, blocked_id, blocked}
+//   POST /internal/mute     {muter_id, muted_id, muted}   (a player hides another's lines and emotes for themselves)
 //   POST /internal/friend   {a_id, b_id, friends}   (v1: a friendship made or ended)
 // Each request is signed with the shared secret REALTIME_INTERNAL_SECRET:
 //   x-rt-time:      the sender's clock, ms since the epoch (within 30 s of ours)
@@ -52,6 +53,7 @@ export const SanctionBody = z
   .strictObject({ member_id: z.uuid(), muted_until: when.optional(), removed_until: when.optional() })
   .refine((b) => b.muted_until !== undefined || b.removed_until !== undefined, "nothing to change");
 export const BlockBody = z.strictObject({ blocker_id: z.uuid(), blocked_id: z.uuid(), blocked: z.boolean() });
+export const MuteBody = z.strictObject({ muter_id: z.uuid(), muted_id: z.uuid(), muted: z.boolean() });
 export const FriendBody = z
   .strictObject({ a_id: z.uuid(), b_id: z.uuid(), friends: z.boolean() })
   .refine((b) => b.a_id.toLowerCase() !== b.b_id.toLowerCase(), "two different members");
@@ -119,6 +121,13 @@ export function internalEndpoints(o: InternalOptions) {
     return json(200, { ok: true, sessions });
   });
 
+  const mute = createEndpoint("/internal/mute", { method: "POST", disableBody: true }, async (ctx) => {
+    const b = await signed("/internal/mute", ctx.request, MuteBody);
+    if (b instanceof Response) return b;
+    const sessions = o.world.mute(b.muter_id.toLowerCase(), b.muted_id.toLowerCase(), b.muted);
+    return json(200, { ok: true, sessions });
+  });
+
   const friend = createEndpoint("/internal/friend", { method: "POST", disableBody: true }, async (ctx) => {
     const b = await signed("/internal/friend", ctx.request, FriendBody);
     if (b instanceof Response) return b;
@@ -126,5 +135,5 @@ export function internalEndpoints(o: InternalOptions) {
     return json(200, { ok: true, sessions });
   });
 
-  return { sanction, block, friend };
+  return { sanction, block, mute, friend };
 }

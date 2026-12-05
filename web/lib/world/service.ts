@@ -8,9 +8,12 @@
  */
 import { NAME_FALLBACK } from "@/lib/net/protocol";
 import { toFailure, type Result } from "@/lib/result";
+import type { ReportNotice } from "@/lib/server/discordReports";
 import type { BlockRow, ContextLine, WorldLine, WorldStore } from "./store";
 
 export const REPORTS_PER_HOUR = 5;
+/** Over a day, so a steady drip of reports can't flood the mods either. */
+export const REPORTS_PER_DAY = 15;
 export const REPORT_CONTEXT = 20;
 
 const ERR: Record<string, [number, string]> = {
@@ -36,10 +39,17 @@ async function contextFor(store: WorldStore, roomId: string, line: WorldLine | n
   return lines.slice(0, REPORT_CONTEXT).reverse().map(toContext);
 }
 
-export async function reportWorld(store: WorldStore, reporter: string, input: ReportInput, now: Date): Promise<Result<{ id: string }>> {
+/**
+ * `onNew`: told about each report that's new (not a repeat of one already open), after it's saved: the route posts it to
+ * the mods' Discord. Whatever it does or throws, the report stays saved.
+ */
+export async function reportWorld(store: WorldStore, reporter: string, input: ReportInput, now: Date, onNew?: (n: ReportNotice) => Promise<unknown>): Promise<Result<{ id: string }>> {
   try {
     if ((await store.reportsSince(reporter, new Date(now.getTime() - 3_600_000))) >= REPORTS_PER_HOUR) {
       return { ok: false, status: 429, code: "rate_limited", error: "You've sent several reports this hour. Try again later." };
+    }
+    if ((await store.reportsSince(reporter, new Date(now.getTime() - 86_400_000))) >= REPORTS_PER_DAY) {
+      return { ok: false, status: 429, code: "rate_limited", error: "You've sent a lot of reports today. A moderator will get to them. Try again tomorrow." };
     }
     let target: string, line: WorldLine | null = null, roomId: string | null = input.room_id ?? null;
     if (input.line_id) {
@@ -65,6 +75,23 @@ export async function reportWorld(store: WorldStore, reporter: string, input: Re
       context,
     });
     if (line && !r.duplicate) await store.markReported(line.id);
+    if (onNew && !r.duplicate) {
+      try {
+        const names = await store.worldNames([reporter, target]);
+        await onNew({
+          kind: line ? "world_line" : "world_player",
+          reporter: { id: reporter, name: names.get(reporter) ?? null },
+          target: { id: target, name: names.get(target) ?? null },
+          reason: input.reason,
+          text: line?.body ?? null,
+          where: line ? line.area : null,
+          context: context.map((c) => ({ name: c.world_name, text: c.body, at: c.created_at })),
+          at: now,
+        });
+      } catch {
+        // The report is saved; a Discord that's down is the mods' problem to notice, never the reporter's.
+      }
+    }
     return { ok: true, data: { id: r.id } };
   } catch (err) {
     return fail(err);
@@ -88,6 +115,35 @@ export async function blockPlayer(store: WorldStore, me: string, target: string)
   try {
     if ((await store.addBlock(me, target)) === "not_found") return { ok: false, status: 404, code: "not_found", error: "Player not found." };
     return listBlocks(store, me);
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Mute a player: their chat and emotes stop for you, nothing else changes (again is fine); the list after. */
+export async function mutePlayer(store: WorldStore, me: string, target: string): Promise<Result<BlockView[]>> {
+  if (target === me) return { ok: false, status: 400, code: "invalid", error: "You can't mute yourself." };
+  try {
+    if ((await store.addMute(me, target)) === "not_found") return { ok: false, status: 404, code: "not_found", error: "Player not found." };
+    return listMutes(store, me);
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function listMutes(store: WorldStore, me: string): Promise<Result<BlockView[]>> {
+  try {
+    return { ok: true, data: (await store.mutes(me)).map(view) };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Unmute a player (not muted is fine); the list after. */
+export async function unmutePlayer(store: WorldStore, me: string, target: string): Promise<Result<BlockView[]>> {
+  try {
+    await store.removeMute(me, target);
+    return listMutes(store, me);
   } catch (err) {
     return fail(err);
   }

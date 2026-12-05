@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { memoryWorldStore } from "./memoryStore";
-import { REPORT_CONTEXT, REPORTS_PER_HOUR, blockPlayer, listBlocks, reportWorld, unblockPlayer } from "./service";
+import { REPORT_CONTEXT, REPORTS_PER_DAY, REPORTS_PER_HOUR, blockPlayer, listBlocks, listMutes, mutePlayer, reportWorld, unblockPlayer, unmutePlayer } from "./service";
+import type { ReportNotice } from "@/lib/server/discordReports";
 
 const A = "00000000-0000-4000-8000-0000000000aa";
 const B = "00000000-0000-4000-8000-0000000000bb";
@@ -49,7 +50,7 @@ describe("reports", () => {
     await reportWorld(m.store, A, { member_id: B, room_id: "room-a", reason: "name" }, now);
     expect(m.reports[0]).toMatchObject({ target_id: B, line_id: null, room_id: "room-a", shard: null });
     expect(m.reports[0].context.map((c) => c.body)).toEqual(["in a"]);
-    await reportWorld(m.store, A, { member_id: B, reason: "name" }, now);
+    await reportWorld(m.store, C, { member_id: B, reason: "name" }, now);
     expect(m.reports[1]).toMatchObject({ room_id: "room-b" });
     await reportWorld(m.store, B, { member_id: C, reason: "silent" }, now);
     expect(m.reports[2]).toMatchObject({ room_id: null, context: [] });
@@ -98,5 +99,69 @@ describe("blocks", () => {
     const m = setup();
     expect(await blockPlayer(m.store, A, A)).toMatchObject({ ok: false, status: 400 });
     expect(await blockPlayer(m.store, A, "00000000-0000-4000-8000-0000000000ee")).toMatchObject({ ok: false, status: 404 });
+  });
+});
+
+describe("report limits, repeats and the Discord notice", () => {
+  it("a player report isn't repeated while it's open: the same id comes back and nothing new is saved or posted", async () => {
+    const m = setup();
+    const seen: ReportNotice[] = [];
+    const first = await reportWorld(m.store, A, { member_id: B, reason: "rude" }, now, async (n) => void seen.push(n));
+    const again = await reportWorld(m.store, A, { member_id: B, reason: "rude again" }, now, async (n) => void seen.push(n));
+    expect(first.ok && again.ok && again.data.id === first.data.id).toBe(true);
+    expect(m.reports).toHaveLength(1);
+    expect(seen).toHaveLength(1);
+  });
+
+  it("at most REPORTS_PER_DAY a day, over the hourly limit's windows", async () => {
+    const m = setup();
+    const people = Array.from({ length: REPORTS_PER_DAY + 1 }, (_, i) => `00000000-0000-4000-8000-2000000${String(i).padStart(5, "0")}`);
+    for (const p of people) m.member(p, "P");
+    // Spread over the day, never more than REPORTS_PER_HOUR in an hour.
+    let t = new Date(now.getTime() - 20 * 3_600_000);
+    for (let i = 0; i < REPORTS_PER_DAY; i++) {
+      t = new Date(t.getTime() + 75 * 60_000);
+      m.reports.push({ reporter_id: A, target_id: people[i], line_id: null, room_id: null, shard: null, reason: "x", context: [], id: `r${i}`, created_at: t.toISOString(), status: "open" });
+    }
+    const r = await reportWorld(m.store, A, { member_id: people[REPORTS_PER_DAY], reason: "one more" }, now);
+    expect(r).toMatchObject({ ok: false, status: 429, code: "rate_limited" });
+    expect(m.reports).toHaveLength(REPORTS_PER_DAY);
+  });
+
+  it("each new report tells onNew with world names and ids, the line and its context, never a real name", async () => {
+    const m = setup();
+    m.say({ id: lineId(1), member_id: B, body: "mean words", created_at: at(30) });
+    m.say({ id: lineId(2), member_id: A, body: "ok then", created_at: at(20) });
+    const seen: ReportNotice[] = [];
+    await reportWorld(m.store, A, { line_id: lineId(1), reason: "Rude or mean" }, now, async (n) => void seen.push(n));
+    expect(seen).toEqual([{
+      kind: "world_line", reporter: { id: A, name: "Maple" }, target: { id: B, name: "Birch" }, reason: "Rude or mean", text: "mean words", where: "village",
+      context: [{ name: "Birch", text: "mean words", at: at(30) }, { name: "Maple", text: "ok then", at: at(20) }], at: now,
+    }]);
+  });
+
+  it("a Discord that throws never fails the report", async () => {
+    const m = setup();
+    const r = await reportWorld(m.store, A, { member_id: B, reason: "rude" }, now, async () => { throw new Error("discord down"); });
+    expect(r.ok).toBe(true);
+    expect(m.reports).toHaveLength(1);
+  });
+});
+
+describe("mutes", () => {
+  it("mute, list and unmute: one way, persistent, again is fine", async () => {
+    const m = setup();
+    expect(await mutePlayer(m.store, A, B)).toMatchObject({ ok: true, data: [{ member_id: B, world_name: "Birch" }] });
+    expect(await mutePlayer(m.store, A, B)).toMatchObject({ ok: true, data: [{ member_id: B }] });
+    expect(await listMutes(m.store, B)).toEqual({ ok: true, data: [] }); // not the other way round
+    expect(await listBlocks(m.store, A)).toEqual({ ok: true, data: [] }); // and not a block
+    expect(await unmutePlayer(m.store, A, B)).toEqual({ ok: true, data: [] });
+    expect(await unmutePlayer(m.store, A, B)).toEqual({ ok: true, data: [] });
+  });
+
+  it("refuses yourself and unknown players", async () => {
+    const m = setup();
+    expect(await mutePlayer(m.store, A, A)).toMatchObject({ ok: false, status: 400 });
+    expect(await mutePlayer(m.store, A, "00000000-0000-4000-8000-0000000000ee")).toMatchObject({ ok: false, status: 404 });
   });
 });

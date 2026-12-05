@@ -496,7 +496,7 @@ describe("limits", () => {
     expect(RATE_LIMITS).toEqual({ p: { perSecond: 20, burst: 30 }, s: { perSecond: 5 }, area: { perSecond: 3, perMinute: 30 }, events: { perSecond: 8 },
       emotes: { perSecond: 1, perMinute: 20 }, refresh: { everyMs: 10_000 }, ping: { perSecond: 2 }, follow: { everyMs: 3000 }, maxMessagesPerSecond: 60 });
     expect(FRIENDS_MAX).toBe(200);
-    expect(CHAT).toMatchObject({ maxLength: 200, perMinute: 6, perHour: 60, gapMs: 1500, repeatMs: 30_000 });
+    expect(CHAT).toMatchObject({ maxLength: 200, perMinute: 10, perHour: 150, gapMs: 1500, repeatMs: 30_000 });
     expect(CLOCK).toEqual({ burst: 5, burstGapMs: 200, everyMs: 15_000, window: 16, best: 5, applyOverMs: 100 });
   });
   it("sanity numbers (§4.5)", () => {

@@ -9,8 +9,9 @@
  * - The bottom left shows the last RECENT_LINES lines said within RECENT_MS, fading.
  * - A line bubbles over its speaker for BUBBLE_MS (the latest replaces the last), for the player who said it: a bubble
  *   names the uid as well as the sid, so a sid handed to someone new isn't theirs.
- * - Mute is this session only: a muted player's lines and bubbles stop and what they said is hidden, back on unmute.
- *   A block (POST /api/world/blocks; the server stops lines both ways) takes what was already said out of the log.
+ * - Mute (persistent, POST /api/world/mutes; the server already keeps a muted player's lines and emotes from you, this
+ *   is the instant half and the card's state): a muted player's lines and bubbles stop and what they said is hidden,
+ *   back on unmute. The page asks for your mutes once (`seedMuted`). A block (POST /api/world/blocks; the server stops lines both ways) takes what was already said out of the log.
  * - The typing flag (`s {typing}`) goes up with the first letter, down when the bar empties, on a send, on a close or
  *   after TYPING_IDLE_MS without a keystroke; each method returns the value to send, or null for no change.
  * - A refused line comes back to the bar if it was sent within RESTORE_MS (`takeRestore`), so a filtered word can be
@@ -118,6 +119,17 @@ export class ChatStore {
     if (this.muted.delete(uid)) this.changed();
   }
   isMuted = (uid: string) => this.muted.has(uid);
+  /** Your saved mutes, from the server, once per page. */
+  private mutesSeeded = false;
+  /** True once per page (and again after `unclaimMutes`): the caller should fetch the saved mutes and `seedMuted` them. */
+  claimMutes(): boolean {
+    if (this.mutesSeeded) return false;
+    return (this.mutesSeeded = true);
+  }
+  unclaimMutes() { this.mutesSeeded = false; }
+  seedMuted(uids: readonly string[]) {
+    for (const u of uids) this.mute(u);
+  }
   /** You blocked them: what they already said goes, and their new lines stop here too, even if the room wasn't told
    *  (a failed notify). Unblocking unmutes. */
   blocked(uid: string) { this.muted.add(uid); this.forget(uid); }
