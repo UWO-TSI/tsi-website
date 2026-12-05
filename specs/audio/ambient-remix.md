@@ -64,15 +64,14 @@ clamped to 0..1. `hour` is the Toronto hour of the sky's instant (`conditions.sk
 | mountain-wind | `amb-mountain-wind.ogg` | 0.5 | mountain 1 | flat | | x(0.7 + 0.5 wind), max 1 |
 | ruins-air | `amb-ruins-air.ogg` | 0.45 | ruins 1 | flat | | |
 | village-murmur | `amb-village-murmur.ogg` | 0.4 | plaza 1 | ACTIVITY | | rain x0.5 |
-| fountain | `amb-fountain.ogg` (round 2) | 0.5 | point (30, 50), 5 m to 30 m, power 2.5 | flat | | |
+| fountain | `amb-fountain.ogg` (round 2) | 0.25 (round 5: -6 dB, "half what we have") | point (30, 50), 5 m to 30 m, power 2.5 | flat | | |
 | wharf-pilings | `amb-wharf-pilings.ogg` | 0.25 (round 2: "the water splash ... too loud") | wharf 1 | flat | | |
 | rain-light | `amb-rain-light.ogg` (round 2's take, cleaned) | 0.32 (round 4: -3 dB) | everywhere outdoors, x1.2 on the wharf and in the plaza (`RAIN_ENVS`) | flat | | `smoothstep(0, 0.3, rain) * (1 - 0.5 * smoothstep(0.6, 1, rain))` |
 | rain-heavy | `amb-rain-heavy.ogg` (hum notched in round 2) | 0.65 (round 4: +1.5 dB) | as rain-light | flat | | `smoothstep(0.55, 1, rain)` |
 | wind-gusts | `bed-wind.ogg` (sky-ambient synth) | 0.6 | everywhere outdoors | flat | | `smoothstep(0.4, 1, wind)` |
 | snow-hush | `amb-snow-hush.ogg` | 0.5 | everywhere outdoors | flat | | `snow` |
-| room-house | `amb-room-house.ogg` | 0.5 | house | flat | | |
 | cafe-few, cafe-busy | `amb-cafe-few.ogg`, `amb-cafe-busy.ogg` (68 s each) | 0.5, 0.8 | cafe, by `crowdMix` | flat | | |
-| museum-few, museum-busy | `amb-museum-few.ogg` (86 s), `amb-museum-busy.ogg` (68 s) | 0.5, 0.6 | museum, by `crowdMix` | flat | | |
+| museum-few, museum-busy | `amb-museum-few.ogg` (round 5: the busy bed thinned, 68 s), `amb-museum-busy.ogg` (68 s) | 0.45, 0.6 | museum, by `crowdMix` | flat | | |
 | library-few, library-busy | `amb-library-few.ogg` (84.5 s), `amb-library-busy.ogg` (67.5 s) | 0.4, 0.7 | library, by `crowdMix` | flat | | |
 
 The old single beds (`bed-dawn`, `bed-day`, `bed-dusk`, `bed-night`, `bed-rain`, `bed-fog`, `bed-snow`) are replaced and deleted. Round 2 (David's marks, 2026-12-04) deleted `amb-rain.ogg` (his "yes"), `amb-crickets.ogg` ("2,3,4 good": the picked crickets went, the soft insects play everywhere at night), `amb-birds-day.ogg` and the synthesised afternoon birds ("doesnt sound like real birds"), the round 1 `amb-room-cafe.ogg` and `amb-room-museum.ogg` (now layers of the few-people beds) and the two 3 s songbirds.
@@ -126,7 +125,7 @@ music elements             -> piano tone -> dry + air reverb + room reverb -> pi
 ```
 
 - Every bed and detail runs in one Web Audio context, the one the campfire's drums already use.
-- **Outdoor bus.** Its low-pass sits at 18 kHz outdoors (open), 9 kHz in fog, 7 kHz in snow (the hush), and 1.2 kHz at gain 0.5 indoors. Indoors only the rain comes through (`heardIndoors`); every other outdoor bed and detail is silent inside (round 4, David: "no outside sound coming in like water, maybe rain sound is fine but very faint"). The light rain sits about 16 LU under the house's room tone, the heavy about 10.
+- **Outdoor bus.** Its low-pass sits at 18 kHz outdoors (open), 9 kHz in fog, 7 kHz in snow (the hush), and 1.2 kHz at gain 0.5 indoors. Indoors only the rain comes through (`heardIndoors`); every other outdoor bed and detail is silent inside (round 4, David: "no outside sound coming in like water, maybe rain sound is fine but very faint"). The house has no bed (round 5, David: "house doesnt have ambient sounds"), so it is silent but for the rain: light rain -56 LUFS in game, the heavy about 6 dB more.
 - **The first frame** sets the buses outright (`setValueAtTime`); later frames ease. Easing from the bus defaults (outdoors, open) opened a game loaded indoors with a second of unfiltered outdoor sound: the "water sound" at the start of round 3's interior clips (they stood on the fountain's spot).
 - **Interior bus.** It holds the room tones.
 - **Indoors and outdoors** crossfade over 1.5 s when you enter or leave (an interiorness value easing from 0 to 1).
@@ -264,6 +263,13 @@ The log is `art/audio/gen_ambient.r2.log.tsv` (4,158 credits). The API takes at 
 - **Rain:** round 2's light rain again (the round 3 drizzle's drops read as splashes), 3 dB down; the heavy rain 1.5 dB up. Light rain now sits -1.9 (beach by day, where it damps the louder gulls) to +4.3 LU (plaza at night) over a clear day, mostly 0 to 2; heavy rain +3.5 to +9.6 (beach by day +0.3). David's words override the 1 to 4 LU band.
 - **Beach gulls:** their own detail at gain 0.9 every 2 to 6 s (the beach weight peaks near 0.5 on land). Their loudest moments stand 20 dB over the waves' median in the 1.8 to 4.5 kHz band (7.7 in round 3).
 - **Crowd beds** (`gen_ambient.py --round 4 --finish`): each piece levelled on its median 400 ms level, chained with 1 s crossfades, the last 2 s crossfaded into the start. Two takes each (one new ElevenLabs take per bed, 1,980 credits), plus 12 s of the two laid over each other from different points, so each runs past 60 s with no stretch heard twice as it was. The cafe's plate and cup clinks that stand 18 dB over the room are ducked 10 dB (`clean_bed.duck_dings`).
+
+### Round 5 (David's round 4 marks, 2026-12-05; cap 1k credits, none used)
+
+- **Fountain** at half (base 0.25, -6 dB at every distance). Alone in game: -45.5 LUFS within 5 m, -51.5 at 11 m, -58.1 at the plaza's edge (round 4: -39.5 within 5 m).
+- **House:** no bed and no wood creak; only the faint rain. `amb-room-house.ogg` is deleted (the library beds use its raw take).
+- **Museum:** the few-people bed carried a 50 Hz-harmonic buzz (narrow lines at 1.85 to 3.9 kHz, 22 to 24 dB over the spectrum beside them). It is now the busy bed from 30 s in, its low mids cut and quieter voices expanded down 10 dB, at base 0.45: 6.2 LU under the busy bed. The busy bed gets a 60 Hz high-pass and a notch on a faint 6.6 kHz whine (+9 dB). Neither has a line over +6 dB now (the noise's own scatter). `gen_ambient.py --round 5 --finish`.
+- **Levels:** every evidence clip plays at the game's level at the default sliders (master 0.7, ambience 0.6, music 0.55): `render_remix.py`'s `MONITOR_DB` is 0. The review page has the full table.
 
 ## 6. Evidence
 
