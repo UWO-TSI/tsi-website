@@ -41,11 +41,14 @@
 
 /* Phone: the scene on top with the pill on its water, the options under it, the rail a tab row along the bottom. */
 @media (max-width: 760px) {
-  .root { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(230px, 46dvh) minmax(0, 1fr) auto; grid-template-areas: "scene" "panel" "rail";
+  /* Phone (creator-v2 page 2 redo): the scene a little shorter so the options show two full rows of tiles, and the
+     name's footer compact under them. */
+  .root { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(210px, 40dvh) minmax(0, 1fr) auto; grid-template-areas: "scene" "panel" "rail";
     gap: 8px; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); }
   .bubble { top: 10px; left: 10px; padding: 9px 14px 10px; font-size: calc(var(--gui-text-sm) * var(--tsi-text-scale, 1)); }
   .yes { bottom: 14px; min-height: 46px; min-width: 116px; }
   .rail { flex-direction: row; overflow-x: auto; padding: 4px; }
+  .panel > footer { gap: 6px; padding: 10px 18px 12px; }
   .root:not([data-phase="creator"]) .panel, .root:not([data-phase="creator"]) .railWrap { transform: translateY(calc(100% + 120px)); }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -8,7 +8,7 @@ export function memoryIdentityStore(clock: () => Date = () => new Date()) {
   const profiles = new Map<string, ProfileFacts>();
   const auras = new Map<string, Set<Family>>();
   const settings = new Map<string, AccountSettings>();
-  const reports: { reporter: string; target: string; reason: string }[] = [];
+  const reports: { reporter: string; target: string; reason: string; at: number }[] = [];
   const row = (m: string): IdentityRow => {
     let r = ids.get(m);
     if (!r) ids.set(m, (r = { world_name: null, world_name_key: null, name_set_at: null, name_changes: 0, mbti_type: null, family: null, quiz_taken_at: null, muted_until: null }));
@@ -48,7 +48,12 @@ export function memoryIdentityStore(clock: () => Date = () => new Date()) {
       settings.set(m, s);
     },
     async report(reporter, target, reason) {
-      if (!reports.some((r) => r.reporter === reporter && r.target === target)) reports.push({ reporter, target, reason });
+      if (reports.some((r) => r.reporter === reporter && r.target === target)) return false;
+      reports.push({ reporter, target, reason, at: clock().getTime() });
+      return true;
+    },
+    async reportsSince(reporter, since) {
+      return reports.filter((r) => r.reporter === reporter && r.at >= since.getTime()).length;
     },
     async resolveReports(target, status) {
       for (const r of reports) if (r.target === target) (r as { status?: string }).status = status;

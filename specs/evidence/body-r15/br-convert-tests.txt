@@ -1,0 +1,12 @@
+ ✓ scripts/roblox-anim.test.ts > roblox-anim: a single elbow bend > keys only the elbow, over the sequence's length 1ms
+ ✓ scripts/roblox-anim.test.ts > roblox-anim: a single elbow bend > bends 90 degrees about X, the half turn to glTF flipping the axis (Roblox faces -Z, we face +Z) 0ms
+ ✓ scripts/roblox-anim.test.ts > roblox-anim: a nested pose tree > finds every keyed pose at its depth and skips the Weight 0 placeholders 0ms
+ ✓ scripts/roblox-anim.test.ts > roblox-anim: a nested pose tree > gives each bone its own pose locally (the parent's turn is inherited, not added) 0ms
+ ✓ scripts/roblox-anim.test.ts > roblox-anim: a nested pose tree > reads a rig saved with the animation: a rotated C0 turns the joint's frame 0ms
+ ✓ scripts/roblox-anim.test.ts > roblox-anim: easing > follows Roblox's pose directions, which are TweenService's reversed 0ms
+ ✓ scripts/roblox-anim.test.ts > roblox-anim: easing > samples an eased bend to keyframes 1ms
+ ✓ scripts/roblox-anim.test.ts > roblox-anim: a root move > moves the hips in metres: studs x our hip height over R15's (2 studs), forward is +Z 0ms
+ ✓ scripts/roblox-anim.test.ts > roblox-anim: what it doesn't read > names the fix for a binary .rbxm and for a curve animation 0ms
+ ✓ scripts/roblox-anim.test.ts > roblox-anim: the glTF clip > writes rotation and translation channels on the rig's bones 3ms
+ Test Files  1 passed (1)
+      Tests  10 passed (10)

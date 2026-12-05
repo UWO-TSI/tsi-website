@@ -122,6 +122,8 @@ export type SFXName =
   | "quest-complete"
   /** An upgrade bought. (SFX audit, David 2026-11-20). */
   | "upgrade"
+  /** Dropping into a slide: shoes scraping the ground (movement-tech round 5). */
+  | "slide-scrape"
   | VbSfx
   | AwSfx;
 
@@ -192,6 +194,7 @@ const MANIFEST: AudioManifest = {
     "level-up": "/audio/sfx/level-up.ogg",
     "quest-complete": "/audio/sfx/quest-complete.ogg",
     upgrade: "/audio/sfx/upgrade.ogg",
+    "slide-scrape": "/audio/sfx/slide-scrape.ogg",
     ...(Object.fromEntries(VB_SFX.map(n => [n, `/audio/sfx/${n}.ogg`])) as Record<VbSfx, string>),
     ...(Object.fromEntries(AW_SFX.map(n => [n, `/audio/sfx/${n}.ogg`])) as Record<AwSfx, string>),
   },

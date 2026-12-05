@@ -10,7 +10,11 @@ import { CHARACTER_SCALE } from "@/components/game/character/Character";
 import { WORLD_SNOW } from "@/lib/game/modelMaterials";
 import { dashBurst, glideFurl, glideOpen, glideSetDown, groundUnder, landKind, landing, mantleGrab, slideBurst, slidePop, splash, streak, takeoff, type GroundKind } from "@/lib/game/movement/juice";
 import type { EvKind } from "@/lib/net/protocol";
+import { remoteBody } from "@/lib/game/character/herBody";
 import type { RemoteSample } from "@/lib/net/types";
+
+/** Remotes drawn on her body (herBody.ts) slide with her juice (lane movement-tech); today's body keeps main's. */
+const HER = remoteBody() !== null;
 
 /** How much of your own juice a remote's moves throw. */
 export const REMOTE_JUICE = 0.7;
@@ -55,8 +59,10 @@ export function remoteJuice(pool: ParticlePool, w: FxGround, f: FxState, kind: E
       takeoff(pool, groundAt(w, x, z), x, groundY, z, vx, vz, amount, true); return;
     case "slidejump":
       slidePop(pool, groundAt(w, x, z), x, groundY, z, vx, vz, amount); return;
-    case "dashslide": case "landslide":
-      slideBurst(pool, groundAt(w, x, z), x, groundY, z, vx, vz, amount * (kind === "landslide" ? 0.7 : 1)); return;
+    case "slide": case "dashslide": case "landslide":
+      // Her body (movement-tech) puffs on every slide; today's body only out of a dash or a landing, as on main.
+      if (kind === "slide" && !HER) return;
+      slideBurst(pool, groundAt(w, x, z), x, groundY, z, vx, vz, amount * (kind === "landslide" ? 0.7 : kind === "dashslide" || !HER ? 1 : 0.6), HER); return;
     case "land": {
       if (next && TAKEOFF.has(next)) return;
       if (prev === "furl") { glideSetDown(pool, groundAt(w, x, z), x, groundY, z, amount); return; }

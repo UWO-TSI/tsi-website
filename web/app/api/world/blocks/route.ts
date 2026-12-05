@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { badRequest, jsonResult, withStore } from "@/lib/server/memberContext";
+import { badRequest, jsonResult } from "@/lib/server/memberContext";
 import { notifyRealtime } from "@/lib/server/realtimeNotify";
-import { supabaseWorldStore } from "@/lib/world/supabaseStore";
+import { worldContext } from "@/lib/world/context";
 import { blockPlayer, listBlocks, unblockPlayer } from "@/lib/world/service";
 
 // Your world chat blocks (specs/multiplayer.md §6): the realtime server stops chat lines and emotes between you and a
@@ -14,14 +14,14 @@ import { blockPlayer, listBlocks, unblockPlayer } from "@/lib/world/service";
 // next join).
 const Member = z.string().uuid();
 
-export async function GET() {
-  const ctx = await withStore(supabaseWorldStore);
+export async function GET(request: Request) {
+  const ctx = await worldContext(request);
   if (ctx instanceof NextResponse) return ctx;
   return jsonResult(await listBlocks(ctx.store, ctx.userId), "blocks");
 }
 
 export async function POST(request: Request) {
-  const ctx = await withStore(supabaseWorldStore);
+  const ctx = await worldContext(request);
   if (ctx instanceof NextResponse) return ctx;
   const parsed = z.strictObject({ member_id: Member }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return badRequest();
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const ctx = await withStore(supabaseWorldStore);
+  const ctx = await worldContext(request);
   if (ctx instanceof NextResponse) return ctx;
   const parsed = Member.safeParse(new URL(request.url).searchParams.get("member_id"));
   if (!parsed.success) return badRequest();

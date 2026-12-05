@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { boxOccluder, canopyAround, groundBlocks, lineBlocked, segmentHitsBox, treeOccluder } from "./occluders";
+import "@/lib/game/world/member";
+import { buildingWalls, villageIsland } from "./defaultIsland";
+import { boxEntry, boxOccluder, canopyAround, groundBlocks, lineBlocked, segmentHitsBox, treeOccluder } from "./occluders";
 import { DEFAULT_PITCH, ORBIT_DISTANCE, PITCH_MIN, orbitOffset } from "./orbitCamera";
+import { objectsOf, village } from "./villageMap";
 
 const v = (x: number, y: number, z: number) => ({ x, y, z });
 /** The rig's eye for a player at (x, z) on flat ground, and their chest (the line of sight the cut follows). */
@@ -42,6 +45,16 @@ describe("occluder selection", () => {
     expect(segmentHitsBox(v(3, 5, 0), v(3, 1, 0), box)).toBe(false);
     expect(segmentHitsBox(v(0, 1, 0), v(0, 1, 0), box)).toBe(true); // a point inside
   });
+  it("a turned box: its own walls, not the square round it", () => {
+    // 4 by 1 turned an eighth: the diagonal through its middle hits it, a line through the bounding square's corner misses.
+    const wall = boxOccluder(0, 0, 2, 0.5, 0, 3, Math.PI / 4);
+    expect(segmentHitsBox(v(-3, 1, -3), v(3, 1, 3), wall)).toBe(true);
+    expect(segmentHitsBox(v(-3, 1, 0), v(0, 1, -3), wall)).toBe(false);
+    expect(segmentHitsBox(v(-3, 1, 0), v(0, 1, -3), boxOccluder(0, 0, 2, 0.5, 0, 3))).toBe(false);
+    expect(segmentHitsBox(v(-3, 1, 0), v(0, 1, -3), boxOccluder(0, 0, 1.77, 1.77, 0, 3))).toBe(true);
+    // Its entry: the turned box entered halfway along a line through its middle.
+    expect(boxEntry(boxOccluder(0, 0, 1, 1, 0, 3, Math.PI / 2), -2, 1, 0, 4, 0, 0)).toBeCloseTo(0.25);
+  });
   it("picks the occluders on the line and only those", () => {
     const list = [hq, boxOccluder(10, -6, 3.25, 1.8, 0, 5), treeOccluder(0, 11.5, 0), treeOccluder(-12, 0, 0)];
     const s = sight(0, 14.5, 0);
@@ -80,5 +93,32 @@ describe("the ground in the way", () => {
     const s = sight(0, 0, 1.2, PITCH_MIN);
     expect(groundBlocks(s.eye, s.chest, () => 0)).toBe(false);
     expect(groundBlocks(s.eye, s.chest, (x, z) => (Math.hypot(x, z) < 0.9 ? 0.9 : 0))).toBe(false);
+  });
+});
+
+describe("the plaza at the lowest tilt (occluder-fix, 2026-12-04)", () => {
+  // The member world's occluders as DefaultIslandWorld builds them: the buildings' walls and the trees' canopies.
+  const v0 = village(), island = villageIsland(v0);
+  const occluders = [...buildingWalls(v0).map(w => boxOccluder(w.x, w.z, w.hw, w.hd, island.ground(w.x, w.z), 5, w.yaw)),
+    ...objectsOf("tree", v0).map(t => treeOccluder(t.x, t.z, island.ground(t.x, t.z)))];
+  /** The follow rig at the shoot's framing (zoom 1.4), kept above the ground, and the chest and head the cut looks at. */
+  const blocked = (x: number, z: number, yaw: number) => {
+    const y = island.ground(x, z), [ox, oy, oz] = orbitOffset(yaw, PITCH_MIN, ORBIT_DISTANCE * 1.4);
+    const eye = v(x + Math.sin(yaw) * 1.5 + ox, y + 0.7 + oy, z + Math.cos(yaw) * 1.5 + oz);
+    eye.y = Math.max(eye.y, island.ground(eye.x, eye.z) + 0.8);
+    return lineBlocked(eye, v(x, y + 1, z), occluders) || lineBlocked(eye, v(x, y + 1.3, z), occluders) || groundBlocks(eye, v(x, y + 1, z), island.ground);
+  };
+  it("open plaza views are clear: past the monument, the shop's porch, a house's yard", () => {
+    expect(blocked(22, 47, Math.PI)).toBe(false); // the monument (a sign) between her and the camera
+    expect(blocked(35, 56, 7 * Math.PI / 8)).toBe(false); // in front of the shop's walls
+    expect(blocked(37, 57, 11 * Math.PI / 8)).toBe(false); // a house turned an eighth, off its corner
+    expect(blocked(28, 40, Math.PI / 4)).toBe(false);
+  });
+  it("a building that is really in the way still cuts: behind the shop, the camera on the plaza side", () => {
+    expect(blocked(33, 73, 0)).toBe(true);
+  });
+  it("the walls are the buildings' own: none of them is the monument", () => {
+    const monument = objectsOf("landmark", v0).find(o => o.id === "monument")!;
+    expect(buildingWalls(v0).some(w => Math.hypot(w.x - monument.x, w.z - monument.z) < 2)).toBe(false);
   });
 });

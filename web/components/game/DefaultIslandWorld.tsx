@@ -1,7 +1,7 @@
 "use client";
 
 import "@/lib/game/versionedLoads";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei";
 import * as THREE from "three";
@@ -52,7 +52,7 @@ import JournalSheet from "@/components/progression/JournalSheet";
 import { useProgressionWorld, useCeremony, useChapterActions, type WorldGoalId } from "@/lib/game/progressionBridge";
 import confetti from "canvas-confetti";
 import type { InteriorStation } from "./interiorShared";
-import { villageIsland, villageSpawn, villageScale, landmark, landmarks, landmarkPoint, turn, wharfDecks, wharfDock, benchSeat, propFootprint, BENCH_SEAT_TOP, houseHalf, houseModel, type Landmark } from "@/lib/game/defaultIsland";
+import { buildingWalls, villageIsland, villageSpawn, villageScale, landmark, landmarks, landmarkPoint, turn, wharfDecks, wharfDock, benchSeat, propFootprint, BENCH_SEAT_TOP, houseHalf, houseModel, type Landmark } from "@/lib/game/defaultIsland";
 import { village, objectsOf, type Village } from "@/lib/game/villageMap";
 import { PILE_LANTERN, SELL_BARREL, boardsOf, tackleCounterOf } from "@/lib/game/wharf";
 import { CatchBoardSheet, CatchChalk, SellBinFish, TaskChalk } from "@/components/game/peaceful/CatchBoard";
@@ -254,6 +254,8 @@ type Biome = { water: WaterType | null; place: Place | null };
 type Near = "knock" | "shop_enter" | "counter" | "enter" | "exit" | "board" | "desk" | "shelf" | "clock" | "notice" | "catch" | "cafe" | "museum" | "ruins" | "mailbox" | "monument" | "home" | "house" | "village" | "buy" | "claim" | "donate" | "report" | "fish" | "forage" | "net" | "dig" | "mine" | "museum_enter" | "cafe_enter" | "curator" | "closet" | "fitting" | "oracle_enter" | "altar" | "missions" | "ruins_exit" | "lantern" | "bench" | "stool" | "bed" | "trophy" | "posters" | "cocoa" | "picnic" | "owner" | "chest" | "talk" | "bram" | "founder" | "coffee" | "aquarium" | "admin" | "sell" | "volley" | "leaderboard" | "catchboard" | "tasks" | "tackle" | "chef" | null;
 type Sheet = "counter" | "shopkeeper" | "notice" | "letters" | "journal" | "closet" | "fitting" | "settings" | "missions" | "tourney" | "posters" | "cafe" | "bag" | "wallet" | "chest" | "plaque" | "sell" | "monument" | "vboard" | "rods" | "outnow" | "tasks" | "tackle" | "chef" | "sushi" | "tank" | "rodseller" | null;
 const DEV = process.env.NODE_ENV !== "production";
+// Dev (lane body-r15): ?r15=idle|walk stands the three R15 bodies beside you (components/lab/R15Preview.tsx).
+const R15Preview = DEV && typeof location !== "undefined" && new URLSearchParams(location.search).get("r15") ? lazy(() => import("@/components/lab/R15Preview")) : null;
 const DEV_SHEETS: readonly Sheet[] = ["vboard", "counter", "shopkeeper", "notice", "letters", "journal", "closet", "fitting", "settings", "missions", "tourney", "posters", "cafe", "wallet", "chest"];
 /** Sheets opened at a station with E: E closes them again (the dialog system's opening key). */
 const STATION_KEY = "e";
@@ -348,7 +350,8 @@ function villageLayout(v: Village) {
   const island = villageIsland(v), trees = objectsOf("tree", v).map((o): TreeSpot => ({ x: o.x, z: o.z, seed: o.seed ?? 0 }));
   // The residents' houses (the `house` kind; none on a map that places none) stand like the landmarks.
   const houses = objectsOf("house", v), houseBoxes = houses.map(o => ({ x: o.x, z: o.z, half: houseHalf(o.yaw, o.scale) }));
-  const buildings = [...marks.filter(l => l.half && Math.max(...l.half) >= 1), ...houseBoxes].map(l => boxOccluder(l.x, l.z, l.half![0], l.half![1], island.ground(l.x, l.z), 5));
+  // The buildings' own walls, turned with them (the monument, a sign or a low rock, hides no one).
+  const buildings = buildingWalls(v).map(w => boxOccluder(w.x, w.z, w.hw, w.hd, island.ground(w.x, w.z), 5, w.yaw));
   return {
     island,
     landmarks: marks,
@@ -717,6 +720,7 @@ function IslandScene({ held, identity, level, devAt, exitFrom, peaceful, fishSpo
           While Bram brings a new arrival in and walks them round, his walking self stays out of sight: one Bram. */}
       <Residents personas={personas} phase={phase} ceremony={ceremony} player={player} island={island} v={v} away={arrivalPhase ? BRAM.slug : null}
         playerName={identity.display_name !== "You" ? identity.display_name : null} posts={questPosts} />
+      {R15Preview && <Suspense fallback={null}><R15Preview ground={island.ground} player={player} /></Suspense>}
       <PlayerAvatar key={`${reset}-${returned}-${fromBoat}-${exitFrom}`} spawnPosition={spawn} playerName={identity.display_name} playerLevel={level} member={identity.member} player={player} frozen={fishing || arriving || talking || photoOpen || playing} clips={playing ? VB_CLIPS_URL : undefined}
         ride={myTrip.ride}
         world={walkOn} groundHeight={island.ground} groundSurface={island.surface} camTarget={focus} glider={peaceful.glider} held={held} />
@@ -1155,6 +1159,13 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
   // Indoors you walk with empty hands (the wheel is outdoors and in the ruins).
   const held = inside ? null : heldItem(heldState, wheelItems);
   const [eating, setEating] = useState(false);
+  // A dig under way (VillageLife): the use prompt stands back and a click or tap anywhere digs on.
+  const [digging, setDigging] = useState(false);
+  useEffect(() => {
+    const on = (e: Event) => setDigging((e as CustomEvent<boolean>).detail);
+    window.addEventListener("tsi:digging", on);
+    return () => window.removeEventListener("tsi:digging", on);
+  }, []);
   const act = useCallback((action: Near) => {
     // What a later drop opens never acts, whatever asks (lib/game/drops.ts).
     if ((!DROPS.homeIsland && (action === "home" || action === "claim")) || (!DROPS.combat && (action === "ruins" || action === "missions"))
@@ -1349,16 +1360,20 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
       window.setTimeout(() => setEating(false), 820);
     });
   }, [site, inside, fishing, sheet, bagOpen, decor.decorating, cinematic, talking, fading, eating, held, toolAction, atHome, player]);
-  // Left click uses what you hold: in mouse-look, or with the mouse-look setting off (a touch screen uses the prompt).
+  // Left click uses what you hold: in mouse-look, or with the mouse-look setting off (a touch screen uses the prompt, or
+  // during a dig, any tap on the world).
   // Someone under the aim dot takes the click instead (their card, a talk).
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = canvasRef.current;
     if (!el) return;
-    const down = (e: PointerEvent) => { if (volley.match) return; if (e.button === 0 && e.pointerType === "mouse" && (capture.state === "captured" || capture.state === "off") && readAimTarget() === null) applyTool(); };
+    const down = (e: PointerEvent) => { if (volley.match) return; if (e.button === 0 && (digging || (e.pointerType === "mouse" && (capture.state === "captured" || capture.state === "off"))) && readAimTarget() === null) applyTool(); };
+    // A tap during a dig digs; it doesn't walk you off (PlayerAvatar's tap-to-walk skips a click with its default prevented).
+    const stay = (e: MouseEvent) => { if (digging) e.preventDefault(); };
     el.addEventListener("pointerdown", down);
-    return () => el.removeEventListener("pointerdown", down);
-  }, [applyTool]);
+    el.addEventListener("click", stay, true);
+    return () => { el.removeEventListener("pointerdown", down); el.removeEventListener("click", stay, true); };
+  }, [applyTool, digging]);
   const toolNear = near === "fish" || near === "net" || near === "dig" || near === "mine";
   // Talking, the arrival and the boat trip are cinematic (world audit item 7): the HUD stands back, flashes included,
   // leaving the dialogue or the trip's Skip. They let the cursor go, but they aren't the pause view.
@@ -1614,7 +1629,7 @@ function DefaultIslandWorldContent({ preset, children }: { preset?: LookPreset; 
         // The reminder while you sit, quiet (round 5, David: "make reminder less bold and in your face"): small, faint, gone after a few seconds.
         : <p className={styles.seatHint} role="status">{touch ? "Drag down to read the menu · the stick to get up" : "Look down to read the menu · move to get up"}</p>)}
       {/* The held item's use (specs/game-ui.md §2): what left click does with it here, or the tool something in reach wants. Touch presses the prompt. */}
-      {!sheet && !cinematic && !talking && !fishing && !inside && site !== "ruins" && (toolAction && (toolAction.target && (toolNear || toolAction.verb === "eat"))
+      {!sheet && !cinematic && !talking && !fishing && !inside && site !== "ruins" && (toolAction && (toolAction.target && (toolNear || toolAction.verb === "eat") && !(digging && toolAction.verb === "dig"))
         ? <button className={styles.interact} data-use onPointerDown={e => { if (e.pointerType !== "mouse" || capture.state !== "captured") applyTool(); }}><kbd>{touch ? "Tap" : "Click"}</kbd>{toolAction.label}</button>
         : needTool && <p className={styles.interact} data-closed="true" role="status"><kbd>{touch ? "Wheel" : keyName(wheelKeys.wheel)}</kbd>Take out your {needTool === "rod" ? "fishing rod" : needTool}</p>)}
       <MemberFishing rod={withMeal(held?.kind === "rod" ? heldRig(held.key, peaceful.tackle, peaceful.catches) : peaceful.rod, meal)} onActiveChange={setFishing} />

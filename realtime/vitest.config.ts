@@ -7,6 +7,8 @@ export default defineConfig({
     alias: {
       "@net": fileURLToPath(new URL("../web/lib/net", import.meta.url)),
       "@moderation": fileURLToPath(new URL("../web/lib/moderation", import.meta.url)),
+      // The web app's own alias, for the moderation end-to-end test that runs web's routes against this server.
+      "@": fileURLToPath(new URL("../web", import.meta.url)),
     },
   },
   test: {

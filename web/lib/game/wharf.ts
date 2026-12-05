@@ -8,6 +8,7 @@ import { WATER_DROP } from "./grid";
 import { waterWaveAt, type WaveState } from "./waves";
 import { waterFieldAt } from "./waterField";
 import { hash01 } from "./worldFx";
+import { playerBody } from "./character/herBody";
 
 /** Where a dock stands in the world: the pier's origin, its turn about +y (radians, three's rotation.y) and its deck's height (0 by default). */
 export interface Dock { x: number; z: number; yaw: number; y?: number }
@@ -23,28 +24,72 @@ export const PIER = {
   bowCleat: [0.8, 0.066, -1.98], sternPost: [1.06, 0.3, -3.42],
 } as const;
 
+/** A boat model and the points on it the game uses, in its own frame: the bow along +z, x across (+x port). */
+export interface BoatSpec {
+  url: string; scale: number;
+  /** How far of the model's origin sits under the water (it floats with the waterline there). */
+  draft: number;
+  /** The floor inside, the bench's top, the gunwale. */
+  floor: number; seat: number; gunwale: number;
+  /** The bench you sit on, facing the bow (x, z). */
+  seatAt: readonly [number, number];
+  /** Where you kneel on the floor at the starboard gunwale to look over the side (x, z: the reflection creator). */
+  kneel: readonly [number, number];
+  /** The hull: its stem and transom along z, half its beam, the propeller's z, the motor's top. */
+  bow: number; stern: number; beam: number; prop: number; motor: readonly [number, number, number];
+  /** Where its lines are made fast on the starboard gunwale (the side against the pier): bow, stern. */
+  bowLine: readonly [number, number, number]; sternLine: readonly [number, number, number];
+  /** The bow lantern's glass (it is lit at night). */
+  lantern: readonly [number, number, number];
+  /** The flag: its own node with its origin on the pole (`node`), or a material of the model's (`material`); where its
+   *  pole stands and how far the cloth runs aft from it, in the flag's vertex space (Boat.tsx's flutter). */
+  flag: { node?: string; material?: string; pole: readonly [number, number, number]; run: number };
+  /** The lantern's lit part: its node, or its material (with an emissive map). */
+  lanternGlass: { node?: string; material?: string };
+}
+
 /**
  * ACNH's little motor boat (props/boat.glb) at the dump's scale. Its own frame: the bow along +z, the origin at the
  * propeller's foot. Heights are over that origin; it floats with `draft` of it under the water (the red paint's top).
  */
-export const BOAT = {
+const SMALL_BOAT: BoatSpec = {
   url: "/assets/acnh/props/boat.glb",
   scale: 0.1,
   draft: 0.47,
-  /** The floor inside, the bench's top, the gunwale. */
   floor: 0.645, seat: 0.81, gunwale: 0.93,
-  /** The bench you sit on, facing the bow (x, z). */
   seatAt: [0, 0.58],
-  /** The hull: its stem and transom along z, half its beam, the propeller's z, the motor's top. */
+  kneel: [-0.6, 0.15],
   bow: 1.9, stern: -1.1, beam: 1.0, prop: -1.42, motor: [0, 1.25, -1.32],
-  /** Where its lines are made fast on the starboard gunwale (the side against the pier): bow, stern. */
   bowLine: [-0.72, 0.93, 1.3], sternLine: [-0.9, 0.93, -0.9],
-  /** The bow lantern's glass (it is lit at night). */
   lantern: [-0.6, 0.98, 1.52],
-} as const;
+  flag: { material: "StrcKppShip_mat1", pole: [-5.46, 0, -11.52], run: 7.81 },
+  lanternGlass: { material: "StrcKppShip_mat0" },
+};
+/**
+ * Bram's boat made bigger for the 2 m body (lane creator-v2; David approved sheet A and its blueprint, 2026-11-28):
+ * our own model (art/props/boat/build_boat.py, art/pipeline/concepts/a/bigger-boat/), 4.3 m long and 2.2 m across, at
+ * scale 1 with its origin on the waterline. Its points are the GLB's sockets (Seat, Kneel, BowLine, SternLine,
+ * FX_Lantern, MotorTop) and its moving parts are nodes (Pennant, Propeller).
+ */
+const BIG_BOAT: BoatSpec = {
+  url: "/assets/game/props/boat.glb",
+  scale: 1,
+  draft: 0,
+  floor: 0, seat: 0.45, gunwale: 0.6,
+  seatAt: [0, 0.1],
+  kneel: [-0.58, 0.55],
+  bow: 2.14, stern: -2.14, beam: 1.1, prop: -2.52, motor: [0, 1.18, -2.35],
+  bowLine: [-0.95, 0.721, 1.4], sternLine: [-1.0, 0.639, -1.5],
+  lantern: [0.3, 0.89, 1.75],
+  flag: { node: "Pennant", pole: [0, 0, 0], run: 0.6 },
+  lanternGlass: { node: "Lantern_Glass" },
+};
+/** With her 2 m body (lib/game/character/herBody.ts): the bigger boat. */
+const BIG = playerBody() !== null;
+export const BOAT: BoatSpec = BIG ? BIG_BOAT : SMALL_BOAT;
 
 /** The boat moored alongside the tip on +x, its bow toward land, its fenders against the pier's. */
-export const MOORED = { x: 2.32, z: -2.92, yaw: 0 } as const;
+export const MOORED = { x: BIG ? 2.42 : 2.32, z: -2.92, yaw: 0 } as const;
 /** Where you stand on the pier to step aboard (and land when you step ashore): beside the bench, in the rail's gap. */
 export const STEP_AT = { x: 0.62, z: -2.34 } as const;
 /** Where you arrive: the pier's land end (LANDMARK_INFO.wharf's exit), facing inland. */

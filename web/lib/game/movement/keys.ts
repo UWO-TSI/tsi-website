@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { FIXED_KEYS, normalizeKey } from "@/lib/identity/settings";
 import { menuKeys } from "@/lib/game/identity";
 import type { AbilityId } from "@/lib/game/combat/runtime";
+import { playerBody } from "@/lib/game/character/herBody";
 
 export const keyName = (k: string) => (k === " " ? "Space" : k === "control" ? "Ctrl" : k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1));
 /** macOS (Cmd holds the browser's shortcuts, so Ctrl is free) or an iPad with a keyboard. */
@@ -80,13 +81,15 @@ function keyStore<A extends string>(storageKey: string, defaults: Record<A, stri
   return { read, remap, assign, use };
 }
 
-export type MoveAction = "forward" | "left" | "back" | "right" | "jump" | "dash" | "sprint" | "crouch";
+export type MoveAction = "forward" | "left" | "back" | "right" | "jump" | "dash" | "sprint" | "crouch" | "lock";
 export const MOVE_ACTIONS: { id: MoveAction; name: string }[] = [
   { id: "forward", name: "Forward" }, { id: "left", name: "Left" }, { id: "back", name: "Back" }, { id: "right", name: "Right" },
   { id: "jump", name: "Jump" }, { id: "dash", name: "Dash" }, { id: "sprint", name: "Sprint" }, { id: "crouch", name: "Crouch / slide" },
+  // The strafe lock is her body's (lane movement-tech); today's body has no row for it.
+  ...(playerBody() ? [{ id: "lock" as const, name: "Strafe lock" }] : []),
 ];
 /** The movement defaults on a platform: crouch/slide is Ctrl on macOS, C elsewhere (it replaces the old C sneak). */
-export const moveDefaults = (mac: boolean): Record<MoveAction, string> => ({ forward: "w", left: "a", back: "s", right: "d", jump: " ", dash: "q", sprint: "shift", crouch: mac ? "control" : "c" });
+export const moveDefaults = (mac: boolean): Record<MoveAction, string> => ({ forward: "w", left: "a", back: "s", right: "d", jump: " ", dash: "q", sprint: "shift", crouch: mac ? "control" : "c", lock: "y" });
 export const DEFAULT_MOVE_KEYS = moveDefaults(IS_MAC);
 // Q is the dash, and the dodge in the ruins (specs/movement.md), so the swap moved from Q to R.
 // Classes v2 (design sheet §1.13): key 5 and the ult on F (F decorates at home; the two never share a scene).

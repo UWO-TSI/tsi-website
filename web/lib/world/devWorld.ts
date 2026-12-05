@@ -7,6 +7,7 @@
  */
 import { createHash } from "node:crypto";
 import { memoryFriendStore } from "./friendsMemory";
+import { memoryWorldStore } from "./memoryStore";
 
 const DEV_NAME = /^[A-Za-z0-9_-]{1,24}$/;
 
@@ -27,6 +28,14 @@ export function devActor(request: Request): { userId: string; name: string } | n
 export function devFriends(actor: { userId: string; name: string }) {
   const g = globalThis as unknown as { __tsiDevFriends?: ReturnType<typeof memoryFriendStore> };
   const m = (g.__tsiDevFriends ??= memoryFriendStore());
+  m.member(actor.userId, actor.name);
+  return m.store;
+}
+
+/** The bench's reports, blocks and mutes, one per server process; a caller is a player from their first request. */
+export function devWorld(actor: { userId: string; name: string }) {
+  const g = globalThis as unknown as { __tsiDevWorld?: ReturnType<typeof memoryWorldStore> };
+  const m = (g.__tsiDevWorld ??= memoryWorldStore());
   m.member(actor.userId, actor.name);
   return m.store;
 }

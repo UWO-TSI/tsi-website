@@ -1,0 +1,2 @@
+# Images with David's third-party reference in them stay local (the review page uses them; git never does).
+*-with-ref.*

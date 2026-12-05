@@ -6,7 +6,8 @@ import { CLIP_BY_NAME } from "@/lib/game/character/look";
 import { getPeacefulTarget } from "@/lib/game/peacefulNear";
 import { HOME_S, castBeat, live, newCast, throwCast, type FishingState } from "@/lib/game/fishingRig";
 import { readHoldUpCatch } from "@/lib/game/fishingPrefs";
-import type { HookTier } from "@/lib/game/fishing";
+import { FISH, isTrophy, type HookTier } from "@/lib/game/fishing";
+import { playerBody } from "@/lib/game/character/herBody";
 import { SEAT_CLIPS, isLoop, type CharacterMotion, type ClipName } from "@/lib/game/character/clips";
 
 /**
@@ -18,20 +19,31 @@ import { SEAT_CLIPS, isLoop, type CharacterMotion, type ClipName } from "@/lib/g
  *     tsi:fish-nibble, tsi:fish-bite → the bobber dips, is pulled under
  *     tsi:fish-hooked {model}     → HookYank, then Reel (cranking faster while the reel is held); the catch's model ready
  *     tsi:fish-caught {…}         → turn to the camera and hold it up (HoldUp) while its card is up, Cheer when it
- *                                   closes; with Hold up my catch off (fishingPrefs.ts) Cheer now, the fish over your head
+ *                                   closes; with Hold up my catch off (fishingPrefs.ts) Cheer now, the fish over your head;
+ *                                   an epic or better catch is held up first and raised over the head (Trophy) when its
+ *                                   card reveals (tsi:catch-reveal)
  *     tsi:fish-escaped {hooked}   → Sad
  *     tsi:fish-end                → the bobber comes home and the cast is over
  *   tsi:peaceful-act → the target's own clip (a tree's Shake, a Pickup off the ground, a rock's Strike), else Net at a
- *     bug, Dig at a shovel find, otherwise Forage;
+ *     bug, otherwise Forage; a dig's spade strokes come as tsi:act (VillageLife, quicker the faster you click); on her
+ *     body the net takes its two swings in turn (Net across, NetDown from overhead);
  *   tsi:flower-pick → Forage; tsi:critter-catch → Net
- *   tsi:act {clip, at?} → that clip, turned to face `at` (the workbench's Craft, the bottle's Pickup)
+ *   tsi:act {clip, at?, rate?} → that clip at `rate`, turned to face `at` (the workbench's Craft, the bottle's Pickup, a dig's stroke)
  *   tsi:emote {clip} → any catalogue clip as a one-shot (the emote wheel, study, admin tools); over the upper body while seated
  */
-const ACT_CLIP = { bug: "Net", dig: "Dig", mine: "Strike", forage: "Forage" } as const;
+const ACT_CLIP = { bug: "Net", mine: "Strike", forage: "Forage" } as const;
+/** The net's two swings, taken in turn (lane body-2m page 6 round 3): the sweep across (Net), then the swing down from overhead (NetDown). Both share one length and contact, so the world's timing holds for either. */
+let netTurn = 0;
+/** Her body (herBody.ts): the trophy raise, the net's second swing and the lean into a losing reel are her clips; today's body keeps its own. */
+const HER = playerBody() !== null;
+const netSwing = (clip: ClipName): ClipName => (HER && clip === "Net" && netTurn++ % 2 === 1 ? "NetDown" : clip);
 /** The held poses a cast leaves you in; the cast's end lets them go. */
-const FISHING_POSES = new Set<ClipName>(["CastWindup", "FishHold", "Reel", "HoldUp"]);
+const FISHING_POSES = new Set<ClipName>(["CastWindup", "FishHold", "Reel", "ReelLose", "HoldUp", "Trophy"]);
 /** How long the turn to the camera takes when you show off a catch (s). */
 const SHOW_TURN_S = 0.38;
+/** How long the fish must stay out of (or back in) the reel bar before she leans in (or back) (ms). */
+const LOSE_DEBOUNCE_MS = 250;
+const RARITY_OF = new Map(FISH.map(f => [f.model, f.rarity]));
 export function useWorldClips(motion: RefObject<CharacterMotion>, face: (x: number, z: number) => void) {
   const camera = useThree(s => s.camera);
   /** The turn to the camera to show off a catch: from and to (yaw), and when it began (ms; -1 none). */
@@ -69,13 +81,21 @@ export function useWorldClips(motion: RefObject<CharacterMotion>, face: (x: numb
         const d = (e as CustomEvent<{ model?: string; raw?: boolean; sizeCm?: number | null; boss?: boolean }>).detail, f = cast();
         // A boss catch (legendary, divine) is far too big to hold: it crashes down in the water (BossCreature) and you cheer.
         const showOff = readHoldUpCatch() && !d?.boss;
+        const trophy = HER && showOff && isTrophy(RARITY_OF.get(d?.model ?? f?.catchModel ?? ""));
         if (f) {
           castBeat(f, "landed", performance.now());
-          f.catchModel = d?.boss ? null : d?.model ?? f.catchModel; f.catchRaw = d?.raw ?? f.catchRaw; f.catchCm = d?.sizeCm ?? null; f.showOff = showOff;
+          f.catchModel = d?.boss ? null : d?.model ?? f.catchModel; f.catchRaw = d?.raw ?? f.catchRaw; f.catchCm = d?.sizeCm ?? null; f.showOff = showOff; f.trophy = false; f.raise = trophy; f.raisedAt = -1;
           // Animal Crossing's beat: turn to the camera to show it off (it comes out of the water into your hands).
           if (showOff) turn.current = { from: motion.current.yaw, to: Math.atan2(camera.position.x - f.fromX, camera.position.z - f.fromZ), at: performance.now() };
         }
         set(showOff ? { play: null, pose: "HoldUp" } : { play: "Cheer", pose: null });
+      },
+      // The catch card reveals (useCatchCard develop): a trophy goes up over the head now, as the card shows what it is.
+      "tsi:catch-reveal": () => {
+        const f = cast();
+        if (!f || f.phase !== "landed" || !f.raise) return;
+        f.raise = false; f.trophy = true; f.raisedAt = performance.now();
+        set({ pose: "Trophy" });
       },
       "tsi:fish-escaped": e => {
         const f = cast();
@@ -92,21 +112,23 @@ export function useWorldClips(motion: RefObject<CharacterMotion>, face: (x: numb
       "tsi:peaceful-act": () => {
         const t = getPeacefulTarget();
         if (t?.at) face(t.at[0], t.at[1]);
-        set({ play: t?.clip ?? ACT_CLIP[t?.kind ?? "forage"] });
+        // A dig's strokes are the dig's own (VillageLife, tsi:act): a click restarts no swing.
+        if (t?.kind !== "dig") set({ play: netSwing(t?.clip ?? ACT_CLIP[t?.kind ?? "forage"]) });
       },
       "tsi:flower-pick": () => set({ play: "Forage" }),
       "tsi:act": e => {
-        const d = (e as CustomEvent<{ clip: ClipName; at?: [number, number] }>).detail;
+        const d = (e as CustomEvent<{ clip: ClipName; at?: [number, number]; rate?: number }>).detail;
         if (!d?.clip || !CLIP_BY_NAME.has(d.clip)) return;
         if (d.at) face(d.at[0], d.at[1]);
-        set({ play: d.clip });
+        set({ play: d.clip, playRate: d.rate });
       },
-      "tsi:critter-catch": () => set({ play: "Net" }),
+      "tsi:critter-catch": () => set({ play: netSwing("Net") }),
       // Seated (a bench, the ground, the campfire's rings), a one-shot plays over the upper body, as a remote shows it.
       "tsi:emote": e => {
         const clip = (e as CustomEvent<{ clip: ClipName }>).detail?.clip, pose = motion.current.pose;
         if (!clip || !CLIP_BY_NAME.has(clip)) return;
-        set(pose && SEAT_CLIPS.has(pose) && !isLoop(clip) ? { upper: clip } : { play: clip });
+        const swing = netSwing(clip);
+        set(pose && SEAT_CLIPS.has(pose) && !isLoop(clip) ? { upper: swing } : { play: swing });
       },
     };
     for (const [name, fn] of Object.entries(on)) window.addEventListener(name, fn);
@@ -137,7 +159,13 @@ function followCast(m: CharacterMotion | null, now: number) {
   if (f.phase === "charging") { f.power = live.power; m.scrub = live.power; return; }
   if (f.phase === "reel") {
     f.pull = live.pull; f.tension = live.tension; f.reeling = live.reeling; f.reeled = live.reeled;
-    m.poseRate = live.reeling ? 1.35 : 0.7;
+    // Losing line (the fish outside the bar) for a quarter second: lean in and reel hard to win it back (ReelLose);
+    // back inside as long: lean back against it (Reel). The debounce keeps a fish on the bar's edge from flickering.
+    if (live.inside === f.losing) { if (now - f.sideAt > LOSE_DEBOUNCE_MS) { f.losing = !live.inside; f.sideAt = now; } }
+    else f.sideAt = now;
+    const losing = HER && f.losing;
+    m.pose = losing ? "ReelLose" : "Reel";
+    m.poseRate = losing ? (live.reeling ? 1.6 : 1) : live.reeling ? 1.35 : 0.7;
     return;
   }
   if (m.poseRate !== undefined) m.poseRate = undefined;

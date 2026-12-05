@@ -47,6 +47,18 @@ export interface FishingState {
   catchModel: string | null; catchRaw: boolean; catchCm: number | null;
   /** Shown off in both hands while its card is up (the angler's Hold up my catch, fishingPrefs.ts), or over the head. */
   showOff: boolean;
+  /** Shown off as a trophy (epic and up): both arms up, the fish floating over the head. */
+  trophy: boolean;
+  /** A trophy waiting for its card to reveal (develop): held up in both hands until then (useWorldClips tsi:catch-reveal). */
+  raise: boolean;
+  /** When the trophy went up over the head (ms; -1 not yet): FishingRig eases the fish up from the hands. */
+  raisedAt: number;
+  /** How far the throw carries past the spot, times throwReach (FishingRig sets it from the angler's size; 1 today's body). */
+  reach: number;
+  /** While reeling: the fish outside the bar long enough to count as losing line (useWorldClips: ReelLose). */
+  losing: boolean;
+  /** When the fish last went in or out of the bar (ms), for `losing`'s debounce. */
+  sideAt: number;
 }
 
 /** The water the scene fishes in (PeacefulLayer sets its island's): where a throw may land, the surface's height there. */
@@ -58,7 +70,7 @@ export function setSceneWater(isWater: (x: number, z: number) => boolean, height
 
 /** The local overlay's live numbers (its loops write them; the local avatar's state reads them each frame). */
 export const live = {
-  power: 0, pull: 0, tension: 0, reeling: false, reeled: 0,
+  power: 0, pull: 0, tension: 0, reeling: false, reeled: 0, inside: true,
   /** A boss fight (fishingReel.ts BossReel): its stamina (0..1), the move warned of or under way, and its stage; the world's creature reads it. */
   boss: null as { stamina: number; move: BossMove | null; stage: "warn" | "live" | null } | null,
   /** This client's own cast (useWorldClips): where a boss catch surfaces. */
@@ -70,14 +82,15 @@ export function newCast(local: boolean, fromX: number, fromZ: number, spotX: num
   return {
     local, phase: "charging", since: now, power: 0, fromX, fromZ, spotX, spotZ,
     landX: spotX, landZ: spotZ, waterY: 0, dirX: 0, dirZ: 1, rate: 1, seed: 0, hook: "common", nibbleAt: Number.NEGATIVE_INFINITY,
-    pull: 0, tension: 0, reeling: false, reeled: 0, snapped: false, catchModel: null, catchRaw: false, catchCm: null, showOff: true,
+    pull: 0, tension: 0, reeling: false, reeled: 0, snapped: false, catchModel: null, catchRaw: false, catchCm: null, showOff: true, trophy: false,
+    raise: false, raisedAt: -1, reach: 1, losing: false, sideAt: now,
   };
 }
 
 const landing = { x: 0, z: 0 };
 /** The release: where the throw lands on the scene's water (lib/game/fishingCast.ts), how hard it whips, its seed. */
 export function throwCast(f: FishingState, power: number, now: number, water = sceneWater): FishingState {
-  castLanding(water.isWater, f.fromX, f.fromZ, f.spotX, f.spotZ, power, landing);
+  castLanding(water.isWater, f.fromX, f.fromZ, f.spotX, f.spotZ, power, landing, f.reach);
   const dx = f.spotX - f.fromX, dz = f.spotZ - f.fromZ, l = Math.hypot(dx, dz);
   f.phase = "swing"; f.since = now; f.power = Math.min(1, Math.max(0, power));
   f.landX = landing.x; f.landZ = landing.z; f.waterY = water.height(landing.x, landing.z);
@@ -97,8 +110,9 @@ export function castBeat(f: FishingState, phase: CastPhase, now: number): Fishin
 const SWING = CLIP_BY_NAME.get("CastSwing");
 /** Seconds from the cast to the bobber leaving the rod's tip: CastSwing's release key at the cast's rate. */
 export const releaseAfter = (rate: number) => ((SWING?.release ?? 0.32) * (SWING?.length ?? 0.8)) / rate;
-/** The bobber's flight from the tip to the water (s): a longer throw hangs a little longer. */
-export const flightTime = (distance: number) => Math.min(0.75, 0.36 + 0.055 * distance);
+/** The bobber's flight from the tip to the water (s): a longer throw hangs longer, up to 0.75 s (a second on her long
+ * cast: `reach` over 1, her body's). */
+export const flightTime = (distance: number, reach = 1) => Math.min(reach > 1 ? 1.0 : 0.75, 0.36 + 0.055 * distance);
 /** How high the throw arcs over the straight line (u). */
 export const arcHeight = (distance: number, power: number) => 0.45 + 0.45 * power + 0.08 * distance;
 /** How long the bobber takes to come home to the rod's tip when a cast ends (s); then the cast is over. */

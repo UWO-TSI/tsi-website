@@ -14,7 +14,7 @@
  * splash from the air that puts you back where you last stood (swimming is a
  * later unlock, row 245). With `glider` on (the leaf glider, specs/glider.md)
  * a fresh Space press while falling opens a slow, steerable glide that always
- * sets you down softly. The body is a 0.2-radius column sampled at nine
+ * sets you down softly. The body is a column (`radius`, 0.2) sampled at nine
  * points, the walker's clearance probes, and no step ends with more of it
  * inside something than it started with, so nothing can leave it stuck.
  *
@@ -47,6 +47,7 @@ export interface MoveWorld {
 
 /** Every feel value, in world units (1 tile) and seconds; /lab/move tunes them live. */
 export const MOVE_TUNING = {
+  radius: 0.2, // the body's column; her 2 m body is 0.26 (lane body-2m a10: hips 0.48 m wide, shoulders and arms 0.64)
   walkSpeed: 7.4, // today's walk (refinement 2026-07-22)
   sneakSpeed: 2.2, // today's C: 0.3 × walk
   sprintSpeed: 12,
@@ -82,12 +83,17 @@ export const MOVE_TUNING = {
   airDashes: 1,
   airDashLift: 2, // u/s up at an air dash's start, easing to an apex at its end
   dashJumpWindow: 0.12,
+  // The double jump (FlameMagicMoveset's DoubleJump script, by RolfSpeaker): jumps allowed in the air before landing, on
+  // the jump's own arc, keeping the speed. 0 is the kit without it, exactly (her dev body has 0 too for now, David 2026-11-29: "no double jump yet"; ModelBody MODEL_BODY_JUMP).
+  airJumps: 0,
+  airJumpDelay: 0.25, // seconds in the air before it is allowed (its TIME_BETWEEN_JUMPS)
   grabReach: 1.15, // how far above the feet a ledge can be caught
   grabRise: 3, // caught only once rising slower than this (u/s)
   mantleTime: 0.32, // a full 1.5u cliff; lower ledges are quicker
   rollDrop: 1.2,
   rollSpeed: 5,
   rollTime: 0.36,
+  rollBelow: 0, // > 0: a landing rolls only this far below where the body left the ground (a fall off a higher level), not by the drop from the apex; 0 is the kit as before
   recoverDrop: 2.6,
   recoverTime: 0.28,
   stepUp: 0.3,
@@ -130,16 +136,18 @@ export type MoveMode = "ground" | "air" | "skid" | "roll" | "recover" | "mantle"
  * as `slide` (from the ground), `dashslide` (out of a dash) or `landslide` (out of a landing); `slidejump` leaves it;
  * `stand` ends it on the ground (let go, or slowed to a walk); a slide into something is a `bonk`.
  */
-export type MoveEventKind = "jump" | "hop" | "long" | "dashjump" | "land" | "roll" | "recover" | "dash" | "skid" | "mantle" | "splash" | "respawn" | "bonk" | "glide" | "furl"
+export type MoveEventKind = "jump" | "airjump" | "hop" | "long" | "dashjump" | "land" | "roll" | "recover" | "dash" | "skid" | "mantle" | "splash" | "respawn" | "bonk" | "glide" | "furl"
   | "slide" | "dashslide" | "landslide" | "slidejump" | "stand";
 export interface MoveEvent { kind: MoveEventKind; x: number; y: number; z: number; speed: number; drop: number }
 
 /**
  * World-space intent. `x`/`z` has length ≤ 1 (a stick can walk slower); `*Pressed` are edges since the last step.
  * `sneak` is the crouch/slide key held. `push` is velocity from outside the kit (a knockback, an ability's dash),
- * moved through the same collision.
+ * moved through the same collision. `airJump` is a tap of jump in the air asking for the double jump (PlayerAvatar tells a tap from a hold).
+ * `face` locks the facing to that yaw (the strafe lock): she turns to it, not to her
+ * travel, and a dash keeps it.
  */
-export interface MoveInput { x: number; z: number; sprint: boolean; sneak: boolean; jump: boolean; jumpPressed: boolean; dashPressed: boolean; push?: { x: number; z: number } }
+export interface MoveInput { x: number; z: number; sprint: boolean; sneak: boolean; jump: boolean; jumpPressed: boolean; dashPressed: boolean; airJump?: boolean; push?: { x: number; z: number }; face?: number }
 export const NO_INPUT: MoveInput = { x: 0, z: 0, sprint: false, sneak: false, jump: false, jumpPressed: false, dashPressed: false };
 
 export interface MoveState {
@@ -152,9 +160,13 @@ export interface MoveState {
   airMax: number;
   /** Highest point since leaving the ground: the drop a landing measures. */
   topY: number;
+  /** Where the body left the ground (a jump, a hop, walking off an edge): `rollBelow` measures a fall from here. */
+  leftY: number;
   hops: number;
   /** The dash: time left, cooldown, the after-window a jump still carries it, its direction, burst and exit speeds. */
   dashT: number; dashCd: number; dashCarry: number; dashX: number; dashZ: number; dashSpeed: number; dashEnd: number; airDashes: number;
+  /** Double jumps used since leaving the ground (`MoveTuning.airJumps`). */
+  airJumped: number;
   /** Mantle path. */
   from: [number, number, number]; to: [number, number, number];
   /** Last spot stood on, clear of water: where a splash puts you back. */
@@ -172,8 +184,17 @@ export interface MoveState {
 
 export const STEP = 1 / 120;
 /** Body radius; below `AIR_STEP` a rise is stepped onto in the air, above it up to `grabReach` it is a ledge to mantle. */
-const R = 0.2, D = R * Math.SQRT1_2, SUBSTEP = 0.1, AIR_STEP = 0.2, SNAP_DOWN = 0.25;
-const PROBES: readonly (readonly [number, number])[] = [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R], [D, D], [D, -D], [-D, D], [-D, -D]];
+const SUBSTEP = 0.1, AIR_STEP = 0.2, SNAP_DOWN = 0.25;
+/** The column's nine probe points for a radius (`MoveTuning.radius`), made once per radius. */
+const probeSets = new Map<number, readonly (readonly [number, number])[]>();
+function probes(r: number) {
+  let p = probeSets.get(r);
+  if (!p) {
+    const d = r * Math.SQRT1_2;
+    probeSets.set(r, p = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [d, d], [d, -d], [-d, d], [-d, -d]]);
+  }
+  return p;
+}
 
 export function createMoveState(x: number, z: number, world: MoveWorld, facing = 0): MoveState {
   // Started off released land (a teleport, an old spot behind a barrier, out on an islet), or inside a solid (a post or a
@@ -182,7 +203,7 @@ export function createMoveState(x: number, z: number, world: MoveWorld, facing =
   const y = world.top(x, z);
   return {
     x, y, z, vx: 0, vy: 0, vz: 0, mode: "ground", modeT: 0, facing, coyote: 0, buffer: 0, cut: false, long: false, slideJump: false,
-    airMax: 0, topY: y, hops: 0, dashT: 0, dashCd: 0, dashCarry: 0, dashX: Math.sin(facing), dashZ: Math.cos(facing), dashSpeed: 0, dashEnd: 0, airDashes: 0,
+    airMax: 0, topY: y, leftY: y, hops: 0, dashT: 0, dashCd: 0, dashCarry: 0, dashX: Math.sin(facing), dashZ: Math.cos(facing), dashSpeed: 0, dashEnd: 0, airDashes: 0, airJumped: 0,
     from: [x, y, z], to: [x, y, z], safe: [x, y, z], keep: 0, bleed: false, slid: false, crouch: false, shore: 0, stamina: 1, staminaRest: 0, winded: false, events: [],
   };
 }
@@ -209,7 +230,7 @@ function inside(w: MoveWorld, x: number, z: number, y: number, foot: boolean, t:
 /** How many probes are in something, or `limit + 1` as soon as that many are. */
 function overlap(w: MoveWorld, x: number, z: number, y: number, foot: boolean, t: MoveTuning, limit = 9) {
   let n = 0;
-  for (const [dx, dz] of PROBES) if (inside(w, x + dx, z + dz, y, foot, t) && ++n > limit) break;
+  for (const [dx, dz] of probes(t.radius)) if (inside(w, x + dx, z + dz, y, foot, t) && ++n > limit) break;
   return n;
 }
 
@@ -258,7 +279,7 @@ function leaveGround(s: MoveState, t: MoveTuning) {
   s.slid = s.mode === "slide" || (s.slid && s.keep > 0);
   setMode(s, "air");
   s.coyote = t.coyoteTime;
-  s.vy = 0; s.topY = s.y; s.cut = true; s.long = false; s.slideJump = false;
+  s.vy = 0; s.topY = s.y; s.leftY = s.y; s.cut = true; s.long = false; s.slideJump = false;
   s.airMax = hypot(s.vx, s.vz);
 }
 
@@ -297,7 +318,7 @@ function endSlide(s: MoveState, t: MoveTuning, kind: "stand" | "bonk") {
 function depenetrate(s: MoveState, w: MoveWorld, t: MoveTuning, dt: number) {
   const foot = onFoot(s);
   let px = 0, pz = 0;
-  for (const [dx, dz] of PROBES) if ((dx || dz) && inside(w, s.x + dx, s.z + dz, s.y, foot, t)) { px -= dx; pz -= dz; }
+  for (const [dx, dz] of probes(t.radius)) if ((dx || dz) && inside(w, s.x + dx, s.z + dz, s.y, foot, t)) { px -= dx; pz -= dz; }
   const len = hypot(px, pz);
   if (len < 1e-6) return;
   const k = Math.min(2.4 * dt, 0.05) / len, x = s.x + px * k, z = s.z + pz * k;
@@ -341,7 +362,7 @@ function jump(s: MoveState, t: MoveTuning, input: MoveInput, chained: boolean, c
   s.vy = (2 * h) / apex;
   s.cut = !input.jump;
   s.airMax = speed;
-  s.topY = s.y; s.coyote = 0; s.buffer = 0; s.dashT = 0; s.dashCarry = 0; s.keep = 0; s.slid = false;
+  s.topY = s.y; s.leftY = s.y; s.coyote = 0; s.buffer = 0; s.dashT = 0; s.dashCarry = 0; s.keep = 0; s.slid = false;
   setMode(s, "air");
   emit(s, dashing ? "dashjump" : s.slideJump ? "slidejump" : hop ? "hop" : s.long ? "long" : "jump");
 }
@@ -350,13 +371,14 @@ function land(s: MoveState, t: MoveTuning, input: MoveInput, y: number, steep = 
   s.slid = false;
   if (s.mode === "glide") {
     // The leaf sets you down: never a roll, a recovery or a hop, from any height.
-    s.y = y; s.vy = 0; s.airDashes = 0; s.dashT = 0; s.cut = false; s.long = false; s.slideJump = false; s.hops = 0; s.buffer = 0;
+    s.y = y; s.vy = 0; s.airDashes = 0; s.airJumped = 0; s.dashT = 0; s.cut = false; s.long = false; s.slideJump = false; s.hops = 0; s.buffer = 0;
     setMode(s, "ground");
     emit(s, "land");
     return;
   }
-  const drop = s.topY - y, speed = hypot(s.vx, s.vz);
-  s.y = y; s.vy = 0; s.airDashes = 0; s.dashT = 0; s.cut = false; s.long = false; s.slideJump = false;
+  // A double jump lands on its feet from its own height: never the stagger (FlameMagicMoveset's lands clean).
+  const drop = s.topY - y, speed = hypot(s.vx, s.vz), airJumped = s.airJumped > 0, fall = s.leftY - y;
+  s.y = y; s.vy = 0; s.airDashes = 0; s.airJumped = 0; s.dashT = 0; s.cut = false; s.long = false; s.slideJump = false;
   emit(s, "land", drop);
   // Space held while sprinting (or carrying momentum): the next hop goes off on the landing step (the bunny-hop). A press just before touching down is a plain jump.
   const hop = input.jump && t.hopChainMax > 0 && ((input.sprint && !s.winded && speed >= t.walkSpeed * 0.9) || speed > t.walkSpeed * t.slideEnterAt);
@@ -364,15 +386,15 @@ function land(s: MoveState, t: MoveTuning, input: MoveInput, y: number, steep = 
   s.hops = 0;
   // The crouch key held at speed: straight into a slide that keeps the landing's speed (no roll, no recovery).
   if (input.sneak && speed > t.walkSpeed * t.slideEnterAt) { startSlide(s, "landslide", Math.min(speed + t.techBoost, Math.max(speed, t.momentumCeiling))); return; }
-  if (drop >= t.rollDrop && speed >= t.rollSpeed) { setMode(s, "roll"); emit(s, "roll", drop); return; }
-  if (drop >= t.recoverDrop) { setMode(s, "recover"); emit(s, "recover", drop); return; }
+  if ((t.rollBelow > 0 ? fall >= t.rollBelow : drop >= t.rollDrop) && speed >= t.rollSpeed) { setMode(s, "roll"); emit(s, "roll", drop); return; }
+  if (drop >= t.recoverDrop && !airJumped) { setMode(s, "recover"); emit(s, "recover", drop); return; }
   setMode(s, "ground");
   s.keep = t.keepGrace;
 }
 
 /** A ledge in reach along (dx, dz): its top above the step and within `grabReach` of the feet, with room to stand. Returns where the body ends up. */
 function ledge(s: MoveState, w: MoveWorld, t: MoveTuning, dx: number, dz: number): [number, number, number] | null {
-  const ax = s.x + dx * (R + 0.12), az = s.z + dz * (R + 0.12);
+  const R = t.radius, ax = s.x + dx * (R + 0.12), az = s.z + dz * (R + 0.12);
   if (w.wet(ax, az)) return null;
   const top = w.top(ax, az), rise = top - s.y;
   if (!(rise > AIR_STEP && rise <= t.grabReach)) return null;
@@ -451,7 +473,7 @@ export function stepMove(prev: MoveState, input: MoveInput, dt: number, w: MoveW
       // A spot kept from before it was closed off (a state made without the world's regions): the nearest released one.
       if (w.released?.(s.safe[0], s.safe[2]) === false) { const [x, z] = refuge(w, s.safe[0], s.safe[2]); s.safe = [x, w.top(x, z), z]; }
       [s.x, s.y, s.z] = s.safe;
-      s.vx = s.vy = s.vz = 0; s.hops = 0; s.buffer = 0; s.airDashes = 0;
+      s.vx = s.vy = s.vz = 0; s.hops = 0; s.buffer = 0; s.airDashes = 0; s.airJumped = 0;
       setMode(s, "ground");
       emit(s, "respawn");
     }
@@ -462,7 +484,7 @@ export function stepMove(prev: MoveState, input: MoveInput, dt: number, w: MoveW
   if (w.locked?.(s.x, s.z)) {
     const [x, z] = refuge(w, s.x, s.z);
     s.x = x; s.z = z; s.y = w.top(x, z); s.safe = [x, s.y, z];
-    s.vx = s.vy = s.vz = 0; s.hops = 0; s.buffer = 0; s.airDashes = 0; s.dashT = 0;
+    s.vx = s.vy = s.vz = 0; s.hops = 0; s.buffer = 0; s.airDashes = 0; s.airJumped = 0; s.dashT = 0;
     setMode(s, "ground");
     emit(s, "respawn");
     return s;
@@ -479,11 +501,11 @@ export function stepMove(prev: MoveState, input: MoveInput, dt: number, w: MoveW
   if (input.dashPressed && !s.winded && s.mode !== "recover" && s.dashCd <= 0 && (!aloft || s.airDashes < t.airDashes)) {
     spend(s, t.staminaDash);
     // The stick's way (camera-relative), or the way you face; the burst eases out to dashExit of itself, or to the speed you came in with.
-    const [dx, dz] = steering ? [ix, iz] : [Math.sin(s.facing), Math.cos(s.facing)], entry = Math.max(0, s.vx * dx + s.vz * dz);
+    const [dx, dz] = steering ? [ix, iz] : input.face !== undefined ? [Math.sin(input.face), Math.cos(input.face)] : [Math.sin(s.facing), Math.cos(s.facing)], entry = Math.max(0, s.vx * dx + s.vz * dz);
     if (s.mode === "air") { s.airDashes++; s.vy = t.airDashLift; s.topY = s.y; }
     else if (s.mode === "glide") s.airDashes++;
     else setMode(s, "ground");
-    s.dashX = dx; s.dashZ = dz; s.facing = Math.atan2(dx, dz);
+    s.dashX = dx; s.dashZ = dz; if (input.face === undefined) s.facing = Math.atan2(dx, dz);
     s.dashSpeed = Math.max(t.dashSpeed, entry);
     s.dashEnd = Math.min(s.dashSpeed, Math.max(s.dashSpeed * t.dashExit, entry));
     s.dashT = t.dashTime; s.dashCd = t.dashCooldown; s.hops = 0; s.slid = false; s.keep = 0;
@@ -493,6 +515,16 @@ export function stepMove(prev: MoveState, input: MoveInput, dt: number, w: MoveW
 
   // ── Jump: from the ground, a skid, a roll, a slide, or within coyote time ─
   if (s.buffer > 0 && ((onFoot(s) && s.mode !== "recover" && !w.steep?.(s.x, s.z)) || (s.mode === "air" && s.coyote > 0))) jump(s, t, input, false, onFoot(s) ? ceilingAt(w, t, s.x, s.z, s.vx, s.vz) : t.momentumCeiling);
+
+  // ── Double jump (FlameMagicMoveset): once a moment airborne, a tap jumps again on the jump's arc, keeping the speed ──
+  if (input.airJump && s.mode === "air" && s.airJumped < t.airJumps && s.modeT >= t.airJumpDelay && s.coyote <= 0) {
+    s.airJumped++;
+    s.long = false; s.slideJump = false; s.cut = false; s.hops = 0; s.buffer = 0;
+    s.vy = (2 * t.jumpHeight) / t.jumpApexTime;
+    s.topY = s.y; s.airMax = Math.max(s.airMax, hypot(s.vx, s.vz));
+    setMode(s, "air");
+    emit(s, "airjump");
+  }
 
   // ── Glider: a fresh press while falling opens the leaf, unless you would land within the jump buffer anyway ──
   if (t.glider > 0 && !s.winded && input.jumpPressed && s.mode === "air" && s.vy <= 0 && s.dashT <= 0 && timeToGround(s, w, t, input.jump) > t.jumpBuffer) {
@@ -605,7 +637,7 @@ export function stepMove(prev: MoveState, input: MoveInput, dt: number, w: MoveW
   // Into the sea on foot (world audit item 21): water stays a wall, but the push is answered: `shore` counts up while it's
   // held (the avatar braces and ripples at its toes; state, not an event, so the wire protocol is unchanged). A graze along
   // the waterline keeps going and isn't one.
-  const pushX = s.dashT > 0 ? s.dashX : ix, pushZ = s.dashT > 0 ? s.dashZ : iz, ahead = R + 0.1;
+  const pushX = s.dashT > 0 ? s.dashX : ix, pushZ = s.dashT > 0 ? s.dashZ : iz, ahead = t.radius + 0.1;
   const atSea = s.mode === "ground" && (steering || s.dashT > 0) && (prev.shore > 0 || ((hitX || hitZ) && hypot(s.vx, s.vz) < before * 0.5))
     && w.wet(s.x + pushX * ahead, s.z + pushZ * ahead) && w.top(s.x + pushX * ahead, s.z + pushZ * ahead) <= s.y + t.stepUp;
   s.shore = atSea ? s.shore + dt : 0;
@@ -642,8 +674,8 @@ export function stepMove(prev: MoveState, input: MoveInput, dt: number, w: MoveW
   // Emptied while gliding: the leaf folds (you drop, as letting go of Space does).
   if (s.winded && s.mode === "glide") { setMode(s, "air"); s.cut = true; s.topY = s.y; s.airMax = hypot(s.vx, s.vz); }
 
-  // Facing: the way you travel, or the stick when turning on the spot.
-  const fx = hypot(s.vx, s.vz) > 0.3 && s.mode !== "skid" ? Math.atan2(s.vx, s.vz) : steering ? Math.atan2(ix, iz) : s.facing;
+  // Facing: the locked yaw, else the way you travel, or the stick when turning on the spot.
+  const fx = input.face !== undefined ? input.face : hypot(s.vx, s.vz) > 0.3 && s.mode !== "skid" ? Math.atan2(s.vx, s.vz) : steering ? Math.atan2(ix, iz) : s.facing;
   s.facing += angleTo(s.facing, fx) * (1 - Math.exp(-14 * dt));
   return s;
 }
@@ -654,18 +686,19 @@ export function stepMove(prev: MoveState, input: MoveInput, dt: number, w: MoveW
  * wait for the next step (a fast display may run none this frame); a tap
  * shorter than a step still counts as held for it.
  */
-export interface MoveSim { state: MoveState; prev: MoveState; acc: number; jumpPressed: boolean; dashPressed: boolean }
-export function createMoveSim(state: MoveState): MoveSim { return { state, prev: state, acc: 0, jumpPressed: false, dashPressed: false }; }
+export interface MoveSim { state: MoveState; prev: MoveState; acc: number; jumpPressed: boolean; dashPressed: boolean; airJump: boolean }
+export function createMoveSim(state: MoveState): MoveSim { return { state, prev: state, acc: 0, jumpPressed: false, dashPressed: false, airJump: false }; }
 export function advanceMove(sim: MoveSim, input: MoveInput, frameDt: number, w: MoveWorld, t: MoveTuning = MOVE_TUNING): MoveEvent[] {
   sim.acc += Math.min(Math.max(0, frameDt), 0.25);
   sim.jumpPressed ||= input.jumpPressed;
   sim.dashPressed ||= input.dashPressed;
+  sim.airJump ||= !!input.airJump;
   const events: MoveEvent[] = [];
   while (sim.acc >= STEP - 1e-9) {
     sim.acc = Math.max(0, sim.acc - STEP);
     sim.prev = sim.state;
-    sim.state = stepMove(sim.state, { ...input, jump: input.jump || sim.jumpPressed, jumpPressed: sim.jumpPressed, dashPressed: sim.dashPressed }, STEP, w, t);
-    sim.jumpPressed = sim.dashPressed = false;
+    sim.state = stepMove(sim.state, { ...input, jump: input.jump || sim.jumpPressed, jumpPressed: sim.jumpPressed, dashPressed: sim.dashPressed, airJump: sim.airJump }, STEP, w, t);
+    sim.jumpPressed = sim.dashPressed = sim.airJump = false;
     events.push(...sim.state.events);
   }
   return events;

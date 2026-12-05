@@ -202,6 +202,9 @@ export const ASSET_CATEGORIES: readonly AssetCategory[] = [
 /** Shipped before the budget, over their category: each capped where it is today. Shrink, never raise. */
 export const ASSET_EXCEPTIONS: Record<string, Partial<AssetBudget> & { why: string }> = {
   // The design bible's two versions (Models rule 2): the high-def copies only the player in a volleyball match loads, one on screen.
+  // The bigger boat for her 2 m body (lane creator-v2, sheet A approved 2026-11-28): one in the world, seen close in the
+  // reflection creator and on the wharf trip.
+  "game/props/boat.glb": { triangles: 5246, primitives: 13, why: "the bigger boat (creator-v2): one in the world, the reflection creator's close-up and the trip" },
   "game/props/beach-ball-hd.glb": { triangles: 5520, why: "the beach ball's high-def copy: close-ups and the HUD's icon, never in the world" },
   "game/props/fish-board-hd.glb": { texture: 1536, why: "the fish market board's high-def copy (its 1536 x 256 painted header): close-ups only, never in the world" },
   "game/props/volleyball-net-hd.glb": { triangles: 9436, why: "the net's high-def copy: drawn only for the player in a match (passers-by get the 2,378-tri LP)" },

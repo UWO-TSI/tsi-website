@@ -40,7 +40,7 @@ export default function NameReportsPanel({ showEmpty = false }: { showEmpty?: bo
         {rows.map((r) => (
           r.target && <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-sm">
             <span className="font-extrabold text-[var(--gui-ink-strong)]">{r.target.world_name ?? "(no world name)"}</span>
-            <span className="text-[13px] text-[var(--gui-ink-2)]">{r.target.name} · reported by {r.reporter?.name ?? "A former member"} · {reportedOn(r.created_at)}{r.reason ? ` · “${r.reason}”` : ""}</span>
+            <span className="text-[13px] text-[var(--gui-ink-2)]">reported by {r.reporter?.name ?? "A former member"} · {reportedOn(r.created_at)}{r.reason ? ` · “${r.reason}”` : ""}</span>
             <span className="ml-auto flex flex-wrap gap-2">
               <Button size="sm" variant="danger" onClick={() => act(r.target!.id, "reset_name")}>Reset name</Button>
               <Button size="sm" variant="quiet" onClick={() => act(r.target!.id, "mute")}>Mute 7 days</Button>

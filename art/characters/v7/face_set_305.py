@@ -40,6 +40,11 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(HERE, "face", "source", "david")
 SS = 4                 # supersampling of the front-on drawing
+# How far past the face canvas an eye or mouth may reach (canvas units, each side; accents stay on it). It was 0, and a few of David's mouths and eyes
+# lost their lower or outer edge (drumstick, open smile, the drools, the jagged shout; cat wide, big shiny, teary
+# closed): on her 2 m head the canvas's edge sits on the face, so the cut showed (face-hair page 1, David 2026-11-28:
+# "make sure some aren't cut off like drumstick is cut off").
+REACH = 0.2
 
 # number: (eyes id, eyes name, mouth id, mouth name). No shop item numbers or titles reach the game.
 FACES = {
@@ -336,10 +341,11 @@ def build(PX, anchors, faces=FACES, accents=ACCENTS, source=SOURCE, place=None):
         """The part drawn on the face canvas (cut to it, or to `region` [u0, w0, u1, w1]): straight RGBA at `px` per
         canvas and its canvas-px origin."""
         tc = to_canvas(uw)
+        reach = 0.0 if region is not None else REACH   # an accent's own region stays on the canvas (its anchor is its centre)
         if region is None:
             uv = np.concatenate([tc(p["P"]) for p in prims])
             region = (uv[:, 0].min() - 0.01, uv[:, 1].min() - 0.01, uv[:, 0].max() + 0.01, uv[:, 1].max() + 0.01)
-        u0, w0_, u1, w1 = max(0.0, region[0]), max(0.0, region[1]), min(1.0, region[2]), min(1.0, region[3])
+        u0, w0_, u1, w1 = max(-reach, region[0]), max(-reach, region[1]), min(1.0 + reach, region[2]), min(1.0 + reach, region[3])
         ox, oy = int(math.floor(u0 * px)), int(math.floor(w0_ * px))
         W, H = int(math.ceil(u1 * px)) - ox, int(math.ceil(w1 * px)) - oy
         to_px = lambda P: (tc(P) * px - (ox, oy)) * ss

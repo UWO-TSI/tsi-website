@@ -40,7 +40,7 @@ export const MOVE_JUICE = {
   // The slide (specs/movement-slide.md)
   slideTrail: 1, // dust off the heels, the ground's spray (flecks, sand) and scuffs
   slideBurst: 1, // the spray of a dash- or land-slide, the pop of a slide-jump
-  slideKick: 1.5, // degrees the FOV punches out as a slide starts
+  slideKick: 1.5, // degrees the FOV punches out as a slide starts (her body twice that, PlayerAvatar)
   slideDrop: 0.18, // how far the camera's focus drops while sliding (world units)
   // Milestone 2 (specs/movement-feel.md)
   prints: 1, // footprints on sand, wet sand and snow
@@ -292,6 +292,6 @@ export function screenOf([x, y, z]: [number, number, number], camera: THREE.Came
 }
 
 /** One-shot clip per event (the character plays it once over locomotion). */
-export const EVENT_CLIP: Partial<Record<MoveEvent["kind"], ClipName>> = { jump: "Jump", hop: "Jump", long: "Jump", dashjump: "Jump", roll: "Roll", mantle: "Mantle", dash: "Dash", recover: "LandHeavy",
+export const EVENT_CLIP: Partial<Record<MoveEvent["kind"], ClipName>> = { jump: "Jump", hop: "Jump", long: "Jump", dashjump: "Jump", airjump: "AirFlip", roll: "Roll", mantle: "Mantle", dash: "Dash", recover: "LandHeavy",
   // The slide (specs/movement-slide.md): a drop from the run; a sharper, lower one out of a dash or a landing; the spring out. Its exits are by state (PlayerAvatar).
   slide: "SlideIn", dashslide: "SlideInDash", landslide: "SlideInDash", slidejump: "SlideJump" };

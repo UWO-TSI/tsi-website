@@ -84,9 +84,22 @@ describe("checkChat", () => {
     expect(reason(say(m, member, "anyone fishing?", T0 + CHAT.repeatMs))).toBe("ok");
   });
 
-  it("filtered: the shared word filter, normalized", () => {
-    for (const bad of ["what the fuck", "f*ck this", "s h i t", "you b!tch"]) expect(reason(checkChat(createChatMeter(), member, bad, T0)), bad).toBe("filtered");
-    for (const fine of ["Scunthorpe", "a class assassin", "Dickens"]) expect(reason(checkChat(createChatMeter(), member, fine, T0)), fine).toBe("ok");
+  it("filtered words are masked and the line still goes; a word the mask can't reach is refused", () => {
+    const sent = (text: string) => { const v = checkChat(createChatMeter(), member, text, T0); return v.ok ? v.text : `refused:${v.reason}`; };
+    expect(sent("what the fuck")).toBe("what the ****");
+    expect(sent("f*ck this, you b!tch.")).toBe("**** this, you *****.");
+    expect(sent("SHIT!")).toBe("****!");
+    for (const bad of ["s h i t", "you f u c k"]) expect(sent(bad), bad).toBe("refused:filtered");
+    for (const fine of ["Scunthorpe", "a class assassin", "Dickens"]) expect(sent(fine), fine).toBe(fine);
+  });
+
+  it("contact details are refused for everyone: emails, phone numbers and @handles", () => {
+    for (const bad of ["mail me bob@gmail.com", "bob (at) mail dot com", "416-555-0199", "call (416) 555 0199", "+44 7700 900123", "@coolkid99", "add my ig: coolkid", "snap is coolkid"]) {
+      const v = checkChat(createChatMeter(), member, bad, T0);
+      expect(v.ok, bad).toBe(false);
+      if (!v.ok) { expect(v.reason).toBe("filtered"); expect(v.notice).toMatch(/emails, phone numbers/); }
+    }
+    for (const fine of ["I have 1,000,000 coins", "meet at 5.30", "level 99 now", "the 2026-11-14 10:30 event", "see you at the cafe @ 5"]) expect(reason(checkChat(createChatMeter(), member, fine, T0)), fine).toBe("ok");
   });
 
   it("url: refused from accounts younger than a week, plain text after", () => {
@@ -101,7 +114,7 @@ describe("checkChat", () => {
 
   it("refused lines don't count against the limits", () => {
     const m = createChatMeter();
-    for (let i = 0; i < 20; i++) say(m, member, "fuck", T0 + i);
+    for (let i = 0; i < 20; i++) say(m, member, "f u c k", T0 + i);
     expect(m.times).toEqual([]);
     expect(reason(say(m, member, "hello", T0 + 50))).toBe("ok");
   });
@@ -109,5 +122,32 @@ describe("checkChat", () => {
   it("every reason has words", () => {
     for (const r of CHAT_REFUSALS) expect(refusalNotice(r).length).toBeGreaterThan(5);
     expect(refusalNotice("muted")).toBe("You can't chat right now.");
+  });
+});
+
+// The meter against people: specs/evidence/moderation/rate-limits.md prints these runs.
+describe("the meter against a typist and a spammer", () => {
+  function run(gaps: (i: number) => number, seconds: number, sender: ChatSender = member) {
+    const m = createChatMeter();
+    let t = T0, sent = 0, i = 0;
+    while (t - T0 < seconds * 1000) {
+      if (say(m, sender, `line ${i} ${(i * 7919) % 1000}`, t).ok) sent++;
+      t += gaps(i++);
+    }
+    return sent;
+  }
+  it("a brisk typist (about 18 short lines a minute at the fastest) isn't stopped for a minute of talk", () => {
+    const gaps = [2200, 3100, 2600, 5200, 3900, 2400, 6000, 2800, 3300, 4700];
+    expect(run((i) => gaps[i % gaps.length], 60)).toBeGreaterThanOrEqual(CHAT.perMinute);
+  });
+  it("an ordinary conversation (a line every 12 s for 10 minutes) is never refused", () => {
+    expect(run(() => 12_000, 600)).toBe(50);
+  });
+  it("a spammer at the gap limit gets perMinute in the first minute and no more than perHour in the hour", () => {
+    expect(run(() => CHAT.gapMs + 100, 60)).toBe(CHAT.perMinute);
+    expect(run(() => CHAT.gapMs + 100, 3600)).toBe(CHAT.perHour);
+  });
+  it("a new public account on its first day gets slow mode's two a minute, whatever the typist's speed", () => {
+    expect(run(() => 2000, 60, newPublic)).toBe(CHAT.slowModePerMinute);
   });
 });

@@ -45,6 +45,8 @@ describe("where the bobber is", () => {
     const mid = flightAt(f, 0.3, 1.4, -1.2, 0.5, pose());
     expect(mid.y).toBeGreaterThan(1.4);
     expect(flightTime(4)).toBeGreaterThan(flightTime(1));
+    expect(flightTime(20)).toBe(0.75); // today's body: the long throw's cap as on main
+    expect(flightTime(20, 1.52)).toBe(1); // her reach: up to a second
   });
   it("floats at the surface, a nibble dips it, the bite pulls it under", () => {
     const float = castBeat({ ...f }, "float", 0);

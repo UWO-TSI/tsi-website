@@ -467,7 +467,7 @@ Server to client:
 - Refuse the line with a notice, matching study chat's "Please keep … friendly"; don't mask it.
 - URLs are plain text, never links. Refuse URLs from accounts younger than 7 days.
 
-**Limits:** 200 characters; 6 lines a minute and 60 an hour (study chat's numbers); at least 1.5 s apart; no repeat of the same text within 30 s; `muted_until` refuses with a notice. Optional slow mode for public accounts younger than 24 h (see the questions).
+**Limits:** 200 characters; 10 lines a minute and 150 an hour (was 6 and 60, study chat's numbers; raised 2026-11-14 after a typist-and-spammer run, specs/evidence/moderation/rate-limits.md); at least 1.5 s apart; no repeat of the same text within 30 s; `muted_until` refuses with a notice. Optional slow mode for public accounts younger than 24 h (see the questions).
 
 **Log.**
 - Table `world_chat_messages` (id, shard, room_id, area, member_id, body ≤ 200, created_at, hidden, reported, reported_by, reported_reason, reported_at).

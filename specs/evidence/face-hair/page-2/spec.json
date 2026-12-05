@@ -1,0 +1,62 @@
+{
+ "out": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-2",
+ "file": "index.html",
+ "title": "Her Hair, Round 1",
+ "lede": "Every hairstyle fitted to your 2 m body, before hats, glasses and clothes. Each style was made for today's head. Here every strand keeps its direction from the centre of the head and its height above the scalp, and lands at the same place on her head, scaled to her head. So the hair follows her head's own shape: no scalp showing through and nothing floating off it. Her eyes sit higher on her head than today's do, so the fit lines the two eye lines up, and the fringes lift clear of her eyes with it. Every adjustment is stored per style, so it all refits when your head reference comes. These are close-up stills under the game's light, with her face as approved on page 1 and no clothes. Mark each card approve or redo and add a note.",
+ "items": [
+  {
+   "id": "styles-a",
+   "label": "Styles 1 to 12",
+   "facts": "Each style from the front, three-quarter, side, back, above, and in the reflection framing (mirrored, from a little below). In the natural colours each style came in.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-2/r1/hair_a.jpg"
+  },
+  {
+   "id": "styles-b",
+   "label": "Styles 13 to 24",
+   "facts": "The same six views. The silver and white styles (vkei, emo layers) look pale from behind because the sky lights them there. Today's character shows the same (see the back-light card).",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-2/r1/hair_b.jpg"
+  },
+  {
+   "id": "styles-c",
+   "label": "Styles 25 to 34",
+   "facts": "The same six views.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-2/r1/hair_c.jpg"
+  },
+  {
+   "id": "headwear",
+   "label": "Hair with headwear built in",
+   "facts": "These five are hairstyles in the hair list that come with something worn on the head: the visor, the ushanka with goggles, the dreads with a cap, the ski mask with dreads, and the rolled mask. They're part of this hair step. The separate hats and glasses are the next step.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-2/r1/headwear.jpg"
+  },
+  {
+   "id": "fringe",
+   "label": "Fringes lifted clear of her eyes",
+   "facts": "Before: placed for today's head, the fringes fall over her eyes, because hers sit higher on the head. After: today's eye line lands on hers, so every fringe and hairline rides up with it, while the top and back of the hair stay put. Swept fringe still drops one lock across the top of one eye, because that's how the style is drawn. The after shots are framed a little wider.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-2/r1/fringe.jpg"
+  },
+  {
+   "id": "long",
+   "label": "Long styles clear her back and arms",
+   "facts": "Her body is broader below the head than today's character, so four long styles hung into her back or upper arms: long scruffy, curly pigtails, braided pigtails, and buns with a braid. Below the chin each one now eases back or outward, by the least amount that clears her body standing still. On the boy build, curly pigtails still rests about 1 cm into the tops of his shoulders. Front, side, back and three-quarter back. Question: the hair moves rigidly with the head, so long styles will touch her shoulders in big motions like dancing or rolling. Do you want hair that moves (swings and settles) later? That would be its own step. Say yes or no in the note.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-2/r1/clear.jpg"
+  },
+  {
+   "id": "backlight",
+   "label": "Pale hair from behind: the light, not the fit",
+   "facts": "Today's character (left three) and her (right three) in the same look, from behind, from three-quarter behind and from the front: vkei, emo layers, long pigtails. The silver and white hair looks just as pale on today's character from behind, because the sky lights the back of the hair. The strands are solid on both. Below her hair, her back shows (no clothes yet). On today's character the tee covers it.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-2/r1/backlight.jpg"
+  },
+  {
+   "id": "reflection",
+   "label": "In the reflection framing",
+   "facts": "How eight styles read in the creator's view of her face in the water: mirrored, from a little below. The creator-v2 lane is redoing her pose at the boat, so this is the angle, not the final scene.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-2/r1/reflection.jpg"
+  },
+  {
+   "id": "world",
+   "label": "In the game",
+   "facts": "Her as the player on the island plaza (the dev body switch), wearing a hairstyle: front close-up, three-quarter, full length and the play camera. In the world the hair uses the smaller texture, as today's characters do. The evening light is the game clock's.",
+   "img": "/Users/DavidLiu/Developer/uwotsi/.claude/worktrees/face-hair/specs/evidence/face-hair/page-2/r1/world.jpg"
+  }
+ ]
+}

@@ -39,10 +39,10 @@ export const SEASONAL_GOALS: ClubGoal[] = [
     { decor: "genesis", rewards: ["furn-monument-banner"] },
     ["GENESIS week, done", "The club filled the GENESIS goal. A showcase banner is in your storage for your own island."], 7500),
   seasonal(4, "spring-picnic", "Spring blossom picnic",
-    "The cherry trees are out and the picnic blankets are down by the plaza. Fill the goal together and everyone gets a flower crown and a blanket of their own.",
+    "The cherry trees are out and the picnic blankets are down by the plaza. Fill the goal together and everyone gets a picnic blanket of their own.",
     ["2026-04-01T04:00:00.000Z", "2026-05-01T04:00:00.000Z"], ["coins", "material"],
-    { decor: "spring-picnic", rewards: ["acc-flower-crown", "furn-beach-towel"] },
-    ["Picnic season", "The club filled the spring picnic goal. A flower crown is in your closet and a picnic blanket is in your storage."]),
+    { decor: "spring-picnic", rewards: ["furn-beach-towel"] },
+    ["Picnic season", "The club filled the spring picnic goal. A picnic blanket is in your storage."]),
 ];
 
 export const DEFAULT_GOALS: ClubGoal[] = [

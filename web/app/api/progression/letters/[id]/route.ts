@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseProgressionStore } from "@/lib/progression/supabaseStore";
+import { isReported, notifyStoredReport } from "@/lib/server/discordReports";
 import { badRequest, jsonResult, withStore } from "@/lib/server/memberContext";
 import { storeFailure } from "@/lib/progression/service";
 
@@ -19,11 +20,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!parsed.success) return badRequest();
   try {
     const at = ctx.now.toISOString();
+    const repeat = parsed.data.action === "report" && (await isReported(ctx.db, "note", id));
     const ok =
       parsed.data.action === "read"
         ? await ctx.store.markLetterRead(ctx.userId, id, at)
         : await ctx.store.reportLetter(ctx.userId, id, parsed.data.reason ?? "", at);
     if (!ok) return NextResponse.json({ ok: false, error: "Letter not found." }, { status: 404 });
+    if (parsed.data.action === "report" && !repeat) await notifyStoredReport(ctx.db, "note", id, ctx.userId, parsed.data.reason ?? "");
     return NextResponse.json({ ok: true });
   } catch (err) {
     return jsonResult(storeFailure(err), "");

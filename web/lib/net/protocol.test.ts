@@ -52,10 +52,10 @@ describe("append-only tables (wire indexes: add at the end, never reorder, renam
     for (const c of MOVE_CLIPS) if (c) expect(CLIP_BY_NAME.has(c)).toBe(true);
     expectTypeOf<MoveClip>().toExtend<ClipName>();
   });
-  it("EV_KINDS: the motion one-shots, then every movement juice kind but recover", () => {
+  it("EV_KINDS: the motion one-shots, then every movement juice kind but recover and airjump (local only)", () => {
     locked(EV_KINDS, ["play", "upper", "ghost", "stop", "jump", "hop", "long", "dashjump", "land", "dash", "slide", "dashslide", "landslide", "slidejump",
       "stand", "glide", "furl", "mantle", "roll", "skid", "bonk", "splash", "respawn"]);
-    expectTypeOf<Exclude<EvKind, "play" | "upper" | "ghost" | "stop">>().toEqualTypeOf<Exclude<MoveEventKind, "recover">>();
+    expectTypeOf<Exclude<EvKind, "play" | "upper" | "ghost" | "stop">>().toEqualTypeOf<Exclude<MoveEventKind, "recover" | "airjump">>();
     EV_KINDS.forEach((k, i) => expect(EV[k]).toBe(i));
   });
   it("STUDY_STATES, CARD_BADGES, CARD_FAMILIES, CARD_FRAMES", () => {
@@ -496,7 +496,7 @@ describe("limits", () => {
     expect(RATE_LIMITS).toEqual({ p: { perSecond: 20, burst: 30 }, s: { perSecond: 5 }, area: { perSecond: 3, perMinute: 30 }, events: { perSecond: 8 },
       emotes: { perSecond: 1, perMinute: 20 }, refresh: { everyMs: 10_000 }, ping: { perSecond: 2 }, follow: { everyMs: 3000 }, maxMessagesPerSecond: 60 });
     expect(FRIENDS_MAX).toBe(200);
-    expect(CHAT).toMatchObject({ maxLength: 200, perMinute: 6, perHour: 60, gapMs: 1500, repeatMs: 30_000 });
+    expect(CHAT).toMatchObject({ maxLength: 200, perMinute: 10, perHour: 150, gapMs: 1500, repeatMs: 30_000 });
     expect(CLOCK).toEqual({ burst: 5, burstGapMs: 200, everyMs: 15_000, window: 16, best: 5, applyOverMs: 100 });
   });
   it("sanity numbers (§4.5)", () => {

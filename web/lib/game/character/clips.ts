@@ -6,25 +6,29 @@
  */
 import type { Object3D } from "three";
 import { CLIP_BY_NAME, VERB_BY_NAME } from "./look";
-import { MOVE_TUNING } from "@/lib/game/movement/sim";
+import { MOVE_TUNING, type MoveTuning } from "@/lib/game/movement/sim";
 import type { WeaponKind } from "@/lib/game/combat/contract";
 import type { FaceOverride } from "./face";
 import type { FishingState } from "@/lib/game/fishingRig";
 import { isVbClip, VB_CLIPS, type VbClip } from "@/lib/game/volleyball/clips";
 
-type VillageClip = "Idle" | "Walk" | "Run" | "Sit" | "Study" | "Sleep" | "Fish" | "FishHold" | "Forage" | "Dig" | "Net"
+type VillageClip = "Idle" | "Walk" | "Run" | "Jog" | "Sit" | "Study" | "Sleep" | "Fish" | "FishHold" | "Forage" | "Dig" | "Net" | "NetDown"
   | "Wave" | "Cheer" | "Laugh" | "Sad" | "Dance" | "AttackMelee" | "AttackBow" | "AttackCast" | "DodgeRoll" | "Hit" | "Defeat" | "Trace" | "Stretch"
-  | "Jump" | "Air" | "Fall" | "Land" | "LandHeavy" | "Roll" | "Mantle" | "Dash" | "Skid" | "Glide"
+  | "Jump" | "Air" | "AirFast" | "AirFlip" | "Fall" | "Land" | "LandHeavy" | "Roll" | "Mantle" | "Dash" | "Skid" | "Glide" | "RunStart" | "RunStopL" | "RunStopR"
+  | "StrafeL" | "StrafeR" | "WalkBack" | "StrafeJogL" | "StrafeJogR" | "JogBack" | "DashL" | "DashR" | "DashB"
   | "CrouchIdle" | "CrouchWalk" | "Slide" | "SlideIn" | "SlideInDash" | "SlideUp" | "SlideJump" | "SlideStand" | "SlideBonk"
   // Residents' idles (specs/polish/living-village.md): a look round, a standing stretch, talking with someone.
   | "LookAround" | "StretchUp" | "Chat"
   // Holding things (specs/game-ui.md §2): arm poses laid over locomotion (Character.tsx), and eating a held snack.
-  | "HoldRod" | "HoldTool" | "HoldFront" | "Eat"
-  // The rod moment (specs/polish/fishing.md): the wind-up posed by the cast's power, the swing, the yank on the bite, the reel, the catch held up.
-  | "CastWindup" | "CastSwing" | "HookYank" | "Reel" | "HoldUp"
+  | "HoldRod" | "HoldTool" | "HoldShoulder" | "HoldFront" | "Eat"
+  // The rod moment (specs/polish/fishing.md): the wind-up posed by the cast's power, the swing, the yank on the bite, the reel, the catch held up, and an epic one held overhead (Trophy).
+  | "CastWindup" | "CastSwing" | "HookYank" | "Reel" | "ReelLose" | "HoldUp" | "Trophy"
   // Foraging and crafting (specs/polish/forage-craft-museum.md): picking something off the ground, shaking a tree,
   // striking a rock with the shovel, hammering at the workbench. Their contacts are the catalogue's `hits`.
   | "Pickup" | "Shake" | "Strike" | "Craft"
+  // Her body's tool chains (lane body-2m page 6 round 4): a dig or strike again from her working stance, and the
+  // tool put back on her shoulder once she's done (Character.tsx CHAINS).
+  | "DigAgain" | "DigEnd" | "StrikeAgain" | "StrikeEnd"
   // The v1 emote wheel (specs/v1-drop.md §3): the ring's new one-shots, sitting on the ground (by the campfire, the hands
   // to the fire), and the eight dances and the campfire's stomp, each looping on whole bars of the shared beat.
   | "Clap" | "Bow" | "Shrug" | "SitGround" | "SitWarm" | DanceClip
@@ -80,13 +84,14 @@ const isVerb = (name: string): name is VerbClip => VERB_BY_NAME.has(name) && !na
 
 /**
  * Overlay layers (Character.tsx): which bone tracks a layer drives. "upper": the spine up (spine, neck, head, both
- * arms), a cast or shot over a run or a slide; "arms": both arms (a two-handed hold); "rightArm": a tool's hold.
+ * arms), a cast or shot over a run or a slide; "arms": both arms (a two-handed hold); "rightArm": a tool's hold. Today's
+ * body's bones (Mixamo's) or the model body's (R15: UpperTorso, Spine, Chest, the clavicles; ModelBody.tsx).
  */
 export type Layer = "upper" | "arms" | "rightArm";
 const LAYER_BONES: Record<Layer, RegExp> = {
-  upper: /^mixamorig(Spine|Spine1|Spine2|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|Hand))\.quaternion$/,
-  arms: /^mixamorig(Left|Right)(Shoulder|Arm|ForeArm|Hand)\.quaternion$/,
-  rightArm: /^mixamorigRight(Shoulder|Arm|ForeArm|Hand)\.quaternion$/,
+  upper: /^(mixamorig(Spine|Spine1|Spine2|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|Hand))|UpperTorso|Spine|Chest|Head|(Left|Right)(Clavicle|UpperArm|LowerArm|Hand))\.quaternion$/,
+  arms: /^(mixamorig(Left|Right)(Shoulder|Arm|ForeArm|Hand)|(Left|Right)(Clavicle|UpperArm|LowerArm|Hand))\.quaternion$/,
+  rightArm: /^(mixamorigRight(Shoulder|Arm|ForeArm|Hand)|Right(Clavicle|UpperArm|LowerArm|Hand))\.quaternion$/,
 };
 export const layerTrack = (layer: Layer, track: string) => LAYER_BONES[layer].test(track);
 /** The arm hold a clip lays: a tool's is the right arm; holding in front and the grips' hold idles take both. */
@@ -105,17 +110,18 @@ export function layerWeight(t: number, length: number, fadeIn = 0.05, fadeOut = 
  */
 type Family = "loco" | "air" | "land" | "move" | "seat" | "act" | "combat" | "ability";
 const FAMILY: Record<VillageClip, Family> = {
-  Idle: "loco", Walk: "loco", Run: "loco", CrouchIdle: "loco", CrouchWalk: "loco",
-  Jump: "air", Air: "air", Fall: "air", Glide: "air", SlideJump: "air",
+  Idle: "loco", Walk: "loco", Run: "loco", Jog: "loco", CrouchIdle: "loco", CrouchWalk: "loco", RunStart: "loco", RunStopL: "loco", RunStopR: "loco",
+  StrafeL: "loco", StrafeR: "loco", WalkBack: "loco", StrafeJogL: "loco", StrafeJogR: "loco", JogBack: "loco",
+  Jump: "air", Air: "air", AirFast: "air", AirFlip: "air", Fall: "air", Glide: "air", SlideJump: "air",
   Land: "land", LandHeavy: "land", Roll: "land", Mantle: "land",
-  Dash: "move", Skid: "move", DodgeRoll: "move", Slide: "move", SlideIn: "move", SlideInDash: "move", SlideUp: "move", SlideStand: "move", SlideBonk: "move",
+  Dash: "move", DashL: "move", DashR: "move", DashB: "move", Skid: "move", DodgeRoll: "move", Slide: "move", SlideIn: "move", SlideInDash: "move", SlideUp: "move", SlideStand: "move", SlideBonk: "move",
   Sit: "seat", Study: "seat", Stretch: "seat", Sleep: "seat", SitGround: "seat", SitWarm: "seat",
-  Fish: "act", FishHold: "act", Forage: "act", Dig: "act", Net: "act", Wave: "act", Cheer: "act", Laugh: "act", Sad: "act", Dance: "act", Trace: "act",
-  LookAround: "act", StretchUp: "act", Chat: "act", Eat: "act", Pickup: "act", Shake: "act", Strike: "act", Craft: "act",
-  CastWindup: "act", CastSwing: "act", HookYank: "act", Reel: "act", HoldUp: "act",
+  Fish: "act", FishHold: "act", Forage: "act", Dig: "act", Net: "act", NetDown: "act", Wave: "act", Cheer: "act", Laugh: "act", Sad: "act", Dance: "act", Trace: "act",
+  LookAround: "act", StretchUp: "act", Chat: "act", Eat: "act", Pickup: "act", Shake: "act", Strike: "act", Craft: "act", DigAgain: "act", DigEnd: "act", StrikeAgain: "act", StrikeEnd: "act",
+  CastWindup: "act", CastSwing: "act", HookYank: "act", Reel: "act", ReelLose: "act", HoldUp: "act", Trophy: "act",
   Clap: "act", Bow: "act", Shrug: "act", DanceBounce: "act", DanceSpin: "act", DanceShuffle: "act", DanceSway: "act", DanceWiggle: "act",
   DanceFlail: "act", DanceRobot: "act", DanceSprinkler: "act", DanceStomp: "act", SushiSlice: "act", SushiShape: "act", SushiServe: "act",
-  HoldRod: "loco", HoldTool: "loco", HoldFront: "loco",
+  HoldRod: "loco", HoldTool: "loco", HoldShoulder: "loco", HoldFront: "loco",
   AttackMelee: "combat", AttackBow: "combat", AttackCast: "combat", Hit: "combat", Defeat: "combat",
 };
 /**
@@ -139,6 +145,9 @@ const familyOf = (clip: ClipName): Family => (isVerb(clip) ? "ability" : clip.st
 const FADES: Readonly<Record<string, number>> = {
   // Locomotion among itself: the walk and the run cross in step (`matchPhase`), the crouch eases.
   "Idle>Walk": 0.2, "Walk>Idle": 0.2, "Walk>Run": 0.15, "Run>Walk": 0.15, "Idle>Run": 0.12, "Run>Idle": 0.16,
+  "Walk>Jog": 0.15, "Jog>Walk": 0.15, "Jog>Run": 0.15, "Run>Jog": 0.18, "Idle>Jog": 0.12, "Jog>Idle": 0.16,
+  // Her sprint start and stop (ClipRig transition): into the start from standing, out of it onto Jog's first frame (the same pose); the brake off the jog, or off the sprint over a longer blend (the sprint's split is further from the brake's first pose); the settle onto Idle's first frame.
+  "Idle>RunStart": 0.06, "RunStart>Jog": 0.03, "Jog>RunStopL": 0.08, "Jog>RunStopR": 0.08, "Run>RunStopL": 0.12, "Run>RunStopR": 0.12, "RunStopL>Idle": 0.1, "RunStopR>Idle": 0.1,
   "Fall>Land": 0.04, "Fall>LandHeavy": 0.04, "Fall>Roll": 0.04, "Air>Land": 0.04, "Air>LandHeavy": 0.04, "Air>Roll": 0.04, "Air>Fall": 0.12, "Fall>Air": 0.08,
   "Jump>Air": 0.03, "Mantle>Idle": 0.1, "Mantle>Walk": 0.08, "Mantle>Run": 0.08, "Skid>Run": 0.06, "Skid>Walk": 0.08, "Dash>Idle": 0.14,
   "Glide>Land": 0.08, "Glide>Fall": 0.1, "Air>Glide": 0.08, "Fall>Glide": 0.08,
@@ -152,8 +161,11 @@ const FADES: Readonly<Record<string, number>> = {
   "Idle>CrouchIdle": 0.18, "CrouchIdle>Idle": 0.18, "Walk>CrouchWalk": 0.14, "CrouchWalk>Walk": 0.14, "Run>CrouchWalk": 0.12,
   "CrouchIdle>CrouchWalk": 0.12, "CrouchWalk>CrouchIdle": 0.15, "Idle>CrouchWalk": 0.15, "CrouchWalk>Idle": 0.15, "Walk>CrouchIdle": 0.15, "CrouchIdle>Walk": 0.15,
   // The rod moment: the swing leaves the wind-up at once, the yank cuts into the wait; the catch is lifted, an escape slumps.
-  "CastWindup>CastSwing": 0.06, "FishHold>HookYank": 0.05, "Reel>HookYank": 0.05, "Reel>HoldUp": 0.3, "Reel>Cheer": 0.14, "HoldUp>Cheer": 0.2,
+  "CastWindup>CastSwing": 0.06, "FishHold>HookYank": 0.05, "Reel>HookYank": 0.05, "Reel>HoldUp": 0.3, "Reel>Cheer": 0.14, "HoldUp>Cheer": 0.2, "Reel>Trophy": 0.3, "Trophy>Cheer": 0.2,
   "Reel>Sad": 0.2, "FishHold>Sad": 0.2, "CastSwing>Sad": 0.2,
+  // Her tool chains join pose to pose (each work clip ends where the next starts): only a breath of blend.
+  "Dig>DigAgain": 0.03, "DigAgain>DigAgain": 0.03, "Dig>DigEnd": 0.03, "DigAgain>DigEnd": 0.03, "DigEnd>DigAgain": 0.1,
+  "Strike>StrikeAgain": 0.03, "StrikeAgain>StrikeAgain": 0.03, "Strike>StrikeEnd": 0.03, "StrikeAgain>StrikeEnd": 0.03, "StrikeEnd>StrikeAgain": 0.1,
 };
 export function crossfade(from: ClipName | null, to: ClipName): number {
   if (!from) return 0.16;
@@ -162,14 +174,18 @@ export function crossfade(from: ClipName | null, to: ClipName): number {
 }
 
 /** Locomotion loops that cross into each other in step: the next one starts with the same foot coming down. */
-const STEPPED = new Set<ClipName>(["Walk", "Run", "CrouchWalk"]);
+const STEPPED = new Set<ClipName>(["Walk", "Run", "Jog", "CrouchWalk"]);
+/** Contacts for clips only her body has (not in the catalogue): Raiden's run (HerRaiden), shifted so the left foot is down at 0; the right comes down at 0.48. */
+const HER_CONTACTS: Partial<Record<ClipName, readonly number[]>> = { Jog: [0, 0.48] };
+/** A clip's foot contacts (phase 0..1): the catalogue's, else hers. */
+export const contactsOf = (clip: ClipName): readonly number[] | undefined => CLIP_BY_NAME.get(clip)?.contacts ?? HER_CONTACTS[clip];
 /**
  * Stride matching across loops: where `to` should start when `from` was at `phase`, so the same foot is at the same
  * point of its step (both loops' measured contacts: left foot down, half a cycle later the right). Null: start at 0.
  */
 export function matchPhase(from: ClipName | null, phase: number, to: ClipName): number | null {
   if (!from || from === to || !STEPPED.has(from) || !STEPPED.has(to)) return null;
-  const a = CLIP_BY_NAME.get(from)?.contacts, b = CLIP_BY_NAME.get(to)?.contacts;
+  const a = contactsOf(from), b = contactsOf(to);
   if (!a?.length || !b?.length) return null;
   return (((b[0] + phase - a[0]) % 1) + 1) % 1;
 }
@@ -229,16 +245,29 @@ export interface CharacterMotion { speed: number; yaw: number; lift: number; pos
    * The shared dance clock (world seconds) while this character dances in a group (lib/game/danceSync.ts): its looping
    * pose eases onto that clock's phase, so everyone in the group is on one beat. Null or unset: it plays freely.
    */
-  beat?: number | null }
+  beat?: number | null;
+  /** The sprint held while steering on the ground (PlayerAvatar): her body's sprint start (ClipRig, RunStart). */
+  sprint?: boolean;
+  /** Her start or stop is playing (ModelBody): the clip carries its own weight, so the start and stop leans (PlayerAvatar, ModelBody) hold off. */
+  authored?: boolean;
+  /** The strafe lock is on (PlayerAvatar, lib/game/movement/strafe.ts): gaits and the dash play the clip for her travel against her facing, where her body has it. */
+  strafe?: boolean;
+  /** Her travel's yaw (atan2 of the velocity), her facing when standing. */
+  heading?: number }
 
 export const isLoop = (clip: ClipName) => (isVbClip(clip) ? VB_CLIPS[clip] : CLIP_BY_NAME.get(clip) ?? VERB_BY_NAME.get(clip))?.loop ?? true;
 
 /**
- * Idle below a crawl, Run above 1.25x walking pace (sprint is 1.85x). Already running, it keeps the run down to 1.15x,
- * so a speed hovering at the line never flickers between the two.
+ * Her gaits (ClipRig.gaits, ModelBody): walk, Shift's jog and the sprint's own speed (m/s). With them her body jogs
+ * above the walk and the jog's geometric mean and sprints above the jog and the sprint's, keeping each gait a little
+ * below where it starts (no flicker), so each clip plays within about 1.4 times its own rate either side.
  */
-export function locomotion(speed: number, walkSpeed: number, current?: ClipName | null): "Idle" | "Walk" | "Run" {
-  return speed < 0.08 ? "Idle" : speed > walkSpeed * (current === "Run" ? 1.15 : 1.25) ? "Run" : "Walk";
+export type HerGaits = { walk: number; jog: number; sprint: number };
+export function locomotion(speed: number, walkSpeed: number, current?: ClipName | null, gaits?: HerGaits | null): "Idle" | "Walk" | "Jog" | "Run" {
+  if (speed < 0.08) return "Idle";
+  if (!gaits) return speed > walkSpeed * (current === "Run" ? 1.15 : 1.25) ? "Run" : "Walk";
+  if (speed > Math.sqrt(gaits.jog * gaits.sprint) * (current === "Run" ? 0.92 : 1)) return "Run";
+  return speed > Math.sqrt(gaits.walk * gaits.jog) * (current === "Run" || current === "Jog" ? 0.9 : 1) ? "Jog" : "Walk";
 }
 /**
  * Playback rate: each loop's cadence follows ground speed in proportion, from a slow amble up (the walk no longer
@@ -251,6 +280,23 @@ export function tempo(clip: ClipName, speed: number, walkSpeed: number): number 
   if (clip === "Run") return Math.min(1.4, Math.max(0.6, speed / (walkSpeed * 1.85)));
   return 1;
 }
+
+/**
+ * Her sprint start (HerLoco RunStart, lane movement): the game's speed t s after the sprint is pressed from standing
+ * (sim.ts on the ground: up to a walk at groundResponse, then building to the sprint over sprintBuild). RunStart is
+ * authored on it; HerLoco's `startX` keeps the same numbers.
+ */
+export function startSpeed(t: number, m: MoveTuning = MOVE_TUNING): number {
+  const t1 = Math.log(50) / m.groundResponse; // the speed reaches 0.98 of a walk
+  if (t <= t1) return m.walkSpeed * (1 - Math.exp(-m.groundResponse * t));
+  return Math.min(m.sprintSpeed, 0.98 * m.walkSpeed + ((m.sprintSpeed - m.walkSpeed) / Math.max(0.05, m.sprintBuild)) * (t - t1));
+}
+/** RunStart's rate `t` s into it: the game's speed over the speed it was authored at there, so a planted foot holds. */
+export const startRate = (speed: number, t: number, m: MoveTuning = MOVE_TUNING) => Math.min(2, Math.max(0.5, speed / Math.max(1, startSpeed(t, m))));
+/** Where RunStopL/R pick up a stop at `speed` (s into them): authored for a release at `from` (her jog), the speed falling by e^(-stopResponse t). */
+export const stopFrom = (speed: number, from: number = MOVE_TUNING.sprintSpeed) => Math.min(0.2, Math.max(0, Math.log(from / Math.max(0.1, speed)) / MOVE_TUNING.stopResponse));
+/** The foot that brakes: the one nearest its contact (every gait of hers puts the left foot down at 0 and the right at about 0.5). */
+export const brakeFoot = (phase: number): "RunStopL" | "RunStopR" => (phase >= 0.75 || phase < 0.25 ? "RunStopL" : "RunStopR");
 
 /**
  * The contact a loop's playhead passed going from phase `from` to `to` this frame (wrapping past 1), as its index in
@@ -280,11 +326,11 @@ export function airPhase(vy: number, vy0: number, jumped: boolean): number {
 }
 
 /** One-shot (if still running) > movement state > held pose > locomotion. A pose is dropped the moment the character moves. */
-export function resolveClip(s: { speed: number; walkSpeed: number; pose: ClipName | null; oneShot: ClipName | null; move?: ClipName | null; current?: ClipName | null }): ClipName {
+export function resolveClip(s: { speed: number; walkSpeed: number; pose: ClipName | null; oneShot: ClipName | null; move?: ClipName | null; current?: ClipName | null; gaits?: HerGaits | null }): ClipName {
   if (s.oneShot) return s.oneShot;
   if (s.move) return s.move;
   if (s.pose && s.speed < 0.08) return s.pose;
-  return locomotion(s.speed, s.walkSpeed, s.current);
+  return locomotion(s.speed, s.walkSpeed, s.current, s.gaits);
 }
 
 /** Emote menu keys (content EmoteType.animation_key) → clips. "sit" has no clip: Sit needs a seat (tsi:sit). */

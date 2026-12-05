@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CROSSING_FRAMES, crossingCamera, type CameraOut } from "./crossing";
+import { CROSSING_FRAMES, HER_CROSSING_FRAMES, crossingCamera, type CameraOut } from "./crossing";
 import { CROSSING_SHOTS } from "./sequence";
 
 const out = (): CameraOut => ({ pos: [0, 0, 0], look: [0, 0, 0], fov: 0 });
@@ -51,5 +51,12 @@ describe("the crossing's shots", () => {
     const d2 = (flat.look[0] - flat.pos[0]) ** 2 + (flat.look[2] - flat.pos[2]) ** 2;
     expect(bent.look[1]).toBeCloseTo(flat.look[1] - d2 * 0.0032);
     expect(bent.pos).toEqual(flat.pos);
+  });
+  it("frames the wharf over her head on her body, every other shot as today's (lane body-push)", () => {
+    for (const id of Object.keys(CROSSING_FRAMES) as (keyof typeof CROSSING_FRAMES)[]) if (id !== "wharf") expect(HER_CROSSING_FRAMES[id]).toBe(CROSSING_FRAMES[id]);
+    const boat = { x: 0, y: 0, z: 0, yaw: 0 }, pts = { island: { x: 0, z: 60 }, wharf: { x: 0, z: 40 } };
+    const today = crossingCamera("wharf", 0.5, boat, pts, out()), hers = crossingCamera("wharf", 0.5, boat, pts, out(), 0, HER_CROSSING_FRAMES);
+    expect(hers.pos[1] - today.pos[1]).toBeGreaterThan(0.5);
+    expect(hers.look).toEqual(today.look);
   });
 });

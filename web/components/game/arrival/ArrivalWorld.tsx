@@ -38,7 +38,8 @@ import { disposeModelMaterials, prepareModel } from "@/lib/game/modelMaterials";
 import { FACE as PFACE, type ParticlePool, type Recipe } from "@/lib/game/fx/particles";
 import { arrivalChanged, arrivalEvent, arrivalRun, dockCleared, readArrival, subscribeArrival, useArrivalPhase, useDockCleared } from "@/lib/game/arrival/arrivalStore";
 import { crossingShot } from "@/lib/game/arrival/sequence";
-import { crossingCamera, type CameraOut, type CrossingPoints } from "@/lib/game/arrival/crossing";
+import { CROSSING_FRAMES, HER_CROSSING_FRAMES, crossingCamera, type CameraOut, type CrossingPoints } from "@/lib/game/arrival/crossing";
+import { playerBody } from "@/lib/game/character/herBody";
 import { ACTIVE_WORLD_BEND } from "@/lib/game/curvedWorld";
 import { WAIT_GAP, awaitsTalk, bramPace, newTutorial, stepTutorial } from "@/lib/game/arrival/tutorial";
 import { resolvePlace, resolveRoute, type PlaceWorld, type ResolvedStop, type TutorialRoute, type XZ } from "@/lib/game/arrival/route";
@@ -167,6 +168,8 @@ function boatWorld(dock: Dock, out: { x: number; y: number; z: number; yaw: numb
   return true;
 }
 
+/** Her body on the bigger boat (lib/game/wharf.ts BOAT): the shots framed for her height. */
+const FRAMES = playerBody() !== null ? HER_CROSSING_FRAMES : CROSSING_FRAMES;
 type DirectorState = { boat: { x: number; y: number; z: number; yaw: number; matrix: THREE.Matrix4 }; cam: CameraOut; drip: number; seed: number };
 /** One frame of the crossing's shots, module scope (the react compiler forbids writing through hook values). */
 function directShot(cam: THREE.PerspectiveCamera, dock: Dock, points: CrossingPoints, st: DirectorState, pool: ParticlePool, p: THREE.Vector3, dt: number) {
@@ -175,7 +178,7 @@ function directShot(cam: THREE.PerspectiveCamera, dock: Dock, points: CrossingPo
   if (!boatWorld(dock, st.boat)) return;
   const t = trip.phase === "cross" ? (worldNow() - trip.at) / 1000 : trip.phase === "dock" ? CROSS_TIME + (worldNow() - trip.at) / 1000 : 0;
   const shot = crossingShot(t);
-  crossingCamera(shot.id, shot.k, st.boat, points, st.cam, ACTIVE_WORLD_BEND);
+  crossingCamera(shot.id, shot.k, st.boat, points, st.cam, ACTIVE_WORLD_BEND, FRAMES);
   cam.position.set(st.cam.pos[0], st.cam.pos[1], st.cam.pos[2]);
   cam.lookAt(st.cam.look[0], st.cam.look[1], st.cam.look[2]);
   if (Math.abs(cam.fov - st.cam.fov) > 1e-3) { cam.fov = st.cam.fov; cam.updateProjectionMatrix(); }

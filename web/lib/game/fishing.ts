@@ -79,6 +79,10 @@ export interface FishDef {
   creature?: boolean;
 }
 
+/** Rarities shown off as a trophy (David 2026-11-28: "two arms up and the fish floats above ... maybe only for epic and up"). */
+const TROPHY_RARITIES = new Set<Rarity>(["epic", "legendary", "divine"]);
+export const isTrophy = (rarity: Rarity | undefined | null) => !!rarity && TROPHY_RARITIES.has(rarity);
+
 /** Resolve a species' reel/book icon. */
 export function iconFor(f: FishDef): string {
   return f.icon ?? `/assets/icons/${f.key}.webp`; // rendered from its model (row 281, lib/icons)

@@ -29,7 +29,10 @@ export interface IdentityStore {
   auras(memberId: string): Promise<Family[]>;
   settings(memberId: string): Promise<AccountSettings>;
   saveSettings(memberId: string, s: AccountSettings): Promise<void>;
-  report(reporterId: string, targetId: string, reason: string): Promise<void>;
+  /** True when it's a new report (a repeat of the reporter's about the same player is kept as it was). */
+  report(reporterId: string, targetId: string, reason: string): Promise<boolean>;
+  /** How many name reports this member has made since `since`. */
+  reportsSince(reporterId: string, since: Date): Promise<number>;
   resolveReports(targetId: string, status: "actioned" | "dismissed"): Promise<void>;
   setMute(targetId: string, until: string | null): Promise<void>;
 }

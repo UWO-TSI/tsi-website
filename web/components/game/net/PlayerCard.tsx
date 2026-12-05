@@ -5,17 +5,18 @@
  * name, the people list or the friends list. Their world name (never a real one, row 222), the member dot, their level
  * when they're in view, and what you can do: Add friend (or accept their request), Wave, and for a friend where they are
  * and Join (into their shard);
- * mute (this session; their lines and bubbles stop), block (persistent, POST /api/world/blocks: no chat lines or
+ * mute (saved, POST /api/world/mutes: their lines, bubbles and emotes stop for you, in the island now and next time; they
+ * aren't told), block (persistent, POST /api/world/blocks: no chat lines or
  * emotes between you, both ways; avatars still show) and report (POST /api/world/report: a line from the chat, or the
  * player, with a reason; it lands in the T1/T2 queue with the room's last lines).
  */
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Ban, Flag, Hand, Heart, LogIn, UserPlus, Volume2, VolumeX } from "lucide-react";
 import { Badge, Button, ConfirmDialog, List, ListRow, Sheet, toast } from "@/components/gui";
 import { useNetStatus } from "@/lib/net/netStore";
 import { addFriend, answer, joinFriend, refreshFriends, useFriends, waveAt, whereOf } from "./friendActions";
 import { chatStore } from "@/lib/net/chat";
-import { REPORT_REASONS, blockWorld, reportWorld } from "@/lib/world/api";
+import { REPORT_REASONS, blockWorld, muteList, muteWorld, reportWorld, unmuteWorld } from "@/lib/world/api";
 import { activeNet } from "./active";
 import { closeCard, useCard, type CardTarget } from "./cards";
 import s from "./card.module.css";
@@ -94,14 +95,26 @@ export default function PlayerCard({ children }: { children?: (t: CardTarget) =>
   // A new card starts at its main view with its own mute state.
   if (t && t !== shown) { setShown(t); setView("main"); setMuted(chat.isMuted(t.uid)); }
   const close = () => { closeCard(); setConfirmBlock(false); };
+  // Your saved mutes, once per page, so the card knows who's already muted.
+  useEffect(() => {
+    if (!chat.claimMutes()) return;
+    void muteList().then(r => { if (r.ok) chat.seedMuted(r.mutes.map(m => m.member_id)); else chat.unclaimMutes(); });
+  }, [chat]);
   const me = chat.selfUid;
   const seen = t ? inView(t) : null;
   const member = seen?.member ?? t?.member ?? false;
 
-  const toggleMute = () => {
+  // One tap: the card changes now, the server saves it; a save that fails puts it back and says so.
+  const toggleMute = async () => {
     if (!t) return;
-    if (chat.isMuted(t.uid)) { chat.unmute(t.uid); setMuted(false); toast(`${t.name} unmuted.`); }
-    else { chat.mute(t.uid); setMuted(true); toast(`${t.name} muted until you leave the island.`); }
+    const on = !chat.isMuted(t.uid);
+    if (on) chat.mute(t.uid); else chat.unmute(t.uid);
+    setMuted(on);
+    const r = await (on ? muteWorld(t.uid) : unmuteWorld(t.uid));
+    if (r.ok) { toast(on ? `${t.name} is muted. You won't see their chat or emotes.` : `${t.name} is unmuted.`); return; }
+    if (on) chat.unmute(t.uid); else chat.mute(t.uid);
+    setMuted(!on);
+    toast(r.error);
   };
   const block = async () => {
     if (!t) return;
@@ -124,7 +137,7 @@ export default function PlayerCard({ children }: { children?: (t: CardTarget) =>
         <FriendRow t={t} />
         {children?.(t)}
         <List label="Chat">
-          <ListRow icon={muted ? <Volume2 size={18} /> : <VolumeX size={18} />} title={muted ? "Unmute" : "Mute"} detail={muted ? "See their chat again" : "Hide their chat until you leave"} onClick={toggleMute} />
+          <ListRow icon={muted ? <Volume2 size={18} /> : <VolumeX size={18} />} title={muted ? "Unmute" : "Mute"} detail={muted ? "See their chat again" : "Hide their chat and emotes"} onClick={toggleMute} />
           <ListRow icon={<Ban size={18} />} title="Block" detail="No chat or emotes between you" onClick={() => setConfirmBlock(true)} />
           <ListRow icon={<Flag size={18} />} title={t.lineId ? "Report this line" : "Report"} detail="Tell a moderator" onClick={() => setView("report")} />
         </List>

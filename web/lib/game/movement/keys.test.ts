@@ -7,7 +7,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("movement keys", () => {
   it("default to WASD, Space jump, Q dash, Shift sprint, crouch/slide; remap with swaps, refuse menu and ability keys, and persist", () => {
-    expect(readMoveKeys()).toEqual({ forward: "w", left: "a", back: "s", right: "d", jump: " ", dash: "q", sprint: "shift", crouch: DEFAULT_MOVE_KEYS.crouch });
+    expect(readMoveKeys()).toEqual({ forward: "w", left: "a", back: "s", right: "d", jump: " ", dash: "q", sprint: "shift", crouch: DEFAULT_MOVE_KEYS.crouch, lock: "y" });
     expect(remapMove(DEFAULT_MOVE_KEYS, "forward", "u")).toMatchObject({ ok: true, keys: { forward: "u" } });
     // The arrows turn the camera and V snaps it back (specs/camera-orbit.md): no movement key takes them.
     for (const key of ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "v"]) expect(remapMove(DEFAULT_MOVE_KEYS, "forward", key)).toMatchObject({ ok: false });
@@ -21,6 +21,10 @@ describe("movement keys", () => {
     expect(readMoveKeys().sprint).toBe("shift");
     saved.set("tsi.moveKeys.v1", JSON.stringify({ ...DEFAULT_MOVE_KEYS, jump: "w" })); // a clash: back to the defaults
     expect(readMoveKeys()).toEqual(DEFAULT_MOVE_KEYS);
+  });
+  it("puts the strafe lock on Y", () => {
+    expect(DEFAULT_MOVE_KEYS.lock).toBe("y");
+    expect(moveDefaults(true).lock).toBe("y");
   });
   it("crouch/slide is Ctrl on macOS and C elsewhere; only crouch can take Ctrl, and outside macOS it needs the fullscreen lock", () => {
     expect(moveDefaults(true).crouch).toBe("control");

@@ -841,7 +841,7 @@ export const AFK_MS = 5 * 60_000;
  * (UTF-16 units, what an input's maxLength counts), measured after cleaning. Only accepted lines count.
  */
 export const CHAT = {
-  maxLength: 200, perMinute: 6, perHour: 60, gapMs: 1500, repeatMs: 30_000,
+  maxLength: 200, perMinute: 10, perHour: 150, gapMs: 1500, repeatMs: 30_000,
   slowModePerMinute: 2, slowModeAccountMs: 24 * 3_600_000, urlAccountMs: 7 * 24 * 3_600_000,
 } as const;
 

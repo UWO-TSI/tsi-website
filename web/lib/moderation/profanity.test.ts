@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { containsProfanity, profanityWords } from "./profanity";
+import { containsProfanity, maskProfanity, profanityWords } from "./profanity";
+import { MASKED, PASSED } from "./filterCases";
 
 describe("containsProfanity: what the old whole-word list caught still refuses", () => {
   it.each([
@@ -79,5 +80,18 @@ describe("how the filter reads a text", () => {
     const t = performance.now();
     expect(containsProfanity(note)).toBe(false);
     expect(performance.now() - t).toBeLessThan(50);
+  });
+});
+
+describe("maskProfanity", () => {
+  it.each(MASKED)("%s", (line, shown) => {
+    const masked = maskProfanity(line);
+    if (shown === null) expect(containsProfanity(masked)).toBe(true); // callers refuse what the mask can't clean
+    else expect(masked).toBe(shown);
+  });
+  it.each(PASSED)("leaves %s alone", (line) => expect(maskProfanity(line)).toBe(line));
+  it("keeps spacing and what's masked never trips the filter again", () => {
+    expect(maskProfanity("a  fuck  b")).toBe("a  ****  b");
+    expect(containsProfanity(maskProfanity("shit fuck bitch cunt"))).toBe(false);
   });
 });

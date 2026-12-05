@@ -25,7 +25,7 @@ import { quality } from "@/lib/game/perf/governor";
 import { FaceAnimator, faceSlots, poseKey } from "@/lib/game/character/face";
 import { createFaceMaterial, loadFacePage, MATTE, prepareFaceAtlas, type FaceMaterial } from "@/lib/game/character/faceMaterial";
 import { isVbClip } from "@/lib/game/volleyball/clips";
-import { ATTACK_CLIP, WEAPON_HAND, contactCrossed, crossfade, holdLayer, isLoop, layerTrack, layerWeight, matchPhase, resolveClip, tempo, verbInfo, type CharacterMotion, type ClipName, type Layer } from "@/lib/game/character/clips";
+import { ATTACK_CLIP, WEAPON_HAND, brakeFoot, contactCrossed, contactsOf, crossfade, holdLayer, isLoop, layerTrack, layerWeight, matchPhase, resolveClip, startRate, stopFrom, tempo, verbInfo, type CharacterMotion, type ClipName, type HerGaits, type Layer } from "@/lib/game/character/clips";
 import { DESIGN_U, materialName, mergeLook, refCache, skinnedPrimitives, type PieceCut } from "@/lib/game/character/rig";
 import type { WeaponGrip, WeaponKind } from "@/lib/game/combat/contract";
 import { tagLookClasses } from "@/lib/game/modelMaterials";
@@ -36,6 +36,7 @@ import { addGrassBender } from "@/lib/game/grassBenders";
 import { frameStats } from "@/lib/game/perf/frameStats";
 import { createHairAtlas } from "@/lib/game/character/hairAtlas";
 import { MOVE_TUNING } from "@/lib/game/movement/sim";
+import { strafeClip, strafeSector, type Sector } from "@/lib/game/movement/strafe";
 import FishingRig from "./FishingRig";
 import LanternGlow, { LANTERN_URL } from "./LanternGlow";
 import RodAura, { rodFxUrl } from "./RodAura";
@@ -50,7 +51,7 @@ const CONTACT = { cx: 0, cz: 0, rx: 0.4, rz: 0.34, height: CHARACTER_HEIGHT, str
 type Gltf = { scene: THREE.Object3D; animations: THREE.AnimationClip[] };
 // Double-sided: clothes, hoods and capes are open shells whose insides show (hair and hats are closed solids, whose
 // tucked undersides stay behind the head). The shadow pass keeps back faces only, as for a front-sided material.
-const BODY_MATERIAL = new THREE.MeshPhysicalMaterial({ name: "CharacterBody", vertexColors: true, ...MATTE, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+export const BODY_MATERIAL = new THREE.MeshPhysicalMaterial({ name: "CharacterBody", vertexColors: true, ...MATTE, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
 /**
  * Mapped hairstyles, round 2 (David, 2026-10-17: "you really messed up the hair"): one shared atlas of every hairstyle's
  * own source texture (art/characters/hair/import_hair.py natural_map), drawn as Roblox draws it: its colours, its strands,
@@ -60,7 +61,7 @@ const BODY_MATERIAL = new THREE.MeshPhysicalMaterial({ name: "CharacterBody", ve
  * linear), the world's half-size copy (HAIR_MAPS_URLS) unless a creator-sized face asks for the full one, which goes
  * again with the last such face (lib/game/character/hairAtlas.ts); until then a white texel (the under-cap's tint alone).
  */
-const HAIR = createHairAtlas();
+export const HAIR = createHairAtlas();
 const HAIR_ATLAS = HAIR.uniform;
 /**
  * Wardrobe batch 2: the fixed-colour atlas (art/characters/colour_atlas.py). David's Roblox accessories and #22's hat keep
@@ -89,7 +90,7 @@ function lazyAtlas(url: string, blank: number[]) {
     },
   };
 }
-const COLOUR = lazyAtlas(COLOUR_ATLAS_URL, [255, 255, 255, 255]);
+export const COLOUR = lazyAtlas(COLOUR_ATLAS_URL, [255, 255, 255, 255]);
 /** clothing-v2: the design atlas (look.ts DESIGNS): a garment vertex whose u is DESIGN_U or more paints the texel at
  * (u - DESIGN_U, v) over its tint by the texel's alpha; until it loads, a clear texel (the tint alone). */
 const DESIGN = lazyAtlas(DESIGN_ATLAS_URL, [0, 0, 0, 0]);
@@ -238,15 +239,363 @@ function lookPieces(look: CharacterLook, parts: ResolvedPart[], base: THREE.Obje
       design: p.design === null ? null : { use: designUse(p.design), materials: DESIGNS.materials } }))];
 }
 
-/** One character instance: its own bones and mixer, shared geometry/materials. */
-class Puppet {
-  readonly root: THREE.Object3D;
-  readonly sockets: Record<"R" | "L" | "Back", THREE.Object3D>;
+/** A clip only some bodies have, and what the others play for it (her body's Trophy, shouldered tool and downward net swing; today's holds the catch up, and its tool hold). */
+const STAND_IN: Partial<Record<ClipName, ClipName>> = { Trophy: "HoldUp", HoldShoulder: "HoldTool", ReelLose: "Reel", NetDown: "Net" };
+/**
+ * Her body's tool chains (lane body-2m page 6 round 4; David: "if youre shoveling you should continue to shovel", "should
+ * keep striking and not put on shoulder between strike"): each work clip ends in her working stance; a dig or strike asked
+ * for again goes on from that stance (`again`, which starts and ends there), and the tool goes back on her shoulder (`end`)
+ * only once no other is asked for. Only a rig with the chain's clips (her clip file) chains; today's body plays each whole.
+ */
+const CHAINS: Partial<Record<ClipName, { again: ClipName; end: ClipName }>> = {
+  Dig: { again: "DigAgain", end: "DigEnd" }, DigAgain: { again: "DigAgain", end: "DigEnd" },
+  Strike: { again: "StrikeAgain", end: "StrikeEnd" }, StrikeAgain: { again: "StrikeAgain", end: "StrikeEnd" },
+};
+/** How far into the put-away (s) a dig or strike asked for still goes on from the stance (the put-away has barely left it). */
+const CHAIN_CATCH = 0.2;
+/**
+ * A character's clips and what it holds, shared by today's body (Puppet) and the model body (ModelBody.tsx): the mixer
+ * driven by the clip state machine (clips.ts), the arm hold and the upper-body one-shot laid over it, held items in the
+ * hand sockets.
+ */
+export class ClipRig {
   private readonly mixer: THREE.AnimationMixer;
   private readonly clips: Map<string, THREE.AnimationClip>;
   /** What a verb clip plays until the verb library has loaded (the legacy attack clip for the weapon in hand). */
   fallback: ClipName = "AttackMelee";
-  private readonly bones: THREE.Bone[];
+  /**
+   * Eased crossfades (her body, ModelBody; David 2026-11-28: "transition between movements should feed sooth"): each
+   * change blends over its crossfade time this many times as long, on a smoothstep, from whatever was showing, the
+   * weights summing to one. Null: three's linear crossFadeTo (today's body).
+   */
+  fadeK: number | null = null;
+  /**
+   * Her gaits' ground speed at rate 1 (m/s; ModelBody, from HerLoco's `L.stride`): a clip here plays at speed / stride,
+   * so a planted foot moves back exactly as fast as she moves on (page 3 mark: "walking speed should match the actual
+   * speed"). Null: clips.ts tempo (today's body).
+   */
+  strides: Partial<Record<ClipName, number>> | null = null;
+  /** Her gait speeds (ModelBody): three gaits by speed, the start built to her jog and the stop authored from it. Null: today's two gaits. */
+  gaits: HerGaits | null = null;
+  /** Her sprint start or stop playing (ModelBody; today's body has neither clip, so it blends as before), and the speed a frame ago. */
+  private transit: ClipName | null = null;
+  private sector: Sector = "F";
+  private lastSpeed = 0;
+  /** Eased crossfades: the clips fading out (each from its weight at the change), and the fade's clock and length. */
+  private fading: { a: THREE.AnimationAction; w0: number }[] = [];
+  private fadeT = 0;
+  private fadeD = 0;
+  private action: THREE.AnimationAction | null = null;
+  private clip: ClipName | null = null;
+  /** Her body: the clip each action plays (the hold is laid per clip in the mix), and each clip's twin (`play`). */
+  private readonly names = new Map<THREE.AnimationAction, ClipName>();
+  private readonly twins = new Map<THREE.AnimationClip, THREE.AnimationClip>();
+  private oneShot: ClipName | null = null;
+  private oneShotRate = 1;
+  /** Her body: the next dig or strike of a chain, asked for while one is still at work (it starts when that one reaches her stance). */
+  private queued: ClipName | null = null;
+  /** The upper-body one-shot (`motion.upper`): its clip, clock and timing scale; laid over the spine up after the mixer. */
+  private upperClip: ClipName | null = null;
+  private upperT = 0;
+  private upperRate = 1;
+  /** The arm hold laid over locomotion (specs/game-ui.md §2): its clip (kept while it eases out) and weight. */
+  private holdClip: ClipName | null = null;
+  private holdShown: ClipName | null = null;
+  private holdW = 0;
+  private holdT = 0;
+  /** A clip's tracks on one overlay layer's bones, sampled live (the arm holds, the upper-body one-shot). */
+  private readonly layerTracks = new Map<string, { bone: THREE.Bone; at: THREE.Interpolant }[]>();
+  /** Held items put away: they shrink into the hand before they go (never a pop). */
+  private readonly retiring: { model: THREE.Object3D; t: number; from: number }[] = [];
+
+  constructor(readonly root: THREE.Object3D, animations: THREE.AnimationClip[], protected readonly bones: THREE.Bone[], readonly sockets: Record<"R" | "L" | "Back", THREE.Object3D>) {
+    this.mixer = new THREE.AnimationMixer(root);
+    this.clips = new Map(animations.map(c => [c.name, c]));
+  }
+
+  /** The weapon takes its attack grip while an attack clip or a verb plays, on the body or the upper body. */
+  get attacking() { return !!this.clip?.startsWith("Attack") || !!(this.clip && verbInfo(this.clip)) || !!this.upperClip; }
+
+  /** The verb library's clips (Character `verbs`), merged in when its GLB arrives. */
+  addClips(list: THREE.AnimationClip[]) {
+    for (const c of list) this.clips.set(c.name, c);
+    // A clip asked for before its file arrived has been showing Idle (or the fallback attack) under its name: play it now.
+    if (this.clip && this.action && this.action.getClip().name !== this.clipFor(this.clip)?.name) this.play(this.clip);
+  }
+  /** A clip, or for a verb not loaded yet the fallback attack clip. */
+  private clipFor(name: ClipName) { return this.clips.get(name) ?? (STAND_IN[name] && this.clips.get(STAND_IN[name])) ?? (verbInfo(name) && !name.startsWith("HoldIdle_") ? this.clips.get(this.fallback) : undefined); }
+  /** The clip showing now (a held item picks its grip and whether it shows from it). */
+  get current() { return this.clip; }
+  /** How far through its loop this clip's action is (0 to 1), or -1 when it has no running action. */
+  phaseOf(name: ClipName): number {
+    const c = this.clipFor(name);
+    const a = c && this.mixer.existingAction(c);
+    return a && a.isRunning() && c.duration > 0 ? (a.time % c.duration) / c.duration : -1;
+  }
+  /** How much of this clip is blending in right now (0 when it has no action or is not running). */
+  weightOf(name: ClipName): number {
+    const c = this.clipFor(name);
+    if (!c) return 0;
+    const a = this.mixer.existingAction(c);
+    return a && a.isRunning() ? a.getEffectiveWeight() : 0;
+  }
+
+  /** A clip's tracks on a layer's bones (clips.ts LAYER_BONES), sampled live: a tool's hold the right arm, two-handed holds both, the upper body the spine up. */
+  private tracks(clip: THREE.AnimationClip, layer: Layer) {
+    const key = `${clip.name}|${layer}`;
+    let list = this.layerTracks.get(key);
+    if (list) return list;
+    list = clip.tracks.filter(t => layerTrack(layer, t.name)).flatMap(t => {
+      const bone = this.bones.find(b => b.name === t.name.slice(0, t.name.indexOf(".")));
+      return bone ? [{ bone, at: new THREE.QuaternionLinearInterpolant(t.times, t.values, 4, new Float32Array(4)) }] : [];
+    });
+    this.layerTracks.set(key, list);
+    return list;
+  }
+
+  /**
+   * Lay the hold over the arms (after the mixer): on while walking, running, idling or in the air; off in an action, a
+   * seat or a slide. A held tool's hold wins over the one asked for (`motion.hold`, a grip's HoldIdle in the ruins).
+   */
+  private hold(delta: number, want: ClipName, asked: ClipName | null) {
+    // A hold this body lacks plays its stand-in (today's body: HoldShoulder as HoldTool), as clipFor does.
+    const ask = this.holdClip ?? asked, name = ask && !this.clips.has(ask) ? STAND_IN[ask] ?? ask : ask;
+    if (name && this.clips.has(name)) this.holdShown = name;
+    if (this.fadeK !== null) { this.holdMixed(delta, name); return; }
+    const on = !!name && HOLD_OVER.has(want) && !this.oneShot && !this.upperClip;
+    this.holdW += ((on ? 1 : 0) - this.holdW) * (1 - Math.exp(-14 * delta));
+    if (this.holdW < 0.002 || !this.holdShown) return;
+    const clip = this.clips.get(this.holdShown);
+    if (!clip) return;
+    this.holdT = (this.holdT + delta) % clip.duration;
+    for (const { bone, at } of this.tracks(clip, holdLayer(this.holdShown))) bone.quaternion.slerp(holdQ.fromArray(at.evaluate(this.holdT)), this.holdW);
+  }
+
+  /**
+   * Her body (lane body-2m page 6, "make sure stringing the animation looks good"): the hold laid per clip in the mix.
+   * Each clip showing lays the hold over its own arm if the hold goes over it (Idle, Walk), keeps its own arm if not (a
+   * dig, a seat), each at its crossfade weight. A tool's one-shot starts and ends in the hold (the shovel off the
+   * shoulder and back), so walking or idling into it, out of it and into the next one hands over with no dip toward
+   * the idle's hanging arm. Taking a tool out or putting it away still eases over.
+   */
+  private holdMixed(delta: number, name: ClipName | null) {
+    this.holdW += ((name && !this.upperClip ? 1 : 0) - this.holdW) * (1 - Math.exp(-14 * delta));
+    const hold = this.holdShown && this.clips.get(this.holdShown);
+    if (this.holdW < 0.002 || !hold || !this.action) return;
+    this.holdT = (this.holdT + delta) % hold.duration;
+    const layer = holdLayer(this.holdShown!);
+    for (const { bone, at } of this.tracks(hold, layer)) {
+      holdQ.fromArray(at.evaluate(this.holdT));
+      let sum = this.mixIn(this.action, bone, layer, 0);
+      for (const f of this.fading) sum = this.mixIn(f.a, bone, layer, sum);
+      if (sum > 0) bone.quaternion.copy(mixQ);
+    }
+  }
+  /** One clip's share of a held bone into `mixQ` (holdMixed; `sum`: the weight so far, returned with this one's added). */
+  private mixIn(a: THREE.AnimationAction, bone: THREE.Bone, layer: Layer, sum: number) {
+    const w = a.getEffectiveWeight();
+    if (w <= 0) return sum;
+    const own = this.tracks(a.getClip(), layer).find(t => t.bone === bone);
+    ownQ.copy(own ? ownQ.fromArray(own.at.evaluate(a.time)) : bone.quaternion);
+    if (HOLD_OVER.has(this.names.get(a)!)) ownQ.slerp(holdQ, this.holdW);
+    if (sum === 0) mixQ.copy(ownQ); else mixQ.slerp(ownQ, w / (sum + w));
+    return sum + w;
+  }
+
+  /** The upper-body one-shot (after the mixer and the hold): the spine up eases into it over 0.05 s and back out over its last 0.1 s. */
+  private upper(delta: number) {
+    if (!this.upperClip) return;
+    const clip = this.clipFor(this.upperClip);
+    this.upperT += delta * this.upperRate;
+    if (!clip || this.upperT >= clip.duration) { this.upperClip = null; return; }
+    const w = layerWeight(this.upperT, clip.duration);
+    for (const { bone, at } of this.tracks(clip, "upper")) bone.quaternion.slerp(holdQ.fromArray(at.evaluate(this.upperT)), w);
+  }
+
+  /** Take out a held item: its grip's arm hold, until it is put away (`release` with the same clip). */
+  takeOut(model: THREE.Object3D, grip: Grip) {
+    const leaving = this.retiring.findIndex(r => r.model === model); // Strict Mode's second mount: the same model back
+    if (leaving >= 0) this.retiring.splice(leaving, 1);
+    model.position.set(...(grip.offset ?? [0, 0, 0]));
+    model.rotation.set(...grip.rotation);
+    model.scale.setScalar(0);
+    this.sockets.R.add(model);
+    this.holdClip = grip.clip;
+  }
+  putAway(model: THREE.Object3D, grip: Grip) {
+    if (this.holdClip === grip.clip) this.holdClip = null;
+    this.retire(model);
+  }
+  /** A held item put away: it shrinks into the hand over a moment, then leaves. */
+  retire(model: THREE.Object3D) { this.retiring.push({ model, t: 0, from: model.scale.x }); }
+  private retireStep(delta: number) {
+    for (let i = this.retiring.length - 1; i >= 0; i--) {
+      const r = this.retiring[i];
+      r.t += delta;
+      const k = Math.max(0, 1 - r.t / HELD_OUT);
+      r.model.scale.setScalar(r.from * k * k);
+      if (k === 0) { r.model.removeFromParent(); this.retiring.splice(i, 1); }
+    }
+  }
+
+  /**
+   * Her body: what a one-shot asked for plays in a tool chain (CHAINS). Asked for while a dig is still at work, the next
+   * is queued for the stance (null: nothing new now); in the put-away's first moments, the work again from the stance;
+   * otherwise as asked.
+   */
+  private chain(name: ClipName): ClipName | null {
+    const c = this.fadeK !== null ? CHAINS[name] : undefined;
+    if (!c || !this.clips.has(c.again) || !this.oneShot || !this.action) return name;
+    if (CHAINS[this.oneShot]?.again === c.again) { this.queued = c.again; return null; }
+    if (this.oneShot === c.end && this.action.time < CHAIN_CATCH) return c.again;
+    return name;
+  }
+
+  private play(name: ClipName, at: number | null = null) {
+    const clip = this.clipFor(name) ?? this.clips.get("Idle")!;
+    let next = this.mixer.clipAction(clip);
+    // Her body: a clip asked for again while it still shows (a second dig tapped mid-dig) eases into its twin (the same
+    // tracks, its own action) from wherever she is, never a jump back to its first frame.
+    if (this.fadeK !== null && (next === this.action || this.fading.some(f => f.a === next))) {
+      let twin = this.twins.get(clip);
+      if (!twin) this.twins.set(clip, twin = clip.clone());
+      const other = this.mixer.clipAction(twin);
+      next = other === this.action ? next : other;
+    }
+    this.names.set(next, name);
+    const loop = isLoop(name);
+    // Walk, run and crouch-walk hand over in step: the next loop starts with the same foot where this one had it.
+    const prev = this.action, phase = prev ? matchPhase(this.clip, prev.time / prev.getClip().duration, name) : null;
+    next.reset().setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+    if (at !== null) next.time = at; else if (phase !== null) next.time = phase * clip.duration;
+    next.clampWhenFinished = !loop;
+    next.setEffectiveWeight(1).play();
+    if (this.action && this.action !== next) {
+      if (this.fadeK === null) this.action.crossFadeTo(next, crossfade(this.clip, name), false);
+      else this.easeTo(next, crossfade(this.clip, name) * this.fadeK);
+    }
+    this.action = next;
+    this.clip = name;
+  }
+
+  /** Eased crossfades: everything showing fades out from where it is, `next` comes in from nothing. */
+  private easeTo(next: THREE.AnimationAction, d: number) {
+    const s = this.fadeD > 0 ? THREE.MathUtils.smoothstep(this.fadeT / this.fadeD, 0, 1) : 1;
+    const out = [...this.fading.map(f => ({ a: f.a, w0: f.w0 * (1 - s) })), { a: this.action!, w0: s }];
+    this.fading = [];
+    for (const f of out) {
+      if (f.a === next) continue;
+      if (f.w0 > 1e-3) this.fading.push(f);
+      else f.a.stop();
+    }
+    this.fadeT = 0; this.fadeD = d;
+    next.setEffectiveWeight(0);
+  }
+  private easeStep(delta: number) {
+    if (this.fadeK === null || !this.action) return;
+    this.fadeT = Math.min(this.fadeD, this.fadeT + delta);
+    const s = this.fadeD > 0 ? THREE.MathUtils.smoothstep(this.fadeT / this.fadeD, 0, 1) : 1;
+    this.action.setEffectiveWeight(s);
+    for (const f of this.fading) f.a.setEffectiveWeight(f.w0 * (1 - s));
+    if (s >= 1) { for (const f of this.fading) f.a.stop(); this.fading.length = 0; }
+  }
+
+  /**
+   * Her sprint start and stop, over locomotion (lane movement): RunStart when the sprint is held from standing (not a
+   * walk), until it ends (its last frame is Jog's first), the sprint is let go or she stops; RunStopL or RunStopR (the
+   * foot at its contact brakes) when the run or the jog is let go (not a dash's end with Shift still held), the speed falling faster than any bleed (30 u/s²),
+   * until she has stopped or speeds up again. `at`: where a clip starting now starts, or null.
+   */
+  private transition(want: ClipName, m: CharacterMotion, delta: number): { clip: ClipName; at: number | null } {
+    const accel = delta > 0 ? (m.speed - this.lastSpeed) / delta : 0;
+    this.lastSpeed = m.speed;
+    const loco = want === "Idle" || want === "Walk" || want === "Run" || want === "Jog", a = this.action;
+    if (this.transit === "RunStart" && (!loco || !m.sprint || want === "Idle" || (this.clip === "RunStart" && a && a.time >= a.getClip().duration - 1e-3))) this.transit = null;
+    if (this.transit && this.transit !== "RunStart" && (!loco || want === "Idle" || accel > 0)) this.transit = null;
+    if (loco && !this.transit && a && !m.strafe) {
+      const phase = a.time / a.getClip().duration;
+      if (m.sprint && want !== "Idle" && this.clip === "Idle" && this.clips.has("RunStart")) {
+        this.transit = "RunStart";
+        return { clip: "RunStart", at: 0 };
+      }
+      if ((this.clip === "Run" || this.clip === "Jog") && !m.sprint && accel < -30 && this.clips.has("RunStopL")) {
+        this.transit = brakeFoot(phase);
+        return { clip: this.transit, at: stopFrom(m.speed, this.gaits?.jog) };
+      }
+    }
+    return { clip: this.transit ?? want, at: null };
+  }
+
+  /** The strafe lock's clip for this sector where the body has it (her body); else the clip itself (today's body). */
+  private directional(clip: ClipName): ClipName {
+    const d = strafeClip(clip, this.sector);
+    return d !== clip && this.clips.has(d) ? d : clip;
+  }
+
+  /** This frame's clip (one-shot > move > pose > locomotion), the mixer stepped, the hold and the upper body laid over it; returns the clip shown. */
+  animate(delta: number, motion: CharacterMotion, walkSpeed: number): ClipName {
+    this.sector = motion.strafe ? strafeSector(motion.heading ?? motion.yaw, motion.yaw, this.sector) : "F";
+    let restart = false;
+    // A looping clip asked for as a one-shot (Dance) holds as a pose; moving ends any pose.
+    if (motion.stop) { this.oneShot = null; this.queued = null; motion.stop = false; }
+    if (motion.play && isLoop(motion.play)) { motion.pose = motion.play; motion.play = null; }
+    if (motion.play) {
+      const next = this.chain(this.directional(motion.play));
+      if (next) { this.oneShot = next; this.oneShotRate = motion.playRate ?? 1; restart = true; }
+      motion.play = null;
+    }
+    if (motion.upper) { this.upperClip = motion.upper; this.upperT = 0; this.upperRate = motion.playRate ?? 1; motion.upper = null; }
+    motion.playRate = undefined;
+    if (motion.speed >= 0.08) motion.pose = null;
+    if (this.oneShot && this.clip === this.oneShot && !restart && this.action && this.action.time >= this.action.getClip().duration - 1e-3) {
+      // A dig or strike at her stance: the next one if asked for, else the put-away (on the move: straight into the walk, the hold laid over it).
+      const c = this.fadeK !== null ? CHAINS[this.oneShot] : undefined;
+      this.oneShot = c && this.clips.has(c.end) ? this.queued ?? (motion.speed < 0.08 ? c.end : null) : null;
+      this.queued = null;
+      restart = this.oneShot !== null;
+    }
+    const next = this.transition(resolveClip({ speed: motion.speed, walkSpeed, pose: motion.pose ?? null, oneShot: this.oneShot, move: motion.move, current: this.clip, gaits: this.clips.has("Jog") ? this.gaits : null }), motion, delta), want = this.directional(next.clip);
+    const changed = want !== this.clip || restart;
+    if (changed) this.play(want, next.at);
+    const action = this.action!, length = action.getClip().duration;
+    // A volleyball jump (vb_spike_jump held as the move) is posed by the court's jump, as Air is by the island's.
+    const airPosed = want === "Air" || (want === motion.move && isVbClip(want) && !isLoop(want));
+    if (CLIP_BY_NAME.get(want)?.scrub || airPosed) {
+      // Posed by its phase (Air by vertical speed, CastWindup by the cast's power), not by the clock.
+      action.setEffectiveTimeScale(0);
+      action.time = Math.min(1, Math.max(0, (airPosed ? motion.air : motion.scrub) ?? 0)) * length * 0.999;
+    } else if (motion.freeze !== undefined && want === motion.pose) {
+      action.setEffectiveTimeScale(0);                 // the avatar bench: a pose held still at one phase
+      action.time = Math.min(1, Math.max(0, motion.freeze)) * length * 0.999;
+    } else action.setEffectiveTimeScale(want === this.oneShot ? this.oneShotRate : want === "RunStart" ? startRate(motion.speed, action.time, this.gaits ? { ...MOVE_TUNING, walkSpeed: this.gaits.walk, sprintSpeed: this.gaits.jog } : MOVE_TUNING) : want === motion.pose && motion.poseRate ? motion.poseRate : this.strides?.[want] ? Math.max(0.2, motion.speed / this.strides[want]!) : tempo(want, motion.speed, walkSpeed));
+    // Dancing in a group: the loop eases onto the shared beat (each keeping their own move).
+    if (motion.beat != null && want === motion.pose && !changed && isLoop(want)) action.setEffectiveTimeScale(beatRate(action.time, motion.beat, length, delta));
+    // Walk and Run count each foot's contact as the playhead passes it (footsteps come from the feet, not a timer).
+    const contacts = changed ? undefined : contactsOf(want), before = action.time / length;
+    this.easeStep(delta);
+    this.mixer.update(delta);
+    frameStats.mixers++;
+    this.hold(delta, want, motion.hold ?? null);
+    this.upper(delta);
+    this.retireStep(delta);
+    const foot = contactCrossed(contacts, before, action.time / length);
+    if (foot >= 0) { motion.steps = (motion.steps ?? 0) + 1; motion.foot = foot; }
+    return want;
+  }
+
+  /** Stop and forget (also a reset: Strict Mode re-runs effects after it). */
+  stop() {
+    for (const r of this.retiring) r.model.removeFromParent();
+    this.retiring.length = 0;
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.root);
+    this.action = null; this.clip = null; this.oneShot = null; this.queued = null; this.upperClip = null;
+    this.fading.length = 0; this.fadeD = 0;
+  }
+}
+
+/** One character instance: its own bones and mixer, shared geometry/materials. */
+class Puppet extends ClipRig {
   private readonly body: THREE.SkinnedMesh;
   private readonly face: THREE.SkinnedMesh;
   private bodyKey = "";
@@ -266,14 +615,6 @@ class Puppet {
   private readonly faceAnim = new FaceAnimator();
   private faceLookKey = "";
   private shownFace = "";
-  private action: THREE.AnimationAction | null = null;
-  private clip: ClipName | null = null;
-  private oneShot: ClipName | null = null;
-  private oneShotRate = 1;
-  /** The upper-body one-shot (`motion.upper`): its clip, clock and timing scale; laid over the spine up after the mixer. */
-  private upperClip: ClipName | null = null;
-  private upperT = 0;
-  private upperRate = 1;
   private readonly skeleton: THREE.Skeleton;
   /** The GLB's bind matrix, folded into the bone matrices (the meshes bind detached at identity). */
   private readonly bind: THREE.Matrix4;
@@ -284,27 +625,18 @@ class Puppet {
   private ghostNext = 0;
   /** While faded (motion.fade < 1): the body's own translucent copy of the shared material, and the material it replaced. */
   private faded: { body: THREE.MeshPhysicalMaterial; was: THREE.Material } | null = null;
-  /** The arm hold laid over locomotion (specs/game-ui.md §2): its clip (kept while it eases out) and weight. */
-  private holdClip: ClipName | null = null;
-  private holdShown: ClipName | null = null;
-  private holdW = 0;
-  private holdT = 0;
-  /** A clip's tracks on one overlay layer's bones, sampled live (the arm holds, the upper-body one-shot). */
-  private readonly layerTracks = new Map<string, { bone: THREE.Bone; at: THREE.Interpolant }[]>();
-  /** Held items put away: they shrink into the hand before they go (never a pop). */
-  private readonly retiring: { model: THREE.Object3D; t: number; from: number }[] = [];
   /** Another player (Character `remote`): their afterimages are the body alone, from the LOD 1 mesh once it has loaded. */
   remote = false;
   /** A player's face stays as they set it through every clip (Character `keepFace`; face.ts FaceAnimator.keep). */
   set keepFace(on: boolean) { this.faceAnim.keep = on; }
 
   constructor(private readonly base: Gltf) {
-    this.root = cloneSkinned(base.scene);
-    const prims = skinnedPrimitives(this.root);
+    const root = cloneSkinned(base.scene);
+    const prims = skinnedPrimitives(root);
     const first = prims[0], skeleton = first.skeleton, parent = first.parent!;
+    super(root, base.animations, skeleton.bones, { R: root.getObjectByName("Socket_R_Hand")!, L: root.getObjectByName("Socket_L_Hand")!, Back: root.getObjectByName("Socket_Back")! });
     const facePrim = prims.find(m => materialName(m) === "M_Face")!;
     prims.forEach(m => m.removeFromParent());
-    this.bones = skeleton.bones;
     const make = (geometry: THREE.BufferGeometry, material: THREE.Material) => {
       const mesh = new THREE.SkinnedMesh(geometry, material);
       parent.add(mesh);
@@ -329,14 +661,11 @@ class Puppet {
     // (specs/perf/effects-cost.md).
     this.face.castShadow = false; delete this.face.userData.sunCaster;
     this.body.visible = this.face.visible = false; // until dress()
-    this.sockets = { R: this.root.getObjectByName("Socket_R_Hand")!, L: this.root.getObjectByName("Socket_L_Hand")!, Back: this.root.getObjectByName("Socket_Back")! };
     this.skeleton = skeleton;
     this.bind = first.bindMatrix.clone();
     skeleton.update = () => this.uploadPose();
     // Two afterimages, made when first asked for (only the player dashes).
     this.ghostParent = parent;
-    this.mixer = new THREE.AnimationMixer(this.root);
-    this.clips = new Map(base.animations.map(c => [c.name, c]));
   }
 
   dress(look: CharacterLook, parts: ResolvedPart[], scenes: THREE.Object3D[], atlas: THREE.Texture) {
@@ -415,99 +744,6 @@ class Puppet {
     this.faceMat.set(PALETTE.skin[this.look.skin], faceSlots(this.look, pose));
   }
 
-  /** The weapon takes its attack grip while an attack clip or a verb plays, on the body or the upper body. */
-  get attacking() { return !!this.clip?.startsWith("Attack") || !!(this.clip && verbInfo(this.clip)) || !!this.upperClip; }
-
-  /** The verb library's clips (Character `verbs`), merged in when its GLB arrives. */
-  addClips(list: THREE.AnimationClip[]) {
-    for (const c of list) this.clips.set(c.name, c);
-    // A clip asked for before its file arrived has been showing Idle (or the fallback attack) under its name: play it now.
-    if (this.clip && this.action && this.action.getClip() !== this.clipFor(this.clip)) this.play(this.clip);
-  }
-  /** A clip, or for a verb not loaded yet the fallback attack clip. */
-  private clipFor(name: ClipName) { return this.clips.get(name) ?? (verbInfo(name) && !name.startsWith("HoldIdle_") ? this.clips.get(this.fallback) : undefined); }
-  /** The clip showing now (a held item picks its grip and whether it shows from it). */
-  get current() { return this.clip; }
-
-  /** A clip's tracks on a layer's bones (clips.ts LAYER_BONES), sampled live: a tool's hold the right arm, two-handed holds both, the upper body the spine up. */
-  private tracks(clip: THREE.AnimationClip, layer: Layer) {
-    const key = `${clip.name}|${layer}`;
-    let list = this.layerTracks.get(key);
-    if (list) return list;
-    list = clip.tracks.filter(t => layerTrack(layer, t.name)).flatMap(t => {
-      const bone = this.bones.find(b => b.name === t.name.slice(0, t.name.indexOf(".")));
-      return bone ? [{ bone, at: new THREE.QuaternionLinearInterpolant(t.times, t.values, 4, new Float32Array(4)) }] : [];
-    });
-    this.layerTracks.set(key, list);
-    return list;
-  }
-
-  /**
-   * Lay the hold over the arms (after the mixer): on while walking, running, idling or in the air; off in an action, a
-   * seat or a slide. A held tool's hold wins over the one asked for (`motion.hold`, a grip's HoldIdle in the ruins).
-   */
-  private hold(delta: number, want: ClipName, asked: ClipName | null) {
-    const name = this.holdClip ?? asked;
-    if (name && this.clips.has(name)) this.holdShown = name;
-    const on = !!name && HOLD_OVER.has(want) && !this.oneShot && !this.upperClip;
-    this.holdW += ((on ? 1 : 0) - this.holdW) * (1 - Math.exp(-14 * delta));
-    if (this.holdW < 0.002 || !this.holdShown) return;
-    const clip = this.clips.get(this.holdShown);
-    if (!clip) return;
-    this.holdT = (this.holdT + delta) % clip.duration;
-    for (const { bone, at } of this.tracks(clip, holdLayer(this.holdShown))) bone.quaternion.slerp(holdQ.fromArray(at.evaluate(this.holdT)), this.holdW);
-  }
-
-  /** The upper-body one-shot (after the mixer and the hold): the spine up eases into it over 0.05 s and back out over its last 0.1 s. */
-  private upper(delta: number) {
-    if (!this.upperClip) return;
-    const clip = this.clipFor(this.upperClip);
-    this.upperT += delta * this.upperRate;
-    if (!clip || this.upperT >= clip.duration) { this.upperClip = null; return; }
-    const w = layerWeight(this.upperT, clip.duration);
-    for (const { bone, at } of this.tracks(clip, "upper")) bone.quaternion.slerp(holdQ.fromArray(at.evaluate(this.upperT)), w);
-  }
-
-  /** Take out a held item: its grip's arm hold, until it is put away (`release` with the same clip). */
-  takeOut(model: THREE.Object3D, grip: Grip) {
-    const leaving = this.retiring.findIndex(r => r.model === model); // Strict Mode's second mount: the same model back
-    if (leaving >= 0) this.retiring.splice(leaving, 1);
-    model.position.set(...(grip.offset ?? [0, 0, 0]));
-    model.rotation.set(...grip.rotation);
-    model.scale.setScalar(0);
-    this.sockets.R.add(model);
-    this.holdClip = grip.clip;
-  }
-  putAway(model: THREE.Object3D, grip: Grip) {
-    if (this.holdClip === grip.clip) this.holdClip = null;
-    this.retire(model);
-  }
-  /** A held item put away: it shrinks into the hand over a moment, then leaves. */
-  retire(model: THREE.Object3D) { this.retiring.push({ model, t: 0, from: model.scale.x }); }
-  private retireStep(delta: number) {
-    for (let i = this.retiring.length - 1; i >= 0; i--) {
-      const r = this.retiring[i];
-      r.t += delta;
-      const k = Math.max(0, 1 - r.t / HELD_OUT);
-      r.model.scale.setScalar(r.from * k * k);
-      if (k === 0) { r.model.removeFromParent(); this.retiring.splice(i, 1); }
-    }
-  }
-
-  private play(name: ClipName) {
-    const clip = this.clipFor(name) ?? this.clips.get("Idle")!;
-    const next = this.mixer.clipAction(clip);
-    const loop = isLoop(name);
-    // Walk, run and crouch-walk hand over in step: the next loop starts with the same foot where this one had it.
-    const prev = this.action, phase = prev ? matchPhase(this.clip, prev.time / prev.getClip().duration, name) : null;
-    next.reset().setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
-    if (phase !== null) next.time = phase * clip.duration;
-    next.clampWhenFinished = !loop;
-    next.setEffectiveWeight(1).play();
-    if (this.action && this.action !== next) this.action.crossFadeTo(next, crossfade(this.clip, name), false);
-    this.action = next;
-    this.clip = name;
-  }
 
   /**
    * What an afterimage freezes: the body and the face; another player's, the body alone at the lower detail (the LOD 1
@@ -568,57 +804,20 @@ class Puppet {
   }
 
   update(delta: number, motion: CharacterMotion, walkSpeed: number) {
-    let restart = false;
     this.fade(motion.fade ?? 1);
     if (motion.afterimages && this.body.visible) this.prepareGhosts();
     if (motion.ghost) { motion.ghost = false; if (this.body.visible) this.ghost(); }
     for (const g of this.ghosts) g.update(delta);
-    // A looping clip asked for as a one-shot (Dance) holds as a pose; moving ends any pose.
-    if (motion.stop) { this.oneShot = null; motion.stop = false; }
-    if (motion.play && isLoop(motion.play)) { motion.pose = motion.play; motion.play = null; }
-    if (motion.play) { this.oneShot = motion.play; this.oneShotRate = motion.playRate ?? 1; motion.play = null; restart = true; }
-    if (motion.upper) { this.upperClip = motion.upper; this.upperT = 0; this.upperRate = motion.playRate ?? 1; motion.upper = null; }
-    motion.playRate = undefined;
-    if (motion.speed >= 0.08) motion.pose = null;
-    if (this.oneShot && this.clip === this.oneShot && !restart && this.action && this.action.time >= this.action.getClip().duration - 1e-3) this.oneShot = null;
-    const want = resolveClip({ speed: motion.speed, walkSpeed, pose: motion.pose ?? null, oneShot: this.oneShot, move: motion.move, current: this.clip });
-    const changed = want !== this.clip || restart;
-    if (changed) this.play(want);
-    const action = this.action!, length = action.getClip().duration;
-    // A volleyball jump (vb_spike_jump held as the move) is posed by the court's jump, as Air is by the island's.
-    const airPosed = want === "Air" || (want === motion.move && isVbClip(want) && !isLoop(want));
-    if (CLIP_BY_NAME.get(want)?.scrub || airPosed) {
-      // Posed by its phase (Air by vertical speed, CastWindup by the cast's power), not by the clock.
-      action.setEffectiveTimeScale(0);
-      action.time = Math.min(1, Math.max(0, (airPosed ? motion.air : motion.scrub) ?? 0)) * length * 0.999;
-    } else if (motion.freeze !== undefined && want === motion.pose) {
-      action.setEffectiveTimeScale(0);                 // the avatar bench: a pose held still at one phase
-      action.time = Math.min(1, Math.max(0, motion.freeze)) * length * 0.999;
-    } else action.setEffectiveTimeScale(want === this.oneShot ? this.oneShotRate : want === motion.pose && motion.poseRate ? motion.poseRate : tempo(want, motion.speed, walkSpeed));
-    // Dancing in a group: the loop eases onto the shared beat (each keeping their own move).
-    if (motion.beat != null && want === motion.pose && !changed && isLoop(want)) action.setEffectiveTimeScale(beatRate(action.time, motion.beat, length, delta));
-    this.animateFace(delta, want, motion);
-    // Walk and Run count each foot's contact as the playhead passes it (footsteps come from the feet, not a timer).
-    const contacts = changed ? undefined : CLIP_BY_NAME.get(want)?.contacts, before = action.time / length;
-    this.mixer.update(delta);
+    const want = this.animate(delta, motion, walkSpeed);
     this.posed = true;
-    frameStats.mixers++;
-    this.hold(delta, want, motion.hold ?? null);
-    this.upper(delta);
-    this.retireStep(delta);
-    const foot = contactCrossed(contacts, before, action.time / length);
-    if (foot >= 0) { motion.steps = (motion.steps ?? 0) + 1; motion.foot = foot; }
+    this.animateFace(delta, want, motion);
   }
 
   /** Also a reset: Strict Mode re-runs effects after this, so the next dress()/update() starts clean. */
   dispose() {
     for (const g of this.ghosts) g.dispose();
     this.ghosts.length = 0;
-    for (const r of this.retiring) r.model.removeFromParent();
-    this.retiring.length = 0;
-    this.mixer.stopAllAction();
-    this.mixer.uncacheRoot(this.root);
-    this.action = null; this.clip = null; this.oneShot = null; this.upperClip = null;
+    this.stop();
     if (this.bodyKey) bodies.release(this.bodyKey);
     if (this.lodKey) bodies.release(this.lodKey);
     if (this.lod2Key) bodies.release(this.lod2Key);
@@ -653,7 +852,7 @@ const GRIP: Record<WeaponKind, WeaponGrip> = {
 };
 const gripQ = new THREE.Quaternion(), gripE = new THREE.Euler();
 
-function HeldWeapon({ puppet, motion, weapon: { kind, model: url, modelScale, inHand, grip, hand, pulse, paint }, remote }: { puppet: Puppet; motion: RefObject<CharacterMotion>; weapon: WeaponView; remote: boolean }) {
+function HeldWeapon({ puppet, motion, weapon: { kind, model: url, modelScale, inHand, grip, hand, pulse, paint }, remote }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; weapon: WeaponView; remote: boolean }) {
   const { scene } = useGLTF(url);
   // One mesh per look class (heldMesh.ts), shared by every copy; a painted weapon (yours, classes v2) keeps its named
   // parts, which the paint recolours one by one.
@@ -763,10 +962,10 @@ const gripAt = new THREE.Vector3();
  * the head whatever the wrist does), sized by `motion.leaf` from the grip, so it grows out of the hand as it opens and
  * lifts a little as it pops past full size.
  */
-function HeldLeaf({ puppet, motion, scale, remote }: { puppet: Puppet; motion: RefObject<CharacterMotion>; scale: number; remote: boolean }) {
-  const { scene } = useGLTF(LEAF_URL);
+function HeldLeaf({ puppet, motion, scale, remote, url = LEAF_URL }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; scale: number; remote: boolean; url?: string }) {
+  const { scene } = useGLTF(url);
   // One mesh (heldMesh.ts). Yours casts its sun shadow; another player's casts none (specs/perf/effects-cost.md).
-  const model = useMemo(() => tagLookClasses(heldTemplate(scene, LEAF_URL).clone(true), LEAF_URL), [scene]);
+  const model = useMemo(() => tagLookClasses(heldTemplate(scene, url).clone(true), url), [scene, url]);
   useEffect(() => leafCasts(model, !remote), [model, remote]);
   useFrame(() => placeLeaf(model, puppet.sockets.R, motion.current?.leaf ?? 0, scale));
   return <primitive object={model} />;
@@ -795,9 +994,11 @@ type Grip = { clip: ClipName; rotation: [number, number, number]; offset?: [numb
 const HELD_GRIPS: Record<HoldKind, Grip> = {
   rod: { clip: "HoldRod", rotation: [3.046, 1.018, -1.469] },
   net: { clip: "HoldTool", rotation: [0.134, -1.029, -0.635] },
-  shovel: { clip: "HoldTool", rotation: [-0.461, 0.175, -1.611] },
+  // Carried over the shoulder on her body (HoldShoulder; page 5 mark: "idel animation shovel over shoulder"), in the hand
+  // on today's (its stand-in, HoldTool).
+  shovel: { clip: "HoldShoulder", rotation: [-0.461, 0.175, -1.611] },
   // The pickaxe is built on the shovel's handle axis (art/props-enemies/build_tools.py): held the same way.
-  pickaxe: { clip: "HoldTool", rotation: [-0.461, 0.175, -1.611] },
+  pickaxe: { clip: "HoldShoulder", rotation: [-0.461, 0.175, -1.611] },
   glider: { clip: "HoldTool", rotation: [-0.572, -0.643, -0.883], scale: 0.45 },
   front: { clip: "HoldFront", rotation: [-2.049, -1.105, -2.508], offset: [-0.0306, 0.0195, 0.0249] },
   // The workbench's hammer (art/props-enemies/build_forage.py), held like the net; its grips solved by render_forage_clips.py.
@@ -811,22 +1012,24 @@ const ROD_FISHING: [number, number, number] = [2.335, -0.59, 2.157];
 /** The grip while a tool's own clip plays (render_held.py: the cast forward, the net's swing out, the blade into the ground). */
 const USE_GRIPS: Partial<Record<ClipName, Partial<Record<HoldKind, [number, number, number]>>>> = {
   Fish: { rod: ROD_FISHING }, FishHold: { rod: ROD_FISHING }, CastWindup: { rod: ROD_FISHING }, CastSwing: { rod: ROD_FISHING }, HookYank: { rod: ROD_FISHING },
-  Reel: { rod: ROD_FISHING }, Cheer: { rod: ROD_FISHING }, Sad: { rod: ROD_FISHING },
-  Net: { net: [2.472, -0.623, 2.401] }, Dig: { shovel: [-1.087, -0.652, -1.79] },
+  Reel: { rod: ROD_FISHING }, ReelLose: { rod: ROD_FISHING }, Cheer: { rod: ROD_FISHING }, Sad: { rod: ROD_FISHING },
+  Net: { net: [2.472, -0.623, 2.401] }, NetDown: { net: [2.472, -0.623, 2.401] }, Dig: { shovel: [-1.087, -0.652, -1.79] },
   // A rock struck: the blade swung forward and down onto the rock in front (render_forage_clips.py); the hammer's blows
   // face down onto the bench.
   Strike: { shovel: [-1.458, -0.293, -1.846] }, Craft: { hammer: [1.403, 0.0, 1.691] },
   // The sushi chef's knife held as the hammer is, its blade along his slicing stroke, edge down (render_sushi_staff.py).
   SushiSlice: { hammer: [1.471, 0.529, 1.086] },
 };
+/** On her model body (HeldItem `body` set) these tools keep their hold's grip through their own clips: her clips place the tool by her hands (art/roblox/kit/HerTools.luau), so a grip change mid-clip would swing it through her. */
+const OWN_GRIP = new Set<HoldKind>(["shovel", "pickaxe", "net"]);
 /** Clips a hold lays over (the arms carry the item); in any other the item's own clip poses them. */
-const HOLD_OVER = new Set<ClipName>(["Idle", "Walk", "Run", "CrouchIdle", "CrouchWalk", "Jump", "Air", "Fall", "Land", "LandHeavy", "Skid", "Dash", "LookAround"]);
+const HOLD_OVER = new Set<ClipName>(["Idle", "Walk", "Run", "Jog", "RunStart", "RunStopL", "RunStopR", "CrouchIdle", "CrouchWalk", "Jump", "Air", "Fall", "Land", "LandHeavy", "Skid", "Dash", "LookAround"]);
 /** Clips the item is put away for: seats, the glide (the leaf takes the hand), slides, rolls and climbs, defeat. */
 const HELD_HIDDEN = new Set<ClipName>(["Sit", "Study", "Stretch", "Sleep", "Glide", "Slide", "SlideIn", "SlideInDash", "SlideUp", "SlideJump", "SlideStand", "SlideBonk",
-  "Mantle", "Roll", "DodgeRoll", "Defeat", "HoldUp"]);
+  "Mantle", "Roll", "DodgeRoll", "Defeat", "HoldUp", "Trophy"]);
 /** Seconds to pop out (with a little overshoot) and to shrink back into the hand. */
 const HELD_IN = 0.22, HELD_OUT = 0.12;
-const holdQ = new THREE.Quaternion(), heldQ = new THREE.Quaternion(), heldE = new THREE.Euler();
+const holdQ = new THREE.Quaternion(), ownQ = new THREE.Quaternion(), mixQ = new THREE.Quaternion(), heldQ = new THREE.Quaternion(), heldE = new THREE.Euler();
 
 /** Fit a model to `size` about its centre (something held in front: a fruit, a shell). */
 function fitted(scene: THREE.Object3D, url: string, size: number) {
@@ -840,7 +1043,7 @@ function fitted(scene: THREE.Object3D, url: string, size: number) {
   return outer;
 }
 
-function HeldItem({ puppet, motion, view: { url, hold, fit }, remote }: { puppet: Puppet; motion: RefObject<CharacterMotion>; view: HeldView; remote: boolean }) {
+function HeldItem({ puppet, motion, view: { url, hold, fit }, remote, body, gear }: { puppet: ClipRig; motion: RefObject<CharacterMotion>; view: HeldView; remote: boolean; body?: number; gear?: number }) {
   const { scene } = useGLTF(url);
   // One mesh per look class (heldMesh.ts): a rod, a net, a shovel is one draw, shared by every copy.
   const model = useMemo(() => {
@@ -860,26 +1063,26 @@ function HeldItem({ puppet, motion, view: { url, hold, fit }, remote }: { puppet
   }, [model, puppet, grip]);
   useFrame((_, delta) => {
     age.current += delta;
-    poseHeld(model, puppet.current, grip, hold, age.current, delta);
+    poseHeld(model, puppet.current, grip, hold, age.current, delta, body !== undefined);
     castItem(casters, !remote || !!motion.current?.itemShadow);
   });
   // The rod carries its fishing: the bobber, the line and the catch of this avatar's own cast. Not on another player's
   // until remote casts are sent (specs/multiplayer.md follow-up): their rod shows alone, as it always has.
   // The Lighthouse rod is a lantern in anyone's hand (LanternGlow).
   return <>
-    {hold === "rod" && !remote && <FishingRig motion={motion} rod={model} hands={puppet.sockets} />}
+    {hold === "rod" && !remote && <FishingRig motion={motion} rod={model} hands={puppet.sockets} body={body} gear={gear} />}
     {url === LANTERN_URL && <LanternGlow rod={model} root={puppet.root} clip={puppet} />}
     {/* A rare or epic rod's glow, aura and idle animation (RodAura), named by its own GLB. */}
     {fxUrl && <Suspense fallback={null}><RodAura rod={model} url={fxUrl} /></Suspense>}
   </>;
 }
 /** Module scope (the react compiler forbids writing through hook values): pop out, hide where put away, ease to the use grip. */
-function poseHeld(model: THREE.Object3D, clip: ClipName | null, grip: Grip, hold: HoldKind, age: number, delta: number) {
+function poseHeld(model: THREE.Object3D, clip: ClipName | null, grip: Grip, hold: HoldKind, age: number, delta: number, own: boolean) {
   const u = Math.min(1, age / HELD_IN), pop = u < 1 ? Math.sin(u * Math.PI * 0.5) * (1 + 0.14 * Math.sin(u * Math.PI)) : 1;
   const target = (grip.scale ?? 1) * pop * (clip && HELD_HIDDEN.has(clip) ? 0 : 1);
   model.scale.setScalar(u < 1 ? target : THREE.MathUtils.damp(model.scale.x, target, 18, delta));
   model.visible = model.scale.x > 1e-3;
-  const use = clip ? USE_GRIPS[clip]?.[hold] : undefined;
+  const use = clip && !(own && OWN_GRIP.has(hold)) ? USE_GRIPS[clip]?.[hold] : undefined;
   model.quaternion.slerp(heldQ.setFromEuler(heldE.set(...(use ?? grip.rotation))), 1 - Math.exp(-delta * 20));
 }
 
@@ -973,18 +1176,29 @@ export default function Character({ look, motion, walkSpeed = MOVE_TUNING.walkSp
   }, -1);
   return <group ref={group}>
     <primitive object={puppet.root} scale={scale} dispose={null} />
-    {weapon && <HeldWeapon puppet={puppet} motion={motion} weapon={weapon} remote={remote} />}
     {/* Its own boundary: the LOD 1 GLBs load after the character shows, never suspending it. */}
     {lod && <Suspense fallback={null}><LodMesh puppet={puppet} look={shown} parts={parts} /></Suspense>}
     {lod && <Suspense fallback={null}><LodMesh2 puppet={puppet} look={shown} parts={parts} /></Suspense>}
     {/* Its own boundary: the ruins never wait for the verb library; a verb asked for meanwhile plays the attack clip. */}
     {verbs && <Suspense fallback={null}><MoreClips puppet={puppet} url={VERBS_URL} /></Suspense>}
     {clips && <Suspense fallback={null}><MoreClips puppet={puppet} url={clips} /></Suspense>}
-    {/* Its own boundary: taking out a tool never suspends the scene while its model loads. */}
-    {held && <Suspense fallback={null}><HeldItem key={`${held.hold}:${held.url}`} puppet={puppet} motion={motion} view={held} remote={remote} /></Suspense>}
-    {/* Its own boundary: crafting the glider mid-session must not suspend the scene while the leaf loads. */}
-    {leaf && <Suspense fallback={null}><HeldLeaf puppet={puppet} motion={motion} scale={scale} remote={remote} /></Suspense>}
+    <HeldGear rig={puppet} motion={motion} weapon={weapon} held={held} leaf={leaf} scale={scale} remote={remote} />
   </group>;
+}
+/** What a character holds, in its rig's sockets: the weapon, the wheel's tool or snack, the leaf while it glides. */
+/**
+ * `body` and `gear` (the holder's height, what it holds against today's size) reach the fishing, and `leafUrl` and
+ * `leafScale` are the glider leaf's model and size (over `scale`); today's body leaves them out.
+ */
+export function HeldGear({ rig, motion, weapon, held, leaf, scale, remote, body, gear, leafUrl, leafScale }: {
+  rig: ClipRig; motion: RefObject<CharacterMotion>; weapon: WeaponView | null; held: HeldView | null; leaf: boolean; scale: number; remote: boolean; body?: number; gear?: number; leafUrl?: string; leafScale?: number }) {
+  return <>
+    {weapon && <HeldWeapon puppet={rig} motion={motion} weapon={weapon} remote={remote} />}
+    {/* Its own boundary: taking out a tool never suspends the scene while its model loads. */}
+    {held && <Suspense fallback={null}><HeldItem key={`${held.hold}:${held.url}`} puppet={rig} motion={motion} view={held} remote={remote} body={body} gear={gear} /></Suspense>}
+    {/* Its own boundary: crafting the glider mid-session must not suspend the scene while the leaf loads. */}
+    {leaf && <Suspense fallback={null}><HeldLeaf puppet={rig} motion={motion} scale={leafScale ?? scale} remote={remote} url={leafUrl} /></Suspense>}
+  </>;
 }
 /** The look's LOD 1 parts (art/characters/build_lod.py), merged once per look and shared like the full one. */
 function LodMesh({ puppet, look, parts }: { puppet: Puppet; look: CharacterLook; parts: ResolvedPart[] }) {

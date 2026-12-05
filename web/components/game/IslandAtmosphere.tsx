@@ -27,6 +27,7 @@ import type { IslandPhase } from "@/lib/game/islandTime";
 import { setLeafTint, TREE_FRONT, TREE_LEAN, TREE_WIND, WORLD_SNOW } from "@/lib/game/modelMaterials";
 import { TERRAIN_SNOW } from "./grid/GridTerrain";
 import { WORLD_BEND } from "@/lib/game/curvedWorld";
+import { DEV_AIM, DEV_CAM_SCALE } from "@/lib/game/devWorldScale";
 import { worldTime } from "@/lib/game/worldClock";
 import { sheddingTrees, windSpots, worldWind } from "@/lib/game/worldFx";
 import { WIND, WIND_STRENGTH, frontPhase, swellAt } from "@/lib/game/wind";
@@ -36,6 +37,7 @@ import { treeParts } from "./NatureModels";
 import AmbientFauna, { type FaunaProps } from "./AmbientFauna";
 import WeatherGround from "./WeatherGround";
 import { autoFollow, capture, DEFAULT_PITCH, orbit, ORBIT_DISTANCE, orbitOffset, seated, stepOrbit, turnOffset, wrapAngle } from "@/lib/game/orbitCamera";
+import { strafeLock } from "@/lib/game/movement/strafe";
 import { SEAT_TILT_DOWN } from "@/lib/game/sushiBar";
 import { CROWN_REACH, CUT_FLOOR, CUT_RADIUS, CUTOUT, CUTOUT_CROWN, CUTOUT_VIEW, canopyAround, groundBlocks, lineBlocked, type Occluder } from "@/lib/game/occluders";
 import { bendViewPoint } from "@/lib/game/worldProjection";
@@ -268,12 +270,15 @@ export function useFollowCamera(focus: React.RefObject<THREE.Vector3>, zoom: num
       rig.last.copy(p);
     }
     const free = capture.state !== "cursor" && capture.state !== "menu" && !(scene?.aim && capture.state === "captured");
-    autoFollow(dt, rig.vx, rig.vz, free && b.overview === 0);
+    // The strafe lock holds the yaw: the camera never swings round her.
+    autoFollow(dt, rig.vx, rig.vz, free && b.overview === 0 && !strafeLock.active);
     const v = stepOrbit(dt, orbitKeys), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
     rig.ahead = THREE.MathUtils.damp(rig.ahead, scene?.aim && capture.state === "captured" ? AIM_AHEAD : LOOK_AHEAD, 6, dt);
     // The shake is across the screen and up; at yaw 0 that is world x, as before.
-    look.set(f.x + sy * rig.ahead + cy * shake.x, f.y + 0.7 + shake.y, f.z + cy * rig.ahead - sy * shake.x);
-    const [ox, oy, oz] = orbitOffset(v.yaw, v.pitch, ORBIT_DISTANCE * b.zoom * v.zoom);
+    // DEV_CAM_SCALE: 1 and DEV_AIM 0.7 in production (dev ?world=, ?cam= and ?campreset=, lib/game/devWorldScale.ts).
+    const k = DEV_CAM_SCALE;
+    look.set(f.x + sy * rig.ahead * k + cy * shake.x, f.y + DEV_AIM + shake.y, f.z + cy * rig.ahead * k - sy * shake.x);
+    const [ox, oy, oz] = orbitOffset(v.yaw, v.pitch, ORBIT_DISTANCE * b.zoom * v.zoom * k);
     camera.position.set(look.x + ox, look.y + oy, look.z + oz);
     if (scene) camera.position.y = Math.max(camera.position.y, scene.ground(camera.position.x, camera.position.z) + CLEARANCE);
     // A seat's view (the sushi bar's stools; David: "a camera angle switch transition", never a black screen): a glide

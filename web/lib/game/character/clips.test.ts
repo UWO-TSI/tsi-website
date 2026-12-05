@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { GRIPS, GRIP_HAND, VERBS, airPhase, combatClip, contactCrossed, crossfade, gripFor, holdIdle, holdLayer, isLoop, layerTrack, layerWeight, locomotion, matchPhase, resolveClip, seatLift, tempo, verbClip, verbInfo, type ClipName, type CombatView } from "./clips";
+import { GRIPS, GRIP_HAND, VERBS, airPhase, brakeFoot, combatClip, contactCrossed, crossfade, gripFor, holdIdle, holdLayer, isLoop, layerTrack, layerWeight, locomotion, matchPhase, resolveClip, seatLift, startSpeed, stopFrom, tempo, verbClip, verbInfo, type ClipName, type CombatView } from "./clips";
 import { CLIPS, CLIP_BY_NAME, VERBS_URL, VERB_CLIPS } from "./look";
+import { createMoveState, stepMove, NO_INPUT, STEP, MOVE_TUNING } from "@/lib/game/movement/sim";
 
 describe("character state machine", () => {
   it("picks locomotion from speed", () => {
@@ -176,6 +177,14 @@ describe("the verb library (classes v2, design sheet §1.8)", () => {
     expect(layerTrack("arms", "mixamorigSpine.quaternion")).toBe(false);
     expect(layerTrack("arms", "mixamorigLeftHand.quaternion")).toBe(true);
     expect(layerTrack("rightArm", "mixamorigLeftHand.quaternion")).toBe(false);
+    // The model body's R15 bones (ModelBody.tsx)
+    expect(layerTrack("upper", "Chest.quaternion")).toBe(true);
+    expect(layerTrack("upper", "LowerTorso.quaternion")).toBe(false);
+    expect(layerTrack("upper", "LeftUpperLeg.quaternion")).toBe(false);
+    expect(layerTrack("arms", "RightClavicle.quaternion")).toBe(true);
+    expect(layerTrack("arms", "Spine.quaternion")).toBe(false);
+    expect(layerTrack("rightArm", "RightLowerArm.quaternion")).toBe(true);
+    expect(layerTrack("rightArm", "LeftHand.quaternion")).toBe(false);
     expect([holdLayer("HoldRod"), holdLayer("HoldFront"), holdLayer("HoldIdle_Fists")]).toEqual(["rightArm", "arms", "arms"]);
     expect(layerWeight(-0.01, 0.7)).toBe(0);
     expect(layerWeight(0.025, 0.7)).toBeCloseTo(0.5);
@@ -205,5 +214,24 @@ describe("the rod moment (specs/polish/fishing.md deliverable 2)", () => {
     expect(crossfade("Reel", "Sad")).toBeGreaterThanOrEqual(0.15);
     expect(crossfade("Idle", "CastWindup")).toBeGreaterThan(0);
     expect(resolveClip({ speed: 0, walkSpeed: 7.4, pose: "Reel", oneShot: "HookYank" })).toBe("HookYank");
+  });
+});
+
+describe("her sprint start and stop timing (lane movement)", () => {
+  const flat = { top: () => 0, wet: () => false };
+  it("startSpeed is the sim's speed from standing with the sprint held", () => {
+    let s = createMoveState(0, 0, flat);
+    for (let i = 1; i <= Math.round(1.4 / STEP); i++) {
+      s = stepMove(s, { ...NO_INPUT, z: 1, sprint: true }, STEP, flat, MOVE_TUNING);
+      if (i % 12 === 0) expect(Math.abs(Math.hypot(s.vx, s.vz) - startSpeed(i * STEP))).toBeLessThan(0.15);
+    }
+  });
+  it("picks a stop up where the authored glide-out has her speed, and brakes on the foot nearest its contact", () => {
+    expect(stopFrom(12)).toBe(0);
+    expect(stopFrom(12 * Math.exp(-7.5 * 0.1))).toBeCloseTo(0.1);
+    expect(stopFrom(1)).toBe(0.2);
+    expect(brakeFoot(0.7)).toBe("RunStopR");
+    expect(brakeFoot(0.03)).toBe("RunStopL");
+    expect(brakeFoot(0.3)).toBe("RunStopR");
   });
 });

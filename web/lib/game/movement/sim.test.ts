@@ -75,6 +75,42 @@ describe("the jump", () => {
   });
 });
 
+describe("the double jump (FlameMagicMoveset)", () => {
+  const twice = { ...T, airJumps: 1 };
+  /** Jump at 0, tap in the air at each of `taps` (seconds); the events and the highest point. */
+  const run = (t: MoveTuning, taps: number[], seconds = 1.6) => {
+    const events: string[] = [];
+    let top = 0;
+    drive(createMoveState(0, 0, flat), flat, seconds, time => ({ jumpPressed: at(time, 0), jump: time < 0.45, airJump: taps.some(w => at(time, w)) }),
+      s => { events.push(...kinds(s.events)); top = Math.max(top, s.y); }, t);
+    return { events, top };
+  };
+  it("is off in the base kit", () => {
+    expect(run(T, [0.3]).events).not.toContain("airjump");
+  });
+  it("waits a moment after leaving the ground", () => {
+    expect(run(twice, [0.1]).events).not.toContain("airjump");
+    expect(run(twice, [0.3]).events).toContain("airjump");
+  });
+  it("goes higher than one jump, once per airtime", () => {
+    const one = run(twice, []), two = run(twice, [0.3, 0.5]);
+    expect(two.events.filter(k => k === "airjump")).toHaveLength(1);
+    expect(two.top).toBeGreaterThan(one.top + 0.5);
+  });
+  it("lands on its feet: no stagger, however high it went", () => {
+    const { events } = run({ ...twice, jumpHeight: 1.45, jumpApexTime: 0.36 }, [0.3]);
+    expect(events).toContain("airjump");
+    expect(events).toContain("land");
+    expect(events).not.toContain("recover");
+  });
+  it("comes back after landing", () => {
+    const events: string[] = [];
+    drive(createMoveState(0, 0, flat), flat, 3, time => ({ jumpPressed: at(time, 0) || at(time, 1.5), jump: time < 0.45 || (time >= 1.5 && time < 1.95), airJump: at(time, 0.3) || at(time, 1.8) }),
+      s => events.push(...kinds(s.events)), twice);
+    expect(events.filter(k => k === "airjump")).toHaveLength(2);
+  });
+});
+
 describe("the bunny-hop (row 249)", () => {
   const TAKEOFF = new Set(["jump", "hop", "long", "dashjump"]);
   /** Sprint up to speed, then press Space and hold it for `release` seconds. */
@@ -275,6 +311,24 @@ describe("skids, drops and rolls", () => {
     expect(slow.find(e => e.kind === "recover")?.drop).toBeCloseTo(3, 1);
     expect(after.mode).toBe("ground");
     expect(after.z).toBeGreaterThan(1);
+  });
+  it("with rollBelow, a running jump on flat ground lands on its feet and a running drop off a level still rolls", () => {
+    const below = { ...T, rollBelow: 1, jumpHeight: 1.45 };
+    const flatRun = (t: MoveTuning) => {
+      const start = drive(createMoveState(0, 0, flat), flat, 2, () => ({ z: 1, sprint: false }), undefined, t);
+      const events: string[] = [];
+      drive(start, flat, 1.2, time => ({ z: 1, sprint: false, jump: time < 0.3, jumpPressed: at(time, 0) }), q => events.push(...kinds(q.events)), t);
+      return events;
+    };
+    const jumping = flatRun(below);
+    expect(jumping).toContain("land");
+    expect(jumping).not.toContain("roll");
+    // Today's rule: the drop from the apex rolls.
+    expect(flatRun({ ...T, jumpHeight: 1.45 })).toContain("roll");
+    // Off a level with `below`: the fall is measured from where she left the ground, so it still rolls.
+    const dropped: MoveEvent[] = [];
+    drive(createMoveState(0, 8, terrace), terrace, 2, () => ({ z: 1, sprint: true }), q => dropped.push(...q.events), below);
+    expect(kinds(dropped)).toContain("roll");
   });
 });
 
@@ -1177,5 +1231,37 @@ describe("stamina (gentle: the HUD's stamina bar)", () => {
     // Back above a fifth, it all comes back.
     s = drive(s, flat, T.staminaPause + 0.8, () => ({}));
     expect(s.winded).toBe(false);
+  });
+});
+
+describe("the body's column (lane body-2m a10: her hips and arms are wider than the old body's)", () => {
+  // A wall (a building) from x >= 3.
+  const walled: MoveWorld = { top: x => (x >= 3 ? 4 : 0), wet: () => false };
+  const into = (t: MoveTuning) => drive(createMoveState(0, 0, walled), walled, 2, () => ({ x: 1, z: 0 }), undefined, t).x;
+  it("stops its radius short of a wall: 0.2 for today's body, 0.26 for hers", () => {
+    expect(3 - into(T)).toBeCloseTo(0.2, 1);
+    expect(3 - into({ ...T, radius: 0.26 })).toBeCloseTo(0.26, 1);
+    expect(into({ ...T, radius: 0.26 })).toBeLessThan(into(T));
+  });
+});
+
+describe("the strafe lock (input.face)", () => {
+  it("holds her facing to the yaw while she travels across it", () => {
+    const s = drive(createMoveState(0, 0, flat), flat, 1, () => ({ x: 1, z: 0, face: 0 }));
+    expect(s.x).toBeGreaterThan(3);
+    expect(Math.abs(s.facing)).toBeLessThan(0.01);
+  });
+  it("turns her to the locked yaw with no stick", () => {
+    const s = drive(createMoveState(0, 0, flat), flat, 0.5, () => ({ face: Math.PI / 2 }));
+    expect(Math.abs(s.facing - Math.PI / 2)).toBeLessThan(0.01);
+  });
+  it("a dash with a stick keeps the locked facing and goes the stick's way", () => {
+    const s = stepMove(createMoveState(0, 0, flat), { ...NO_INPUT, x: -1, z: 0, dashPressed: true, face: 0 }, STEP, flat);
+    expect(Math.abs(s.facing)).toBeLessThan(0.01);
+    expect(s.dashX).toBe(-1);
+  });
+  it("without the lock, a dash turns her to its way (today's behaviour)", () => {
+    const s = stepMove(createMoveState(0, 0, flat), { ...NO_INPUT, x: -1, z: 0, dashPressed: true }, STEP, flat);
+    expect(Math.abs(s.facing + Math.PI / 2)).toBeLessThan(0.01);
   });
 });

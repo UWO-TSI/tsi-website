@@ -17,12 +17,13 @@ const STEP = 0.1;
  * (`throwReach`), but never over land. The bobber stops on the throw's line short of the first land past the spot
  * (the far bank), keeping BANK_CLEAR from it; on narrow water that can be the spot itself. Standing on the spot, it
  * throws along +z. `isWater` is the drawn water (the organic coast, not the painted cells).
+ * `reachMul` scales the reach (a bigger angler throws farther: FishingRig).
  */
-export function castLanding(isWater: (x: number, z: number) => boolean, fromX: number, fromZ: number, spotX: number, spotZ: number, power: number, out = { x: 0, z: 0 }) {
+export function castLanding(isWater: (x: number, z: number) => boolean, fromX: number, fromZ: number, spotX: number, spotZ: number, power: number, out = { x: 0, z: 0 }, reachMul = 1) {
   let dx = spotX - fromX, dz = spotZ - fromZ;
   const l = Math.hypot(dx, dz);
   if (l < 1e-6) { dx = 0; dz = 1; } else { dx /= l; dz /= l; }
-  const reach = throwReach(power);
+  const reach = throwReach(power) * reachMul;
   let carry = reach;
   for (let k = 1; k * STEP <= reach + BANK_CLEAR + 1e-9; k++) {
     if (isWater(spotX + dx * k * STEP, spotZ + dz * k * STEP)) continue;

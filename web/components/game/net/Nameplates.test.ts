@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { calculateCurvedHtmlPosition } from "@/lib/game/worldProjection";
-import { CHARACTER_HEIGHT } from "../character/Character";
+import { REMOTE_HEIGHT } from "../character/ModelBody";
 import type { RemoteEntry } from "@/lib/net/types";
 import { createRig, type RemoteRig } from "./drive";
 import { assignPlates, plateY, plateZ } from "./Nameplates";
@@ -52,16 +52,16 @@ describe("the nameplate pool", () => {
   it("sits over the head as yours does, at the seat when seated, over an open leaf", () => {
     const r = rig(1);
     r.feet.current.set(0, 2, 0); r.groundY = 0.5;
-    expect(plateY(r)).toBeCloseTo(2 + CHARACTER_HEIGHT + 0.28);
+    expect(plateY(r)).toBeCloseTo(2 + REMOTE_HEIGHT + 0.28);
     r.motion.leaf = 1.2;
-    expect(plateY(r)).toBeCloseTo(2.45 + CHARACTER_HEIGHT + 0.28);
+    expect(plateY(r)).toBeCloseTo(2.45 + REMOTE_HEIGHT + 0.28);
     r.seated = true;
-    expect(plateY(r)).toBeCloseTo(0.5 + CHARACTER_HEIGHT + 0.28);
+    expect(plateY(r)).toBeCloseTo(0.5 + REMOTE_HEIGHT + 0.28);
     // A bench's lift leaves it there; a stool high over the sea floor raises it with the sitter.
     r.motion.lift = 0.34;
-    expect(plateY(r)).toBeCloseTo(0.5 + CHARACTER_HEIGHT + 0.28);
+    expect(plateY(r)).toBeCloseTo(0.5 + REMOTE_HEIGHT + 0.28);
     r.motion.lift = 2.6;
-    expect(plateY(r)).toBeCloseTo(0.5 + 2.26 + CHARACTER_HEIGHT + 0.28);
+    expect(plateY(r)).toBeCloseTo(0.5 + 2.26 + REMOTE_HEIGHT + 0.28);
   });
 
   it("stacks by distance on your nameplate's scale (drei's [40, 0] from near to far)", () => {

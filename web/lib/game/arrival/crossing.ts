@@ -30,6 +30,17 @@ export const CROSSING_FRAMES: Record<CrossingShotId, CrossingFrame> = {
   wharf: { from: [-0.75, 1.95, -2.7], to: [-0.6, 1.7, -2.2], aim: { blend: [{ boat: [0, 0.6, 12] }, { world: "wharf", y: 0.5 }, 0.7] }, fov: 44, fovTo: 40 },
 };
 
+/**
+ * With her 2.07 m body on the bigger boat (lane body-push round 2, walkthrough bug 6): the wharf shot rides over her
+ * head instead of level with it. At today's frame (1.95 m up, 2.5 m behind her) her seated head and shoulders filled
+ * the left third of the frame and hid the wharf; from about 0.6 m higher she sits in the lower left corner, the wharf
+ * coming up past her. The other shots frame her as they are.
+ */
+export const HER_CROSSING_FRAMES: Record<CrossingShotId, CrossingFrame> = {
+  ...CROSSING_FRAMES,
+  wharf: { ...CROSSING_FRAMES.wharf, from: [-0.75, 2.55, -2.9], to: [-0.6, 2.3, -2.4] },
+};
+
 const ease = (k: number) => k * k * (3 - 2 * k);
 /** The boat in the world: where it floats (its origin on the water) and which way its bow points. */
 export interface BoatWorld { x: number; y: number; z: number; yaw: number }
@@ -61,8 +72,8 @@ function aimAt(a: Aim, b: BoatWorld, pts: CrossingPoints, out: [number, number, 
  * unit squared (lib/game/curvedWorld.ts): the island far off sits that much lower on screen, so the aim drops with it
  * (the drone shot keeps the island in the middle of the frame, not sunk below it).
  */
-export function crossingCamera(id: CrossingShotId, k: number, boat: BoatWorld, pts: CrossingPoints, out: CameraOut, bend = 0): CameraOut {
-  const f = CROSSING_FRAMES[id], e = ease(Math.min(1, Math.max(0, k)));
+export function crossingCamera(id: CrossingShotId, k: number, boat: BoatWorld, pts: CrossingPoints, out: CameraOut, bend = 0, frames = CROSSING_FRAMES): CameraOut {
+  const f = frames[id], e = ease(Math.min(1, Math.max(0, k)));
   local(boat, [f.from[0] + (f.to[0] - f.from[0]) * e, f.from[1] + (f.to[1] - f.from[1]) * e, f.from[2] + (f.to[2] - f.from[2]) * e], out.pos);
   aimAt(f.aim, boat, pts, out.look);
   if (f.aimTo) {

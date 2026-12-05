@@ -542,6 +542,7 @@
  "accessories": [
   {
    "id": "acc_glasses_round",
+   "retired": true,
    "slot": "accessory",
    "name": "Round glasses",
    "glb": "accessories/accessory/acc_glasses_round.glb",
@@ -561,6 +562,7 @@
   },
   {
    "id": "acc_glasses_square",
+   "retired": true,
    "slot": "accessory",
    "name": "Square glasses",
    "glb": "accessories/accessory/acc_glasses_square.glb",
@@ -576,66 +578,6 @@
    "hidesBackHair": false,
    "hides": [],
    "group": "face",
-   "skull": "v10"
-  },
-  {
-   "id": "acc_flower_crown",
-   "slot": "accessory",
-   "name": "Flower crown",
-   "glb": "accessories/accessory/acc_flower_crown.glb",
-   "tris": 704,
-   "materials": [
-    {
-     "name": "M_Main",
-     "tint": "outfit",
-     "default": 9
-    },
-    {
-     "name": "M_Accent",
-     "tint": "outfit",
-     "default": 1
-    },
-    {
-     "name": "M_Trim",
-     "tint": "outfit",
-     "default": 2
-    },
-    {
-     "name": "M_Centre",
-     "tint": "outfit",
-     "default": 6
-    }
-   ],
-   "decalSlot": null,
-   "hidesBackHair": false,
-   "hides": [],
-   "group": "head",
-   "item": "acc-flower-crown",
-   "skull": "v10"
-  },
-  {
-   "id": "acc_crystal_circlet",
-   "slot": "accessory",
-   "name": "Crystal circlet",
-   "glb": "accessories/accessory/acc_crystal_circlet.glb",
-   "tris": 600,
-   "materials": [
-    {
-     "name": "M_Main",
-     "tint": "outfit",
-     "default": 6
-    },
-    {
-     "name": "M_Accent",
-     "tint": "outfit",
-     "default": 10
-    }
-   ],
-   "decalSlot": null,
-   "hidesBackHair": false,
-   "hides": [],
-   "group": "head",
-   "item": "acc-crystal-circlet",
    "skull": "v10"
   },
   {
@@ -842,7 +784,34 @@
    ]
   },
   {
+   "name": "DigAgain",
+   "length": 2.6,
+   "loop": false,
+   "frames": 78,
+   "endsNeutral": false,
+   "hits": [
+    0.42
+   ]
+  },
+  {
+   "name": "DigEnd",
+   "length": 0.8,
+   "loop": false,
+   "frames": 24,
+   "endsNeutral": true
+  },
+  {
    "name": "Net",
+   "length": 1.1,
+   "loop": false,
+   "frames": 33,
+   "endsNeutral": true,
+   "hits": [
+    0.48
+   ]
+  },
+  {
+   "name": "NetDown",
    "length": 1.1,
    "loop": false,
    "frames": 33,
@@ -952,6 +921,19 @@
    "scrub": true
   },
   {
+   "name": "AirFast",
+   "length": 0.8,
+   "loop": true,
+   "frames": 24
+  },
+  {
+   "name": "AirFlip",
+   "length": 0.5,
+   "loop": false,
+   "frames": 15,
+   "endsNeutral": false
+  },
+  {
    "name": "Jump",
    "length": 0.133,
    "loop": false,
@@ -999,6 +981,78 @@
    "length": 0.4,
    "loop": true,
    "frames": 12
+  },
+  {
+   "name": "RunStart",
+   "length": 1.2,
+   "loop": false,
+   "frames": 36
+  },
+  {
+   "name": "RunStopL",
+   "length": 0.667,
+   "loop": false,
+   "frames": 20
+  },
+  {
+   "name": "RunStopR",
+   "length": 0.667,
+   "loop": false,
+   "frames": 20
+  },
+  {
+   "name": "StrafeL",
+   "length": 1.0,
+   "loop": true,
+   "frames": 60
+  },
+  {
+   "name": "StrafeR",
+   "length": 1.0,
+   "loop": true,
+   "frames": 60
+  },
+  {
+   "name": "WalkBack",
+   "length": 1.0,
+   "loop": true,
+   "frames": 60
+  },
+  {
+   "name": "StrafeJogL",
+   "length": 0.6,
+   "loop": true,
+   "frames": 36
+  },
+  {
+   "name": "StrafeJogR",
+   "length": 0.6,
+   "loop": true,
+   "frames": 36
+  },
+  {
+   "name": "JogBack",
+   "length": 0.6,
+   "loop": true,
+   "frames": 36
+  },
+  {
+   "name": "DashL",
+   "length": 0.533,
+   "loop": false,
+   "frames": 16
+  },
+  {
+   "name": "DashR",
+   "length": 0.533,
+   "loop": false,
+   "frames": 16
+  },
+  {
+   "name": "DashB",
+   "length": 0.533,
+   "loop": false,
+   "frames": 16
   },
   {
    "name": "Glide",
@@ -1108,6 +1162,12 @@
    "frames": 60
   },
   {
+   "name": "HoldShoulder",
+   "length": 2.0,
+   "loop": true,
+   "frames": 60
+  },
+  {
    "name": "HoldFront",
    "length": 2.0,
    "loop": true,
@@ -1144,6 +1204,12 @@
    "frames": 27
   },
   {
+   "name": "ReelLose",
+   "length": 0.6,
+   "loop": true,
+   "frames": 18
+  },
+  {
    "name": "HookYank",
    "length": 0.5,
    "loop": false,
@@ -1154,6 +1220,12 @@
   },
   {
    "name": "HoldUp",
+   "length": 2.0,
+   "loop": true,
+   "frames": 60
+  },
+  {
+   "name": "Trophy",
    "length": 2.0,
    "loop": true,
    "frames": 60
@@ -1189,6 +1261,23 @@
    "hits": [
     0.46
    ]
+  },
+  {
+   "name": "StrikeAgain",
+   "length": 1.9,
+   "loop": false,
+   "frames": 57,
+   "endsNeutral": false,
+   "hits": [
+    0.46
+   ]
+  },
+  {
+   "name": "StrikeEnd",
+   "length": 0.75,
+   "loop": false,
+   "frames": 23,
+   "endsNeutral": true
   },
   {
    "name": "Craft",
@@ -4676,32 +4765,6 @@
    "colourAtlas": true
   },
   {
-   "id": "acc_bandage_blindfold",
-   "slot": "accessory",
-   "name": "Bandage blindfold",
-   "glb": "accessories/roblox/acc_bandage_blindfold.glb",
-   "tris": 339,
-   "materials": [
-    {
-     "name": "M_Acc",
-     "tint": null,
-     "color": "#FFFFFF"
-    }
-   ],
-   "decalSlot": null,
-   "hidesBackHair": false,
-   "hides": [],
-   "group": "face",
-   "skull": "v10",
-   "key": "acc-14",
-   "source": "accessories/source/roblox-b2/face/14-Face-Bandages-Blindfold-White-115599627815687.glb",
-   "roblox": {
-    "provisional": true,
-    "attachment": "FaceCenterAttachment"
-   },
-   "colourAtlas": true
-  },
-  {
    "id": "acc_gold_rimless_shades",
    "slot": "accessory",
    "name": "Gold rimless shades",
@@ -5129,9 +5192,6 @@
   ]
  },
  "fit": {
-  "acc_bandage_blindfold": {
-   "y": -0.021
-  },
   "acc_glasses_round": {
    "y": -0.042
   },

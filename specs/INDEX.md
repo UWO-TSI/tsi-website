@@ -50,6 +50,7 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 `characters/head-fit.md` | v8 head, shared skull, hair fit standard | live
 `characters/head-roblox.md` | v9 head, hairstyles attached Roblox-style | live
 `characters/head-v10.md` | v10 rounder head, detail by situation | live
+`characters/roblox-animation.md` | R15 rig, Studio animations into the game (converter, steps for David) | live
 
 ## Movement and camera
 `camera-orbit.md` | Orbit camera, row 277 | live
@@ -97,6 +98,7 @@ Paths are relative to `specs/` (current locations; a folder regroup is proposed,
 `fish-list.md` | Every fish: water, season, odds per rod, purposes, materials, new fish, modelling | draft for David (fish-list r1)
 `polish/forage-craft-museum.md` | Foraging, crafting, museum, shop polish | reference
 `polish/living-village.md` | Living village polish | reference
+`treasure.md` | Dug-up finds as crafting materials: the list, odds per shovel tier, geodes, the Fallen Star series, Contraband, modelling and references | draft for David (treasure r2)
 `polish/reachability.md` | Reachability, resident talk, companion | reference
 
 ## Multiplayer
